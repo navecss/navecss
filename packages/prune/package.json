@@ -69,12 +69,12 @@
   },
   "devDependencies": {
     "@navecss/core": "workspace:*",
-    "@types/node": "^26.6.6",
-    "@vitest/coverage-v8": "5.1.0",
-    "playwright": "1.65.0",
+    "@types/node": "^26.6.11",
+    "@vitest/coverage-v8": "5.1.2",
+    "playwright": "1.65.1",
     "postcss": "^8.5.32",
     "typescript": "6.0.3",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=22.18"
