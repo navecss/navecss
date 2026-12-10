@@ -27,6 +27,18 @@
  * checks is NAMES: a clean run means every one of those names is declared in
  * your layer, and says nothing about the value you gave it.
  *
+ * Set 'color-scheme' on the root element in your layer as well, to the
+ * schemes your values support: 'light dark' if they carry dark values,
+ * through 'light-dark()' or otherwise, and 'light' if they do not. The
+ * default entry gets this declaration from Nave's token layer, and a layer
+ * built by '@navecss/tokens' carries it too. This entry imports neither, so
+ * until your layer sets it, 'light-dark()' resolves to its light value
+ * whatever the browser prefers. Do not set 'light dark' over values that are
+ * light only: on a dark-mode system the browser then draws a native select
+ * on a dark background, and Nave's reset gives the select your text colour.
+ * The contract manifest lists custom properties only, so it does not check
+ * this declaration.
+ *
  * WHY A SEPARATE ENTRY. The default entry imports Nave's own token stylesheet.
  * If you load your own generated token layer as well, the document carries two
  * sets of the same custom properties. Your own values win, but any property

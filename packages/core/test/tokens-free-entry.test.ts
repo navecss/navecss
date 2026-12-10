@@ -14,9 +14,11 @@
  * `test/browser/tokens-free-entry.browser.test.ts`: a static scan cannot prove what a
  * browser actually resolves a cascade to.
  */
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import postcss, { type ChildNode } from 'postcss'
 import { describe, expect, it } from 'vitest'
 
 import { formatCssTokens } from '../../tokens/src/formats.ts'
@@ -77,6 +79,82 @@ describe('R11 — a tokens-free entry point exists in the export map', () => {
     const css = readFileSync(resolveSubpath('./no-tokens'), 'utf8')
     expect(css).toMatch(/@import\s+url\(\s*['"]\.\/reset\.css['"]\s*\);/)
     expect(css).toMatch(/@import\s+url\(\s*['"]\.\/atomic\.css['"]\s*\);/)
+  })
+})
+
+/**
+ * One line per top-level node, so a listing reads like the stylesheet it came from.
+ */
+function describeTopLevelNode(node: ChildNode): string {
+  if (node.type === 'atrule') return `@${node.name} ${node.params}${node.nodes ? ' {…}' : ';'}`
+  if (node.type === 'rule') return `${node.selector} {…}`
+  if (node.type === 'decl') return `${node.prop}: ${node.value};`
+  return node.type
+}
+
+describe('AC-token-build-10 — the tokens-free entry is the default entry minus one @import, and nothing else', () => {
+  // Read literally: comments aside, the entry is the order statement and the two plain imports.
+  // This is the row that fails a declaration added to the entry in ANY form (unlayered, or in any
+  // layer), including a 'color-scheme' one: the entry cannot see the consumer's values, so which
+  // schemes they support is the consumer's to declare, in their own token layer.
+  it('its top-level rules are exactly the order statement, then the reset and atomic imports', () => {
+    const root = postcss.parse(readFileSync(resolveSubpath('./no-tokens'), 'utf8'))
+    const listed = (root.nodes ?? [])
+      .filter((node) => node.type !== 'comment')
+      .map((node) => describeTopLevelNode(node))
+    expect(listed).toEqual([
+      LAYER_ORDER_STATEMENT,
+      "@import url('./reset.css');",
+      "@import url('./atomic.css');",
+    ])
+  })
+})
+
+const PARAGRAPH_FOLLOWS = ' * your layer, and says nothing about the value you gave it.'
+const PARAGRAPH_PRECEDES = ' * WHY A SEPARATE ENTRY.'
+
+/**
+ * The index of the one line `isMatch` accepts; throws if there is not exactly one.
+ */
+function indexOfOnlyLine(
+  lines: string[],
+  isMatch: (line: string) => boolean,
+  what: string,
+): number {
+  const found = lines.flatMap((line, index) => (isMatch(line) ? [index] : []))
+  if (found.length !== 1) throw new Error(`expected exactly one ${what}; found ${found.length}`)
+  return found[0]!
+}
+
+describe('AC-token-build-10 — the tokens-free entry header says to set color-scheme in your own layer', () => {
+  // The header's 'color-scheme' paragraph is reviewed wording, held on the SHA-256 of its raw
+  // bytes (each line with its newline), so re-wrapping it without changing a word fails too. A red
+  // here is not a test to fix by recomputing the digest: the wording, its line breaks and its
+  // position need the same review the current text had. The failure prints the text found, never
+  // a stored copy.
+  it('no-tokens.css header, the color-scheme paragraph', () => {
+    const reviewedDigest = 'd5a092b881c56b35f717b10dbdaa6f0dc93c8c1b5a774ec5082f69d3e25842f8'
+    const css = readFileSync(resolveSubpath('./no-tokens'), 'utf8')
+    const lines = css.split('\n')
+    const after = indexOfOnlyLine(lines, (line) => line === PARAGRAPH_FOLLOWS, 'anchor line')
+    const heading = indexOfOnlyLine(
+      lines,
+      (line) => line.startsWith(PARAGRAPH_PRECEDES),
+      '"WHY A SEPARATE ENTRY." line',
+    )
+    expect(lines[heading - 1], 'the line before "WHY A SEPARATE ENTRY." is a blank " *"').toBe(' *')
+    const paragraph = lines
+      .slice(after + 1, heading - 1)
+      .map((line) => `${line}\n`)
+      .join('')
+    expect(
+      createHash('sha256').update(paragraph, 'utf8').digest('hex'),
+      'the color-scheme paragraph no longer matches its reviewed wording. Text found between ' +
+        `the anchor line and "WHY A SEPARATE ENTRY.":\n\n${paragraph}`,
+    ).toBe(reviewedDigest)
+    expect(css.split(paragraph).length - 1, 'the paragraph appears exactly once in the entry').toBe(
+      1,
+    )
   })
 })
 
