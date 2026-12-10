@@ -41,11 +41,13 @@
     },
     "./cx": {
       "types": "./dist/cx.d.ts",
-      "import": "./dist/cx.js"
+      "import": "./dist/cx.js",
+      "default": "./dist/cx.js"
     },
     "./atoms": {
       "types": "./dist/atoms.d.ts",
-      "import": "./dist/atoms.js"
+      "import": "./dist/atoms.js",
+      "default": "./dist/atoms.js"
     },
     "./postcss": {
       "import": {
@@ -59,11 +61,13 @@
     },
     "./vite": {
       "types": "./dist/vite.d.ts",
-      "import": "./dist/vite.js"
+      "import": "./dist/vite.js",
+      "default": "./dist/vite.js"
     },
     "./lightningcss": {
       "types": "./dist/lightningcss.d.ts",
-      "import": "./dist/lightningcss.js"
+      "import": "./dist/lightningcss.js",
+      "default": "./dist/lightningcss.js"
     },
     "./standalone": {
       "types": "./dist/css.d.ts",
@@ -71,11 +75,13 @@
     },
     "./check": {
       "types": "./dist/check.d.ts",
-      "import": "./dist/check.js"
+      "import": "./dist/check.js",
+      "default": "./dist/check.js"
     },
     "./collect": {
       "types": "./dist/collect.d.ts",
-      "import": "./dist/collect.js"
+      "import": "./dist/collect.js",
+      "default": "./dist/collect.js"
     },
     "./package.json": "./package.json"
   },

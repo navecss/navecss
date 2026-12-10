@@ -20,21 +20,20 @@ pnpm add @navecss/core
 - **A resolver that reads `exports` maps.** Every entry point, the stylesheet
   included, is reachable only through the package's `exports` map: there is no
   `main` field to fall back on.
-- **ES modules.** `@navecss/core/cx`, `@navecss/core/atoms`,
-  `@navecss/core/vite`, `@navecss/core/lightningcss`, `@navecss/core/check` and `@navecss/core/collect` load through `import` only. A `require()` of any of
-  them fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`, which reads as though the
-  entry point did not exist. In TypeScript, set `moduleResolution` to `bundler`,
-  `node16` or `nodenext`; under `node10` their types are not found. A CommonJS
-  file type-checks against them and then fails when it runs, so import them from
-  an ES module. `@navecss/core/postcss` also loads through `require()` (Node
-  loads the ES module for you, which the Node version below includes), so a
+- **ES modules, with no CommonJS build.** The JavaScript entry points load
+  through `import`, and also through `require()`, which Node 22.18 supports for
+  ES modules. In TypeScript, set `moduleResolution` to `bundler`, `node16` or
+  `nodenext`; under `node10` the types are not found.
+  `require('@navecss/core/postcss')` returns the plugin function itself, so a
   CommonJS `postcss.config.js` can use it.
-  For TypeScript to check a `require()` of it, use `module` `nodenext`
-  (TypeScript 5.8 or later) or `node20` (5.9 or later) with `moduleResolution`
-  unset or `nodenext`, or `module` `preserve` with `moduleResolution` `bundler`,
-  or turn on `skipLibCheck`. Under `module` `node16`, or `nodenext` before 5.8,
-  TypeScript describes a Node that cannot `require()` an ES module and reports
-  an error in the package's types.
+  For TypeScript to check a `require()` of an entry point, use `module`
+  `nodenext` (TypeScript 5.8 or later) or `node20` (5.9 or later) with
+  `moduleResolution` unset or `nodenext`, or `module` `preserve` with
+  `moduleResolution` `bundler`. Under `module` `node16`, or `nodenext` before
+  5.8, TypeScript describes a Node that cannot `require()` an ES module. For
+  `@navecss/core/postcss` it reports an error in the package's types, which
+  `skipLibCheck` turns off; for every other entry point it reports the
+  `require()` in your own file, whatever `skipLibCheck` says.
 - **Node 22.18 or later.**
 - **A build step that resolves `@nave`: the Vite plugin, PostCSS 8, the Lightning
   CSS adapter or the command.** On

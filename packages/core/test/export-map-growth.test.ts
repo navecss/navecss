@@ -75,6 +75,16 @@ function stylesheetView(entry: unknown): unknown {
 }
 
 /**
+ * A JavaScript entry later gained a `default` condition beside `import`, naming the same file, so
+ * a `require()` reaches it. Resolved through `import` it is still the 0.1.0 file, so the guard
+ * drops that `default`. A `default` naming any other file is kept and fails the comparison.
+ */
+function withoutRequireFallback(entry: Record<string, unknown>): Record<string, unknown> {
+  const { default: target, ...rest } = entry
+  return target === entry.import ? rest : entry
+}
+
+/**
  * `./postcss` later nested its conditions (`import: { types, default }` beside a `require`
  * condition) so each loader gets its own declarations. Resolved through `import`, that is still
  * the 0.1.0 pair of files, so the guard compares what the `import` condition reaches, not the
@@ -90,6 +100,8 @@ function importView(entry: unknown): unknown {
   const stylesheet = stylesheetView(entry)
   if (stylesheet !== entry) return stylesheet
   const importEntry = (entry as { import?: unknown } | null)?.import
+  if (typeof importEntry === 'string')
+    return withoutRequireFallback(entry as Record<string, unknown>)
   if (typeof importEntry !== 'object' || importEntry === null) return entry
   const { import: _import, require: _require, ...siblings } = entry as Record<string, unknown>
   const { types, default: target, ...extra } = importEntry as Record<string, unknown>
