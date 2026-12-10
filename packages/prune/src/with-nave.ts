@@ -110,14 +110,16 @@ function wrapConfig(
     compiler: {
       ...config.compiler,
       define: { ...config.compiler?.define, [KEEP_CONSTANT]: keepMapText(options) },
+      // The check runs first: a build it stops never starts their hook, which may upload or
+      // publish something outside the build.
       runAfterProductionCompile: async (metadata: HookMetadata) => {
-        await own?.(metadata)
         await checkBuild(metadata, options, {
           transpilePackages,
           bundlePagesRouterDependencies: config.bundlePagesRouterDependencies,
           recordDistDir: distDirOf(config),
           ...(config.pageExtensions !== undefined && { pageExtensions: config.pageExtensions }),
         })
+        await own?.(metadata)
       },
     },
     transpilePackages,

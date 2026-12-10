@@ -1,9 +1,12 @@
 /**
  * AC-nextjs-used-atoms-27 and AC-nextjs-used-atoms-23 on a real build: a call the build cannot read
  * stops `next build` from the hook with the report printed once and one short line after it, the
- * config's own hook runs first, and a green app prints nothing of the package's.
+ * check runs before the config's own hook so a build it stops never starts that hook, and a green
+ * app prints nothing of the package's.
  */
 import { REPORT_CAUSE } from '@navecss/core/collect'
+import { existsSync } from 'node:fs'
+import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { NextApp } from '../helpers/next-app.ts'
@@ -28,6 +31,35 @@ const BAD_PAGE = [
   '}',
   '',
 ].join('\n')
+
+const PROBE_LINE = 'PROBE HOOK RAN'
+const PROBE_FILE = 'probe-hook-ran'
+
+/**
+ * A config whose own hook writes `probe-hook-ran` beside it and prints one line.
+ */
+const PROBE_CONFIG = [
+  "import { writeFileSync } from 'node:fs'",
+  "import path from 'node:path'",
+  "import { withNave } from '@navecss/prune'",
+  '',
+  'export default withNave({',
+  '  compiler: {',
+  '    runAfterProductionCompile: async ({ projectDir }) => {',
+  `      writeFileSync(path.join(projectDir, '${PROBE_FILE}'), '')`,
+  `      console.error('${PROBE_LINE}')`,
+  '    },',
+  '  },',
+  '})',
+  '',
+].join('\n')
+
+/**
+ * A page that calls no `cx()`: with nothing kept, the check passes and warns that the build read
+ * no use of an atom.
+ */
+const NO_USE_PAGE = 'export default function Page() {\n  return <div id="t" />\n}\n'
+const NO_USE_WARNING = 'Nave: this build read no use of an atom'
 
 const BUNDLERS: [string, string[]][] = [
   ['Turbopack', []],
@@ -113,28 +145,33 @@ describe.skipIf(SKIP_REASON !== undefined)(
     )
 
     it.each(BUNDLERS)(
-      "AC-nextjs-used-atoms-23: %s: the config's own hook runs before the check, and its failure stops the check",
+      "AC-nextjs-used-atoms-23: %s: the check runs before the config's own hook, and a build it stops never starts that hook",
       async (_bundler, flags) => {
-        const app = createNextApp(
-          [
-            "import { withNave } from '@navecss/prune'",
-            '',
-            'export default withNave({',
-            '  compiler: {',
-            '    runAfterProductionCompile: async () => {',
-            "      console.error('PROBE HOOK RAN')",
-            '    },',
-            '  },',
-            '})',
-            '',
-          ].join('\n'),
-        )
+        const app = createNextApp(PROBE_CONFIG)
         apps.push(app)
         app.write({ 'app/page.jsx': BAD_PAGE })
         const run = await app.next(['build', ...flags])
         expect(run.code, run.output).not.toBe(0)
-        expect(occurrences(run.output, 'PROBE HOOK RAN')).toBe(1)
-        expect(run.output.indexOf('PROBE HOOK RAN')).toBeLessThan(run.output.indexOf(FIRST_LINE))
+        expect(occurrences(run.output, FIRST_LINE)).toBe(1)
+        expect(run.output).toContain(STOP_LINE)
+        expect(run.output).not.toContain(PROBE_LINE)
+        expect(existsSync(path.join(app.dir, PROBE_FILE))).toBe(false)
+      },
+      TIMEOUT,
+    )
+
+    it.each(BUNDLERS)(
+      "AC-nextjs-used-atoms-23: %s: on a build the check passes, the config's own hook runs once, after the warning that the build read no use",
+      async (_bundler, flags) => {
+        const app = createNextApp(PROBE_CONFIG)
+        apps.push(app)
+        app.write({ 'app/page.jsx': NO_USE_PAGE })
+        const run = await app.next(['build', ...flags])
+        expect(run.code, run.output).toBe(0)
+        expect(occurrences(run.output, PROBE_LINE)).toBe(1)
+        expect(occurrences(run.output, NO_USE_WARNING)).toBe(1)
+        expect(run.output.indexOf(NO_USE_WARNING)).toBeLessThan(run.output.indexOf(PROBE_LINE))
+        expect(existsSync(path.join(app.dir, PROBE_FILE))).toBe(true)
       },
       TIMEOUT,
     )
