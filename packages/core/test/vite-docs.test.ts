@@ -48,6 +48,17 @@ function section(markdown: string, heading: string): string {
 
 const flat = (text: string): string => text.replaceAll(/\s+/g, ' ')
 
+/**
+ * A scratch fence that runs `navePlugin()`, with `line` after the plugins.
+ */
+const scratchFence = (line: string): string => `\`\`\`ts\nplugins: [navePlugin()],${line}\n\`\`\`\n`
+
+/**
+ * How many fences of `text` state a floor key.
+ */
+const floorKeyFences = (text: string): number =>
+  extractFences('README.md', text).filter((f) => /cssTarget|targets/.test(f.body)).length
+
 describe('AC-directive-core-39 — the root README teaches the Vite plugin as Vite’s one route', () => {
   it('the Packages row names more than a PostCSS plugin', () => {
     const row = rootReadme.split('\n').find((line) => line.includes('| `@navecss/core`'))
@@ -163,13 +174,16 @@ describe('the Vite plugin’s README section says what the criteria require it t
     expect(vite).toContain("from '@navecss/core/vite'")
   })
 
-  it('AC-36: one fence sets both floor keys, and a sentence says build.cssTarget alone still rewrites light-dark()', () => {
+  it('AC-36 (AC-vite-css-target-25): no fence of the Vite setup holds a floor key, and a sentence says build.cssTarget alone still rewrites light-dark()', () => {
     const fences = extractFences('README.md', section(coreReadme, '### Vite plugin setup'))
 
-    expect(
-      fences.filter((f) => f.body.includes('cssTarget') && f.body.includes('targets')),
-    ).toHaveLength(1)
+    expect(fences.filter((f) => /cssTarget|targets/.test(f.body))).toEqual([])
     expect(vite).toMatch(/build\.cssTarget` alone still rewrites `light-dark\(\)`/)
+  })
+
+  it('control (AC-vite-css-target-25): a scratch fence that re-adds the cssTarget line is caught, and one without it is not', () => {
+    expect(floorKeyFences(scratchFence("\nbuild: { cssTarget: ['chrome125'] },"))).toBe(1)
+    expect(floorKeyFences(scratchFence(''))).toBe(0)
   })
 })
 
@@ -210,12 +224,13 @@ describe('the release note carries the migration instruction (AC-38)', () => {
   })
 })
 
-describe('AC-directive-core-36 — the README’s Vite fence, built', () => {
-  it('under Lightning CSS keeps every light-dark() of the token stylesheet', async () => {
-    const fence = extractFences('README.md', section(coreReadme, '### Vite plugin setup')).find(
-      (f) => f.body.includes('cssTarget') && f.body.includes('targets'),
-    )
+describe('AC-directive-core-36 (AC-vite-css-target-25) — the README’s Vite fence, built', () => {
+  it('under Lightning CSS keeps every light-dark() of the token stylesheet, the fence being the first of the setup that runs navePlugin()', async () => {
+    const fences = extractFences('README.md', section(coreReadme, '### Vite plugin setup'))
+    const fence = fences.find((f) => f.body.includes('plugins: [navePlugin()]'))
     expect(fence).toBeDefined()
+    expect(fence).toBe(fences.find((f) => f.body.includes('navePlugin')))
+    expect(fence!.body).not.toMatch(/cssTarget|targets/)
 
     const root = mkdtempSync(path.join(CORE_ROOT, '.nave-vite-fence-'))
     try {
@@ -230,6 +245,7 @@ describe('AC-directive-core-36 — the README’s Vite fence, built', () => {
         root,
         configFile: path.join(root, 'vite.config.mjs'),
         logLevel: 'silent',
+        css: { transformer: 'lightningcss' },
         build: { write: false },
       })
       const outputs = (Array.isArray(result) ? result : [result]) as unknown as {

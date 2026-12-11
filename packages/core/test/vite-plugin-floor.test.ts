@@ -1,9 +1,11 @@
 /**
- * AC-directive-core-36 and the `?raw` row of AC-directive-core-32: the Vite plugin changes nothing
- * about a project that holds no directive and sets no browser floor of its own, and a `?raw` import
- * hands back a stylesheet's text as it is.
+ * AC-directive-core-36, as amended by AC-vite-css-target-19, and the `?raw` row of
+ * AC-directive-core-32: the Vite plugin supplies both floor keys when a project sets neither, a
+ * project that sets both gets byte-identical CSS with and without it, and a `?raw` import hands back
+ * a stylesheet's text as it is.
  */
-import { type InlineConfig, resolveConfig } from 'vite'
+import type { InlineConfig } from 'vite'
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { navePlugin } from '../src/vite.ts'
@@ -19,6 +21,7 @@ import {
   startDev,
   type Transformer,
 } from './helpers/vite-app.ts'
+import { FLOOR, FLOOR_APIS, FLOOR_LC, OLD_LC } from './helpers/vite-floor.ts'
 
 const TRANSFORMERS: readonly Transformer[] = ['postcss', 'lightningcss']
 
@@ -50,8 +53,7 @@ afterAll(() => {
 })
 
 /**
- * A bare config, with neither floor key set by the project, so what the plugin leaves is what
- * Vite's own defaults give.
+ * A bare config, with neither floor key set by the project.
  */
 function bare(
   root: string,
@@ -72,48 +74,76 @@ function bare(
  */
 const tokens = (css: string): number => css.split('light-dark(').length - 1
 
-describe('AC-directive-core-36 — the plugin leaves the floor keys to the consumer', () => {
-  it.each(TRANSFORMERS)(
-    'under %s, both keys resolve identically with and without it',
-    async (transformer) => {
-      const without = await resolveConfig(bare(app.root, transformer, []), 'build')
-      const withPlugin = await resolveConfig(bare(app.root, transformer, [navePlugin()]), 'build')
+describe.each(Object.entries(FLOOR_APIS))(
+  'AC-directive-core-36 (amended by AC-vite-css-target-19), on Vite %s',
+  (_version, api) => {
+    it.each(TRANSFORMERS)(
+      'under %s, with neither key set the plugin supplies the floor; without it Vite’s default stays',
+      async (transformer) => {
+        const without = await api.resolveConfig(bare(app.root, transformer, []), 'build')
+        const withPlugin = await api.resolveConfig(
+          bare(app.root, transformer, [navePlugin()]),
+          'build',
+        )
 
-      expect(withPlugin.build.cssTarget).toEqual(without.build.cssTarget)
-      expect(withPlugin.css.lightningcss).toEqual(without.css.lightningcss)
-    },
-  )
+        for (const environment of Object.values(withPlugin.environments)) {
+          expect(environment.build.cssTarget).toEqual(FLOOR)
+        }
+        expect(withPlugin.css.lightningcss?.targets).toEqual(FLOOR_LC)
+        expect(without.environments.client!.build.cssTarget).not.toEqual(FLOOR)
+        // Without the plugin Vite fills Lightning CSS's targets with its own default under that
+        // transformer only.
+        expect(without.css.lightningcss?.targets).toEqual(
+          transformer === 'lightningcss' ? OLD_LC : undefined,
+        )
+      },
+    )
 
-  it.each(TRANSFORMERS)(
-    'under %s, a project with no directive emits byte-identical CSS',
-    async (transformer) => {
-      const without = await buildOutputs({
-        ...bare(app.root, transformer, []),
-        build: { write: false },
-      })
-      const withPlugin = await buildOutputs({
-        ...bare(app.root, transformer, [navePlugin()]),
-        build: { write: false },
-      })
+    it.each(TRANSFORMERS)(
+      'under %s, a project stating both keys emits byte-identical CSS with and without it',
+      async (transformer) => {
+        const stated = (plugins: ReturnType<typeof navePlugin>[]): InlineConfig => ({
+          ...bare(app.root, transformer, plugins),
+          build: { cssTarget: FLOOR, write: false },
+          css: { transformer, lightningcss: { targets: FLOOR_LC } },
+        })
+        const without = await buildOutputs(stated([]), api)
+        const withPlugin = await buildOutputs(stated([navePlugin({ atomic: 'all' })]), api)
 
-      expect(without.css.length).toBeGreaterThan(0)
-      expect(withPlugin.assets).toEqual(without.assets)
-    },
-  )
+        expect(without.css.length).toBeGreaterThan(0)
+        expect(withPlugin.assets).toEqual(without.assets)
+      },
+    )
 
-  it('the documented floor keeps every light-dark(); build.cssTarget alone rewrites them (README claim)', async () => {
-    const floor = await buildOutputs(appConfig(app.root, 'lightningcss', [navePlugin()]))
-    const targetOnly = await buildOutputs({
-      ...appConfig(app.root, 'lightningcss', [navePlugin()]),
-      css: { transformer: 'lightningcss' },
+    it.each(TRANSFORMERS)(
+      'control under %s: with neither key set, the CSS with the plugin differs from the CSS without it',
+      async (transformer) => {
+        const build = (plugins: ReturnType<typeof navePlugin>[]): ReturnType<typeof buildOutputs> =>
+          buildOutputs({ ...bare(app.root, transformer, plugins), build: { write: false } }, api)
+        const without = await build([])
+        const withPlugin = await build([navePlugin({ atomic: 'all' })])
+
+        expect(withPlugin.assets).not.toEqual(without.assets)
+      },
+    )
+
+    it('the documented floor keeps every light-dark(); build.cssTarget alone rewrites them (README claim)', async () => {
+      const floor = await buildOutputs(appConfig(app.root, 'lightningcss', [navePlugin()]), api)
+      const targetOnly = await buildOutputs(
+        {
+          ...bare(app.root, 'lightningcss', []),
+          build: { cssTarget: FLOOR, write: false },
+        },
+        api,
+      )
+
+      expect(tokens(floor.css)).toBeGreaterThan(0)
+      expect(tokens(targetOnly.css)).toBe(0)
     })
+  },
+)
 
-    expect(tokens(floor.css)).toBeGreaterThan(0)
-    expect(tokens(targetOnly.css)).toBe(0)
-  })
-})
-
-describe('AC-directive-core-36 (amended 2026-10-03) — a project that imports the atom layer', () => {
+describe('AC-directive-core-36 (amended 2026-10-03, and by AC-vite-css-target-19) — a project that imports the atom layer', () => {
   const CONSUMER_CSS = [
     "@import url('@navecss/core/layers');",
     "@import url('@navecss/core');",
@@ -122,7 +152,7 @@ describe('AC-directive-core-36 (amended 2026-10-03) — a project that imports t
   ].join('\n')
 
   it.each(TRANSFORMERS)(
-    'under %s, atomic: all emits byte-identical CSS and the default only changes the atomic layer',
+    'under %s, with both keys stated, atomic: all emits byte-identical CSS and the default only changes the atomic layer',
     async (transformer) => {
       const quickStart = makeUsedApp(
         appFiles({
@@ -132,7 +162,11 @@ describe('AC-directive-core-36 (amended 2026-10-03) — a project that imports t
       )
       try {
         const build = (plugins: ReturnType<typeof navePlugin>[]): ReturnType<typeof buildOutputs> =>
-          buildOutputs({ ...bare(quickStart.root, transformer, plugins), build: { write: false } })
+          buildOutputs({
+            ...bare(quickStart.root, transformer, plugins),
+            build: { cssTarget: FLOOR, write: false },
+            css: { transformer, lightningcss: { targets: FLOOR_LC } },
+          })
         const without = await build([])
         const everyAtom = await build([navePlugin({ atomic: 'all' })])
         const byDefault = await build([navePlugin()])

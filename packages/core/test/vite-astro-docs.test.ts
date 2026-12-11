@@ -48,6 +48,17 @@ const insideStyleTag = (line: string): string =>
 const vitePluginSetup = (): string => readmeSection('### Vite plugin setup')
 
 /**
+ * What is wrong with an Astro config fence: no `navePlugin()`, or a floor key the plugin now sets.
+ */
+function fenceProblems(fence: string): string[] {
+  return [
+    ...(fence.includes('navePlugin()') ? [] : ['no navePlugin()']),
+    ...(fence.includes('cssTarget') ? ['holds cssTarget'] : []),
+    ...(fence.includes('targets') ? ['holds targets'] : []),
+  ]
+}
+
+/**
  * Whether some sentence of `text` tells the reader to import a layout or a component in an order.
  */
 const hasImportOrderInstruction = (text: string): boolean =>
@@ -174,15 +185,24 @@ describe('AC-astro-35 — Astro has a measured subsection, its versions come fro
     expect(flat(astroSection())).not.toContain(`Astro ${versionsFromLockfile(lockfile).astro}`)
   })
 
-  it('has a js fence with cssTarget and no targets, and exactly one fence in the section holds both floor keys', () => {
+  it('has a js fence that holds navePlugin() and neither cssTarget nor targets, and no fence in the section holds both floor keys (AC-vite-css-target-25)', () => {
     const fence = astroConfigFence()
     const both = extractFences('README.md', vitePluginSetup()).filter(
       (f) => f.body.includes('cssTarget') && f.body.includes('targets'),
     )
 
-    expect(fence).toContain('cssTarget')
-    expect(fence).not.toContain('targets')
-    expect(both).toHaveLength(1)
+    expect(fenceProblems(fence)).toEqual([])
+    expect(both).toEqual([])
+  })
+
+  it('control (AC-vite-css-target-25): the fence with the cssTarget line restored, or without navePlugin(), has problems', () => {
+    const restored = astroConfigFence().replace(
+      'plugins: [navePlugin()],',
+      "plugins: [navePlugin()],\n    build: { cssTarget: ['chrome125'] },",
+    )
+
+    expect(fenceProblems(restored)).toEqual(['holds cssTarget'])
+    expect(fenceProblems('export default {}')).toEqual(['no navePlugin()'])
   })
 })
 

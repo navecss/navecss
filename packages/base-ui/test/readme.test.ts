@@ -1,7 +1,6 @@
-import { readFileSync } from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import { FLOOR_VITE } from '../../core/src/browser-floor.ts'
 import { COLOR_KEYWORDS } from './support/colors.ts'
 import { manifest } from './support/dist.ts'
 import { LEFT_OUT } from './support/left-out.ts'
@@ -14,7 +13,6 @@ import {
   sha256,
   WITHDRAWN,
 } from './support/readme.ts'
-import { PACKAGE_DIR } from './support/stylesheet.ts'
 import {
   documentFiles,
   fencesWithLines,
@@ -57,7 +55,15 @@ const readme = readReadme()
 const prose = proseOf(readme)
 const fences = fencesOf(readme)
 
-const rootReadme = readFileSync(path.join(PACKAGE_DIR, '../../README.md'), 'utf8')
+/**
+ * The line the README's Vite fence holds, rendered from the one place the floor is held. The module
+ * is read by path: this package has no dependency on core, and the line is what its README states
+ * for the route that runs no plugin.
+ */
+const floorLine = `  build: { cssTarget: [${FLOOR_VITE.map((target) => `'${target}'`).join(', ')}] },`
+
+const hasFloorLine = (bodies: readonly string[]): boolean =>
+  bodies.some((body) => body.trim() === floorLine.trim())
 
 const hasProseSentenceWith = (patterns: readonly RegExp[]): boolean =>
   hasSentenceWith(prose, patterns)
@@ -124,12 +130,26 @@ describe('AC-base-ui-bridge-45: the README carries each item the release owes', 
     )
   })
 
-  it("holds the build.cssTarget line, byte for byte as the root README's quick start has it, in its own fence", () => {
-    const line = rootReadme
-      .split('\n')
-      .find((candidate) => candidate.includes('build: { cssTarget'))
-    expect(line).toBeDefined()
-    expect(fences.some(({ body }) => body.trim() === line?.trim())).toBe(true)
+  it("holds the build.cssTarget line, as the floor's Vite rendering has it (AC-vite-css-target-18), in its own fence", () => {
+    expect(hasFloorLine(fences.map(({ body }) => body))).toBe(true)
+  })
+
+  it('keeps the floor paragraph and its fence as they were before the plugin set the target (AC-vite-css-target-18)', () => {
+    const start = readme.indexOf("Nave's colours need Chrome or Edge")
+    const end = readme.indexOf('\n', readme.indexOf('[Why that floor]'))
+
+    expect(start).toBeGreaterThanOrEqual(0)
+    expect(sha256(readme.slice(start, end))).toBe(
+      'ad1b300572673c3a431927b8d078c786d2d1718fbab7ec77e8bd7e1388374280',
+    )
+  })
+
+  it('control (AC-vite-css-target-18): a fence with one engine changed does not hold the line, and the root README is not read for it', () => {
+    const changed = floorLine.replace('safari18', 'safari17')
+
+    expect(hasFloorLine([changed])).toBe(false)
+    expect(hasFloorLine([floorLine])).toBe(true)
+    expect(hasFloorLine([])).toBe(false)
   })
 
   it('gives the override ladder and says a consumer class wins in every state', () => {
