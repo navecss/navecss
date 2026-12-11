@@ -5,6 +5,7 @@ import type { Project } from './helpers/project.ts'
 
 import { HANDOFF_VARIABLE } from '../src/handoff.ts'
 import { withNave } from '../src/index.ts'
+import { READS_NO_USE } from '../src/texts.ts'
 import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
 import {
   makeProject,
@@ -91,19 +92,38 @@ async function runHook(hook: Hook, project: Project): Promise<void> {
 
 interface Row {
   readonly name: string
-  readonly build: (wrap: (config: Shape) => Shape) => unknown
+  readonly build: (wrap: (config: Shape) => Shape, options?: NaveOptions) => unknown
 }
 
 const ROWS: readonly Row[] = [
-  { name: 'object', build: (wrap) => withNave(wrap({}), OPTIONS) },
-  { name: 'function', build: (wrap) => withNave(() => wrap({}), OPTIONS) },
-  { name: 'async function', build: (wrap) => withNave(() => Promise.resolve(wrap({})), OPTIONS) },
-  { name: 'Nave outside', build: (wrap) => withNave(wrap({}), OPTIONS) },
-  { name: 'Nave inside', build: (wrap) => wrap(withNave({}, OPTIONS)) },
-  { name: 'turbopack key present', build: (wrap) => withNave(wrap({ turbopack: RULES }), OPTIONS) },
+  { name: 'object', build: (wrap, options = OPTIONS) => withNave(wrap({}), options) },
+  { name: 'function', build: (wrap, options = OPTIONS) => withNave(() => wrap({}), options) },
+  {
+    name: 'async function',
+    build: (wrap, options = OPTIONS) => withNave(() => Promise.resolve(wrap({})), options),
+  },
+  { name: 'Nave outside', build: (wrap, options = OPTIONS) => withNave(wrap({}), options) },
+  { name: 'Nave inside', build: (wrap, options = OPTIONS) => wrap(withNave({}, options)) },
+  {
+    name: 'turbopack key present',
+    build: (wrap, options = OPTIONS) => withNave(wrap({ turbopack: RULES }), options),
+  },
 ]
 
-describe('AC-nextjs-used-atoms-23: the resolved hook runs the reader hook first, then the check', () => {
+/**
+ * The shapes where `withNave()` is the outer wrapper, so it orders the hooks itself.
+ */
+const OUTER_ROWS = ROWS.filter((row) => row.name !== 'Nave inside')
+const INSIDE_ROWS = ROWS.filter((row) => row.name === 'Nave inside')
+
+/**
+ * Options with nothing kept, and a page that calls no `cx()`: the check passes and prints its one
+ * warning that the build read no use of an atom.
+ */
+const NO_USE_OPTIONS: NaveOptions = {}
+const NO_USE_PAGE = 'export default function Page() {\n  return <div />\n}\n'
+
+function saveHandoff(): void {
   let saved: string | undefined
 
   beforeEach(() => {
@@ -114,9 +134,67 @@ describe('AC-nextjs-used-atoms-23: the resolved hook runs the reader hook first,
     if (saved === undefined) delete process.env[HANDOFF_VARIABLE]
     else process.env[HANDOFF_VARIABLE] = saved
   })
+}
 
-  describe.each(ROWS)('row: $name', (row) => {
-    it('AC-nextjs-used-atoms-23: the probe hook settles once before the check prints and throws once', async () => {
+describe("AC-nextjs-used-atoms-23: withNave() as the outer wrapper checks the build before the reader's hook starts", () => {
+  saveHandoff()
+
+  describe.each(OUTER_ROWS)('row: $name', (row) => {
+    it('AC-nextjs-used-atoms-23: a check that fails stops the build and the probe hook never starts', async () => {
+      const events: string[] = []
+      const printed = watchNave(events)
+      const hook = await hookOf(row.build(probeWrap(events)))
+      const project = await builtProject({ 'app/page.tsx': PAGE_WITH_PROP }, OPTIONS)
+      await expect(runHook(hook, project)).rejects.toMatchObject({ message: ONE_PROBLEM })
+      expect(events).toEqual(['nave:error'])
+      expect(printed()).toHaveLength(1)
+    })
+
+    it('AC-nextjs-used-atoms-23: with the check passing, the probe hook runs once, after the warning that the build read no use', async () => {
+      const events: string[] = []
+      const printed = watchNave(events)
+      const hook = await hookOf(row.build(probeWrap(events), NO_USE_OPTIONS))
+      const project = await builtProject({ 'app/page.tsx': NO_USE_PAGE }, NO_USE_OPTIONS)
+      await expect(runHook(hook, project)).resolves.toBeUndefined()
+      expect(events).toEqual(['nave:warn', 'probe:start', 'probe:end'])
+      expect(printed()).toEqual([READS_NO_USE])
+    })
+
+    it('AC-nextjs-used-atoms-23: a probe hook that throws after a passing check propagates', async () => {
+      const events: string[] = []
+      const printed = watchNave(events)
+      const failure = new Error('probe failed')
+      const hook = await hookOf(row.build(probeWrap(events, failure), NO_USE_OPTIONS))
+      const project = await builtProject({ 'app/page.tsx': NO_USE_PAGE }, NO_USE_OPTIONS)
+      await expect(runHook(hook, project)).rejects.toBe(failure)
+      expect(events).toEqual(['nave:warn', 'probe:start'])
+      expect(printed()).toEqual([READS_NO_USE])
+    })
+
+    it('AC-nextjs-used-atoms-23: with the check passing, the probe hook receives what Next.js passed the hook', async () => {
+      const received: unknown[] = []
+      const record = (config: Shape): Shape => ({
+        ...config,
+        compiler: {
+          runAfterProductionCompile: (metadata) => {
+            received.push(metadata)
+          },
+        },
+      })
+      watchNave([])
+      const hook = await hookOf(row.build(record, NO_USE_OPTIONS))
+      const project = await builtProject({ 'app/page.tsx': NO_USE_PAGE }, NO_USE_OPTIONS)
+      await runHook(hook, project)
+      expect(received).toEqual([hookMetadata(project)])
+    })
+  })
+})
+
+describe('AC-nextjs-used-atoms-23: control, withNave() inside another wrapper: the outer wrapper decides the order', () => {
+  saveHandoff()
+
+  describe.each(INSIDE_ROWS)('row: $name', (row) => {
+    it('AC-nextjs-used-atoms-23: a wrapper that runs its own hook first settles it before the check prints and throws once', async () => {
       const events: string[] = []
       const printed = watchNave(events)
       const hook = await hookOf(row.build(probeWrap(events)))
@@ -126,7 +204,7 @@ describe('AC-nextjs-used-atoms-23: the resolved hook runs the reader hook first,
       expect(printed()).toHaveLength(1)
     })
 
-    it('AC-nextjs-used-atoms-23: a probe hook that throws propagates and the check does not run', async () => {
+    it('AC-nextjs-used-atoms-23: its hook throwing propagates and the check does not run', async () => {
       const events: string[] = []
       const printed = watchNave(events)
       const failure = new Error('probe failed')
@@ -137,6 +215,15 @@ describe('AC-nextjs-used-atoms-23: the resolved hook runs the reader hook first,
       expect(printed()).toEqual([])
       // Control: the project holds a problem, which the check reports once the probe's hook passes.
       expect(recordOf(project).problems).toHaveLength(1)
+    })
+
+    it('AC-nextjs-used-atoms-23: its hook throwing on a project the check passes still fails the build', async () => {
+      const events: string[] = []
+      watchNave(events)
+      const failure = new Error('probe failed')
+      const hook = await hookOf(row.build(probeWrap(events, failure), NO_USE_OPTIONS))
+      const project = await builtProject({ 'app/page.tsx': NO_USE_PAGE }, NO_USE_OPTIONS)
+      await expect(runHook(hook, project)).rejects.toBe(failure)
     })
   })
 })
