@@ -57,7 +57,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
 
         expect(resolved.css.lightningcss?.targets).toEqual(STATED)
         expect(Object.keys(resolved.css.lightningcss?.targets ?? {})).toEqual(['chrome'])
-        expect(resolved.build.cssTarget).toEqual(FLOOR)
+        expect(resolved.environments.client!.build.cssTarget).toEqual(FLOOR)
       },
       TIMEOUT,
     )
@@ -68,7 +68,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
         const resolved = await resolve([nave()], { css: { lightningcss: { targets: {} } } })
 
         expect(resolved.css.lightningcss?.targets).toEqual({})
-        expect(resolved.build.cssTarget).toEqual(FLOOR)
+        expect(resolved.environments.client!.build.cssTarget).toEqual(FLOOR)
       },
       TIMEOUT,
     )
@@ -81,7 +81,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
 
         expect(baseline.css.lightningcss?.targets).toEqual(STATED)
         expect(resolved.css.lightningcss?.targets).toEqual(baseline.css.lightningcss?.targets)
-        expect(resolved.build.cssTarget).toEqual(FLOOR)
+        expect(resolved.environments.client!.build.cssTarget).toEqual(FLOOR)
       },
       TIMEOUT,
     )
@@ -92,7 +92,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
         const resolved = await resolve([nave()], { build: { cssTarget: ['chrome130'] } })
 
         expect(resolved.css.lightningcss?.targets).toEqual(FLOOR_LC)
-        expect(resolved.build.cssTarget).toEqual(['chrome130'])
+        expect(resolved.environments.client!.build.cssTarget).toEqual(['chrome130'])
       },
       TIMEOUT,
     )

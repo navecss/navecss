@@ -124,8 +124,14 @@ describe('AC-vite-css-target-20 — ADR 0005 carries two dated corrections and n
     expect(adrProblems(adr)).not.toContain('decision 2 changed')
   })
 
-  it('control: the ADR with Appendix A.4’s two lines inserted, dated, has no problem', () => {
+  it('control: the ADR with Appendix A.4’s two lines removed reds, and with them inserted, dated, has no problem', () => {
+    const first = `\n${dated(A4_CORRECTION_DECISION_3)}\n`
+    const second = `${dated(A4_CORRECTION_CONSEQUENCES)}\n`
     const adr = read(ADR)
+      .replace(first, () => '')
+      .replace(second, () => '')
+
+    expect(adrProblems(adr)).not.toEqual([])
     const withFirst = adr.replace('\n**4. ', () => `\n${dated(A4_CORRECTION_DECISION_3)}\n\n**4. `)
     const withBoth = withFirst.replace(
       '\n\n## Alternatives considered',

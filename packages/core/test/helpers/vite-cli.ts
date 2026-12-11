@@ -10,6 +10,7 @@ import path from 'node:path'
 
 import type { ScratchApp } from './vite-app.ts'
 
+import { FLOOR_VITE } from '../../src/browser-floor.ts'
 import { addPackage, APP_CSS, appFiles, makeUsedApp } from './used-atoms-app.ts'
 
 export interface PlainViteSettings {
@@ -74,7 +75,7 @@ function configText(settings: PlainViteSettings): string {
 export default {
   plugins: [navePlugin(${settings.options ?? ''})],
 ${settings.extra ? `  ${settings.extra}\n` : ''}  build: {
-    cssTarget: ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18'],
+    cssTarget: ${JSON.stringify(FLOOR_VITE)},
     cssMinify: false,${settings.ssrEmitAssets ? '\n    ssrEmitAssets: true,' : ''}
   },${builder}
 }

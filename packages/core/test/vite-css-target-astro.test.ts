@@ -180,9 +180,21 @@ function resolvedTargets(records: readonly ProbeLine[]): unknown[] {
   return records.map((record) => [record.command, record.environments, record.top])
 }
 
+/**
+ * The records of the `vite build` resolves only.
+ */
+const buildRecords = (records: readonly ProbeLine[]): ProbeLine[] =>
+  records.filter((record) => record.command === 'build')
+
+/**
+ * The records of the dev server `astro build` runs for its content sync.
+ */
+const serveRecords = (records: readonly ProbeLine[]): ProbeLine[] =>
+  records.filter((record) => record.command === 'serve')
+
 describe('AC-vite-css-target-05 — Astro, which passes build.target esnext itself, is left alone', () => {
   it(
-    'AC-vite-css-target-05: every environment resolves the same targets with the plugin as without it, and keeps every light-dark()',
+    'AC-vite-css-target-05: every environment of the build resolves the same targets with the plugin as without it, the sync server gets the floor, and every light-dark() is kept',
     async () => {
       const withPlugin = await built({})
       const without = await built({ nave: false })
@@ -191,7 +203,23 @@ describe('AC-vite-css-target-05 — Astro, which passes build.target esnext itse
       const environments = Object.values(firstBuild.environments)
       expect(environments.length).toBeGreaterThan(1)
       for (const environment of environments) expect(environment.target).toBe('esnext')
-      expect(resolvedTargets(withPlugin.records)).toEqual(resolvedTargets(without.records))
+      expect(resolvedTargets(buildRecords(withPlugin.records))).toEqual(
+        resolvedTargets(buildRecords(without.records)),
+      )
+
+      // The server `astro build` runs for its content sync states no target, so the plugin fills
+      // its CSS target with the floor and leaves Vite's own default `build.target` as it was.
+      const [served] = serveRecords(withPlugin.records)
+      const [servedWithout] = serveRecords(without.records)
+      expect(served, 'control: the build reached the sync server').toBeDefined()
+      expect(servedWithout).toBeDefined()
+      expect(
+        Object.keys(served!.environments).toSorted((left, right) => left.localeCompare(right)),
+      ).toEqual(['astro', 'client', 'ssr'])
+      for (const [name, environment] of Object.entries(served!.environments)) {
+        expect(environment.cssTarget).toEqual(FLOOR)
+        expect(environment.target).toEqual(servedWithout!.environments[name]!.target)
+      }
 
       const kept = lightDarkCount(without.css.all)
       expect(kept, 'control: Astro keeps them with no plugin').toBeGreaterThan(0)
@@ -213,7 +241,7 @@ describe('AC-vite-css-target-05 — Astro, which passes build.target esnext itse
       }
       expect(resolvedTargets(m3.records)).not.toEqual(resolvedTargets(plugin.records))
       // Measured: the floor keeps every light-dark() that esnext keeps, so the count does not fall
-      // under M3 (see the report); what the floor changes in Astro's CSS is its prefixed duplicates.
+      // under M3; what the floor changes in Astro's CSS is its prefixed duplicates.
       expect(m3.css.files).not.toBe(plugin.css.files)
     },
     SECOND,
@@ -246,7 +274,7 @@ function astroCli(app: AstroApp): Promise<{ code: number | null; output: string 
 
 const occurrences = (text: string, needle: string): number => text.split(needle).length - 1
 
-describe('AC-vite-css-target-27 (b) — the warning prints once per astro build, Astro included', () => {
+describe('AC-vite-css-target-27 (b) — the warning prints once per astro build, at Astro’s default log level', () => {
   it(
     'AC-vite-css-target-27: a stated cssTarget below the floor prints once although configResolved fired several times',
     async () => {
@@ -272,6 +300,20 @@ describe('AC-vite-css-target-27 (b) — the warning prints once per astro build,
       const calls = recordsOf(log).length
       expect(calls).toBeGreaterThanOrEqual(2)
       expect(occurrences(output, `${WARNING_OPENING} scratch`)).toBe(calls)
+    },
+    SECOND,
+  )
+
+  it(
+    'AC-vite-css-target-27: residual, recorded and not promised: with logLevel error stated the warning prints 0 times',
+    async () => {
+      // A project that silences warnings sees none. A change to this is a decision, not a fix.
+      const { app } = project({
+        vite: "logLevel: 'error',\n    build: { cssTarget: ['chrome124'] }",
+      })
+      const { code, output } = await astroCli(app)
+      expect(code, output).toBe(0)
+      expect(occurrences(output, WARNING_OPENING)).toBe(0)
     },
     SECOND,
   )

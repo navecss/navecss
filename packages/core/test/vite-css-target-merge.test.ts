@@ -3,7 +3,7 @@ import type { InlineConfig, PluginOption, ResolvedConfig } from 'vite'
 /**
  * AC-vite-css-target-03: a target the project states at the top level, or through `build.target`,
  * is left whole by the plugin (the merge matrix, part 1). Each row is resolved and built with the
- * plugin and without it, and the scratch plugins M1, M2 and M3 (convention 7) show the rows bite.
+ * plugin and without it, and the scratch plugins M1, M2 and M3 show the rows bite.
  */
 import { isDeepStrictEqual } from 'node:util'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -51,7 +51,7 @@ interface Row {
    */
   readonly calls?: Calls
   /**
-   * Mutants that must break the row (convention 7).
+   * Mutants that must break the row.
    */
   readonly mutants: readonly string[]
 }
@@ -67,7 +67,7 @@ const ROWS: readonly Row[] = [
     id: 'a: build.cssTarget names one engine',
     build: { cssTarget: ['chrome130'] },
     holds: (r) => isDeepStrictEqual(cssTargetsOf(r).client, ['chrome130']),
-    // The spec also names M2 here; measured: M2's guard sees a stated top-level list and returns nothing.
+    // Not M2: its guard sees a stated top-level list and returns nothing (measured).
     mutants: ['M1'],
   },
   {

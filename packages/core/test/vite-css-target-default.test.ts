@@ -179,7 +179,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
           )
 
           // Measured: Vite leaves it undefined under the default transformer, and fills in its
-          // own previous targets under 'lightningcss' (the spec says undefined for both).
+          // own previous targets under 'lightningcss'.
           expect(resolved.css.lightningcss?.targets).toEqual(
             transformer === 'lightningcss' ? OLD_LC : undefined,
           )

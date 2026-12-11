@@ -282,13 +282,16 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
   describe('AC-vite-css-target-06 — the stated residual of R1', () => {
     // This documents R1's stated residual, not a promise: a plugin whose own configEnvironment
     // hook is ordered post and listed after Nave has its list concatenated with the floor, and
-    // Vite takes the lowest version per engine. A change to the value below is a decision (PM
-    // decision 14), never a quiet fix.
+    // Vite takes the lowest version per engine. A change to the value below is a decision,
+    // never a quiet fix. Nave's hook sits on its post-enforced plugin object, so the
+    // later plugin is post-enforced too: a normal-order plugin's hook runs before Nave's whatever
+    // its place in the list, and Nave then leaves its list whole.
     it.each(TRANSFORMERS)(
       'AC-vite-css-target-06: under %s, documents R1’s residual: the later post hook’s list lands after the floor [red at HEAD]',
       async (transformer) => {
         const later: PluginOption = {
           name: 'scratch-later-post',
+          enforce: 'post',
           configEnvironment: {
             order: 'post',
             handler: (name: string) =>
