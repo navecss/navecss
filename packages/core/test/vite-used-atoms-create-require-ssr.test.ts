@@ -87,9 +87,9 @@ function pluginWarnings(warnings: readonly string[]): string[] {
 const NO_EXTERNAL = { ssr: { noExternal: ['@other/ui'] } }
 
 const TAKERS = [
-  ['S1, the server entry', { server: `${TAKE}${RENDER}` }, 'src/entry-server.ts', undefined],
+  ['the server entry', { server: `${TAKE}${RENDER}` }, 'src/entry-server.ts', undefined],
   [
-    'S2, a module the server entry imports',
+    'a module the server entry imports',
     {
       server: "import { render as r } from './render.ts'\nexport const render = r\n",
       app: { 'src/render.ts': `${TAKE}${RENDER}` },
@@ -98,7 +98,7 @@ const TAKERS = [
     undefined,
   ],
   [
-    'S4b, an unlisted dependency the server transforms',
+    'an unlisted dependency the server transforms',
     { server: OTHER_SERVER, other: true },
     'node_modules/@other/ui/index.js',
     NO_EXTERNAL,
@@ -123,25 +123,25 @@ describe('AC-used-atoms-52 - row 56: a server module that takes cx through creat
 })
 
 describe('AC-used-atoms-52 - row 58: the controls of rows 55 to 57', () => {
-  const S3 = { server: `${IMPORT}${RENDER}` }
+  const IMPORTING = { server: `${IMPORT}${RENDER}` }
 
-  it('S3, the server importing cx, the client first, keeps its order error', async () => {
-    const built = await build(S3, ['client', 'ssr'])
+  it('the server importing cx, the client first, keeps its order error', async () => {
+    const built = await build(IMPORTING, ['client', 'ssr'])
 
     expect(built.error, built.error).toContain(ORDER_ERROR)
     expect(built.error).toContain('src/entry-server.ts: names block')
     expect(built.error).not.toContain(HEADER)
   })
 
-  it('S3, the server importing cx, the server first, is green and ships block', async () => {
-    const built = await build(S3, ['ssr', 'client'])
+  it('the server importing cx, the server first, is green and ships block', async () => {
+    const built = await build(IMPORTING, ['ssr', 'client'])
 
     expect(built.error).toBeUndefined()
     expect(atomLayerAtoms(built.client.css)).toEqual(expect.arrayContaining(['block', 'flex']))
   })
 
   it.each(ORDERS)(
-    'S4a, an unlisted dependency the server leaves external, %s, keeps its warning',
+    'an unlisted dependency the server leaves external, %s, keeps its warning',
     async (_, order) => {
       const built = await build({ server: OTHER_SERVER, other: true }, order)
 
@@ -170,14 +170,14 @@ describe('AC-used-atoms-52 - row 58: the controls of rows 55 to 57', () => {
     [name, 'in the server entry', { server: text }],
   ])
 
-  it.each(PLACES)('R1, %s %s, is not a take', async (_, __, input) => {
+  it.each(PLACES)('%s %s is not a take', async (_, __, input) => {
     const built = await build(input, ['ssr', 'client'])
 
     expect(built.error).toBeUndefined()
     expect(pluginWarnings(built.warnings)).toEqual([])
   })
 
-  it.each(ORDERS)('A1, S1 with atomic: all set, %s, is green', async (_, order) => {
+  it.each(ORDERS)('the server entry under atomic: all, %s, is green', async (_, order) => {
     const built = await build({ server: `${TAKE}${RENDER}` }, order, { atomic: 'all' })
 
     expect(built.error).toBeUndefined()
