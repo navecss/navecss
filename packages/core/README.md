@@ -65,12 +65,18 @@ This imports the full layer stack in the correct order:
 
 The order holds only if it is the first `@layer` declaration your page sees:
 a stylesheet of yours that declares a layer and loads earlier fixes that
-layer's position first, and the order inverts with no error. So keep
+layer's position first, and the order inverts. The browser reports nothing. So keep
 `@navecss/core/layers`, the order statement alone, as the first line of
 `app.css`, and import `app.css` in your entry file before anything that brings
-its own stylesheet, components included. The `@navecss/core` import after it
+its own stylesheet, components included. On Next.js that entry file is your root
+layout, and an inline `<style>` does not work there:
+[Layer order on Next.js](#layer-order-on-nextjs). The `@navecss/core` import after it
 repeats the same statement, which changes nothing
 ([why, and where your CSS goes](https://github.com/navecss/navecss/blob/main/docs/04-adr/0003-layer-cascade-contract.md)).
+
+Keep an `@import` of another site's stylesheet, such as a font provider's, out of
+your CSS. Vite and Next.js can move it above the order statement, whatever line you
+write it on. On Next.js, load it with a `<link>` in your root layout.
 
 Your component CSS goes in `@layer components.consumer`, and a deliberate
 exception goes in `@layer overrides`, which beats every other layer. Left outside
@@ -80,6 +86,101 @@ That is the order for normal declarations. `!important` reverses it: an `!import
 layer loses to every layered one. Do not write
 into a bare `@layer components` or `@layer tokens`: a rule written directly into a
 layer outranks everything in that layer's sublayers.
+
+### Layer order on Next.js
+
+On the App Router, make Nave's order the first import of your root layout, ahead of any
+component and of anything else that brings a stylesheet. Import the `app.css` from
+[Setup](#setup) there (a new Next.js app calls it `globals.css`), or `@navecss/core/layers`
+itself:
+
+```tsx
+// app/layout.tsx
+import './app.css'
+import { Header } from './header'
+```
+
+Next.js links a route's stylesheets in the order they are imported: the root layout's first,
+then each nested layout's, then the page's. So the first import of the root layout comes first on
+every route.
+
+Load a stylesheet from another site, such as a font provider's, with a `<link>` in your root
+layout, never with an `@import` in your CSS:
+
+```tsx
+// app/layout.tsx
+import './app.css'
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="en">
+      <head>
+        <link rel="stylesheet" href="https://fonts.example.com/inter.css" />
+      </head>
+      <body>{children}</body>
+    </html>
+  )
+}
+```
+
+Next.js renders that `<link>` after its own stylesheets, so whatever layers it declares come after
+Nave's. An `@import` of the same URL can come before them, and no order inside your CSS prevents
+it. Next.js can move such an `@import` above everything it bundles with it, `@navecss/core/layers`
+and the order statement included, even when the root layout imports `@navecss/core/layers` first.
+Whether it does depends on how Next.js splits the app's CSS into files, which you do not choose.
+Writing the order statement above the `@import` does not help either: Turbopack moves the `@import`
+back above it, and webpack moves it below your rules, where the browser ignores it and never loads
+the stylesheet.
+
+Do not put the order statement in an inline `<style>` on the App Router, nor in a React `<style>`
+with `precedence`. Next.js places its stylesheets ahead of everything your layout writes into
+`<head>`, so the statement comes after them and the order inverts. The inline statement
+[Astro](#astro) uses does not carry over.
+
+For an order that holds whatever the import order, open each stylesheet of yours that declares a
+layer with `@import url('@navecss/core/layers');`, CSS Modules included:
+
+```css
+/* card.module.css */
+@import url('@navecss/core/layers');
+
+@layer components.consumer {
+  .root {
+    @nave flex;
+  }
+}
+```
+
+That stylesheet then registers Nave's seven layers before its own, wherever Next.js puts it.
+Components copied from `@navecss/base-ui`'s registry already open with the statement.
+
+On the Pages Router, put the statement in an inline `<style>`, first in the `<Head>` of
+`pages/_document`. There it comes before the stylesheets:
+
+```tsx
+// pages/_document.tsx
+import { Html, Head, Main, NextScript } from 'next/document'
+
+export default function Document() {
+  return (
+    <Html lang="en">
+      <Head>
+        <style>
+          {
+            '@layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;'
+          }
+        </style>
+      </Head>
+      <body>
+        <Main />
+        <NextScript />
+      </body>
+    </Html>
+  )
+}
+```
+
+The statement is the one `@navecss/core/layers` holds, and the two must stay identical.
 
 ---
 
@@ -828,6 +929,8 @@ If you are using only `cx()` or tokens, you do not need to install it.
 To ship only the atoms the build can read a use for, use
 [`@navecss/prune`](https://github.com/navecss/navecss/tree/main/packages/prune#readme) in place of
 this plugin. The setup below keeps every atom.
+
+Keep Nave's layer order as [Layer order on Next.js](#layer-order-on-nextjs) says.
 
 Next.js reads a PostCSS plugin by its package name, so give it the name as a key and do not
 call `navePlugin()`:

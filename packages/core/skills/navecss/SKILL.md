@@ -320,10 +320,16 @@ Nave’s layer order: `@layer tokens.defaults, tokens.presets, reset, atomic, co
 
 The order holds only if it is the first `@layer` declaration the page sees:
 a stylesheet that declares a layer and loads earlier fixes that layer’s position first,
-and the order inverts with no error.
+and the order inverts; the browser reports nothing.
 So keep `@navecss/core/layers`, the order statement alone, as the first import of the
 entry stylesheet, and load that stylesheet before anything that brings its own stylesheet,
 components included.
+On Next.js’s App Router the entry is the root layout: import it first there, and never put
+the order statement in an inline `<style>`, which Next.js places after its stylesheets.
+A stylesheet from another site, such as a font provider’s, breaks the order when CSS
+loads it with an `@import`: Vite and Next.js can move that `@import` above the order
+statement. On Next.js, load it with a `<link>` in the root layout’s `<head>` instead;
+on Vite, put the order statement in a `<style>` first in the page’s `<head>`.
 
 Your own component CSS goes in `@layer components.consumer`; a deliberate exception goes in
 `@layer overrides`, which beats every other layer. A rule left outside any layer beats them
