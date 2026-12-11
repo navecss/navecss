@@ -175,16 +175,18 @@ import { navePlugin } from '@navecss/core/vite'
 export default defineConfig({
   // your existing options stay as they are; add navePlugin() to your existing plugins
   plugins: [navePlugin()],
-  build: { cssTarget: ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18'] },
 })
 ```
 
-`build.cssTarget` is the browser floor, in Vite's terms. Vite's default targets
-older browsers, and building for them gains you nothing, because the output
-still needs the floor. It does cost you something: Vite rewrites `light-dark()`
-in Nave's colours into an emulation that a `color-scheme` set from script, or on
-part of the page, does not switch. The plugin sets no floor of its own: that
-floor is a requirement of Nave's stylesheets, whether or not you write `@nave`.
+The plugin sets Vite's `build.cssTarget` to Nave's browser floor when your
+config sets neither `build.cssTarget` nor `build.target`. Vite's own default
+targets older browsers, and building for them gains you nothing, because the
+output still needs the floor. It does cost you something: Vite rewrites
+`light-dark()` in Nave's colours into an emulation that a `color-scheme` set
+from script, or on part of the page, does not switch. A target you set yourself,
+in either key, is used as you wrote it, and `vite build` warns when the CSS
+target is below the floor. The floor applies to all the CSS the build writes,
+yours included.
 Already on the PostCSS plugin? Move `navePlugin()` from `css.postcss` (or
 `postcss.config.js`) to `plugins`, importing it from `@navecss/core/vite`;
 leaving both is harmless. The
