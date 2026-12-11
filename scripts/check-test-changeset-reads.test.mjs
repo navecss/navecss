@@ -81,16 +81,16 @@ const HELPER_IMPORT =
  */
 const FIXTURE_ONLY = new Map([
   [
+    'packages/core/test/vite-css-target-floor-guard.test.ts',
+    'writes invented fragments into a scratch tree to show which spellings the floor guard reds',
+  ],
+  [
     'packages/stylelint-config/test/package-shape.test.ts',
     'writes and removes fragments in a scratch copy of the directory',
   ],
   [
     'scripts/check-no-pending-changesets.test.mjs',
     'builds its own scratch directory of invented fragments for the gate it tests',
-  ],
-  [
-    'packages/core/test/vite-css-target-floor-guard.test.ts',
-    'writes invented fragments into a scratch tree to show which spellings the floor guard reds',
   ],
 ])
 
