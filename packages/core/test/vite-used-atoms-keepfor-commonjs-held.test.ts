@@ -10,7 +10,7 @@ import { ModuleKind, transpileModule } from 'typescript'
 import { describe, expect, it } from 'vitest'
 
 import { atomLayerAtoms, atoms } from './helpers/used-atoms-app.ts'
-import { KEEP_FLEX, NAVE_APP, run, takenLine } from './helpers/used-atoms-keepfor.ts'
+import { KEEP_FLEX, KEEP_NONE, NAVE_APP, run, takenLine } from './helpers/used-atoms-keepfor.ts'
 import { IMPORT } from './helpers/used-atoms-rows.ts'
 
 const MANIFEST = JSON.stringify({
@@ -111,15 +111,55 @@ describe('AC-used-atoms-52 - rows 38 and 39: a barrel TypeScript builds to Commo
       expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
     },
   )
+})
 
-  it('cannot be built by Vite when the module that re-exports cx is itself compiled to CommonJS: Nave’s cx has no require condition', async () => {
-    const packages = ui(compiled(STAR), {
-      'cn.js': compiled("export { cx as cn } from '@navecss/core/cx'\n"),
+/**
+ * Row 52's `@acme/ui`: the barrel and `cn.js` both built to CommonJS by TypeScript.
+ */
+function fullCompile(options: { importHelpers: boolean }): Packages {
+  return ui(compiled(STAR, options), {
+    'cn.js': compiled("export { cx as cn } from '@navecss/core/cx'\n", options),
+  })
+}
+
+describe('AC-used-atoms-52 - row 52: the barrel and the module that re-exports cx, both built to CommonJS', () => {
+  const lists = [
+    { list: "['flex']", keepFor: KEEP_FLEX },
+    { list: '[]', keepFor: KEEP_NONE },
+  ] as const
+  const apps = [
+    { taking: 'taking cn', app: APP_CN },
+    { taking: 'taking only Menu', app: ONLY_MENU },
+  ] as const
+  const builds = ['off', 'on'].flatMap((helpers) =>
+    lists.flatMap((list) =>
+      apps.map((app) => ({
+        helpers,
+        ...list,
+        ...app,
+        packages: fullCompile({ importHelpers: helpers === 'on' }),
+      })),
+    ),
+  )
+
+  it.each(builds)(
+    'importHelpers $helpers, listed with $list, the application $taking: held, never green with block missing',
+    async ({ app, keepFor, packages }) => {
+      const built = await run(app, packages, { keepFor })
+
+      expect(heldLineOf(built.error), built.error).toContain('node_modules/@acme/ui/cn.js')
+      expect(built.error).not.toContain('is not exported under the conditions')
+    },
+  )
+
+  it('is green with atomic: all set, and the layer holds block', async () => {
+    const built = await run(APP_CN, fullCompile({ importHelpers: false }), {
+      keepFor: KEEP_FLEX,
+      atomic: 'all',
     })
-    const built = await run(APP_CN, packages, { keepFor: KEEP_FLEX })
 
-    expect(built.error).toContain('is not exported under the conditions')
-    expect(built.error).not.toContain(' uses cx in ')
+    expect(built.error).toBeUndefined()
+    expect(atomLayerAtoms(built.css)).toContain('block')
   })
 })
 

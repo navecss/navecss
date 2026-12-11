@@ -19,6 +19,7 @@ import {
   valueSpecifiersOf,
 } from './vite-ast.ts'
 import { CX_ONLY } from './vite-cx-take-keys.ts'
+import { requireCallsOf } from './vite-require-takes.ts'
 import { isUsedAsCallsOnly } from './vite-require-uses.ts'
 
 export interface SourceFormOptions {
@@ -38,6 +39,10 @@ export interface SourceFormOptions {
    * Whether the module belongs to a dependency.
    */
   readonly isDependency?: boolean | undefined
+  /**
+   * Whether the module belongs to a package `keepFor` lists.
+   */
+  readonly isStoodInFor?: boolean | undefined
 }
 
 const REEXPORT_TEXT =
@@ -46,6 +51,8 @@ const SECOND_HOP_TEXT =
   'a re-export of the cx of a module listed in cxModules, which the build follows one step only.'
 const DYNAMIC_IMPORT_TEXT =
   'a dynamic import of cx, which the build cannot follow. Import it at the top of the module.'
+const REQUIRE_TEXT =
+  'a require of cx used other than as calls, which the build cannot follow. Import it at the top of the module.'
 
 /**
  * Whether an export-from statement exports `cx`: a star re-export always does, a named one when
@@ -146,7 +153,38 @@ function sourceFormProblem(
 }
 
 /**
- * Re-exports straight from a `cx` source, and dynamic imports of one.
+ * The problems a CommonJS require of Nave's own `cx` makes in a package `keepFor` lists (a
+ * `require()`, TypeScript's `import x = require()`, or a `createRequire()` result). One used as
+ * calls only is the package's own call, which `keepFor` stands in for, and makes none. Any other
+ * use hands `cx` out where the build cannot follow it, so it stays an error whatever the
+ * application imports, as a dynamic import used that way does. Outside a listed package the
+ * build-end check of the modules that import `cx` reports each require instead.
+ */
+function requireProblems(
+  code: string,
+  program: AstNode,
+  options: SourceFormOptions,
+  analysis: ScopeAnalysis,
+): Problem[] {
+  if (options.isStoodInFor !== true) return []
+  const isNaveCx = (specifier: string): boolean =>
+    options.cxSources.has(specifier) && options.declaredSources?.has(specifier) !== true
+  return requireCallsOf(program)
+    .filter(
+      ({ node, specifier }) => isNaveCx(specifier) && !isUsedAsCallsOnly(analysis, node, CX_ONLY),
+    )
+    .map(({ node }) => ({
+      kind: 'reference',
+      offset: node.start,
+      construct: code.slice(node.start, node.end),
+      text: REQUIRE_TEXT,
+      isUnboundHandOut: true,
+    }))
+}
+
+/**
+ * Re-exports straight from a `cx` source, dynamic imports of one, and, in a package `keepFor`
+ * lists, CommonJS requires of Nave's own `cx` used other than as calls.
  */
 export function sourceFormProblems(
   code: string,
@@ -162,5 +200,5 @@ export function sourceFormProblems(
     if (problem) problems.push(problem)
     pushAll(stack, childrenOf(node))
   }
-  return problems
+  return [...problems, ...requireProblems(code, program, options, analysis)]
 }

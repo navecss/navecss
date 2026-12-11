@@ -608,7 +608,10 @@ re-exports it. A module that gives `cx` out under another name, as a default
 or inside a namespace, or by assigning it first (`export const cn = cx`), still fails when your code
 takes that export, and the report names each file of yours that does: import `cx` from
 `@navecss/core/cx` there instead. A module of the package that uses `cx` where the build cannot
-follow it to an export, such as `obj.cn = cx`, `memo(cx)` or `{ cn: cx }`, or that takes a module
+follow it to an export, such as `obj.cn = cx`, `memo(cx)` or `{ cn: cx }`, or that requires
+`@navecss/core/cx` (by `require()`, `import x = require()` or `createRequire()`) and uses it other
+than as calls, as the CommonJS TypeScript writes for `export { cx as cn } from '@navecss/core/cx'`
+does, or that takes a module
 holding a `cx` export in a way the build reads neither as calls only nor as a forward,
 such as the CommonJS that Babel, esbuild or Rollup write for `export * from`, fails whenever it is
 part of the build, whatever your code takes from the package, because the build cannot tell whether

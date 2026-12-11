@@ -127,7 +127,7 @@ function requiredBy(node: AstNode, requireNames: ReadonlySet<string>): string | 
 /**
  * Every CommonJS require of `program` that writes a string, with that string.
  */
-function requireCallsOf(program: AstNode): { node: AstNode; specifier: string }[] {
+export function requireCallsOf(program: AstNode): { node: AstNode; specifier: string }[] {
   const nodes = nodesIn(program)
   const requireNames = requireNamesIn(nodes)
   return nodes.flatMap((node) => {
