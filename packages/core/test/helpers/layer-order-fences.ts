@@ -44,7 +44,13 @@ const isStylesheet = (specifier: string): boolean =>
   specifier.endsWith('.css') || specifier === '@navecss/core/layers'
 
 /**
- * Whether a fence is the root layout importing its stylesheet first and a component after it.
+ * What the recipe names as the root layout's first import: the stylesheet Setup has the reader
+ * write, under either of its two names, or the layers entry itself.
+ */
+const ORDER_IMPORTS = new Set(['./app.css', './globals.css', '@navecss/core/layers'])
+
+/**
+ * Whether a fence is the root layout importing Nave's order first and a component after it.
  */
 export function isImportFirstFence(fence: Fence): boolean {
   const imports = importsOf(fence)
@@ -52,7 +58,7 @@ export function isImportFirstFence(fence: Fence): boolean {
     isTsx(fence) &&
     fence.body.includes('app/layout.tsx') &&
     imports.length > 1 &&
-    isStylesheet(imports[0]!) &&
+    ORDER_IMPORTS.has(imports[0]!) &&
     imports.slice(1).some((specifier) => !isStylesheet(specifier))
   )
 }

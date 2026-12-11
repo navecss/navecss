@@ -33,7 +33,7 @@ import {
   REPO_ROOT,
   trackedInlineStatements,
 } from './helpers/layer-order-fences.ts'
-import { brokenAnchors } from './helpers/layer-order-markdown.ts'
+import { brokenAnchors, sectionOrEmpty } from './helpers/layer-order-markdown.ts'
 
 const docs = readRecipeDocs()
 
@@ -96,6 +96,33 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     // Control: a link to a heading the README does not have is reported.
     expect(brokenAnchors(`${docs.coreReadme}\n[gone](#no-such-heading)\n`)).toEqual([
       'no-such-heading',
+    ])
+  })
+
+  it('control: a link to a repeated heading resolves by its numbered anchor, and only by it', () => {
+    const repeated = '## Use\n\n## Use\n\n[first](#use) [second](#use-1) [third](#use-2)\n'
+
+    expect(brokenAnchors(repeated)).toEqual(['use-2'])
+  })
+
+  it('control: a heading line inside a fenced block opens no section and closes no fence', () => {
+    const fenced = '```md\n## Setup\n~~~\n```\n\n[setup](#setup)\n'
+
+    expect(sectionOrEmpty('## Setup', fenced)).toBe('')
+    expect(brokenAnchors(fenced)).toEqual(['setup'])
+    expect(sectionOrEmpty('## Setup', `${fenced}\n## Setup\n\nText.\n`)).toBe('## Setup\n\nText.')
+  })
+
+  it('control: a root layout fence whose first import is some other stylesheet is reported', () => {
+    const other = problemsWith('coreReadme', (text) =>
+      text.replaceAll(
+        "// app/layout.tsx\nimport './app.css'",
+        "// app/layout.tsx\nimport './theme.css'",
+      ),
+    )
+
+    expect(other).toEqual([
+      `${DOC_PATHS.coreReadme}: no root layout fence whose first import is the stylesheet, a component after it`,
     ])
   })
 
@@ -290,8 +317,11 @@ describe('AC-layer-order-guard-31: the _document fence’s order statement is th
     const body = documentFence(docs.coreReadme).body
     const afterHead = body.slice(body.indexOf('<Head>') + '<Head>'.length)
 
+    const first = afterHead.trimStart()
+
     expect(body).toContain('<Head>')
-    expect(afterHead.trimStart().startsWith('<style>')).toBe(true)
+    expect(first.startsWith('<style>')).toBe(true)
+    expect(first.split('</style>', 1)[0]).toContain(documentStatement(docs.coreReadme))
   })
 
   it('control: a copy of layers.css with two layer names swapped reports a difference', () => {

@@ -4,7 +4,7 @@
  * heading it sits under and the nouns it names, never by a sentence's bytes. Not a test file and
  * registers no tests.
  */
-import { readmeSection } from './astro-readme.ts'
+import { fenceAfter, readmeSection } from './astro-readme.ts'
 
 interface MarkdownLine {
   readonly isFenced: boolean
@@ -15,13 +15,11 @@ interface MarkdownLine {
  * Every line of `markdown` with whether it belongs to a fenced block, the fence lines included.
  */
 function linesOf(markdown: string): MarkdownLine[] {
-  let isFenced = false
+  let open: string | undefined
   return markdown.split('\n').map((text) => {
-    if (/^ {0,3}(`{3,}|~{3,})/.test(text)) {
-      isFenced = !isFenced
-      return { isFenced: true, text }
-    }
-    return { isFenced, text }
+    const wasOpen = open !== undefined
+    open = fenceAfter(open, text)
+    return { isFenced: wasOpen || open !== undefined, text }
   })
 }
 
@@ -64,22 +62,43 @@ export function headingsWithSlug(markdown: string, slug: string): number {
 }
 
 /**
+ * The anchors GitHub gives the headings: a heading's slug, and for each later heading with the
+ * same slug, the slug with `-1`, `-2` and so on appended.
+ */
+function anchorsOf(markdown: string): Set<string> {
+  const repeats = new Map<string, number>()
+  const anchors = new Set<string>()
+  for (const line of headingLinesOf(markdown)) {
+    const slug = slugOf(line)
+    const count = repeats.get(slug) ?? 0
+    anchors.add(count === 0 ? slug : `${slug}-${count}`)
+    repeats.set(slug, count + 1)
+  }
+  return anchors
+}
+
+/**
  * Every in-page link target (`](#anchor)`) outside fenced blocks that no heading has the anchor of.
  */
 export function brokenAnchors(markdown: string): string[] {
-  const slugs = new Set(headingLinesOf(markdown).map((line) => slugOf(line)))
+  const anchors = anchorsOf(markdown)
   return proseOf(markdown)
     .matchAll(/\]\(#([^)\s]+)\)/g)
     .map((match) => match[1]!)
-    .filter((anchor) => !slugs.has(anchor))
+    .filter((anchor) => !anchors.has(anchor))
     .toArray()
 }
 
 /**
- * The section a heading opens, or the empty string when the document has no such heading.
+ * The section a heading opens, or the empty string when the document has no such heading. A line
+ * inside a fenced block is not a heading, whatever it reads.
  */
 export function sectionOrEmpty(heading: string, markdown: string): string {
-  return markdown.split('\n').includes(heading) ? readmeSection(heading, markdown) : ''
+  const lines = linesOf(markdown)
+  const start = lines.findIndex((line) => !line.isFenced && line.text === heading)
+  if (start === -1) return ''
+  const fromHeading = lines.slice(start).map((line) => line.text)
+  return readmeSection(heading, fromHeading.join('\n'))
 }
 
 /**
