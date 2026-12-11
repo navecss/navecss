@@ -8,6 +8,8 @@
  * text says and whatever else it imports, fails the build naming the importer and the specifier.
  * Vite leaves a module required through `createRequire()` out of the graph, so a module that takes
  * `cx` that way is found from its own parse, and fails the build as a plain `require()` of it does.
+ * A module of a package `keepFor` lists is not judged by its imports, since `keepFor` stands in for
+ * its calls, but by what it hands out of a `cx` it takes through a specifier of its own.
  */
 import path from 'node:path'
 
@@ -17,6 +19,7 @@ import type { UsedContext } from './vite-used.ts'
 
 import { CX_SOURCE } from './vite-collect.ts'
 import { filePathOf } from './vite-css-id.ts'
+import { handedOutSpecifiers } from './vite-cx-handed-out.ts'
 import { isDependencyId } from './vite-module-id.ts'
 import { isNaveOwn, moduleLabel, packageNameOf } from './vite-module-kind.ts'
 import { compareText } from './vite-problems.ts'
@@ -144,40 +147,39 @@ async function lineOf(
 }
 
 /**
- * The lines for the modules the graph lists as importers of `cx`.
+ * The modules to check: those the graph lists as importers of `cx`, and those whose text holds a
+ * `createRequire()`, which the graph does not link to what they require.
  */
-async function importerLines(
-  ctx: RenderContext,
-  context: UsedContext,
-  input: { readonly ids: ReadonlySet<string>; readonly known: Known },
-): Promise<string[]> {
-  const lines: string[] = []
-  for (const id of input.ids) {
-    const importer = await candidateOf(ctx, context, id)
-    const line = importer && (await lineOf(ctx, context, importer, input.known))
-    if (line) lines.push(line)
+function idsToCheck(ctx: RenderContext, importers: ReadonlySet<string>): Set<string> {
+  const ids = new Set(importers)
+  const graph = ctx.getModuleIds?.() ?? []
+  for (const id of graph) {
+    if (ctx.getModuleInfo?.(id)?.code?.includes('createRequire') === true) ids.add(id)
   }
-  return lines
+  return ids
 }
 
 /**
- * The lines for the modules the graph does not list as importers of `cx` that take it through
- * `createRequire()`.
+ * The line for the module `id`, or `undefined` when the build read every take of `cx` it makes.
  */
-async function createRequireLines(
+async function moduleLineOf(
   ctx: RenderContext,
   context: UsedContext,
-  input: { readonly importers: ReadonlySet<string>; readonly known: Known },
-): Promise<string[]> {
-  const lines: string[] = []
-  const ids = [...(ctx.getModuleIds?.() ?? [])].filter((id) => !input.importers.has(id))
-  for (const id of ids) {
-    const importer = await candidateOf(ctx, context, id)
-    if (importer && (await isCreateRequiringCx(ctx, importer, input.known))) {
-      lines.push(lineFor(moduleLabel(context.root, importer.id), []))
-    }
+  input: { readonly id: string; readonly importers: ReadonlySet<string>; readonly known: Known },
+): Promise<string | undefined> {
+  const { id, importers, known } = input
+  const code = ctx.getModuleInfo?.(id)?.code
+  if (code === null || code === undefined || isNaveOwn(id)) return undefined
+  const importer = { id, code }
+  const label = moduleLabel(context.root, id)
+  if (await isStoodInFor(context, id)) {
+    const handedOut = await handedOutSpecifiers(ctx, importer, (specifier) =>
+      isResolvingToCx(ctx, specifier, importer, known),
+    )
+    return handedOut.length > 0 ? lineFor(label, handedOut) : undefined
   }
-  return lines
+  if (importers.has(id)) return lineOf(ctx, context, importer, known)
+  return (await isCreateRequiringCx(ctx, importer, known)) ? lineFor(label, []) : undefined
 }
 
 /**
@@ -189,10 +191,11 @@ export async function checkCxImporters(ctx: RenderContext, context: UsedContext)
   if (!resolved) return
   const known = { cxId: resolved.id, answers: new Map<string, boolean>() }
   const importers = new Set(importerIdsOf(ctx, resolved.id))
-  const lines = [
-    ...(await importerLines(ctx, context, { ids: importers, known })),
-    ...(await createRequireLines(ctx, context, { importers, known })),
-  ]
+  const lines: string[] = []
+  for (const id of idsToCheck(ctx, importers)) {
+    const line = await moduleLineOf(ctx, context, { id, importers, known })
+    if (line) lines.push(line)
+  }
   if (lines.length === 0) return
   const count = lines.length === 1 ? '1 module imports' : `${lines.length} modules import`
   ctx.error(
