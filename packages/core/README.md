@@ -68,15 +68,15 @@ a stylesheet of yours that declares a layer and loads earlier fixes that
 layer's position first, and the order inverts. The browser reports nothing. So keep
 `@navecss/core/layers`, the order statement alone, as the first line of
 `app.css`, and import `app.css` in your entry file before anything that brings
-its own stylesheet, components included. On Next.js that entry file is your root
-layout, and an inline `<style>` does not work there:
+its own stylesheet, components included. On Next.js's App Router that entry file is your root
+layout, and an inline `<style>` does not work there; the Pages Router takes another recipe:
 [Layer order on Next.js](#layer-order-on-nextjs). The `@navecss/core` import after it
 repeats the same statement, which changes nothing
 ([why, and where your CSS goes](https://github.com/navecss/navecss/blob/main/docs/04-adr/0003-layer-cascade-contract.md)).
 
 Keep an `@import` of another site's stylesheet, such as a font provider's, out of
 your CSS. Vite and Next.js can move it above the order statement, whatever line you
-write it on. On Next.js, load it with a `<link>` in your root layout.
+write it on. On Next.js's App Router, load it with a `<link>` in your root layout.
 
 Your component CSS goes in `@layer components.consumer`, and a deliberate
 exception goes in `@layer overrides`, which beats every other layer. Left outside
@@ -123,7 +123,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 }
 ```
 
-Next.js renders that `<link>` after its own stylesheets, so whatever layers it declares come after
+Next.js renders that `<link>` after its own stylesheets, so no layer it declares can come before
 Nave's. An `@import` of the same URL can come before them, and no order inside your CSS prevents
 it. Next.js can move such an `@import` above everything it bundles with it, `@navecss/core/layers`
 and the order statement included, even when the root layout imports `@navecss/core/layers` first.

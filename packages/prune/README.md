@@ -74,7 +74,7 @@ first import of your root layout, ahead of any component. An inline `<style>` do
 Load a stylesheet from another site, such as a font provider's, with a `<link>` in the root
 layout, never with an `@import` in your CSS: Next.js can move that `@import` above Nave's layers.
 [Layer order on Next.js](https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs)
-has the recipe, the Pages Router's included.
+has the recipe for the App Router and the Pages Router.
 
 ## Which atoms the build ships
 
