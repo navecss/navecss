@@ -437,6 +437,7 @@ export default defineConfig([
       // page's fixtures, which sit beside it.
       '**/scripts/generate-lightningcss-fixtures.ts',
       '**/scripts/generate-no-bundler-fixture.ts',
+      '**/scripts/generate-vite-lightningcss-floor-fixtures.ts',
       // Same shape again: a one-line "Wrote <path>" progress line for the doc/data generators
       // (ATOMS.md, TOKENS.md, nave.css-data.json, SKILL.md) run by hand or from a maintainer's
       // own terminal, never imported for their output.
