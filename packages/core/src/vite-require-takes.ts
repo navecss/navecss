@@ -80,17 +80,24 @@ function nodesIn(program: AstNode): AstNode[] {
 }
 
 /**
- * The names of a `require` function: `require`, and those bound to the result of a `createRequire()`
- * call.
+ * The names bound to the result of a `createRequire()` call.
  */
-function requireNamesIn(nodes: readonly AstNode[]): Set<string> {
-  const names = new Set<string>(['require'])
+function createdRequireNamesIn(nodes: readonly AstNode[]): Set<string> {
+  const names = new Set<string>()
   for (const node of nodes) {
     const id = nodeAt(node, 'id')
     if (node.type !== 'VariableDeclarator' || id?.type !== 'Identifier') continue
     if (isCreateRequireCall(nodeAt(node, 'init'))) names.add(id.name as string)
   }
   return names
+}
+
+/**
+ * The names of a `require` function: `require`, and those bound to the result of a `createRequire()`
+ * call.
+ */
+function requireNamesIn(nodes: readonly AstNode[]): Set<string> {
+  return new Set(['require', ...createdRequireNamesIn(nodes)])
 }
 
 /**
@@ -134,6 +141,20 @@ export function requireCallsOf(program: AstNode): { node: AstNode; specifier: st
     const specifier = requiredBy(node, requireNames)
     return specifier === undefined ? [] : [{ node, specifier }]
   })
+}
+
+/**
+ * Every specifier `program` requires through `createRequire()`, each once: by a call of a name bound
+ * to its result, or of the call itself. Vite leaves a module required this way out of the graph.
+ */
+export function createRequireSpecifiersIn(program: AstNode): string[] {
+  const nodes = nodesIn(program)
+  const created = createdRequireNamesIn(nodes)
+  const specifiers = nodes.flatMap((node) => {
+    const specifier = node.type === 'CallExpression' ? requiredBy(node, created) : undefined
+    return specifier === undefined ? [] : [specifier]
+  })
+  return [...new Set(specifiers)]
 }
 
 /**

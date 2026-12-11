@@ -6,7 +6,9 @@
  * build cannot follow it, and fails the build whatever the application imports, with no `keepFor`
  * entry that clears it. Outside a listed package (an unlisted dependency, or the application), each
  * `require()` and `import x = require()` form keeps the line it printed before: an import of `cx`
- * through a specifier the build does not follow.
+ * through a specifier the build does not follow. Each `createRequire()` form prints that same line:
+ * Vite leaves a module required that way out of the graph, so the take is read from the requiring
+ * module's own parse and judged as a plain `require()` of the same specifier.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -164,6 +166,7 @@ function named(forms: readonly Form[]): (readonly [string, Form])[] {
 }
 
 const UNFOLLOWED = 'imports cx through a specifier the build does not'
+const UNREAD = 'imports cx through a specifier the build does not read.'
 
 describe('AC-used-atoms-52 - row 53: a listed dependency that hands out a cx it requires', () => {
   const rows = HANDED_OUT.flatMap((form) =>
@@ -209,9 +212,7 @@ describe('AC-used-atoms-52 - row 54: a listed dependency that requires cx and on
 })
 
 describe('AC-used-atoms-52 - row 55: the same forms outside a listed package keep their line', () => {
-  // Not the createRequire() forms: Vite leaves a module required that way out of the graph (row
-  // 37), so outside a listed package nothing reports them, before this change and after it.
-  const forms = [...HANDED_OUT, ...CALLED].filter((form) => !form.name.includes('createRequire'))
+  const forms = [...HANDED_OUT, ...CALLED]
   const others = [
     ['no keepFor entry', {}],
     ['a keepFor entry for another package', { keepFor: { '@other/ui': ['flex'] } }],
@@ -237,5 +238,18 @@ describe('AC-used-atoms-52 - row 55: the same forms outside a listed package kee
 
     expect(built.error, built.error).toContain(UNFOLLOWED)
     expect(heldLineOf(built.error)).toBeUndefined()
+  })
+
+  const lineRows = forms.map((form) => [form.name, form] as const)
+
+  it.each(lineRows)('%s in the application prints the line naming the module', async (_, form) => {
+    const [file, text] = form.app
+    const code = `import './${file.slice('src/'.length)}'\n${ONLY_MENU}`
+    const packages = {
+      '@acme/ui': { 'package.json': manifest('./index.js', true), 'index.js': MENU_ESM },
+    }
+    const built = await run(code, packages, {}, { [file]: text })
+
+    expect(built.error?.split('\n'), built.error).toContain(`${file}: ${UNREAD}`)
   })
 })
