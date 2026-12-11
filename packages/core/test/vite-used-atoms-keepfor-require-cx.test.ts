@@ -187,6 +187,7 @@ describe('AC-used-atoms-52 - row 53: a listed dependency that hands out a cx it 
     )
 
     expect(built.error).toBeUndefined()
+    expect(atomLayerAtoms(built.css)).toEqual(expect.arrayContaining(['block', 'flex']))
   })
 })
 

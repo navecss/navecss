@@ -219,6 +219,22 @@ describe('AC-directive-core-27 — the export map only grows, and core gains no 
     expect(() => assertPublishedExportsPresent(tampered)).toThrow()
   })
 
+  it('reds the real guard against a default naming another file than import (control)', () => {
+    const tampered: Record<string, unknown> = {
+      ...PUBLISHED_0_1_0_EXPORTS,
+      './cx': { types: './dist/cx.d.ts', import: './dist/cx.js', default: './dist/elsewhere.js' },
+    }
+    expect(() => assertPublishedExportsPresent(tampered)).toThrow()
+  })
+
+  it('keeps a default naming the import file out of the comparison (control)', () => {
+    const grown: Record<string, unknown> = {
+      ...PUBLISHED_0_1_0_EXPORTS,
+      './cx': { types: './dist/cx.d.ts', import: './dist/cx.js', default: './dist/cx.js' },
+    }
+    expect(() => assertPublishedExportsPresent(grown)).not.toThrow()
+  })
+
   it('reds the real guard against a condition nested inside import (control)', () => {
     const tampered: Record<string, unknown> = {
       ...PUBLISHED_0_1_0_EXPORTS,
