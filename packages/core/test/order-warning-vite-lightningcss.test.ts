@@ -1,8 +1,10 @@
 /**
- * AC-native-apply-order-44 (Tier A): under Vite's `css.transformer: 'lightningcss'` below the
- * floor keys, Lightning CSS has split a rule before Nave's transform, so only atom pairs are
- * checked; with both floor keys set every shape is checked. The stale-marker report is off under
- * that transformer at any targets, while the other reports about a marker still print.
+ * AC-native-apply-order-44 (Tier A), re-pointed by AC-vite-css-target-22: under Vite's
+ * `css.transformer: 'lightningcss'` at Vite's previous default targets, stated explicitly (below
+ * the floor), Lightning CSS has split a rule before Nave's transform, so only atom pairs are
+ * checked; with both floor keys set every shape is checked, and so with neither key stated, since
+ * the plugin then sets the floor. The stale-marker report is off under that transformer at any
+ * targets, while the other reports about a marker still print.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -10,9 +12,10 @@ import type { ScratchApp } from './helpers/vite-app.ts'
 
 import {
   FLOOR_KEYS,
-  LIGHTNING_DEFAULT_TARGETS,
+  LIGHTNING_NO_KEYS,
   occurrences,
   orderProject,
+  PREVIOUS_KEYS,
 } from './helpers/order-warning-vite.ts'
 import { runViteBuild } from './helpers/vite-cli.ts'
 import { runHook } from './helpers/vite-hook.ts'
@@ -41,8 +44,8 @@ async function build(css: string, keys: string): Promise<string> {
 }
 
 describe('AC-native-apply-order-44: Lightning CSS below the floor', () => {
-  it('prints exactly two warnings at default targets: the atom pairs of c2 and d3', async () => {
-    const output = await build(PROJECT, LIGHTNING_DEFAULT_TARGETS)
+  it('AC-vite-css-target-22: prints exactly two warnings at Vite’s previous targets, stated: the atom pairs of c2 and d3', async () => {
+    const output = await build(PROJECT, PREVIOUS_KEYS)
 
     expect(occurrences(output, '@nave: ')).toBe(2)
     expect(occurrences(output, '"flex" comes after "hideDesktopUp"')).toBe(2)
@@ -58,6 +61,12 @@ describe('AC-native-apply-order-44: Lightning CSS below the floor', () => {
     expect(occurrences(output, '"flex" comes after "hideDesktopUp"')).toBe(2)
     expect(output).toContain('the &:focus block comes after')
   })
+
+  it('AC-vite-css-target-22 control: with neither key stated the plugin sets the floor, so four print', async () => {
+    const output = await build(PROJECT, LIGHTNING_NO_KEYS)
+
+    expect(occurrences(output, '@nave: ')).toBe(4)
+  })
 })
 
 describe('AC-native-apply-order-44: the stale-marker report under Lightning CSS', () => {
@@ -65,7 +74,7 @@ describe('AC-native-apply-order-44: the stale-marker report under Lightning CSS'
   const OTHERS =
     '.m { @nave /* nave-allow-override: */ flex; }\n.n { @nave /* nave-allow-override: nope-prop */ flex; }\n.o { @nave /* nave-allow-override display */ flex; }\n'
 
-  it.each([LIGHTNING_DEFAULT_TARGETS, FLOOR_KEYS])(
+  it.each([PREVIOUS_KEYS, FLOOR_KEYS])(
     'a build prints no report about a marker that covers nothing',
     async (keys) => {
       const output = await build(STALE, keys)

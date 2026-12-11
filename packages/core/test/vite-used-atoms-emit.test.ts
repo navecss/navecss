@@ -21,6 +21,7 @@ import {
   parseAtomicLayer,
   withoutAtomicLayer,
 } from './helpers/css-layer.ts'
+import { OLD, OLD_LC } from './helpers/previous-targets.ts'
 import {
   APP_CSS,
   appFiles,
@@ -35,11 +36,12 @@ import {
 import { type Transformer, VITE_APIS, type ViteApi } from './helpers/vite-app.ts'
 
 const TRANSFORMERS: Transformer[] = ['postcss', 'lightningcss']
-// Lightning CSS at Vite's own default browser targets (the fixtures' floor is above them), which
-// is where it lowers nesting and, minifying, merges two rules that share their declarations.
+// Lightning CSS at Vite's previous default browser targets, stated (the fixtures' floor is above
+// them, and stating nothing now gets the floor), which is where it lowers nesting and, minifying,
+// merges two rules that share their declarations (AC-vite-css-target-24).
 const VITE_DEFAULTS = {
-  build: { cssTarget: undefined, cssMinify: 'lightningcss' },
-  config: { css: { transformer: 'lightningcss' } },
+  build: { cssTarget: OLD, cssMinify: 'lightningcss' },
+  config: { css: { transformer: 'lightningcss', lightningcss: { targets: OLD_LC } } },
 }
 // The re-feed of Vite's CSS step is a Vite internal, so every row runs on each Vite measured.
 const LEGS = Object.entries(VITE_APIS).flatMap(([version, api]) =>
@@ -582,7 +584,7 @@ ${IMPORT}const c = cx('flex')
 })
 
 describe.each(Object.entries(VITE_APIS))(
-  'Vite %s under Lightning CSS minifying at Vite’s default targets',
+  'Vite %s under Lightning CSS minifying at Vite’s previous default targets, stated',
   (_version, api) => {
     describe('AC-used-atoms-25 - the comparison sees a pseudo-class rule the layer holds apart', () => {
       it('control: a filter keeping only rules whose selector is exactly an emitted class drops the pseudo-class rules of the build’s own layer', async () => {
@@ -737,8 +739,11 @@ describe.each(TRANSFORMERS)('under css.transformer %s', (transformer) => {
     it.each([
       ['the fixtures’ browser floor', {}],
       [
-        'Vite’s default targets, minifying',
-        { build: { cssTarget: undefined }, config: { css: { transformer } } },
+        'Vite’s previous default targets, stated, minifying',
+        {
+          build: { cssTarget: OLD },
+          config: { css: { transformer, lightningcss: { targets: OLD_LC } } },
+        },
       ],
     ] as const)('at %s', async (_name, settings) => {
       const names = Object.keys(atomClassMap)

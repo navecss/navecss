@@ -30,18 +30,7 @@ const CORE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 export const FLOOR: string[] = [...FLOOR_VITE]
 export const FLOOR_LC: Record<string, number> = { ...FLOOR_LIGHTNINGCSS }
 
-/**
- * The targets Vite 8.2.1 and 8.3.5 give `'baseline-widely-available'`, spelled out, so a row that
- * used to reach them by stating nothing still reaches them once the plugin sets the floor.
- */
-export const OLD: string[] = ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4']
-export const OLD_LC: Record<string, number> = {
-  chrome: 111 << 16,
-  edge: 111 << 16,
-  firefox: 114 << 16,
-  safari: (16 << 16) | (4 << 8),
-  ios_saf: (16 << 16) | (4 << 8),
-}
+export { OLD, OLD_LC } from './previous-targets.ts'
 
 export const TRANSFORMERS: readonly Transformer[] = ['postcss', 'lightningcss']
 

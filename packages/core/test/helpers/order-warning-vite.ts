@@ -7,6 +7,7 @@
 import type { ScratchApp } from './vite-app.ts'
 
 import { expandText } from '../../src/directive/expand-text.ts'
+import { OLD, OLD_LC } from './previous-targets.ts'
 import { appFiles, makeUsedApp } from './used-atoms-app.ts'
 
 export const FLOOR_KEYS = `
@@ -16,7 +17,18 @@ export const FLOOR_KEYS = `
     lightningcss: { targets: { chrome: 125 << 16, edge: 125 << 16, firefox: 128 << 16, safari: 18 << 16, ios_saf: 18 << 16 } },
   },`
 
-export const LIGHTNING_DEFAULT_TARGETS = "  css: { transformer: 'lightningcss' },"
+/**
+ * Lightning CSS at Vite's previous default targets, stated in both keys: below the floor, where
+ * Lightning CSS lowers nesting before Nave's transform runs.
+ */
+export const PREVIOUS_KEYS = `
+  build: { cssTarget: ${JSON.stringify(OLD)} },
+  css: { transformer: 'lightningcss', lightningcss: { targets: ${JSON.stringify(OLD_LC)} } },`
+
+/**
+ * Lightning CSS with neither target key stated, which the plugin fills with the floor.
+ */
+export const LIGHTNING_NO_KEYS = "  css: { transformer: 'lightningcss' },"
 
 export interface OrderProject {
   /**

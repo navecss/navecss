@@ -1,5 +1,6 @@
 /**
- * AC-directive-core-32, last clause: at Vite's default targets the plugin's output is judged by
+ * AC-directive-core-32, last clause, re-pointed by AC-vite-css-target-21: at Vite's previous default
+ * targets, stated explicitly (below the floor), the plugin's output is judged by
  * what a real engine computes, not by its shape. `.o { display: grid; @nave flex; }` ends `flex`
  * (the directive's declaration comes later) and `.p { @nave flex; display: grid; }` ends `grid`.
  * The CSS is the text a real `vite build` with the plugin emitted
@@ -19,7 +20,7 @@ function computedDisplay(className: string): string {
   return getComputedStyle(document.querySelector(`.${className}`)!).display
 }
 
-describe('the Vite plugin’s output at default targets, in a real engine', () => {
+describe('the Vite plugin’s output at Vite’s previous targets, stated, in a real engine', () => {
   it('a directive written after a declaration wins the cascade', () => {
     expect(computedDisplay('o')).toBe('flex')
   })
