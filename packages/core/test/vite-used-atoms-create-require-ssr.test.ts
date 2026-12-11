@@ -4,8 +4,9 @@
  * Vite leaves a module required that way out of the graph, so the take is read from the requiring
  * module's own parse and judged as a plain `require()` of the same specifier is: it fails the build
  * with the line that names the module, in either build order. A `.resolve()` is not a take, a
- * dependency the server leaves external keeps its warning, `atomic: 'all'` clears it, and a
- * `createRequire` bound by another name is the one form pinned as not read.
+ * dependency the server leaves external keeps its warning, `atomic: 'all'` clears it, a
+ * `createRequire` imported under another name is read as `createRequire` is, and one assigned to
+ * another name is the one form pinned as not read.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -22,11 +23,15 @@ import { IMPORT } from './helpers/used-atoms-rows.ts'
 
 const CREATE_REQUIRE = "import { createRequire } from 'node:module'\n"
 const TAKE = `${CREATE_REQUIRE}const { cx } = createRequire(import.meta.url)('@navecss/core/cx')\n`
+const RENAMED_TAKE =
+  "import { createRequire as load } from 'node:module'\nconst { cx } = load(import.meta.url)('@navecss/core/cx')\n"
 const RENDER = "export const render = () => cx('block')\n"
 const CLIENT = "import { Menu } from '@acme/ui'\nexport const A = Menu\n"
 const ACME = { 'index.js': `${IMPORT}export const Menu = () => cx('flex')\n` }
 const OTHER_SERVER = "import { Other } from '@other/ui'\nexport const render = () => Other()\n"
 const OTHER = { 'index.js': `${TAKE}export const Other = () => cx('block')\n` }
+const UNREAD_DEPENDENCY =
+  '[plugin nave:collect] @other/ui depends on @navecss/core, but no environment of this build transforms it, so the atoms its cx() calls name are not read. Add it to ssr.noExternal in your Vite config so the build reads it, or list the atoms its calls can produce under its name in keepFor in navePlugin().'
 const HEADER = 'cx through a specifier the build does not follow'
 const ORDER_ERROR = 'The build read atoms after it wrote the CSS'
 const ORDERS = [
@@ -98,6 +103,21 @@ const TAKERS = [
     undefined,
   ],
   [
+    'the server entry, createRequire imported under another name',
+    { server: `${RENAMED_TAKE}${RENDER}` },
+    'src/entry-server.ts',
+    undefined,
+  ],
+  [
+    'a module the server entry imports, createRequire imported under another name',
+    {
+      server: "import { render as r } from './render.ts'\nexport const render = r\n",
+      app: { 'src/render.ts': `${RENAMED_TAKE}${RENDER}` },
+    },
+    'src/render.ts',
+    undefined,
+  ],
+  [
     'an unlisted dependency the server transforms',
     { server: OTHER_SERVER, other: true },
     'node_modules/@other/ui/index.js',
@@ -146,7 +166,7 @@ describe('AC-used-atoms-52 - row 58: the controls of rows 55 to 57', () => {
       const built = await build({ server: OTHER_SERVER, other: true }, order)
 
       expect(built.error).toBeUndefined()
-      expect(pluginWarnings(built.warnings).join('\n')).toContain('@other/ui')
+      expect(pluginWarnings(built.warnings)).toEqual([UNREAD_DEPENDENCY])
     },
   )
 
@@ -185,7 +205,7 @@ describe('AC-used-atoms-52 - row 58: the controls of rows 55 to 57', () => {
   })
 })
 
-describe('AC-used-atoms-52 - row 59: createRequire bound by another name is not read', () => {
+describe('AC-used-atoms-52 - row 59: createRequire assigned to another name is not read', () => {
   const ALIAS = `${CREATE_REQUIRE}const cr = createRequire\nconst { cx } = cr(import.meta.url)('@navecss/core/cx')\n${RENDER}`
 
   const PLACES = [
@@ -205,6 +225,7 @@ describe('AC-used-atoms-52 - row 59: createRequire bound by another name is not 
 
     expect(built.error).toBeUndefined()
     expect(pluginWarnings(built.warnings)).toEqual([])
+    expect(atomLayerAtoms(built.client.css)).toContain('flex')
     expect(atomLayerAtoms(built.client.css)).not.toContain('block')
   })
 })

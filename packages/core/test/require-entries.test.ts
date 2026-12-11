@@ -227,7 +227,8 @@ const REQUIRE_CX_WRONG_TYPE = [
 ].join('\n')
 
 interface CompilerSettings {
-  readonly module: 'nodenext' | 'node16'
+  readonly module: 'nodenext' | 'node16' | 'node20' | 'preserve'
+  readonly moduleResolution?: 'bundler'
   readonly skipLibCheck: boolean
 }
 
@@ -246,6 +247,7 @@ function typecheck(source: string, settings: CompilerSettings): Checked {
     JSON.stringify({
       compilerOptions: {
         module: settings.module,
+        ...(settings.moduleResolution && { moduleResolution: settings.moduleResolution }),
         strict: true,
         noEmit: true,
         skipLibCheck: settings.skipLibCheck,
@@ -271,6 +273,22 @@ function typecheck(source: string, settings: CompilerSettings): Checked {
 describe('TypeScript and a require() of @navecss/core/cx, as the README states', () => {
   it('checks it under module nodenext', () => {
     const { status, output } = typecheck(REQUIRE_CX, { module: 'nodenext', skipLibCheck: false })
+
+    expect(status, output).toBe(0)
+  })
+
+  it('checks it under module node20', () => {
+    const { status, output } = typecheck(REQUIRE_CX, { module: 'node20', skipLibCheck: false })
+
+    expect(status, output).toBe(0)
+  })
+
+  it('checks it under module preserve with moduleResolution bundler', () => {
+    const { status, output } = typecheck(REQUIRE_CX, {
+      module: 'preserve',
+      moduleResolution: 'bundler',
+      skipLibCheck: false,
+    })
 
     expect(status, output).toBe(0)
   })

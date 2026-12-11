@@ -20,6 +20,8 @@ const ONLY_MENU = "import { Menu } from '@acme/ui'\nexport const A = [Menu]\n"
 const MENU_ESM = `${IMPORT}export const Menu = () => cx('flex')\n`
 const REQUIRE_CX = "require('@navecss/core/cx')"
 const CREATE_REQUIRE = "import { createRequire } from 'node:module'\n"
+const RENAMED_REQUIRE = "import { createRequire as load } from 'node:module'\n"
+const RENAMED_BARE_REQUIRE = "import { createRequire as load } from 'module'\n"
 
 type Files = Record<string, string>
 
@@ -126,6 +128,14 @@ const HANDED_OUT: readonly Form[] = [
     'a createRequire() result exported',
     `${CREATE_REQUIRE}export const m = createRequire(import.meta.url)('@navecss/core/cx')`,
   ),
+  esModule(
+    'a createRequire() imported under another name, exported',
+    `${RENAMED_REQUIRE}export const m = load(import.meta.url)('@navecss/core/cx')`,
+  ),
+  esModule(
+    'a createRequire() imported under another name from module, exported',
+    `${RENAMED_BARE_REQUIRE}export const m = load(import.meta.url)('@navecss/core/cx')`,
+  ),
 ]
 
 const CALLED: readonly Form[] = [
@@ -141,6 +151,11 @@ const CALLED: readonly Form[] = [
   callingModule(
     'a createRequire() result destructured',
     `${CREATE_REQUIRE}const { cx } = createRequire(import.meta.url)('@navecss/core/cx')`,
+    'cx',
+  ),
+  callingModule(
+    'a createRequire() imported under another name, destructured',
+    `${RENAMED_REQUIRE}const { cx } = load(import.meta.url)('@navecss/core/cx')`,
     'cx',
   ),
 ]
@@ -223,8 +238,12 @@ describe('AC-used-atoms-52 - row 55: the same forms outside a listed package kee
 
   it.each(rows)('%s in an unlisted dependency, %s', async (_, __, options, form) => {
     const built = await run(ONLY_MENU, { '@acme/ui': form.files }, options)
+    const entry = Object.keys(form.files).find((file) => file.startsWith('index.'))
 
     expect(built.error, built.error).toContain(UNFOLLOWED)
+    expect(built.error?.split('\n'), built.error).toContain(
+      `node_modules/@acme/ui/${entry}: ${UNREAD}`,
+    )
     expect(heldLineOf(built.error)).toBeUndefined()
   })
 

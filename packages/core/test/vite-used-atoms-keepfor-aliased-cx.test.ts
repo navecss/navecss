@@ -67,6 +67,10 @@ const CALLED = [
     ),
   ],
   [
+    'require() in CommonJS, a member bound to a name',
+    acme("const cx = require('#cx').cx\nexports.Menu = () => cx('flex')\n", false),
+  ],
+  [
     'require() in CommonJS, called through the module',
     acme("const m = require('#cx')\nexports.Menu = (v) => m.cx('flex', v)\n", false),
   ],
@@ -103,6 +107,7 @@ describe('AC-used-atoms-52 - row 60: a listed package that hands out cx through 
     const built = await run(row.app, { '@acme/ui': row.files }, { keepFor: row.keepFor })
 
     expect(built.error?.split('\n'), built.error).toContain(LINE)
+    expect(built.error).not.toMatch(/keepFor/u)
   })
 
   it.each(HANDED_OUT)('%s is green with atomic: all set', async (_, files) => {

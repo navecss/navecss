@@ -162,6 +162,49 @@ describe('cx reached through createRequire() or through another copy of core', (
     expect(problemsOf(record)).toEqual(["app/page.tsx|reference|'@navecss/core/cx'"])
   })
 
+  it('a call of a createRequire imported under another name is a require edge', async () => {
+    const { record } = await runAndRead(
+      project({
+        'app/page.tsx': pageWith(
+          "load(import.meta.url)('@navecss/core/cx').cx('grid')",
+          "import { createRequire as load } from 'node:module'",
+        ),
+      }),
+    )
+    expect(problemsOf(record)).toEqual(["app/page.tsx|reference|'@navecss/core/cx'"])
+  })
+
+  it('a createRequire imported under another name from module is a require edge', async () => {
+    const { record } = await runAndRead(
+      project({
+        'app/page.tsx': pageWith(
+          "load(import.meta.url)('@navecss/core/cx').cx('grid')",
+          "import { createRequire as load } from 'module'",
+        ),
+      }),
+    )
+    expect(problemsOf(record)).toEqual(["app/page.tsx|reference|'@navecss/core/cx'"])
+  })
+
+  it('a dependency that takes cx through a renamed createRequire import is a reference problem', async () => {
+    const app = project({ 'app/page.tsx': pageWith('Box()', "import { Box } from '@acme/ui'") })
+    app.install('@acme/ui', {
+      'package.json': JSON.stringify({
+        name: '@acme/ui',
+        version: '1.0.0',
+        type: 'module',
+        main: 'index.js',
+        dependencies: { '@navecss/core': '*' },
+      }),
+      'index.js':
+        "import { createRequire as load } from 'node:module'\nconst { cx } = load(import.meta.url)('@navecss/core/cx')\nexport const Box = () => cx('grid')\n",
+    })
+    const { record } = await runAndRead(app)
+    expect(problemsOf(record)).toEqual([
+      "node_modules/@acme/ui/index.js|reference|'@navecss/core/cx'",
+    ])
+  })
+
   it('a dependency that vendors core and imports its cx file is a reference problem', async () => {
     const app = project({ 'app/page.tsx': pageWith('Box()', "import { Box } from '@acme/ui'") })
     const root = app.install('@acme/ui', {
