@@ -1,8 +1,8 @@
 /**
  * What a module takes from another by CommonJS: a `require()` call, a call of a name bound to
- * `createRequire()`'s result (itself imported from `node:module` or `module` under any name) or of
- * such a call itself, and TypeScript's `import x = require()`, each
- * with a string. The build reads none of these as a take of names, so each counts as taking the
+ * `createRequire()`'s result (itself imported from `node:module` or `module`, under its own name
+ * or another) or of such a call itself, and TypeScript's `import x = require()`, each with a
+ * string. The build reads none of these as a take of names, so each counts as taking the
  * module whole, beside whatever the same file imports from it. The forms a dependency writes at the
  * top of a module to pass another module's exports on are read instead, as forwards:
  * `module.exports = require(...)`, which gives out every export of the module required;

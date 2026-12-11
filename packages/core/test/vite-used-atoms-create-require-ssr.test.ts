@@ -8,6 +8,7 @@
  * `createRequire` imported under another name is read as `createRequire` is, and one assigned to
  * another name is the one form pinned as not read.
  */
+import { stripVTControlCharacters } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
 import type { ScratchApp } from './helpers/vite-app.ts'
@@ -83,10 +84,12 @@ async function build(
 }
 
 /**
- * What the plugin printed as warnings.
+ * What the plugin printed as warnings, without the colour Vite adds where the terminal shows it.
  */
 function pluginWarnings(warnings: readonly string[]): string[] {
-  return warnings.filter((message) => message.includes('[plugin nave'))
+  return warnings
+    .map((message) => stripVTControlCharacters(message))
+    .filter((message) => message.includes('[plugin nave'))
 }
 
 const NO_EXTERNAL = { ssr: { noExternal: ['@other/ui'] } }

@@ -135,3 +135,37 @@ describe('AC-used-atoms-52 - row 60: a listed package that hands out cx through 
     expect(built.warnings).toEqual([])
   })
 })
+
+/**
+ * A static import, or an `export ... from`, of the package's own specifier is not read yet: the
+ * build is green and the atoms the app's calls through it name are missing. These rows record that
+ * known gap, and a change that reads the form flips them.
+ */
+const STATIC_HANDED_OUT = [
+  [
+    'export { cx as cn } from',
+    acme("export { cx as cn } from '#cx'\nexport { Menu } from './menu.js'\n", true),
+  ],
+  [
+    'import { cx }, then export const cn = cx',
+    acme(
+      "import { cx } from '#cx'\nexport const cn = cx\nexport { Menu } from './menu.js'\n",
+      true,
+    ),
+  ],
+] as const
+
+describe('AC-used-atoms-52 - row 60: a static import of the package specifier is a known gap', () => {
+  const rows = STATIC_HANDED_OUT.flatMap(([name, files]) =>
+    LISTS.map(([list, keepFor]) => [name, list, { files, keepFor }] as const),
+  )
+
+  it.each(rows)('%s, listed with %s, builds green with block missing', async (_, __, row) => {
+    const built = await run(APP, { '@acme/ui': row.files }, { keepFor: row.keepFor })
+
+    expect(built.error).toBeUndefined()
+    expect(built.warnings).toEqual([])
+    expect(atomLayerAtoms(built.css)).toContain('flex')
+    expect(atomLayerAtoms(built.css)).not.toContain('block')
+  })
+})
