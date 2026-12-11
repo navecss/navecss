@@ -21,11 +21,11 @@ const SETUP =
   'Next.js, use [`@navecss/prune`](https://github.com/navecss/navecss/tree/main/packages/prune#readme)\nto ship only the atoms the build can read a use for, or the PostCSS plugin to keep every atom. On\nwebpack, or any other pipeline that runs PostCSS plugins, use the PostCSS plugin. A host'
 
 /**
- * The opening of core's Next.js section: the heading and the paragraph pointing here, then the
- * first line of the paragraph that was there before.
+ * The opening of core's Next.js section: the heading and the paragraph pointing here, whole, up
+ * to the blank line that ends it.
  */
 const NEXTJS_OPENING =
-  '#### Next.js\n\nTo ship only the atoms the build can read a use for, use\n[`@navecss/prune`](https://github.com/navecss/navecss/tree/main/packages/prune#readme) in place of\nthis plugin. The setup below keeps every atom.\n\nNext.js reads a PostCSS plugin by its package name, so give it the name as a key and do not'
+  '#### Next.js\n\nTo ship only the atoms the build can read a use for, use\n[`@navecss/prune`](https://github.com/navecss/navecss/tree/main/packages/prune#readme) in place of\nthis plugin. The setup below keeps every atom.\n\n'
 
 /**
  * The sentence core's account of what ships every atom ends with, line breaks included.

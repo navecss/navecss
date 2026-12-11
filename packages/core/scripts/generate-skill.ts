@@ -284,10 +284,7 @@ export async function generate(sources?: SkillGuideSources): Promise<string> {
   ]
 
   const markdown = `${lines.join('\n').trimEnd()}\n`
-  return format(markdown, {
-    ...(await resolveConfig(OUTPUT_PATH)),
-    parser: 'markdown',
-  })
+  return format(markdown, { ...(await resolveConfig(OUTPUT_PATH)), parser: 'markdown' })
 }
 
 // Compare REALPATHS rather than a raw `file://` URL built from process.argv[1] (that older form
