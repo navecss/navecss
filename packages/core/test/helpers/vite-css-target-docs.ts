@@ -57,8 +57,8 @@ export function lightningcssPart(coreReadme: string): string {
 
 /**
  * The Markdown a consumer is shipped: every package's README, every `*.md` its `package.json`
- * `files` lists (a directory is walked), core's agent skill, the root README, and the pending
- * changeset of the Vite CSS-target change when it exists. Repository-relative paths.
+ * `files` lists (a directory is walked), core's agent skill, the root README, and every pending
+ * changeset, which a release turns into changelog text. Repository-relative paths.
  */
 export function shippedMarkdown(): string[] {
   const found = new Set<string>(['README.md'])
@@ -73,8 +73,10 @@ export function shippedMarkdown(): string[] {
   }
   const skills = markdownUnder('packages/core/skills')
   for (const file of skills) found.add(file)
-  const changeset = '.changeset/vite-css-target-default.md'
-  if (existsSync(path.join(REPO_ROOT, changeset))) found.add(changeset)
+  const pending = readdirSync(path.join(REPO_ROOT, '.changeset')).filter(
+    (name) => name.endsWith('.md') && name !== 'README.md',
+  )
+  for (const name of pending) found.add(`.changeset/${name}`)
   return [...found]
     .filter((file) => existsSync(path.join(REPO_ROOT, file)))
     .toSorted((a, b) => a.localeCompare(b))

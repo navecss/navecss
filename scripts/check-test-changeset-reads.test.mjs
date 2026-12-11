@@ -88,6 +88,10 @@ const FIXTURE_ONLY = new Map([
     'scripts/check-no-pending-changesets.test.mjs',
     'builds its own scratch directory of invented fragments for the gate it tests',
   ],
+  [
+    'packages/core/test/vite-css-target-floor-guard.test.ts',
+    'writes invented fragments into a scratch tree to show which spellings the floor guard reds',
+  ],
 ])
 
 /**

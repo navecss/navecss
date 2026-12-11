@@ -3,11 +3,12 @@
  * equals the specified bytes and states what changes, what to do and what warns).
  */
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { REPO_ROOT } from './helpers/floor-spellings.ts'
+import { changelogEntries, shippedChangesetProse } from './helpers/released-changeset.ts'
 import { flat, read } from './helpers/vite-css-target-docs.ts'
 import {
   A4_CORRECTION_CONSEQUENCES,
@@ -17,6 +18,27 @@ import {
 
 const ADR = 'docs/04-adr/0005-browser-floor.md'
 const CHANGESET = '.changeset/vite-css-target-default.md'
+const CHANGELOG = 'packages/core/CHANGELOG.md'
+const ENTRY_START =
+  "`navePlugin()` from `@navecss/core/vite` now sets Vite's `build.cssTarget` to Nave's browser floor,"
+
+/**
+ * The change as a changeset: the pending file while it exists; once released, its changelog entry
+ * under front matter rebuilt from the heading the entry sits under.
+ */
+function shippedAsChangeset(): string {
+  const text = shippedChangesetProse(
+    path.join(REPO_ROOT, CHANGESET),
+    path.join(REPO_ROOT, CHANGELOG),
+    ENTRY_START,
+  )
+  if (text.startsWith('---')) return text
+  const kind = changelogEntries(read(CHANGELOG)).find((entry) =>
+    entry.text.startsWith(ENTRY_START),
+  )?.kind
+  const bump = { 'Major Changes': 'major', 'Minor Changes': 'minor' }[kind ?? ''] ?? 'patch'
+  return `---\n'@navecss/core': ${bump}\n---\n\n${text}\n`
+}
 
 /**
  * The ADR files at the commit before the change.
@@ -184,13 +206,11 @@ function changesetProblems(text: string): string[] {
 
 describe('AC-vite-css-target-33 — the changeset is a core minor that equals the specified bytes', () => {
   it('exists, bumps @navecss/core minor and no package major [red at HEAD: no such changeset]', () => {
-    expect(existsSync(path.join(REPO_ROOT, CHANGESET))).toBe(true)
-    expect(changesetProblems(read(CHANGESET))).toEqual([])
+    expect(changesetProblems(shippedAsChangeset())).toEqual([])
   })
 
   it('has a body equal to the specified one, whitespace-flattened [red at HEAD]', () => {
-    expect(existsSync(path.join(REPO_ROOT, CHANGESET))).toBe(true)
-    const body = /^---\n[\s\S]*?\n---\n([\s\S]*)$/.exec(read(CHANGESET))?.[1] ?? ''
+    const body = /^---\n[\s\S]*?\n---\n([\s\S]*)$/.exec(shippedAsChangeset())?.[1] ?? ''
     const specified = /^---\n[\s\S]*?\n---\n([\s\S]*)$/.exec(A6_CHANGESET)![1]!
 
     expect(flat(body)).toBe(flat(specified))
