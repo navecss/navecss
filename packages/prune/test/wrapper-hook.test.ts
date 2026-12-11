@@ -170,6 +170,23 @@ describe("AC-nextjs-used-atoms-23: withNave() as the outer wrapper checks the bu
       expect(events).toEqual(['nave:warn', 'probe:start'])
       expect(printed()).toEqual([READS_NO_USE])
     })
+
+    it('AC-nextjs-used-atoms-23: with the check passing, the probe hook receives what Next.js passed the hook', async () => {
+      const received: unknown[] = []
+      const record = (config: Shape): Shape => ({
+        ...config,
+        compiler: {
+          runAfterProductionCompile: (metadata) => {
+            received.push(metadata)
+          },
+        },
+      })
+      watchNave([])
+      const hook = await hookOf(row.build(record, NO_USE_OPTIONS))
+      const project = await builtProject({ 'app/page.tsx': NO_USE_PAGE }, NO_USE_OPTIONS)
+      await runHook(hook, project)
+      expect(received).toEqual([hookMetadata(project)])
+    })
   })
 })
 
