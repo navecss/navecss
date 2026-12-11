@@ -51,7 +51,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
 
   describe('AC-vite-css-target-13 — the two keys fill independently', () => {
     it(
-      'AC-vite-css-target-13: row p, a project targets of one engine is used whole [red at HEAD]',
+      'AC-vite-css-target-13: row p, a project targets of one engine is used whole',
       async () => {
         const resolved = await resolve([nave()], { css: { lightningcss: { targets: STATED } } })
 
@@ -63,7 +63,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
     )
 
     it(
-      'AC-vite-css-target-13: row q, a project targets of {} is used whole [red at HEAD]',
+      'AC-vite-css-target-13: row q, a project targets of {} is used whole',
       async () => {
         const resolved = await resolve([nave()], { css: { lightningcss: { targets: {} } } })
 
@@ -74,7 +74,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
     )
 
     it(
-      'AC-vite-css-target-13: row r, a later plugin’s targets equal the no-plugin resolve with that plugin [red at HEAD]',
+      'AC-vite-css-target-13: row r, a later plugin’s targets equal the no-plugin resolve with that plugin',
       async () => {
         const resolved = await resolve([nave(), targetsPlugin()])
         const baseline = await resolve([targetsPlugin()])
@@ -87,7 +87,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
     )
 
     it(
-      'AC-vite-css-target-13: row s, a project build.cssTarget alone leaves the targets to the plugin [red at HEAD]',
+      'AC-vite-css-target-13: row s, a project build.cssTarget alone leaves the targets to the plugin',
       async () => {
         const resolved = await resolve([nave()], { build: { cssTarget: ['chrome130'] } })
 

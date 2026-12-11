@@ -181,12 +181,16 @@ const DIST = path.join(CORE_ROOT, 'dist')
 const KEYS_AT_613B2A7B = ['atomic', 'cxModules', 'extend', 'keep', 'keepFor', 'onUnknown']
 
 /**
- * The property names of the interface `name` declared in `declarations`.
+ * The property names of every declaration of the interface `name` in `declarations`, each once.
  */
 function interfaceKeys(declarations: string, name: string): string[] {
-  const body = new RegExp(String.raw`interface ${name}\b[^{]*\{([\s\S]*?)\n\}`).exec(declarations)
-  const lines = (body?.[1] ?? '').matchAll(/^ {4}(?:readonly )?(\w+)\??:/gm)
-  return lines.map((match) => match[1]!).toArray()
+  const bodies = declarations.matchAll(
+    new RegExp(String.raw`interface ${name}\b[^{]*\{([\s\S]*?)\n\}`, 'g'),
+  )
+  const keys = bodies.flatMap((body) =>
+    body[1]!.matchAll(/^ {4}(?:readonly )?(\w+)\??:/gm).map((match) => match[1]!),
+  )
+  return [...new Set(keys)]
 }
 
 /**

@@ -12,7 +12,7 @@ import { OLD, OLD_LC } from './previous-targets.ts'
 import { appFiles, makeUsedApp } from './used-atoms-app.ts'
 
 /**
- * The floor stated in both keys, as the browser-floor module spells it.
+ * The floor stated in the `build` key, as the browser-floor module spells it.
  */
 const FLOOR_CSS_TARGET = `\n  build: { cssTarget: ${JSON.stringify(FLOOR_VITE)} },`
 

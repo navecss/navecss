@@ -77,7 +77,7 @@ describe('AC-vite-css-target-16 — every fence that spells the floor equals the
     expect(guardViolations(REPO_ROOT, guardedMarkdownFiles())).toEqual([])
   })
 
-  it('finds exactly: base-ui’s Vite line, core’s inline Vite list and Next.js browserslist array, and prune’s browserslist array [red at HEAD: the root README, CONSUMER-ATOMS.md and core’s fences still spell it]', () => {
+  it('finds exactly: base-ui’s Vite line, core’s inline Vite list and Next.js browserslist array, and prune’s browserslist array', () => {
     expect(spellingsFound(REPO_ROOT)).toEqual([
       'packages/base-ui/README.md: vite',
       'packages/core/README.md: browserslist',
@@ -166,6 +166,18 @@ describe('AC-vite-css-target-17 — a new hand copy cannot land unguarded; ADRs 
     const file = 'packages/scratch/README.md'
     const root = scratchTree({ [file]: `${VITE_TEXT}\n` })
 
+    expect(guardViolations(root, guarded([file]))).toEqual([`${file}: a vite spelling`])
+  })
+
+  it('reads a version with a trailing .0 as the floor', () => {
+    const file = 'packages/scratch/README.md'
+    const text = VITE_TEXT.replace("'chrome125'", "'chrome125.0'").replace(
+      "'safari18'",
+      "'safari18.0'",
+    )
+    const root = scratchTree({ [file]: `${text}\n` })
+
+    expect(text).not.toBe(VITE_TEXT)
     expect(guardViolations(root, guarded([file]))).toEqual([`${file}: a vite spelling`])
   })
 

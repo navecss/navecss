@@ -86,6 +86,12 @@ const nextPatch = (version: string): string => {
   return `${major}.${minor}.${Number(patch) + 1}`
 }
 
+/**
+ * Whether a fence body holds both floor keys.
+ */
+const isHoldingBoth = (body: string): boolean =>
+  body.includes('cssTarget') && body.includes('targets')
+
 describe('AC-astro-26 — the README’s order statement is the one @navecss/core/layers ships', () => {
   it('equals layers.css with its comments removed and its surrounding whitespace trimmed', () => {
     const line = orderStatementLine()
@@ -187,12 +193,14 @@ describe('AC-astro-35 — Astro has a measured subsection, its versions come fro
 
   it('has a js fence that holds navePlugin() and neither cssTarget nor targets, and no fence in the section holds both floor keys (AC-vite-css-target-25)', () => {
     const fence = astroConfigFence()
-    const both = extractFences('README.md', vitePluginSetup()).filter(
-      (f) => f.body.includes('cssTarget') && f.body.includes('targets'),
-    )
+    const both = extractFences('README.md', vitePluginSetup()).filter((f) => isHoldingBoth(f.body))
 
     expect(fenceProblems(fence)).toEqual([])
     expect(both).toEqual([])
+    // Control: a fence that holds both keys is caught by the same filter.
+    expect(
+      isHoldingBoth("build: { cssTarget: ['chrome125'] }, css: { lightningcss: { targets: {} } }"),
+    ).toBe(true)
   })
 
   it('control (AC-vite-css-target-25): the fence with the cssTarget line restored, or without navePlugin(), has problems', () => {

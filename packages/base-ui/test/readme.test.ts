@@ -57,8 +57,8 @@ const fences = fencesOf(readme)
 
 /**
  * The line the README's Vite fence holds, rendered from the one place the floor is held. The module
- * is read by path: this package has no dependency on core, and the line is what its README states
- * for the route that runs no plugin.
+ * is imported from source by relative path, since `@navecss/core` does not export it, and the line
+ * is what the README states for the route that runs no plugin.
  */
 const floorLine = `  build: { cssTarget: [${FLOOR_VITE.map((target) => `'${target}'`).join(', ')}] },`
 

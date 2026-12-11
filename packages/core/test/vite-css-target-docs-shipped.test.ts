@@ -41,7 +41,7 @@ describe('AC-vite-css-target-36 — no shipped text offers baseline-widely-avail
     }
   })
 
-  it('no shipped text offers baseline-widely-available within a cssTarget expression or the sentence that sets build.cssTarget', () => {
+  it('no shipped text offers baseline-widely-available within a paragraph that names build.cssTarget', () => {
     expect(shippedTextsMatching((text) => baselineOfferedAsCssTarget(text).length > 0)).toEqual([])
   })
 
@@ -56,13 +56,18 @@ describe('AC-vite-css-target-36 — no shipped text offers baseline-widely-avail
         "Set `build.cssTarget` to the floor. To keep the old CSS, set `build: { target: 'baseline-widely-available' }`.",
       ),
     ).toEqual([])
+    expect(
+      baselineOfferedAsCssTarget(
+        "Set `build.cssTarget` to the floor. Or use `'baseline-widely-available'` there.",
+      ),
+    ).toHaveLength(1)
   })
 
   it('no shipped file contains the word storybook, in any case', () => {
     expect(shippedTextsMatching(isMentioningStorybook)).toEqual([])
   })
 
-  it('control: a scratch README with "Storybook" in a sentence reds the scan', () => {
+  it('control: the Storybook predicate matches a sentence that names Storybook', () => {
     expect(isMentioningStorybook('Storybook builds with Vite too.')).toBe(true)
     expect(isMentioningStorybook('Vite builds it.')).toBe(false)
   })

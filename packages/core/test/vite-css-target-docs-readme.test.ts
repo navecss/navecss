@@ -70,7 +70,7 @@ describe('AC-vite-css-target-34 — no fence that runs navePlugin() states a flo
     }
   })
 
-  it('none of those fences holds cssTarget or targets [red at HEAD: core Vite, CONSUMER-ATOMS.md and the root README do]', () => {
+  it('none of those fences holds cssTarget or targets', () => {
     const stating = Object.entries(pluginFencesByPlace()).flatMap(([place, fences]) =>
       fencesStatingFloorKeys(fences).map(() => place),
     )
@@ -78,7 +78,7 @@ describe('AC-vite-css-target-34 — no fence that runs navePlugin() states a flo
     expect(stating).toEqual([])
   })
 
-  it('core’s Lightning CSS part holds no fence with css.lightningcss.targets, and its opening says the plugin sets them too [red at HEAD]', () => {
+  it('core’s Lightning CSS part holds no fence with css.lightningcss.targets, and its opening says the plugin sets them too', () => {
     const part = lightningcssPart(core)
 
     expect(extractFences(CORE, part).filter((fence) => fence.body.includes('targets'))).toEqual([])
@@ -108,7 +108,7 @@ describe('AC-vite-css-target-34 — no fence that runs navePlugin() states a flo
 })
 
 describe('AC-vite-css-target-35 — the paragraphs that said the plugin sets no floor now say what it sets', () => {
-  it('none of core’s README, CONSUMER-ATOMS.md or the root README says the plugin sets no floor [red at HEAD]', () => {
+  it('none of core’s README, CONSUMER-ATOMS.md or the root README says the plugin sets no floor', () => {
     expect([core, atoms, root].filter((text) => isSayingNoFloor(text))).toEqual([])
   })
 
@@ -136,7 +136,7 @@ describe('AC-vite-css-target-35 — the paragraphs that said the plugin sets no 
     },
     { unit: 'the root README paragraph', file: ROOT, bytes: A3_PARAGRAPH },
   ])(
-    '$unit equals Appendix A’s bytes, whitespace-flattened [red at HEAD]',
+    '$unit equals Appendix A’s bytes, whitespace-flattened',
     ({ after = '', before = '', bytes, file, unit }) => {
       const isHolds = flat(read(file)).includes(`${before}${flat(bytes)}${after}`)
 

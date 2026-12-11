@@ -96,14 +96,16 @@ function markdownUnder(relative: string): string[] {
 
 /**
  * Occurrences of `baseline-widely-available` offered as a CSS target: any not written as the
- * value of `target:` (`build: { target: 'baseline-widely-available' }`) whose sentence names
- * `cssTarget`. Returns the offending sentences.
+ * value of `target:` (`build: { target: 'baseline-widely-available' }`) whose paragraph names
+ * `cssTarget`. Returns the offending paragraphs.
  */
 export function baselineOfferedAsCssTarget(text: string): string[] {
-  return flat(text)
-    .split(/(?<=\.)\s+/)
+  return text
+    .split(/\n\s*\n/)
+    .map((paragraph) => flat(paragraph))
     .filter(
-      (sentence) => /baseline-widely-available/i.test(sentence) && sentence.includes('cssTarget'),
+      (paragraph) =>
+        /baseline-widely-available/i.test(paragraph) && paragraph.includes('cssTarget'),
     )
     .filter((sentence) => {
       const withoutBuildTarget = sentence.replaceAll(

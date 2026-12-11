@@ -112,7 +112,7 @@ describe('AC-vite-css-target-32 — no browser-facing entry reaches the floor, a
     expect(reached.filter(([, files]) => files!.length > 0)).toEqual([])
   })
 
-  it('control: the same walk from ./vite does reach the floor module [red at HEAD: the plugin does not import it]', () => {
+  it('control: the same walk from ./vite does reach the floor module', () => {
     const vite = importTarget(manifest.exports['./vite'])!
     const holders = [...closureOf(CORE_ROOT, vite)].filter((file) =>
       FLOOR_MARKER.test(readFileSync(file, 'utf8')),

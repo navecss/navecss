@@ -102,6 +102,8 @@ function correctionProblems(adr: string): string[] {
     !isBetween(second, adr.indexOf('## Consequences'), adr.indexOf('## Alternatives considered'))
   ) {
     problems.push('no correction in Consequences')
+  } else if (!isAfterThirdBullet(adr, second!)) {
+    problems.push('the Consequences correction is not under the third bullet')
   }
   const unnamed = corrections.filter(
     (match) => !/\bplugin\b/.test(adr.slice(match.index).split(/\n\n|\n(?=- )/, 1)[0]!),
@@ -111,6 +113,16 @@ function correctionProblems(adr: string): string[] {
 
 const isBetween = (at: number | undefined, from: number, to: number): boolean =>
   at !== undefined && at > from && at < to
+
+/**
+ * Whether the correction at `at` directly follows the third bullet of `## Consequences`: three
+ * bullets that are not corrections come before it in that section, and none between them and it.
+ */
+function isAfterThirdBullet(adr: string, at: number): boolean {
+  const section = adr.slice(adr.indexOf('## Consequences'), at)
+  const bullets = section.match(/^- (?!\*\*Correction)/gm) ?? []
+  return bullets.length === 3
+}
 
 /**
  * The decisions of the ADR whose bytes changed.
@@ -133,7 +145,7 @@ const dated = (line: string): string =>
   line.replace('<date>', () => '2026-12-11').replace('<version>', () => '0.7.0')
 
 describe('AC-vite-css-target-20 — ADR 0005 carries two dated corrections and no new ADR exists', () => {
-  it('holds exactly two correction lines, after decision 3 and after the third Consequences bullet, each naming the plugin [red at HEAD]', () => {
+  it('holds exactly two correction lines, after decision 3 and after the third Consequences bullet, each naming the plugin', () => {
     expect(adrProblems(read(ADR))).toEqual([])
   })
 
@@ -205,11 +217,11 @@ function changesetProblems(text: string): string[] {
 }
 
 describe('AC-vite-css-target-33 — the changeset is a core minor that equals the specified bytes', () => {
-  it('exists, bumps @navecss/core minor and no package major [red at HEAD: no such changeset]', () => {
+  it('exists, bumps @navecss/core minor and no package major', () => {
     expect(changesetProblems(shippedAsChangeset())).toEqual([])
   })
 
-  it('has a body equal to the specified one, whitespace-flattened [red at HEAD]', () => {
+  it('has a body equal to the specified one, whitespace-flattened', () => {
     const body = /^---\n[\s\S]*?\n---\n([\s\S]*)$/.exec(shippedAsChangeset())?.[1] ?? ''
     const specified = /^---\n[\s\S]*?\n---\n([\s\S]*)$/.exec(A6_CHANGESET)![1]!
 

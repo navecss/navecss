@@ -107,10 +107,13 @@ function runVitest(
 }
 
 /**
- * The fewest `light-dark(` calls a run without the plugin reads: Lightning CSS at `chrome 100`
- * lowers them all, the default transformer never lowers in serve mode.
+ * What a run without the plugin reads of the `light-dark(` calls: Lightning CSS at `chrome 100`
+ * lowers them all, and the default transformer never lowers in serve mode, so it keeps some.
  */
-const MINIMUM_KEPT = { postcss: 1, lightningcss: 0 }
+const KEPT_WITHOUT_PLUGIN = {
+  postcss: (count: number) => count > 0,
+  lightningcss: (count: number) => count === 0,
+}
 
 const files: Record<string, string> = { ...TOKENS_APP, 't.test.mjs': TEST_FILE }
 for (const transformer of TRANSFORMERS) {
@@ -179,9 +182,9 @@ describe('AC-vite-css-target-28 Vitest run', () => {
       expect(without.code, without.output).toBe(0)
       expect(without.count, 'the ?inline import reaches the tokens').toBeTypeOf('number')
       expect(
-        without.count,
-        'the default transformer never lowers in serve mode',
-      ).toBeGreaterThanOrEqual(MINIMUM_KEPT[transformer])
+        KEPT_WITHOUT_PLUGIN[transformer](without.count!),
+        `${transformer} without the plugin reads ${without.count} light-dark() calls`,
+      ).toBe(true)
       expect(withNave.code, withNave.output).toBe(0)
       expect(withNave.output).not.toContain(WARNING_OPENING)
       expect(withNave.count).toBe(without.count)

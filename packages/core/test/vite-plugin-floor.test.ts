@@ -21,7 +21,7 @@ import {
   startDev,
   type Transformer,
 } from './helpers/vite-app.ts'
-import { FLOOR, FLOOR_APIS, FLOOR_LC, OLD_LC } from './helpers/vite-floor.ts'
+import { FLOOR, FLOOR_APIS, FLOOR_LC, OLD, OLD_LC } from './helpers/vite-floor.ts'
 
 const TRANSFORMERS: readonly Transformer[] = ['postcss', 'lightningcss']
 
@@ -90,7 +90,7 @@ describe.each(Object.entries(FLOOR_APIS))(
           expect(environment.build.cssTarget).toEqual(FLOOR)
         }
         expect(withPlugin.css.lightningcss?.targets).toEqual(FLOOR_LC)
-        expect(without.environments.client!.build.cssTarget).not.toEqual(FLOOR)
+        expect(without.environments.client!.build.cssTarget).toEqual(OLD)
         // Without the plugin Vite fills Lightning CSS's targets with its own default under that
         // transformer only.
         expect(without.css.lightningcss?.targets).toEqual(

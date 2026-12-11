@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { navePlugin } from '../src/vite.ts'
 import { makeApp, outputsOf, type ScratchApp, type Transformer } from './helpers/vite-app.ts'
+import { WARNING_OPENING } from './helpers/vite-floor-warning.ts'
 import {
   bareConfig,
   BUILT_PLUGIN_IMPORT,
@@ -181,7 +182,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
   describe.each(TRANSFORMERS)('under %s', (transformer) => {
     describe.each(ROWS)('AC-vite-css-target-04 row $id', (row) => {
       it(
-        'AC-vite-css-target-04: each environment resolves as the row says [red at HEAD for an unstated environment]',
+        'AC-vite-css-target-04: each environment resolves as the row says',
         async () => {
           const withPlugin = await api.resolveConfig(
             envConfig(app.root, transformer, row, [PLUGIN()]),
@@ -270,7 +271,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
 
           expect(result.output).toContain('built in')
           expect(result.code).toBe(0)
-          expect(result.output).not.toContain('navePlugin(): the CSS target')
+          expect(result.output).not.toContain(WARNING_OPENING)
         } finally {
           dir.dispose()
         }
@@ -287,7 +288,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
     // later plugin is post-enforced too: a normal-order plugin's hook runs before Nave's whatever
     // its place in the list, and Nave then leaves its list whole.
     it.each(TRANSFORMERS)(
-      'AC-vite-css-target-06: under %s, documents R1’s residual: the later post hook’s list lands after the floor [red at HEAD]',
+      'AC-vite-css-target-06: under %s, documents R1’s residual: the later post hook’s list lands after the floor',
       async (transformer) => {
         const later: PluginOption = {
           name: 'scratch-later-post',

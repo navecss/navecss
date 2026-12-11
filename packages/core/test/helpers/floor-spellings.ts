@@ -85,7 +85,7 @@ function isFloorEngines(engines: Readonly<Record<string, string>>): boolean {
 }
 
 /**
- *
+ * The comma-separated items of an array or object body, trimmed, empty ones dropped.
  */
 function splitItems(content: string): string[] {
   return content
@@ -95,7 +95,13 @@ function splitItems(content: string): string[] {
 }
 
 /**
- *
+ * A version written with trailing `.0` parts dropped, so `125.0` reads as `125`.
+ */
+const normalVersion = (version: string): string => version.replace(/(?:\.0)+$/, '')
+
+/**
+ * The floor spelling an array body holds, as Vite's list or browserslist's queries, when it names
+ * enough of the floor's engines.
  */
 function arraySpelling(content: string): FloorSpelling | undefined {
   const items = splitItems(content)
@@ -107,7 +113,7 @@ function arraySpelling(content: string): FloorSpelling | undefined {
     const match = vite ?? browserslist
     if (match === null) continue
     tool ??= vite === null ? 'browserslist' : 'vite'
-    engines[match[1] === 'ios_saf' ? 'ios' : match[1]!] = match[2]!
+    engines[match[1] === 'ios_saf' ? 'ios' : match[1]!] = normalVersion(match[2]!)
   }
   if (tool === undefined || Object.keys(engines).length < MIN_ENGINES) return undefined
   const rendering = tool === 'vite' ? FLOOR_VITE : FLOOR_BROWSERSLIST
@@ -121,7 +127,8 @@ function arraySpelling(content: string): FloorSpelling | undefined {
 }
 
 /**
- *
+ * The floor spelling an object body holds, as Lightning CSS's `targets`, when it names enough of
+ * the floor's engines.
  */
 function objectSpelling(content: string): FloorSpelling | undefined {
   const engines: Record<string, string> = {}
@@ -146,7 +153,7 @@ function objectSpelling(content: string): FloorSpelling | undefined {
 }
 
 /**
- *
+ * The entries of `record`, ordered by key.
  */
 function sorted(record: Readonly<Record<string, number>>): [string, number][] {
   return Object.entries(record).toSorted(([a], [b]) => a.localeCompare(b))

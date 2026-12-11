@@ -111,13 +111,14 @@ const warnedInvocations = (registry[WARNED_KEY] ??= new WeakSet<object>())
 
 /**
  * The hooks that set the floor and warn below it. One set serves one `navePlugin()` call. It warns
- * once for a `vite build`, however many times the host resolves its config and however many calls
- * that build loads: a host that reuses one call across its builds (Astro) warns once, and two
- * builds in one process, each loading its config, warn once each.
+ * once per invocation, the config object the host was handed: however many times the host resolves
+ * it (Astro resolves one object for each stage of its build) and however many calls it loads, and
+ * once again for each further build, whether it loads its config afresh or reuses this call. A host
+ * that hands no config object gets one warning from this call.
  */
 export function createFloorHooks(): NaveFloorHooks {
   const stated: Stated = { top: {}, written: {}, seen: new Map() }
-  let hasWarned = false
+  const ownInvocation = {}
   return {
     config: {
       order: 'post',
@@ -143,13 +144,12 @@ export function createFloorHooks(): NaveFloorHooks {
       },
     },
     configResolved(config) {
-      if (hasWarned || config.command !== 'build') return
-      const invocation = config.inlineConfig
-      if (invocation !== undefined && warnedInvocations.has(invocation)) return
+      if (config.command !== 'build') return
+      const invocation = config.inlineConfig ?? ownInvocation
+      if (warnedInvocations.has(invocation)) return
       const paths = lowPaths(stated, config)
       if (paths.length === 0) return
-      hasWarned = true
-      if (invocation !== undefined) warnedInvocations.add(invocation)
+      warnedInvocations.add(invocation)
       config.logger.warn(floorWarning(paths))
     },
   }

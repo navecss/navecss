@@ -206,4 +206,30 @@ describe.each(LEGS)('AC-vite-css-target-27 (c) on Vite %s', (_name, api) => {
     },
     TIMEOUT,
   )
+
+  it(
+    'AC-vite-css-target-27 (c): one navePlugin() call reused by two builds in one process warns once each, two in all',
+    async () => {
+      const { logger, warnings } = recordingLogger()
+      const plugins = [navePlugin()]
+      for (let build = 0; build < 2; build += 1) {
+        await api.build({
+          root: app.root,
+          configFile: false,
+          cacheDir: `${app.root}/.vite`,
+          customLogger: logger,
+          logLevel: 'warn',
+          plugins,
+          build: { cssTarget: BELOW, write: false },
+        })
+      }
+
+      const mine = warnings.filter((each) => each.startsWith(WARNING_OPENING))
+      expect(mine).toEqual([
+        expectedWarning(['build.cssTarget']),
+        expectedWarning(['build.cssTarget']),
+      ])
+    },
+    TIMEOUT,
+  )
 })

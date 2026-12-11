@@ -31,6 +31,8 @@ beforeAll(() => {
       "import './app.css'",
       "import { cx } from '@navecss/core/cx'",
       "console.log(cx('flex'))",
+      // A logical assignment, which an ES2020 target rewrites and Vite's default keeps.
+      "globalThis.nave ??= cx('flex')",
       '',
     ].join('\n'),
   })
@@ -93,12 +95,18 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
 
         expect(stated.js).toContain('flex')
         expect(stated.js).toBe(unstated.js)
+        // Control: a JavaScript target that lowers the logical assignment changes the bytes.
+        const lowered = await outputs(
+          api,
+          bareConfig(app.root, transformer, [plugin()], { build: { target: 'es2020' } }),
+        )
+        expect(lowered.js).not.toBe(stated.js)
       },
       TIMEOUT,
     )
 
     it(
-      'AC-vite-css-target-14: control, the plugin build with no stated target differs from the no-plugin build [red at HEAD]',
+      'AC-vite-css-target-14: control, the plugin build with no stated target differs from the no-plugin build',
       async () => {
         const withPlugin = await outputs(api, bareConfig(app.root, transformer, [plugin()]))
         const without = await outputs(api, bareConfig(app.root, transformer, []))

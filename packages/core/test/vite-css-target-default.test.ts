@@ -69,7 +69,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
   describe.each(TRANSFORMERS)('under %s', (transformer: Transformer) => {
     describe('AC-vite-css-target-01 — a project that states no CSS target gets the floor', () => {
       it(
-        'AC-vite-css-target-01: every environment resolves build.cssTarget to the floor [red at HEAD]',
+        'AC-vite-css-target-01: every environment resolves build.cssTarget to the floor',
         async () => {
           const resolved = await api.resolveConfig(
             bareConfig(app.root, transformer, [navePlugin({ atomic: 'all' })]),
@@ -84,7 +84,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
       )
 
       it(
-        'AC-vite-css-target-01: the CSS assets equal REF and keep every light-dark() [red at HEAD]',
+        'AC-vite-css-target-01: the CSS assets equal REF and keep every light-dark()',
         async () => {
           const ref = await cssOf(api, refConfig(app.root, transformer))
           const withPlugin = await cssOf(
@@ -121,7 +121,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
 
     describe('AC-vite-css-target-02 — the floor is set whatever atomic is', () => {
       it(
-        'AC-vite-css-target-02: both atomic values resolve the floor and write the CSS of REF outside the atomic layer [red at HEAD]',
+        'AC-vite-css-target-02: both atomic values resolve the floor and write the CSS of REF outside the atomic layer',
         async () => {
           const ref = joined(await cssOf(api, refConfig(used.root, transformer)))
           const sizes: Record<string, number> = {}
@@ -156,7 +156,7 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
       ['esnext', 'esnext'],
     ])('with build.target %s', (_label, target) => {
       it.each(TRANSFORMERS)(
-        'AC-vite-css-target-07: under %s, css.lightningcss.targets resolves to the floor [red at HEAD]',
+        'AC-vite-css-target-07: under %s, css.lightningcss.targets resolves to the floor',
         async (transformer) => {
           const extra = target === undefined ? {} : { build: { target } }
           const resolved = await api.resolveConfig(

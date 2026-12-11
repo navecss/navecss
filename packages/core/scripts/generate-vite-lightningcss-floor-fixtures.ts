@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url'
 import { build, type InlineConfig } from 'vite'
 
 import { navePlugin } from '../src/vite.ts'
-import { OLD, OLD_LC } from '../test/helpers/previous-targets.ts'
+import { assertLowered, OLD, OLD_LC } from '../test/helpers/previous-targets.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FIXTURES_DIR = path.resolve(HERE, '../test/browser/fixtures')
@@ -64,6 +64,7 @@ try {
       css: { transformer: 'lightningcss', lightningcss: { targets: OLD_LC } },
     }),
   }
+  assertLowered(builds['vite-lightningcss-previous.css'], 'vite-lightningcss-previous.css')
   mkdirSync(FIXTURES_DIR, { recursive: true })
   for (const [name, css] of Object.entries(builds)) {
     writeFileSync(path.join(FIXTURES_DIR, name), css, 'utf8')

@@ -169,14 +169,21 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
         async () => {
           const withPlugin = await cssOf(api, rowConfig(app.root, transformer, row, [plugin()]))
           const without = await cssOf(api, rowConfig(app.root, transformer, row, []))
-          const ref = joined(await cssOf(api, refConfig(app.root, transformer)))
 
           expect(withPlugin).toEqual(without)
-          expect(lightDarkCount(ref)).toBeGreaterThan(0)
-          const count = lightDarkCount(joined(withPlugin))
-          const expectedByCalls: Record<string, number> = { kept: lightDarkCount(ref), none: 0 }
-          const expected = expectedByCalls[row.calls ?? 'unchecked']
-          expect(count).toBe(expected ?? count)
+        },
+        TIMEOUT,
+      )
+
+      it.runIf(row.calls !== undefined)(
+        'AC-vite-css-target-03: the CSS holds the light-dark() calls the row names',
+        async () => {
+          const withPlugin = await cssOf(api, rowConfig(app.root, transformer, row, [plugin()]))
+          const ref = joined(await cssOf(api, refConfig(app.root, transformer)))
+          const kept = lightDarkCount(ref)
+
+          expect(kept).toBeGreaterThan(0)
+          expect(lightDarkCount(joined(withPlugin))).toBe(row.calls === 'kept' ? kept : 0)
         },
         TIMEOUT,
       )

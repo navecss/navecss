@@ -155,7 +155,7 @@ describe('AC-vite-css-target-23 control - the previous-targets Lightning CSS bui
 })
 
 describe('AC-vite-css-target-24 - no row reaches Vite’s defaults by leaving cssTarget unset', () => {
-  it('no file under test/ holds cssTarget: undefined', () => {
+  it('no file under test/ writes cssTarget: undefined', () => {
     const holding = filesUnder(path.join(CORE_ROOT, 'test'))
       .filter((file) => file.endsWith('.ts') && !file.endsWith('vite-css-target-repointed.test.ts'))
       .filter((file) => /cssTarget:\s*undefined/.test(readFileSync(file, 'utf8')))

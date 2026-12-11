@@ -203,7 +203,7 @@ describe('AC-vite-css-target-15 — the floor is held once, as engine versions w
     ).toEqual(['./floor'])
   })
 
-  it('no file under src/ or test/helpers/ other than browser-floor.ts spells the floor as a code form [red at HEAD: vite-app.ts, vite-cli.ts, order-warning-vite.ts]', () => {
+  it('no file under src/ or test/helpers/ other than browser-floor.ts spells the floor as a code form', () => {
     const copies = [
       ...floorCopiesIn(path.join(CORE_ROOT, 'src')).map((file) => `src/${file}`),
       ...floorCopiesIn(path.join(CORE_ROOT, 'test/helpers')).map((file) => `test/helpers/${file}`),
@@ -232,7 +232,7 @@ describe('AC-vite-css-target-15 — the floor is held once, as engine versions w
     ])
   })
 
-  it('every file under src/ and test/helpers/ that spells a floor engine version imports browser-floor.ts [red at HEAD]', () => {
+  it('every file under src/ and test/helpers/ that spells a floor engine version imports browser-floor.ts', () => {
     const unimported = ['src', 'test/helpers'].flatMap((root) =>
       filesSpellingWithoutImport(path.join(CORE_ROOT, root)).map((file) => `${root}/${file}`),
     )
@@ -240,14 +240,14 @@ describe('AC-vite-css-target-15 — the floor is held once, as engine versions w
     expect(unimported).toEqual([])
   })
 
-  it('src/vite.ts, or a module it imports, imports browser-floor.ts [red at HEAD]', () => {
+  it('src/vite.ts, or a module it imports, imports browser-floor.ts', () => {
     const seen = sourceClosure(path.join(CORE_ROOT, 'src/vite.ts'))
 
     expect(seen.map((file) => path.basename(file))).toContain(FLOOR_MODULE)
   })
 
   it(
-    'control: changing one engine version in browser-floor.ts changes every rendering and the plugin’s resolved target together [red at HEAD: the plugin sets none]',
+    'control: changing one engine version in browser-floor.ts changes every rendering and the plugin’s resolved target together',
     { timeout: 240_000 },
     async () => {
       const directory = mkdtempSync(path.join(CORE_ROOT, '.nave-floor-source-'))

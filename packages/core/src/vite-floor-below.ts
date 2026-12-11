@@ -4,7 +4,7 @@
  * Lightning CSS it is an object of packed versions. Only the engines the floor names are compared,
  * plus Internet Explorer, which is below any floor; an engine the floor does not name is left alone.
  */
-import { FLOOR_ENGINES } from './browser-floor.ts'
+import { FLOOR_ENGINES, FLOOR_LIGHTNINGCSS } from './browser-floor.ts'
 
 const ENGINE_TARGET = /^([a-z_]+)(\d+(?:\.\d+)*)$/i
 const ES_TARGET = /^es(\d+)$/i
@@ -65,7 +65,7 @@ export function isLightningTargetsBelow(targets: unknown): boolean {
   if (typeof packed.ie === 'number') return true
   return FLOOR_ENGINES.some((engine) => {
     const value = packed[engine.lightningcss]
-    const floor = (engine.version[0] << 16) | (engine.version[1] << 8)
-    return typeof value === 'number' && value < floor
+    const floor = FLOOR_LIGHTNINGCSS[engine.lightningcss]
+    return typeof value === 'number' && floor !== undefined && value < floor
   })
 }
