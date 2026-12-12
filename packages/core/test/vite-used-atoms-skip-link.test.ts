@@ -13,6 +13,7 @@ import type { Transformer } from './helpers/vite-app.ts'
 
 import { HANDSHAKE_FILE } from '../src/vite-handshake.ts'
 import { classesOf, keepOnly, parseAtomicLayer } from './helpers/css-layer.ts'
+import { OLD, OLD_LC } from './helpers/previous-targets.ts'
 import {
   appFiles,
   atomLayerAtoms,
@@ -27,12 +28,13 @@ const TRANSFORMERS: Transformer[] = ['postcss', 'lightningcss']
 const PAIR = classesOf('srOnly', 'srOnlyFocusable')
 const SKIP_LINK = '<a class="nave-sr-only nave-sr-only-focusable" href="#main">Skip</a>'
 
-// Lightning CSS at Vite's own default browser targets, minifying: where it merges the two atoms'
-// rules into one list, `.nave-sr-only,.nave-sr-only-focusable`. Vite minifies after the prune from
+// Lightning CSS at Vite's previous default browser targets, stated (stating nothing now gets the
+// floor), minifying: where it merges the two atoms' rules into one list,
+// `.nave-sr-only,.nave-sr-only-focusable` (AC-vite-css-target-24). Vite minifies after the prune from
 // 8.3 and while compiling the stylesheet (before the prune) on 8.2.1.
 const VITE_DEFAULTS: Pick<BuildOptions, 'build' | 'config'> = {
-  build: { cssTarget: undefined, cssMinify: 'lightningcss' },
-  config: { css: { transformer: 'lightningcss' } },
+  build: { cssTarget: OLD, cssMinify: 'lightningcss' },
+  config: { css: { transformer: 'lightningcss', lightningcss: { targets: OLD_LC } } },
 }
 const FLOOR: Pick<BuildOptions, 'build' | 'config'> = {}
 
@@ -40,7 +42,7 @@ const LEGS = [
   { name: 'postcss at the fixtures’ floor', transformer: 'postcss', settings: FLOOR },
   { name: 'lightningcss at the fixtures’ floor', transformer: 'lightningcss', settings: FLOOR },
   {
-    name: 'lightningcss at Vite’s defaults, minifying',
+    name: 'lightningcss at Vite’s previous defaults, stated, minifying',
     transformer: 'lightningcss',
     settings: VITE_DEFAULTS,
   },
@@ -131,6 +133,29 @@ describe.each(LEGS)('AC-used-atoms-26 - srOnly always ships with srOnlyFocusable
       alone.dispose()
     }
   })
+})
+
+describe('AC-vite-css-target-24 control - the merged list is the lowered case', () => {
+  it('the all build holds .nave-sr-only,.nave-sr-only-focusable at the previous targets, and not at the floor', async () => {
+    const app = makeUsedApp(appFiles({ 'src/App.ts': 'export const a = 1\n' }))
+    try {
+      const previous = await buildUsed(app, {
+        transformer: 'lightningcss',
+        ...VITE_DEFAULTS,
+        options: { atomic: 'all' },
+      })
+      const floor = await buildUsed(app, {
+        transformer: 'lightningcss',
+        build: { cssMinify: 'lightningcss' },
+        options: { atomic: 'all' },
+      })
+
+      expect(previous.css).toContain('.nave-sr-only,.nave-sr-only-focusable')
+      expect(floor.css).not.toContain('.nave-sr-only,.nave-sr-only-focusable')
+    } finally {
+      app.dispose()
+    }
+  }, 120_000)
 })
 
 /**
