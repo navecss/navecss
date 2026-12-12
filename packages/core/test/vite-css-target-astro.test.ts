@@ -274,47 +274,67 @@ function astroCli(app: AstroApp): Promise<{ code: number | null; output: string 
 
 const occurrences = (text: string, needle: string): number => text.split(needle).length - 1
 
-describe('AC-vite-css-target-27 (b) — the warning prints once per astro build, at Astro’s default log level', () => {
-  it(
-    'AC-vite-css-target-27: a stated cssTarget below the floor prints once although configResolved fired several times',
-    async () => {
-      const { app, log } = project({ vite: "build: { cssTarget: ['chrome124'] }" })
-      const { code, output } = await astroCli(app)
-      expect(code, output).toBe(0)
-      expect(recordsOf(log).length, 'the once-guard is needed').toBeGreaterThanOrEqual(2)
-      expect(occurrences(output, WARNING_OPENING)).toBe(1)
-    },
-    SECOND,
-  )
+/**
+ * Whether this Node meets the `engines.node` floor (`>=X.Y.Z`) of the installed Astro, whose
+ * command line refuses to run below it. The in-process rows above build on any Node; these spawn
+ * that command line, so they run only where Astro itself supports the Node.
+ */
+function isNodeSupportedByAstro(): boolean {
+  const manifest = JSON.parse(
+    readFileSync(path.join(CORE_ROOT, 'node_modules', 'astro', 'package.json'), 'utf8'),
+  ) as { engines: { node: string } }
+  const floor = /^>=(\d+)\.(\d+)\.(\d+)$/.exec(manifest.engines.node)
+  if (!floor) throw new Error(`Astro's engines.node is not a >= floor: ${manifest.engines.node}`)
+  const running = process.versions.node.split('.').map(Number)
+  const wanted = floor.slice(1).map(Number)
+  const index = wanted.findIndex((part, at) => running[at] !== part)
+  return index === -1 || running[index]! > wanted[index]!
+}
 
-  it(
-    'AC-vite-css-target-27: control, a scratch plugin with no once-guard prints once per configResolved call',
-    async () => {
-      const { app, log } = project({
-        declaration: UNGUARDED,
-        extra: 'unguarded',
-        vite: "build: { cssTarget: ['chrome124'] }",
-      })
-      const { code, output } = await astroCli(app)
-      expect(code, output).toBe(0)
-      const calls = recordsOf(log).length
-      expect(calls).toBeGreaterThanOrEqual(2)
-      expect(occurrences(output, `${WARNING_OPENING} scratch`)).toBe(calls)
-    },
-    SECOND,
-  )
+describe.runIf(isNodeSupportedByAstro())(
+  'AC-vite-css-target-27 (b) — the warning prints once per astro build, at Astro’s default log level',
+  () => {
+    it(
+      'AC-vite-css-target-27: a stated cssTarget below the floor prints once although configResolved fired several times',
+      async () => {
+        const { app, log } = project({ vite: "build: { cssTarget: ['chrome124'] }" })
+        const { code, output } = await astroCli(app)
+        expect(code, output).toBe(0)
+        expect(recordsOf(log).length, 'the once-guard is needed').toBeGreaterThanOrEqual(2)
+        expect(occurrences(output, WARNING_OPENING)).toBe(1)
+      },
+      SECOND,
+    )
 
-  it(
-    'AC-vite-css-target-27: residual, recorded and not promised: with logLevel error stated the warning prints 0 times',
-    async () => {
-      // A project that silences warnings sees none. A change to this is a decision, not a fix.
-      const { app } = project({
-        vite: "logLevel: 'error',\n    build: { cssTarget: ['chrome124'] }",
-      })
-      const { code, output } = await astroCli(app)
-      expect(code, output).toBe(0)
-      expect(occurrences(output, WARNING_OPENING)).toBe(0)
-    },
-    SECOND,
-  )
-})
+    it(
+      'AC-vite-css-target-27: control, a scratch plugin with no once-guard prints once per configResolved call',
+      async () => {
+        const { app, log } = project({
+          declaration: UNGUARDED,
+          extra: 'unguarded',
+          vite: "build: { cssTarget: ['chrome124'] }",
+        })
+        const { code, output } = await astroCli(app)
+        expect(code, output).toBe(0)
+        const calls = recordsOf(log).length
+        expect(calls).toBeGreaterThanOrEqual(2)
+        expect(occurrences(output, `${WARNING_OPENING} scratch`)).toBe(calls)
+      },
+      SECOND,
+    )
+
+    it(
+      'AC-vite-css-target-27: residual, recorded and not promised: with logLevel error stated the warning prints 0 times',
+      async () => {
+        // A project that silences warnings sees none. A change to this is a decision, not a fix.
+        const { app } = project({
+          vite: "logLevel: 'error',\n    build: { cssTarget: ['chrome124'] }",
+        })
+        const { code, output } = await astroCli(app)
+        expect(code, output).toBe(0)
+        expect(occurrences(output, WARNING_OPENING)).toBe(0)
+      },
+      SECOND,
+    )
+  },
+)
