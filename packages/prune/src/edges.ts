@@ -100,7 +100,8 @@ function isCreateRequireCall(node: Node | undefined, creators: ReadonlySet<strin
  * Whether a callee is a `require` function: the name `require`, a name bound to the result of
  * `createRequire()`, or such a call itself. webpack bundles each statically on a Node target.
  */
-function isRequireCallee(callee: Node | undefined, names: RequireNames): boolean {
+function isRequireCallee(written: Node | undefined, names: RequireNames): boolean {
+  const callee = unwrapped(written)
   if (callee?.type === 'Identifier') {
     return callee.name === 'require' || names.requires.has(callee.name as string)
   }

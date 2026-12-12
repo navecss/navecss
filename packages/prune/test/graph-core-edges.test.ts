@@ -203,6 +203,34 @@ describe('cx reached through createRequire() or through another copy of core', (
     expect(problemsOf(record)).toEqual(["app/page.tsx|reference|'@navecss/core/cx'"])
   })
 
+  it.each([
+    [
+      'a bound name as NodeRequire',
+      'const load = createRequire(import.meta.url)',
+      '(load as NodeRequire)',
+    ],
+    [
+      'a bound name satisfies',
+      'const load = createRequire(import.meta.url)',
+      '(load satisfies NodeRequire)',
+    ],
+    ['a bound name with the non-null !', 'const load = createRequire(import.meta.url)', 'load!'],
+    ['the name require as NodeRequire', '', '(require as NodeRequire)'],
+    ['a call as NodeRequire', '', '(createRequire(import.meta.url) as NodeRequire)'],
+    ['a call satisfies', '', '(createRequire(import.meta.url) satisfies NodeRequire)'],
+    ['a call with the non-null !', '', 'createRequire(import.meta.url)!'],
+  ])('%s, asserted where it is called, is a require edge', async (_, binding, callee) => {
+    const { record } = await runAndRead(
+      project({
+        'app/page.tsx': pageWith(
+          `${callee}('@navecss/core/cx').cx('grid')`,
+          `import { createRequire } from 'node:module'\n${binding}`,
+        ),
+      }),
+    )
+    expect(problemsOf(record)).toEqual(["app/page.tsx|reference|'@navecss/core/cx'"])
+  })
+
   it('a dependency that takes cx through a renamed createRequire import is a reference problem', async () => {
     const app = project({ 'app/page.tsx': pageWith('Box()', "import { Box } from '@acme/ui'") })
     app.install('@acme/ui', {

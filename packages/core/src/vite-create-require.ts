@@ -6,7 +6,7 @@
  */
 import type { AstNode } from './vite-ast.ts'
 
-import { nodeAt, nodesAt, staticStringOf, wrappedBy } from './vite-ast.ts'
+import { nodeAt, nodesAt, staticStringOf, unwrapped } from './vite-ast.ts'
 import { isName } from './vite-commonjs-exports.ts'
 
 export interface RequireNames {
@@ -48,14 +48,6 @@ function creatorNamesOfImport(node: AstNode): string[] {
       specifier.type === 'ImportSpecifier' && isName(nodeAt(specifier, 'imported'), 'createRequire')
     return isCreator && local?.type === 'Identifier' ? [local.name as string] : []
   })
-}
-
-/**
- * `node` with every parenthesis and type assertion around it removed.
- */
-function unwrapped(node: AstNode | undefined): AstNode | undefined {
-  const inner = node && wrappedBy(node)
-  return inner ? unwrapped(inner) : node
 }
 
 /**

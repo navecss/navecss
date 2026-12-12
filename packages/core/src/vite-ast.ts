@@ -94,6 +94,15 @@ export function wrappedBy(node: AstNode): AstNode | undefined {
 }
 
 /**
+ * `node` with every parenthesis and type assertion (`as`, `satisfies`, `!`, `<T>`) around it
+ * removed.
+ */
+export function unwrapped(node: AstNode | undefined): AstNode | undefined {
+  const inner = node && wrappedBy(node)
+  return inner ? unwrapped(inner) : node
+}
+
+/**
  * Whether `node` is declared as a type only: `import type`, `export type`, `import { type x }`.
  */
 export function isTypeOnly(node: AstNode): boolean {

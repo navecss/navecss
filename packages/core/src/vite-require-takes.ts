@@ -23,7 +23,7 @@ import type { CxNames } from './vite-cx-take-keys.ts'
 import type { Taken } from './vite-cx-takes.ts'
 import type { ScopeAnalysis } from './vite-scope.ts'
 
-import { childrenOf, nodeAt, nodesAt, pushAll, staticStringOf } from './vite-ast.ts'
+import { childrenOf, nodeAt, nodesAt, pushAll, staticStringOf, unwrapped } from './vite-ast.ts'
 import { boundForwardsOf, starForwardOf } from './vite-commonjs-emits.ts'
 import {
   definePropertyOf,
@@ -87,9 +87,11 @@ function equalsSpecifierOf(node: AstNode): string | undefined {
 }
 
 /**
- * Whether a callee is a `require` function: a name in `requireNames`, or a `createRequire()` call.
+ * Whether a callee is a `require` function, under any parenthesis or type assertion: a name in
+ * `requireNames`, or a `createRequire()` call.
  */
-function isRequireCallee(callee: AstNode | undefined, names: RequireNames): boolean {
+function isRequireCallee(written: AstNode | undefined, names: RequireNames): boolean {
+  const callee = unwrapped(written)
   if (callee?.type === 'Identifier') return names.requires.has(callee.name as string)
   return isCreateRequireCall(callee, names.creators)
 }

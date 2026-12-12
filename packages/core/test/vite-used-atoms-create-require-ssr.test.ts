@@ -236,7 +236,7 @@ describe('AC-used-atoms-52 - row 59: createRequire assigned to another name is n
   })
 })
 
-describe('AC-used-atoms-56 - a createRequire() result under a type assertion is read as a take', () => {
+describe('AC-used-atoms-52 - row 56: a createRequire() result under a type assertion is read as a take', () => {
   const ASSERTED = [
     ['as NodeRequire', 'createRequire(import.meta.url) as NodeRequire'],
     ['satisfies NodeRequire', 'createRequire(import.meta.url) satisfies NodeRequire'],
@@ -246,6 +246,35 @@ describe('AC-used-atoms-56 - a createRequire() result under a type assertion is 
 
   it.each(ASSERTED)('a result under %s is read', (_, init) => {
     const code = `${CREATE_REQUIRE}const r = ${init}\nconst { cx } = r('@navecss/core/cx')\n`
+    const program = parseAst(code, { lang: 'ts' }) as unknown as AstNode
+
+    expect(createRequireSpecifiersIn(program)).toEqual(['@navecss/core/cx'])
+  })
+
+  const CALLED = [
+    [
+      'a bound name as NodeRequire',
+      'const r = createRequire(import.meta.url)',
+      '(r as NodeRequire)',
+    ],
+    [
+      'a bound name satisfies',
+      'const r = createRequire(import.meta.url)',
+      '(r satisfies NodeRequire)',
+    ],
+    ['a bound name with the non-null !', 'const r = createRequire(import.meta.url)', 'r!'],
+    [
+      'a bound name under nested parentheses',
+      'const r = createRequire(import.meta.url)',
+      '((r as NodeRequire))',
+    ],
+    ['a call as NodeRequire', '', '(createRequire(import.meta.url) as NodeRequire)'],
+    ['a call satisfies', '', '(createRequire(import.meta.url) satisfies NodeRequire)'],
+    ['a call with the non-null !', '', 'createRequire(import.meta.url)!'],
+  ] as const
+
+  it.each(CALLED)('%s, asserted where it is called, is read', (_, binding, callee) => {
+    const code = `${CREATE_REQUIRE}${binding}\nconst { cx } = ${callee}('@navecss/core/cx')\n`
     const program = parseAst(code, { lang: 'ts' }) as unknown as AstNode
 
     expect(createRequireSpecifiersIn(program)).toEqual(['@navecss/core/cx'])
