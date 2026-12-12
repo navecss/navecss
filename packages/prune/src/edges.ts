@@ -189,6 +189,26 @@ function creatorNamesIn(nodes: readonly Node[]): Set<string> {
   return new Set(['createRequire', ...nodes.flatMap((node) => creatorNamesOfImport(node))])
 }
 
+const WRAPPERS = new Set([
+  'ParenthesizedExpression',
+  'TSAsExpression',
+  'TSNonNullExpression',
+  'TSSatisfiesExpression',
+  'TSTypeAssertion',
+])
+
+/**
+ * `node` with every parenthesis and type assertion (`as`, `satisfies`, `!`, `<T>`) around it
+ * removed.
+ */
+function unwrapped(node: Node | undefined): Node | undefined {
+  let current = node
+  while (current?.type !== undefined && WRAPPERS.has(current.type)) {
+    current = current.expression as Node | undefined
+  }
+  return current
+}
+
 /**
  * The names a module's calls of `require` go by.
  */
@@ -198,7 +218,7 @@ function requireNamesIn(nodes: readonly Node[]): RequireNames {
   for (const node of nodes) {
     const id = node.id as Node | undefined
     if (node.type !== 'VariableDeclarator' || id?.type !== 'Identifier') continue
-    if (isCreateRequireCall(node.init as Node | undefined, creators))
+    if (isCreateRequireCall(unwrapped(node.init as Node | undefined), creators))
       requires.add(id.name as string)
   }
   return { requires, creators }

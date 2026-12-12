@@ -186,6 +186,23 @@ describe('cx reached through createRequire() or through another copy of core', (
     expect(problemsOf(record)).toEqual(["app/page.tsx|reference|'@navecss/core/cx'"])
   })
 
+  it.each([
+    ['as NodeRequire', 'createRequire(import.meta.url) as NodeRequire'],
+    ['satisfies NodeRequire', 'createRequire(import.meta.url) satisfies NodeRequire'],
+    ['the non-null !', 'createRequire(import.meta.url)!'],
+    ['parentheses around an assertion', '(createRequire(import.meta.url) as NodeRequire)!'],
+  ])('a createRequire() result under %s is a require edge', async (_, init) => {
+    const { record } = await runAndRead(
+      project({
+        'app/page.tsx': pageWith(
+          "load('@navecss/core/cx').cx('grid')",
+          `import { createRequire } from 'node:module'\nconst load = ${init}`,
+        ),
+      }),
+    )
+    expect(problemsOf(record)).toEqual(["app/page.tsx|reference|'@navecss/core/cx'"])
+  })
+
   it('a dependency that takes cx through a renamed createRequire import is a reference problem', async () => {
     const app = project({ 'app/page.tsx': pageWith('Box()', "import { Box } from '@acme/ui'") })
     app.install('@acme/ui', {

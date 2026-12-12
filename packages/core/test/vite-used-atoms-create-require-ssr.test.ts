@@ -9,10 +9,13 @@
  * another name is the one form pinned as not read.
  */
 import { stripVTControlCharacters } from 'node:util'
+import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
 
+import type { AstNode } from '../src/vite-ast.ts'
 import type { ScratchApp } from './helpers/vite-app.ts'
 
+import { createRequireSpecifiersIn } from '../src/vite-require-takes.ts'
 import {
   addPackage,
   appFiles,
@@ -230,5 +233,21 @@ describe('AC-used-atoms-52 - row 59: createRequire assigned to another name is n
     expect(pluginWarnings(built.warnings)).toEqual([])
     expect(atomLayerAtoms(built.client.css)).toContain('flex')
     expect(atomLayerAtoms(built.client.css)).not.toContain('block')
+  })
+})
+
+describe('AC-used-atoms-56 - a createRequire() result under a type assertion is read as a take', () => {
+  const ASSERTED = [
+    ['as NodeRequire', 'createRequire(import.meta.url) as NodeRequire'],
+    ['satisfies NodeRequire', 'createRequire(import.meta.url) satisfies NodeRequire'],
+    ['the non-null !', 'createRequire(import.meta.url)!'],
+    ['parentheses around an assertion', '(createRequire(import.meta.url) as NodeRequire)!'],
+  ] as const
+
+  it.each(ASSERTED)('a result under %s is read', (_, init) => {
+    const code = `${CREATE_REQUIRE}const r = ${init}\nconst { cx } = r('@navecss/core/cx')\n`
+    const program = parseAst(code, { lang: 'ts' }) as unknown as AstNode
+
+    expect(createRequireSpecifiersIn(program)).toEqual(['@navecss/core/cx'])
   })
 })

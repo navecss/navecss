@@ -6,7 +6,7 @@
  */
 import type { AstNode } from './vite-ast.ts'
 
-import { nodeAt, nodesAt, staticStringOf } from './vite-ast.ts'
+import { nodeAt, nodesAt, staticStringOf, wrappedBy } from './vite-ast.ts'
 import { isName } from './vite-commonjs-exports.ts'
 
 export interface RequireNames {
@@ -51,6 +51,14 @@ function creatorNamesOfImport(node: AstNode): string[] {
 }
 
 /**
+ * `node` with every parenthesis and type assertion around it removed.
+ */
+function unwrapped(node: AstNode | undefined): AstNode | undefined {
+  const inner = node && wrappedBy(node)
+  return inner ? unwrapped(inner) : node
+}
+
+/**
  * The names `createRequire` goes by, and the names bound to the result of a call of it, in `nodes`.
  */
 export function createRequireNamesIn(nodes: readonly AstNode[]): RequireNames {
@@ -62,7 +70,8 @@ export function createRequireNamesIn(nodes: readonly AstNode[]): RequireNames {
   for (const node of nodes) {
     const id = nodeAt(node, 'id')
     if (node.type !== 'VariableDeclarator' || id?.type !== 'Identifier') continue
-    if (isCreateRequireCall(nodeAt(node, 'init'), creators)) requires.add(id.name as string)
+    if (isCreateRequireCall(unwrapped(nodeAt(node, 'init')), creators))
+      requires.add(id.name as string)
   }
   return { creators, requires }
 }
