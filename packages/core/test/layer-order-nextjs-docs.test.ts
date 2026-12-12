@@ -28,12 +28,18 @@ import {
   documentStatement,
   fenceSyntaxError,
   inlineStatementsIn,
-  noErrorSentences,
+  isStyleFirstInHead,
+  noErrorSentencesIn,
   RECIPE_HEADING,
   REPO_ROOT,
   trackedInlineStatements,
+  trackedNoErrorSentences,
 } from './helpers/layer-order-fences.ts'
-import { brokenAnchors, sectionOrEmpty } from './helpers/layer-order-markdown.ts'
+import {
+  brokenAnchors,
+  sectionOrEmpty,
+  statementAboveImportSentences,
+} from './helpers/layer-order-markdown.ts'
 
 const docs = readRecipeDocs()
 
@@ -169,6 +175,16 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     ])
   })
 
+  it('control (b2): the same claim broken across two lines is reported', () => {
+    expect(
+      problemsWithRecipeOpening(
+        'Next.js places its stylesheets ahead of every other\nchild of `<head>`.',
+      ),
+    ).toEqual([
+      `${DOC_PATHS.coreReadme}: claims Next.js places its stylesheets ahead of "every other child"`,
+    ])
+  })
+
   it('control (c): a second copy of the recipe in prune’s README is reported, fence by fence', () => {
     const section = readmeSection(RECIPE_HEADING, docs.coreReadme)
     const copied = (matching: string): string[] => {
@@ -229,6 +245,62 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     ])
   })
 
+  it('control (e2): the <link> sentence reversed, an @import before the never, is reported in core’s README', () => {
+    const reversed = problemsWith('coreReadme', (text) =>
+      swapOnce(
+        text,
+        'with a `<link>` in your root\nlayout, never with an `@import` in your CSS',
+        'with an `@import` in your CSS,\nnever with a `<link>` in your root layout',
+      ),
+    )
+
+    expect(reversed).toEqual([
+      `${DOC_PATHS.coreReadme}: does not say to load another site’s stylesheet with a <link> in the root layout, never an @import`,
+    ])
+  })
+
+  it('control (e3): the <link> sentence reversed is reported in prune’s README', () => {
+    const reversed = problemsWith('pruneReadme', (text) =>
+      swapOnce(
+        text,
+        'with a `<link>` in the root\nlayout, never with an `@import` in your CSS',
+        'with an `@import` in your CSS, never with a `<link>` in the root\nlayout',
+      ),
+    )
+
+    expect(reversed).toEqual([
+      `${DOC_PATHS.pruneReadme}: does not state the <link> rule in the paragraph that links the recipe`,
+    ])
+  })
+
+  it('control (e4): a component named before the first import of the root layout is reported', () => {
+    const reversed = problemsWith('coreReadme', (text) =>
+      swapOnce(
+        text,
+        "make Nave's order the first import of your root layout, ahead of any\ncomponent",
+        "make any component the first import of your root layout, and Nave's order the last",
+      ),
+    )
+
+    expect(reversed).toEqual([
+      `${DOC_PATHS.coreReadme}: does not say to import the stylesheet first in the root layout, before a component`,
+    ])
+  })
+
+  it('control (e5): Turbopack named after the @import it moves back above is reported', () => {
+    const reversed = problemsWith('coreReadme', (text) =>
+      swapOnce(
+        text,
+        'Turbopack moves the `@import`\nback above it',
+        'Back above it, the `@import` moves Turbopack',
+      ),
+    )
+
+    expect(reversed).toEqual([
+      `${DOC_PATHS.coreReadme}: does not say Turbopack moves the @import back above the statement`,
+    ])
+  })
+
   it('control (f): a suggestion to write the statement above an external @import is reported', () => {
     const reported = [
       `${DOC_PATHS.coreReadme}: suggests writing the order statement or the layers entry above an @import`,
@@ -246,6 +318,47 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     ).toEqual(reported)
   })
 
+  it('control (f2): the order statement above an @import is found whatever verb leads to it', () => {
+    const sentences = (text: string): number => statementAboveImportSentences(text).length
+
+    expect(sentences('Move the order statement above the `@import` of the font stylesheet.')).toBe(
+      1,
+    )
+    expect(sentences('Write the order statement above the `@import`, and do not forget it.')).toBe(
+      1,
+    )
+    // What the recipe itself says about it is not a suggestion.
+    expect(sentences('Writing the order statement above the `@import` does not help either.')).toBe(
+      0,
+    )
+    expect(sentences('Do not write the order statement above the `@import`.')).toBe(0)
+    expect(sentences('Next.js can move that `@import` above Nave’s layers.')).toBe(0)
+    expect(statementAboveImportSentences(docs.coreReadme)).toEqual([])
+    expect(statementAboveImportSentences(docs.pruneReadme)).toEqual([])
+  })
+
+  it('control (f3): a hundred kilobytes on one line with no @import is read in well under a second', () => {
+    const line = `${'the order statement above the layers entry '.repeat(2500)}.`
+    const start = performance.now()
+
+    expect(statementAboveImportSentences(line)).toEqual([])
+    expect(performance.now() - start).toBeLessThan(1000)
+  })
+
+  it('control: the Next.js section of Setup without its link to the recipe is reported', () => {
+    const unlinked = problemsWith('coreReadme', (text) =>
+      swapOnce(
+        text,
+        "Keep Nave's layer order as [Layer order on Next.js](#layer-order-on-nextjs) says.\n\n",
+        '',
+      ),
+    )
+
+    expect(unlinked).toEqual([
+      `${DOC_PATHS.coreReadme}: the "#### Next.js" section does not link #${RECIPE_ANCHOR}`,
+    ])
+  })
+
   it('control: a document that stops pointing at the recipe is reported by its path', () => {
     expect(problemsWithoutPointer('baseUiReadme')).toEqual([
       `${DOC_PATHS.baseUiReadme}: "The stylesheet" neither names the root layout on Next.js nor links the recipe`,
@@ -255,20 +368,19 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     ])
   })
 
-  it('no shipped source says the order inverts "with no error", bar the Astro subsection', () => {
-    const shipped = [
-      'README.md',
-      DOC_PATHS.coreReadme,
-      DOC_PATHS.pruneReadme,
-      DOC_PATHS.baseUiReadme,
-      DOC_PATHS.agentGuide,
-      'packages/core/scripts/generate-skill.ts',
-      'packages/core/src/layers.css',
-    ]
-
+  it('no tracked Markdown file, nor the guide’s generator nor layers.css, says the order inverts "with no error", bar the Astro subsection', () => {
     // Astro's pages are written by Astro, so nothing reports an inversion there: its one stays.
-    expect(noErrorSentences(shipped)).toEqual({ [DOC_PATHS.coreReadme]: 1 })
+    expect(trackedNoErrorSentences()).toEqual({ [DOC_PATHS.coreReadme]: 1 })
     expect(readmeSection('#### Astro', docs.coreReadme)).toMatch(/inverts with no error/)
+  })
+
+  it('control: a scratch set with a document that says the order inverts "with no error" reports it', () => {
+    expect(
+      noErrorSentencesIn({
+        'docs/setup.md': 'A late import makes the order inverts\nwith no error.',
+        'docs/fine.md': 'The browser reports nothing.',
+      }),
+    ).toEqual({ 'docs/setup.md': 1 })
   })
 })
 
@@ -298,6 +410,20 @@ describe('AC-layer-order-guard-22: the only inline order statements in the docs 
     expect(inlineStatementsIn('scratch.md', inline)).toEqual([
       { file: 'scratch.md', heading: '### Scratch', isAppRouter: true },
     ])
+    // A self-closing `<style>` carrying the statement as its content is an element too.
+    expect(
+      inlineStatementsIn(
+        'scratch.md',
+        [
+          '### Scratch',
+          '',
+          '```tsx',
+          '// app/layout.tsx',
+          "<style dangerouslySetInnerHTML={{ __html: '@layer tokens.defaults, reset;' }} />",
+          '```',
+        ].join('\n'),
+      ),
+    ).toEqual([{ file: 'scratch.md', heading: '### Scratch', isAppRouter: true }])
     // A `<style>` named in a sentence is not an element, and a rule is not an order statement.
     expect(
       inlineStatementsIn(
@@ -305,6 +431,21 @@ describe('AC-layer-order-guard-22: the only inline order statements in the docs 
         'An inline `<style>` here.\n\n<style>@layer a { b { c: d } }</style>',
       ),
     ).toEqual([])
+  })
+  it('control: a "# " line inside a fence is not the heading an element sits under', () => {
+    const markdown = [
+      '### Real',
+      '',
+      '```sh',
+      '# a comment, not a heading',
+      '```',
+      '',
+      '<style>@layer a, b;</style>',
+    ].join('\n')
+
+    expect(inlineStatementsIn('scratch.md', markdown)).toEqual([
+      { file: 'scratch.md', heading: '### Real', isAppRouter: false },
+    ])
   })
 })
 
@@ -315,13 +456,19 @@ describe('AC-layer-order-guard-31: the _document fence’s order statement is th
 
   it('is the first element of <Head> in the fence', () => {
     const body = documentFence(docs.coreReadme).body
-    const afterHead = body.slice(body.indexOf('<Head>') + '<Head>'.length)
-
-    const first = afterHead.trimStart()
 
     expect(body).toContain('<Head>')
-    expect(first.startsWith('<style>')).toBe(true)
-    expect(first.split('</style>', 1)[0]).toContain(documentStatement(docs.coreReadme))
+    expect(isStyleFirstInHead(body, documentStatement(docs.coreReadme))).toBe(true)
+  })
+
+  it('control: a fence with another element ahead of the <style> in <Head> is reported', () => {
+    const body = swapOnce(
+      documentFence(docs.coreReadme).body,
+      '<style>',
+      '<meta charSet="utf-8" />\n<style>',
+    )
+
+    expect(isStyleFirstInHead(body, documentStatement(docs.coreReadme))).toBe(false)
   })
 
   it('control: a copy of layers.css with two layer names swapped reports a difference', () => {

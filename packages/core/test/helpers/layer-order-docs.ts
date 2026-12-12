@@ -18,6 +18,7 @@ import {
 import {
   brokenAnchors,
   hasSentence,
+  hasSentenceInOrder,
   headingsWithSlug,
   inlineOnAppRouterSentences,
   sectionOrEmpty,
@@ -76,7 +77,7 @@ function placementFacts(section: string): Fact[] {
       missing: 'no root layout fence whose first import is the stylesheet, a component after it',
     },
     {
-      holds: hasSentence(section, 'first import', 'root layout', 'component'),
+      holds: hasSentenceInOrder(section, 'first import', 'root layout', 'component'),
       missing: 'does not say to import the stylesheet first in the root layout, before a component',
     },
     {
@@ -84,7 +85,7 @@ function placementFacts(section: string): Fact[] {
       missing: 'no root layout fence with a <link> to another site’s stylesheet inside <head>',
     },
     {
-      holds: hasSentence(section, '`<link>`', 'root layout', 'never', '`@import`'),
+      holds: hasSentenceInOrder(section, '`<link>`', 'root layout', 'never', '`@import`'),
       missing:
         'does not say to load another site’s stylesheet with a <link> in the root layout, never an @import',
     },
@@ -100,7 +101,7 @@ function placementFacts(section: string): Fact[] {
         'does not give the reason: Next.js places its stylesheets ahead of everything the layout writes into <head>',
     },
     {
-      holds: !section.toLowerCase().includes('every other child'),
+      holds: !section.replaceAll(/\s+/g, ' ').toLowerCase().includes('every other child'),
       missing: 'claims Next.js places its stylesheets ahead of "every other child"',
     },
     {
@@ -151,7 +152,7 @@ function externalImportFacts(section: string): Fact[] {
         'does not say it depends on how Next.js splits the CSS, which the reader does not choose',
     },
     {
-      holds: hasSentence(section, 'turbopack', '`@import`', 'back above'),
+      holds: hasSentenceInOrder(section, 'turbopack', '`@import`', 'back above'),
       missing: 'does not say Turbopack moves the @import back above the statement',
     },
     {
@@ -193,6 +194,10 @@ function coreReadmeFacts(readme: string): Fact[] {
       missing: 'Setup does not name the root layout on Next.js with a link to the recipe',
     },
     {
+      holds: sectionOrEmpty('#### Next.js', readme).includes(`](#${RECIPE_ANCHOR})`),
+      missing: `the "#### Next.js" section does not link #${RECIPE_ANCHOR}`,
+    },
+    {
       holds: hasSentence(setup, 'the browser reports nothing'),
       missing: 'Setup does not say the browser reports nothing',
     },
@@ -227,7 +232,7 @@ function pruneReadmeFacts(readme: string): Fact[] {
     { holds: section !== '', missing: 'no "### Layer order" section' },
     { holds: linking !== '', missing: `does not link the recipe at ${RECIPE_URL}` },
     {
-      holds: hasSentence(linking, '`<link>`', 'root layout', 'never', '`@import`'),
+      holds: hasSentenceInOrder(linking, '`<link>`', 'root layout', 'never', '`@import`'),
       missing: 'does not state the <link> rule in the paragraph that links the recipe',
     },
     {

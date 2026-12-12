@@ -34,13 +34,23 @@ function proseOf(markdown: string): string {
 }
 
 /**
+ * The heading lines outside fenced blocks, as written, with where each starts in `markdown`.
+ */
+export function headingsWithOffsets(markdown: string): { at: number; line: string }[] {
+  let at = 0
+  const found: { at: number; line: string }[] = []
+  for (const line of linesOf(markdown)) {
+    if (!line.isFenced && /^#{1,6} /.test(line.text)) found.push({ at, line: line.text })
+    at += line.text.length + 1
+  }
+  return found
+}
+
+/**
  * The heading lines outside fenced blocks, as written.
  */
-function headingLinesOf(markdown: string): string[] {
-  return linesOf(markdown)
-    .filter((line) => !line.isFenced && /^#{1,6} /.test(line.text))
-    .map((line) => line.text)
-}
+const headingLinesOf = (markdown: string): string[] =>
+  headingsWithOffsets(markdown).map((heading) => heading.line)
 
 /**
  * GitHub's anchor for a heading line: its text in lower case, punctuation removed, spaces as hyphens.
@@ -121,6 +131,20 @@ export function hasSentence(text: string, ...nouns: string[]): boolean {
   return sentencesOf(text).some((sentence) => nouns.every((noun) => sentence.includes(noun)))
 }
 
+/**
+ * Whether one sentence of `text` names the `nouns` in the order given, each after the one before.
+ */
+export function hasSentenceInOrder(text: string, ...nouns: string[]): boolean {
+  return sentencesOf(text).some((sentence) => {
+    let from = 0
+    return nouns.every((noun) => {
+      const at = sentence.indexOf(noun, from)
+      from = at + noun.length
+      return at !== -1
+    })
+  })
+}
+
 const NEGATED = /\b(not|never|nor)\b/
 
 /**
@@ -137,15 +161,51 @@ export function inlineOnAppRouterSentences(text: string): string[] {
   )
 }
 
-const WRITTEN_ABOVE_IMPORT =
-  /\b(write|writing|put|putting|place|placing|keep|add)\b.*(order statement|`@navecss\/core\/layers`).*\b(above|before|ahead of)\b.*`@import`/
+const STATEMENT = /order statement|`@navecss\/core\/layers`/g
+const ABOVE = /\b(?:above|before|ahead of)\b/g
+const IMPORT = /`@import`/g
+// Words that undo the suggestion: just before the order statement, between it and the position,
+// or straight after the `@import`.
+const NEGATED_BEFORE = /\b(?:not|never|nor)\b|n't/
+const NEGATED_AFTER = /^\s+(?:(?:does|do|did|will|would|can|could)\s+not|never|cannot)\b/
+
+/**
+ * Where `pattern` (global) first matches in `text` at or after `from`, as the match and its end.
+ */
+function findFrom(
+  pattern: RegExp,
+  text: string,
+  from: number,
+): { at: number; end: number } | undefined {
+  pattern.lastIndex = from
+  const match = pattern.exec(text)
+  return match === null ? undefined : { at: match.index, end: match.index + match[0].length }
+}
+
+/**
+ * Whether `sentence` tells the reader to put the order statement, or the layers entry, above an
+ * `@import`: the three in that order, whatever verb leads to them, and nothing just before, between
+ * or straight after them saying it does not help. Each is looked for after the one before, so a
+ * long sentence is read once.
+ */
+function isStatementAboveImport(sentence: string): boolean {
+  const statement = findFrom(STATEMENT, sentence, 0)
+  const above = statement && findFrom(ABOVE, sentence, statement.end)
+  const imported = above && findFrom(IMPORT, sentence, above.end)
+  if (!statement || !above || !imported) return false
+  const before = sentence.slice(Math.max(0, statement.at - 40), statement.at)
+  const between = sentence.slice(statement.end, above.at)
+  return (
+    !NEGATED_BEFORE.test(before) &&
+    !NEGATED_BEFORE.test(between) &&
+    !NEGATED_AFTER.test(sentence.slice(imported.end))
+  )
+}
 
 /**
  * The sentences of `text` that suggest writing the order statement, or the layers entry, above an
- * `@import`: they say so and nothing in them says it does not help.
+ * `@import`.
  */
 export function statementAboveImportSentences(text: string): string[] {
-  return sentencesOf(text).filter(
-    (sentence) => WRITTEN_ABOVE_IMPORT.test(sentence) && !NEGATED.test(sentence),
-  )
+  return sentencesOf(text).filter((sentence) => isStatementAboveImport(sentence))
 }

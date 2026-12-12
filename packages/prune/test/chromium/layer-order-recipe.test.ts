@@ -12,8 +12,9 @@ import type { Cell } from '../helpers/next-cells.ts'
 
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
 import { type Fixture, measure, recipeOf, type Verdict } from '../helpers/layer-order-recipe.ts'
-import { SKIP_REASON } from '../helpers/next-app.ts'
+import { CORE_ROOT, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells } from '../helpers/next-cells.ts'
+import { readmeOf } from '../support/readme.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -47,17 +48,41 @@ function rowsOf(fixture: Fixture, control: Fixture): void {
           measured.verdict,
           `${name} on ${cell.name}: #probe-o computes "${measured.display.overrides}", #probe-c computes "${measured.display.consumer}"; stylesheets in order: ${measured.sheets.join(', ')}`,
         ).toBe(expected)
+        // A nested route's own layout comes after the root layout's stylesheets, so it holds too.
+        const nested = expected === 'holds' ? measured.nested : undefined
+        expect(nested ?? 'holds', `${name} on ${cell.name}: the probes of /nested`).toBe('holds')
       },
       TIMEOUT,
     )
   }
 }
 
+describe('the recipe read from the README', () => {
+  it('takes the CSS Module fence, not a plain css fence ahead of it', () => {
+    const readme = readmeOf(CORE_ROOT)
+    const withPlain = readme.replace(
+      '```css\n/* card.module.css */',
+      '```css\n.plain {\n  color: red;\n}\n```\n\n```css\n/* card.module.css */',
+    )
+
+    expect(withPlain).not.toBe(readme)
+    expect(recipeOf(withPlain).cardModule).toBe(recipeOf(readme).cardModule)
+    expect(recipeOf(withPlain).cardModule).toContain('card.module.css')
+  })
+
+  it('has the root layout import Nave first, with a component after it', () => {
+    const [first, ...rest] = recipeOf().layoutImports
+
+    expect(first).toMatch(/^import ['"](\.\/(app|globals)\.css|@navecss\/core\/layers)['"]$/)
+    expect(rest.some((line) => !/\.css['"]$|\/layers['"]$/.test(line))).toBe(true)
+  })
+})
+
 describe.skipIf(SKIP !== undefined)(
   `AC-layer-order-guard-22: the README's Next.js fences${SKIP === undefined ? '' : ` (skipped: ${SKIP})`}`,
   () => {
     it('has the section and its three fences', () => {
-      expect(recipeOf().layoutImports).toHaveLength(2)
+      expect(() => recipeOf()).not.toThrow()
     })
 
     describe('App Router, Nave first in the root layout', () => {

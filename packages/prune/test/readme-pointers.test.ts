@@ -52,7 +52,7 @@ const countOf = (text: string, part: string): number => text.split(part).length 
 const hasSetup = (text: string): boolean => countOf(text, `has its config). On\n${SETUP}`) === 1
 
 /**
- * Core's README opens its Next.js section with the paragraph, before the older one.
+ * Core's README opens its Next.js section with the paragraph.
  */
 const hasNextjsOpening = (text: string): boolean => countOf(text, NEXTJS_OPENING) === 1
 

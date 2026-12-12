@@ -12,7 +12,7 @@ import postcss from 'postcss'
 import { JsxEmit, transpileModule } from 'typescript'
 
 import { extractFences, type Fence } from '../doc-fences.ts'
-import { sectionOrEmpty } from './layer-order-markdown.ts'
+import { headingsWithOffsets, sectionOrEmpty } from './layer-order-markdown.ts'
 
 const CORE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const REPO_ROOT = path.resolve(CORE_ROOT, '../..')
@@ -154,35 +154,36 @@ const ORDER_STATEMENT = /@layer\s+[\w.-]+\s*,/
 
 /**
  * Every `<style>` element of `markdown` that carries an `@layer` order statement, in a fence or
- * inline, with the heading it sits under.
+ * inline, with the heading it sits under: one with a closing tag, and a self-closing one whose
+ * attributes hold the statement (`dangerouslySetInnerHTML`). A `#` line inside a fenced block is
+ * not a heading.
  */
 export function inlineStatementsIn(file: string, markdown: string): InlineStatement[] {
-  const headings = markdown
-    .matchAll(/^#{1,6} .*$/gm)
-    .map((match) => ({ at: match.index, line: match[0] }))
-    .toArray()
+  const headings = headingsWithOffsets(markdown)
   const fences = fencesIn(markdown)
-  return (
-    markdown
-      // A `<style>` named in prose never closes: the body may not run past another `<style`.
-      .matchAll(/<style\b([^>]*)>((?:(?!<style\b)[\s\S])*?)<\/style>/g)
-      .filter((match) => ORDER_STATEMENT.test(match[2]!))
-      .map((match) => {
-        const fence = fences.find((candidate) => candidate.body.includes(match[0]))
-        return {
-          file,
-          heading: headings.findLast((heading) => heading.at < match.index)?.line ?? '',
-          isAppRouter: match[1]!.includes('precedence') || /^\/\/ app\//m.test(fence?.body ?? ''),
-        }
-      })
-      .toArray()
-  )
+  const elements = [
+    // A `<style>` named in prose never closes: the body may not run past another `<style`.
+    ...markdown.matchAll(/<style\b([^>]*)>((?:(?!<style\b)[\s\S])*?)<\/style>/g),
+    // A self-closing one holds its statement in an attribute, so nothing in it may open a tag.
+    ...markdown.matchAll(/<style\b([^<]*?)\/>/g),
+  ]
+  return elements
+    .filter((match) => ORDER_STATEMENT.test(match[2] ?? match[1]!))
+    .toSorted((first, second) => first.index - second.index)
+    .map((match) => {
+      const fence = fences.find((candidate) => candidate.body.includes(match[0]))
+      return {
+        file,
+        heading: headings.findLast((heading) => heading.at < match.index)?.line ?? '',
+        isAppRouter: match[1]!.includes('precedence') || /^\/\/ app\//m.test(fence?.body ?? ''),
+      }
+    })
 }
 
 /**
  * The Markdown files git tracks, from the repository root.
  */
-function trackedMarkdownFiles(): string[] {
+export function trackedMarkdownFiles(): string[] {
   return execFileSync('git', ['ls-files', '-z', '--', '*.md'], { cwd: REPO_ROOT, encoding: 'utf8' })
     .split('\0')
     .filter((file) => file !== '')
@@ -205,15 +206,40 @@ export function documentStatement(coreReadme: string): string {
 }
 
 /**
- * The files among `files` that say the order inverts "with no error", with how many times each.
+ * Whether the text of `<Head>` in a `_document` fence opens with a `<style>` holding `statement`:
+ * nothing, not even a `<meta>`, comes before it.
  */
-export function noErrorSentences(files: readonly string[]): Record<string, number> {
+export function isStyleFirstInHead(fenceBody: string, statement: string): boolean {
+  const afterHead = fenceBody.slice(fenceBody.indexOf('<Head>') + '<Head>'.length).trimStart()
+  return afterHead.startsWith('<style>') && afterHead.split('</style>', 1)[0]!.includes(statement)
+}
+
+/**
+ * The texts among `texts`, by name, that say the order inverts "with no error", with how many
+ * times each. A line break and the comment marks that wrap a line count as one space.
+ */
+export function noErrorSentencesIn(
+  texts: Readonly<Record<string, string>>,
+): Record<string, number> {
   const found: Record<string, number> = {}
-  for (const file of files) {
-    const count = readTracked(file)
+  for (const [name, text] of Object.entries(texts)) {
+    const count = text
       .replaceAll(/\s*\n[ \t]*(\*|\/\/)?[ \t]*/g, ' ')
       .match(/inverts with no error/g)?.length
-    if (count !== undefined) found[file] = count
+    if (count !== undefined) found[name] = count
   }
   return found
+}
+
+/**
+ * Where the tracked Markdown files, the guide's generator and `layers.css` say the order inverts
+ * "with no error". No tracked `CHANGELOG.md` holds the phrase, so none is left out.
+ */
+export function trackedNoErrorSentences(): Record<string, number> {
+  const files = [
+    ...trackedMarkdownFiles(),
+    'packages/core/scripts/generate-skill.ts',
+    'packages/core/src/layers.css',
+  ]
+  return noErrorSentencesIn(Object.fromEntries(files.map((file) => [file, readTracked(file)])))
 }

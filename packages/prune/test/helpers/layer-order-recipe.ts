@@ -9,11 +9,13 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import type { Verdict } from './layer-order-probes.ts'
 import type { NextApp } from './next-app.ts'
 import type { Cell } from './next-cells.ts'
 
 import { fencesOf, headingsOf, sectionOf } from '../support/readme.ts'
 import { computed, withPage } from './chromium.ts'
+import { CX, measureNested, nestedFiles, verdictOf } from './layer-order-probes.ts'
 import { CORE_ROOT, createNextApp } from './next-app.ts'
 import { nextRootOf } from './next-cells.ts'
 
@@ -21,7 +23,7 @@ const SECTION_TITLE = 'Layer order on Next.js'
 
 const LAYERS_IMPORT = "@import url('@navecss/core/layers');"
 
-export type Verdict = 'holds' | 'inverted'
+export type { Verdict } from './layer-order-probes.ts'
 
 export interface Measurement {
   /**
@@ -34,11 +36,16 @@ export interface Measurement {
    */
   readonly sheets: readonly string[]
   readonly verdict: Verdict
+  /**
+   * The verdict read on `/nested`, a route whose own layout imports a stylesheet that declares
+   * layers. Present for the fixtures that have one.
+   */
+  readonly nested?: Verdict | undefined
 }
 
 export interface Recipe {
   /**
-   * The `css` fence: a CSS Module that restates the order.
+   * The `css` fence of a CSS Module, which restates the order.
    */
   readonly cardModule: string
   /**
@@ -81,7 +88,10 @@ export function recipeOf(readme: string = coreReadme()): Recipe {
   }
   return {
     layoutImports,
-    cardModule: need('css', fences.find((fence) => fence.language === 'css')?.body),
+    cardModule: need(
+      'CSS Module',
+      fences.find((fence) => fence.language === 'css' && fence.body.includes('.module.css'))?.body,
+    ),
     document: need(
       '_document',
       fences.find((fence) => fence.body.includes("from 'next/document'"))?.body,
@@ -100,8 +110,6 @@ const PROBES = [
   '<div id="probe-o" className={cx(\'hidden\')} />',
   '<div id="probe-c" className={cx(\'hidden\')} />',
 ]
-
-const CX = "import { cx } from '@navecss/core/cx'"
 
 /**
  * A root layout that has the imports and renders `body` around `children`.
@@ -129,6 +137,7 @@ function importFiles(recipe: Recipe, isReversed: boolean): Record<string, string
     'app/header.jsx': `import './header.css'\n${CX}\n\nexport function Header() {\n  return <header>${PROBES.join('')}</header>\n}\n`,
     'app/layout.jsx': layoutOf(imports, '<Header />{children}'),
     'app/page.jsx': 'export default function Page() {\n  return <main />\n}\n',
+    ...nestedFiles(),
   }
 }
 
@@ -257,26 +266,18 @@ export async function measure(
           consumer: await computed(page, '#probe-c', 'display'),
         }
       })
+      const nested = fixture === 'import-first' ? await measureNested(server.origin) : undefined
       const verdict = verdictOf(display)
       if (verdict === undefined) {
         throw new Error(
           `${fixture} on ${cell.name}: the probes are neither held nor inverted: #probe-o computes "${display.overrides}", #probe-c computes "${display.consumer}"; stylesheets in order: ${sheets.join(', ')}`,
         )
       }
-      return { display, sheets, verdict }
+      return { display, nested, sheets, verdict }
     } finally {
       await server.stop()
     }
   } finally {
     await app.remove()
   }
-}
-
-/**
- * `holds` when both probes compute `block`, `inverted` when both compute `none`, else nothing.
- */
-function verdictOf(display: Measurement['display']): Verdict | undefined {
-  if (display.overrides === 'block' && display.consumer === 'block') return 'holds'
-  if (display.overrides === 'none' && display.consumer === 'none') return 'inverted'
-  return undefined
 }
