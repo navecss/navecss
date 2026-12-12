@@ -34,18 +34,37 @@ function firstFrom(positions: readonly number[], from: number): number {
 }
 
 /**
+ * Where the start tag that begins at `from` ends: the first `>` outside a quoted attribute value,
+ * looked for no further than `limit`, or `Infinity`.
+ */
+function startTagEnd(markdown: string, from: number, limit: number): number {
+  let quote: string | undefined
+  for (let at = from; at < limit; at++) {
+    const char = markdown[at]!
+    if (quote !== undefined) {
+      if (char === quote) quote = undefined
+    } else if (char === '"' || char === "'") quote = char
+    else if (char === '>') return at
+  }
+  return Infinity
+}
+
+/**
  * The `<style ...>` elements of `markdown` with a closing tag. A `<style>` named in prose never
  * closes: the body may not run past another `<style`. A tag that ends in `/>` is self-closing and
- * has no body. Each position is looked up once in a sorted list, so the cost grows in line with the
+ * has no body. A `>` inside a quoted attribute value does not end the tag. Each position is looked up once in a sorted list, so the cost grows in line with the
  * text however many unclosed tags it repeats.
  */
 export function closedStylesIn(markdown: string): StyleElement[] {
   const opens = positionsOf(/<style\b/g, markdown)
-  const ends = positionsOf(/>/g, markdown)
   const closes = positionsOf(/<\/style>/g, markdown)
   const found: StyleElement[] = []
-  for (const open of opens) {
-    const end = firstFrom(ends, open + '<style'.length)
+  for (const [position, open] of opens.entries()) {
+    const end = startTagEnd(
+      markdown,
+      open + '<style'.length,
+      opens[position + 1] ?? markdown.length,
+    )
     const attributes = markdown.slice(open + '<style'.length, end)
     const close = firstFrom(closes, end + 1)
     if (end === Infinity || close === Infinity || attributes.endsWith('/')) continue

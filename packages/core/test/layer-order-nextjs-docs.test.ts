@@ -385,6 +385,25 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     )
   })
 
+  it('control (f2c): a bare "no" after the @import does not exempt an instruction', () => {
+    expect(aboveImportCount('Put the order statement above the `@import` no matter what.')).toBe(1)
+    expect(aboveImportCount('Putting the order statement above the `@import` is no help.')).toBe(0)
+    expect(aboveImportCount('Putting the order statement above the `@import` has no use.')).toBe(0)
+  })
+
+  it('control (f2d): a lawful sentence with "and" in it keeps its negation', () => {
+    expect(
+      aboveImportCount("Don't put the style and the order statement above the `@import`."),
+    ).toBe(0)
+  })
+
+  it('control (f2e): "not only" is an instruction, not a negation', () => {
+    expect(
+      aboveImportCount('Not only put the order statement above the `@import`, put it first.'),
+    ).toBe(1)
+    expect(aboveImportCount('Do not put the order statement above the `@import`.')).toBe(0)
+  })
+
   it('control (f3b): reading cost grows in line with the text on a line with no @import', () => {
     const text = 'the order statement above the layers entry '
 
@@ -495,6 +514,20 @@ describe('AC-layer-order-guard-22: the only inline order statements in the docs 
       ),
     ).toEqual([])
   })
+  it('control: a ">" inside a quoted attribute value does not hide a precedence attribute', () => {
+    const markdown = [
+      '### Scratch',
+      '',
+      '```tsx',
+      `<style data-x="a>b" precedence="high">{'@layer tokens.defaults, reset;'}</style>`,
+      '```',
+    ].join('\n')
+
+    expect(inlineStatementsIn('scratch.md', markdown)).toEqual([
+      { file: 'scratch.md', heading: '### Scratch', isAppRouter: true },
+    ])
+  })
+
   it('control: a self-closing style followed later by a closing tag is one element, not two', () => {
     const markdown = [
       '### Scratch',

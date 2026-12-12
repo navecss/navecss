@@ -166,12 +166,12 @@ const ABOVE = /\b(?:above|before|ahead of)\b/g
 const IMPORT = /`@import`/g
 // Words that undo the suggestion when they sit in the clause of the order statement, before it or
 // between it and the position.
-const NEGATED_BEFORE = /\b(?:not|never|nor|no|nothing|cannot)\b|n['’]t/
+const NEGATED_BEFORE = /\b(?:not(?!\s+only\b)|never|nor|no|nothing|cannot)\b|n['’]t/
 // Words straight after the `@import`: "does not help", "doesn't help", "is no help", "has no effect",
 // "does nothing", "cannot", "never".
 const NEGATED_AFTER =
-  /^\s+(?:(?:does|do|did|will|would|can|could|is|are|has|have)\s+)?(?:not|never|no|nothing|cannot)\b|^\s+\w+n['’]t\b/
-const CLAUSE_BREAKS = [',', ';', ' so ', ' and ']
+  /^\s+(?:(?:does|do|did|will|would|can|could|is|are|has|have)\s+)?(?:not|never|no\s+(?:help|effect|use|benefit)|nothing|cannot)\b|^\s+\w+n['’]t\b/
+const CLAUSE_BREAKS = [',', ';', ' so ']
 
 /**
  * The part of `text` after its last clause break: the clause the end of `text` belongs to.
