@@ -13,6 +13,7 @@ import { JsxEmit, transpileModule } from 'typescript'
 
 import { extractFences, type Fence } from '../doc-fences.ts'
 import { headingsWithOffsets, sectionOrEmpty } from './layer-order-markdown.ts'
+import { closedStylesIn, selfClosingStylesIn } from './layer-order-styles.ts'
 
 const CORE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 export const REPO_ROOT = path.resolve(CORE_ROOT, '../..')
@@ -161,21 +162,17 @@ const ORDER_STATEMENT = /@layer\s+[\w.-]+\s*,/
 export function inlineStatementsIn(file: string, markdown: string): InlineStatement[] {
   const headings = headingsWithOffsets(markdown)
   const fences = fencesIn(markdown)
-  const elements = [
-    // A `<style>` named in prose never closes: the body may not run past another `<style`.
-    ...markdown.matchAll(/<style\b([^>]*)>((?:(?!<style\b)[\s\S])*?)<\/style>/g),
-    // A self-closing one holds its statement in an attribute, so nothing in it may open a tag.
-    ...markdown.matchAll(/<style\b([^<]*?)\/>/g),
-  ]
+  const elements = [...closedStylesIn(markdown), ...selfClosingStylesIn(markdown)]
   return elements
-    .filter((match) => ORDER_STATEMENT.test(match[2] ?? match[1]!))
+    .filter((match) => ORDER_STATEMENT.test(match.body ?? match.attributes))
     .toSorted((first, second) => first.index - second.index)
     .map((match) => {
-      const fence = fences.find((candidate) => candidate.body.includes(match[0]))
+      const fence = fences.find((candidate) => candidate.body.includes(match.text))
       return {
         file,
         heading: headings.findLast((heading) => heading.at < match.index)?.line ?? '',
-        isAppRouter: match[1]!.includes('precedence') || /^\/\/ app\//m.test(fence?.body ?? ''),
+        isAppRouter:
+          match.attributes.includes('precedence') || /^\/\/ app\//m.test(fence?.body ?? ''),
       }
     })
 }
@@ -216,7 +213,7 @@ export function isStyleFirstInHead(fenceBody: string, statement: string): boolea
 
 /**
  * The texts among `texts`, by name, that say the order inverts "with no error", with how many
- * times each. A line break and the comment marks that wrap a line count as one space.
+ * times each. A line break and the comment or quote marks that wrap a line count as one space.
  */
 export function noErrorSentencesIn(
   texts: Readonly<Record<string, string>>,
@@ -224,7 +221,7 @@ export function noErrorSentencesIn(
   const found: Record<string, number> = {}
   for (const [name, text] of Object.entries(texts)) {
     const count = text
-      .replaceAll(/\s*\n[ \t]*(\*|\/\/)?[ \t]*/g, ' ')
+      .replaceAll(/\s*\n[ \t]*(\*|\/\/|>)?[ \t]*/g, ' ')
       .match(/inverts with no error/g)?.length
     if (count !== undefined) found[name] = count
   }

@@ -48,9 +48,13 @@ function rowsOf(fixture: Fixture, control: Fixture): void {
           measured.verdict,
           `${name} on ${cell.name}: #probe-o computes "${measured.display.overrides}", #probe-c computes "${measured.display.consumer}"; stylesheets in order: ${measured.sheets.join(', ')}`,
         ).toBe(expected)
-        // A nested route's own layout comes after the root layout's stylesheets, so it holds too.
-        const nested = expected === 'holds' ? measured.nested : undefined
-        expect(nested ?? 'holds', `${name} on ${cell.name}: the probes of /nested`).toBe('holds')
+        // A nested route's own layout comes after the root layout's stylesheets, so it follows
+        // the root: it holds where the root holds and inverts where the root inverts. Only the
+        // root-layout fixtures have such a route.
+        const hasNested = name === 'import-first' || name === 'import-last'
+        expect(measured.nested, `${name} on ${cell.name}: the probes of /nested`).toBe(
+          hasNested ? expected : undefined,
+        )
       },
       TIMEOUT,
     )

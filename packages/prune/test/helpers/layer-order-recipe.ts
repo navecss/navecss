@@ -38,7 +38,7 @@ export interface Measurement {
   readonly verdict: Verdict
   /**
    * The verdict read on `/nested`, a route whose own layout imports a stylesheet that declares
-   * layers. Present for the fixtures that have one.
+   * layers. Present for the two root-layout fixtures, which have one.
    */
   readonly nested?: Verdict | undefined
 }
@@ -266,7 +266,8 @@ export async function measure(
           consumer: await computed(page, '#probe-c', 'display'),
         }
       })
-      const nested = fixture === 'import-first' ? await measureNested(server.origin) : undefined
+      const hasNested = fixture === 'import-first' || fixture === 'import-last'
+      const nested = hasNested ? await measureNested(server.origin) : undefined
       const verdict = verdictOf(display)
       if (verdict === undefined) {
         throw new Error(

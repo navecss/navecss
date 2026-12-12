@@ -164,10 +164,25 @@ export function inlineOnAppRouterSentences(text: string): string[] {
 const STATEMENT = /order statement|`@navecss\/core\/layers`/g
 const ABOVE = /\b(?:above|before|ahead of)\b/g
 const IMPORT = /`@import`/g
-// Words that undo the suggestion: just before the order statement, between it and the position,
-// or straight after the `@import`.
-const NEGATED_BEFORE = /\b(?:not|never|nor)\b|n't/
-const NEGATED_AFTER = /^\s+(?:(?:does|do|did|will|would|can|could)\s+not|never|cannot)\b/
+// Words that undo the suggestion when they sit in the clause of the order statement, before it or
+// between it and the position.
+const NEGATED_BEFORE = /\b(?:not|never|nor|no|nothing|cannot)\b|n['’]t/
+// Words straight after the `@import`: "does not help", "doesn't help", "is no help", "has no effect",
+// "does nothing", "cannot", "never".
+const NEGATED_AFTER =
+  /^\s+(?:(?:does|do|did|will|would|can|could|is|are|has|have)\s+)?(?:not|never|no|nothing|cannot)\b|^\s+\w+n['’]t\b/
+const CLAUSE_BREAKS = [',', ';', ' so ', ' and ']
+
+/**
+ * The part of `text` after its last clause break: the clause the end of `text` belongs to.
+ */
+function lastClause(text: string): string {
+  const starts = CLAUSE_BREAKS.map((mark) => {
+    const at = text.lastIndexOf(mark)
+    return at === -1 ? 0 : at + mark.length
+  })
+  return text.slice(Math.max(...starts))
+}
 
 /**
  * Where `pattern` (global) first matches in `text` at or after `from`, as the match and its end.
@@ -184,16 +199,17 @@ function findFrom(
 
 /**
  * Whether `sentence` tells the reader to put the order statement, or the layers entry, above an
- * `@import`: the three in that order, whatever verb leads to them, and nothing just before, between
- * or straight after them saying it does not help. Each is looked for after the one before, so a
- * long sentence is read once.
+ * `@import`: the three in that order, whatever verb leads to them, and nothing before, between or
+ * straight after them saying it does not help. Only the clause that holds the order statement is
+ * read before it, so a "does not" in an earlier clause leaves the instruction standing. Each is
+ * looked for after the one before, so a long sentence is read once.
  */
 function isStatementAboveImport(sentence: string): boolean {
   const statement = findFrom(STATEMENT, sentence, 0)
   const above = statement && findFrom(ABOVE, sentence, statement.end)
   const imported = above && findFrom(IMPORT, sentence, above.end)
   if (!statement || !above || !imported) return false
-  const before = sentence.slice(Math.max(0, statement.at - 40), statement.at)
+  const before = lastClause(sentence.slice(0, statement.at))
   const between = sentence.slice(statement.end, above.at)
   return (
     !NEGATED_BEFORE.test(before) &&

@@ -41,6 +41,31 @@ import {
   statementAboveImportSentences,
 } from './helpers/layer-order-markdown.ts'
 
+/**
+ * The median, over five runs, of how long `run` takes in milliseconds.
+ */
+function medianMs(run: () => unknown): number {
+  const times = Array.from({ length: 5 }, () => {
+    const start = performance.now()
+    run()
+    return performance.now() - start
+  })
+  return times.toSorted((first, second) => first - second)[2]!
+}
+
+/**
+ * How many sentences of `text` suggest writing the order statement above an `@import`.
+ */
+const aboveImportCount = (text: string): number => statementAboveImportSentences(text).length
+
+/**
+ * The median time, in milliseconds, for `readLine` to read `kilobytes` kilobytes of `unit` repeated.
+ */
+const costOf = (readLine: (line: string) => unknown, line: string, kilobytes: number): number =>
+  medianMs(() => readLine(line.repeat(Math.ceil((kilobytes * 1000) / line.length))))
+
+const readInline = (text: string): unknown => inlineStatementsIn('scratch.md', text)
+
 const docs = readRecipeDocs()
 
 /**
@@ -337,6 +362,38 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     expect(statementAboveImportSentences(docs.pruneReadme)).toEqual([])
   })
 
+  it('control (f2b): a negation in an earlier clause does not undo the instruction, and a warning that it cannot help is not one', () => {
+    expect(
+      aboveImportCount(
+        'Next.js does not sort them, so write the order statement above the `@import`.',
+      ),
+    ).toBe(1)
+    expect(aboveImportCount('Move the order statement above the `@import`.')).toBe(1)
+    expect(aboveImportCount('You cannot put the order statement above the `@import`.')).toBe(0)
+    expect(aboveImportCount('Writing the order statement above the `@import` doesn’t help.')).toBe(
+      0,
+    )
+    expect(aboveImportCount("Writing the order statement above the `@import` doesn't help.")).toBe(
+      0,
+    )
+    expect(aboveImportCount('Putting the order statement above the `@import` is no help.')).toBe(0)
+    expect(aboveImportCount('Writing the order statement above the `@import` has no effect.')).toBe(
+      0,
+    )
+    expect(aboveImportCount('Writing the order statement above the `@import` does nothing.')).toBe(
+      0,
+    )
+  })
+
+  it('control (f3b): reading cost grows in line with the text on a line with no @import', () => {
+    const text = 'the order statement above the layers entry '
+
+    expect(
+      costOf(statementAboveImportSentences, text, 100) /
+        Math.max(costOf(statementAboveImportSentences, text, 10), 0.5),
+    ).toBeLessThan(30)
+  })
+
   it('control (f3): a hundred kilobytes on one line with no @import is read in well under a second', () => {
     const line = `${'the order statement above the layers entry '.repeat(2500)}.`
     const start = performance.now()
@@ -372,6 +429,12 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     // Astro's pages are written by Astro, so nothing reports an inversion there: its one stays.
     expect(trackedNoErrorSentences()).toEqual({ [DOC_PATHS.coreReadme]: 1 })
     expect(readmeSection('#### Astro', docs.coreReadme)).toMatch(/inverts with no error/)
+  })
+
+  it('control: a sentence wrapped in a blockquote still counts', () => {
+    expect(noErrorSentencesIn({ 'docs/quote.md': '> the order inverts with no\n> error' })).toEqual(
+      { 'docs/quote.md': 1 },
+    )
   })
 
   it('control: a scratch set with a document that says the order inverts "with no error" reports it', () => {
@@ -432,6 +495,27 @@ describe('AC-layer-order-guard-22: the only inline order statements in the docs 
       ),
     ).toEqual([])
   })
+  it('control: a self-closing style followed later by a closing tag is one element, not two', () => {
+    const markdown = [
+      '### Scratch',
+      '',
+      '```tsx',
+      "<style dangerouslySetInnerHTML={{ __html: '@layer a, b;' }} />",
+      '```',
+      '',
+      '@layer c, d; is written here.',
+      '</style>',
+    ].join('\n')
+
+    expect(inlineStatementsIn('scratch.md', markdown)).toHaveLength(1)
+  })
+
+  it('control: reading an unclosed style tag repeated grows in line with the text', () => {
+    expect(
+      costOf(readInline, '<style ', 100) / Math.max(costOf(readInline, '<style ', 10), 0.5),
+    ).toBeLessThan(30)
+  })
+
   it('control: a "# " line inside a fence is not the heading an element sits under', () => {
     const markdown = [
       '### Real',
