@@ -66,6 +66,16 @@ On Next.js 16.3 and later, `next dev` may keep a block of its own in `AGENTS.md`
 
 If `withNave()` is in place and the plugin is not listed, `next build` fails and names the PostCSS entry to change. `next dev` does not report it: there is no hook in dev, so it serves the full atom layer, and nothing says the plugin is missing. If `cx.dynamic()` seems to return nothing in dev, check that the plugin is listed. If the plugin is listed and `withNave()` is not, the build ships every atom, as `@navecss/core/postcss` does, and prints one line naming `withNave()`.
 
+### Layer order
+
+Nave's layers keep their order only if Nave's order statement is the first `@layer` declaration a
+page sees. On the App Router, make `@navecss/core/layers`, or an `app.css` that opens with it, the
+first import of your root layout, ahead of any component. An inline `<style>` does not work there.
+Load a stylesheet from another site, such as a font provider's, with a `<link>` in the root
+layout, never with an `@import` in your CSS: Next.js can move that `@import` above Nave's layers.
+[Layer order on Next.js](https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs)
+has the recipe for the App Router and the Pages Router.
+
 ## Which atoms the build ships
 
 ### What it does
