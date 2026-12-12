@@ -75,12 +75,22 @@ function declarationEdge(node: Node): Edge | undefined {
 }
 
 /**
- * Whether a node is a call of `createRequire()`, as a name or as a member (`module.createRequire`).
+ * The names a module's calls of `require` go by: those bound to the result of `createRequire()`
+ * (`requires`), and those `createRequire` goes by (`creators`).
  */
-function isCreateRequireCall(node: Node | undefined): boolean {
+interface RequireNames {
+  readonly requires: ReadonlySet<string>
+  readonly creators: ReadonlySet<string>
+}
+
+/**
+ * Whether a node is a call of `createRequire()`, as a name (its own, or one imported as it from
+ * `node:module` or `module`) or as a member (`module.createRequire`).
+ */
+function isCreateRequireCall(node: Node | undefined, creators: ReadonlySet<string>): boolean {
   if (node?.type !== 'CallExpression') return false
   const callee = node.callee as Node | undefined
-  if (callee?.type === 'Identifier') return callee.name === 'createRequire'
+  if (callee?.type === 'Identifier') return creators.has(callee.name as string)
   const property =
     callee?.type === 'MemberExpression' ? (callee.property as Node | undefined) : undefined
   return property?.type === 'Identifier' && property.name === 'createRequire'
@@ -90,24 +100,24 @@ function isCreateRequireCall(node: Node | undefined): boolean {
  * Whether a callee is a `require` function: the name `require`, a name bound to the result of
  * `createRequire()`, or such a call itself. webpack bundles each statically on a Node target.
  */
-function isRequireCallee(callee: Node | undefined, requireNames: ReadonlySet<string>): boolean {
+function isRequireCallee(callee: Node | undefined, names: RequireNames): boolean {
   if (callee?.type === 'Identifier') {
-    return callee.name === 'require' || requireNames.has(callee.name as string)
+    return callee.name === 'require' || names.requires.has(callee.name as string)
   }
-  return isCreateRequireCall(callee)
+  return isCreateRequireCall(callee, names.creators)
 }
 
 /**
  * The edge a call or dynamic import makes, if it makes one with a string.
  */
-function callEdge(node: Node, requireNames: ReadonlySet<string>): Edge | undefined {
+function callEdge(node: Node, names: RequireNames): Edge | undefined {
   if (node.type === 'ImportExpression') {
     const source = literalOf(node.source)
     return source && { specifier: source.value, offset: source.start, isRequire: false }
   }
   if (node.type !== 'CallExpression') return undefined
   const args = node.arguments as unknown[]
-  if (!isRequireCallee(node.callee as Node | undefined, requireNames) || args.length !== 1) {
+  if (!isRequireCallee(node.callee as Node | undefined, names) || args.length !== 1) {
     return undefined
   }
   const source = literalOf(args[0])
@@ -147,16 +157,71 @@ function nodesOf(program: AstNode): Node[] {
 }
 
 /**
- * The names bound to the result of a `createRequire()` call.
+ * The local name of a specifier that imports `createRequire`, if it is one.
  */
-function requireNamesIn(nodes: readonly Node[]): Set<string> {
-  const names = new Set<string>()
+function creatorLocalNameOf(specifier: Node): string | undefined {
+  const imported = specifier.imported as Node | undefined
+  const local = specifier.local as Node | undefined
+  const isCreator =
+    specifier.type === 'ImportSpecifier' &&
+    imported?.type === 'Identifier' &&
+    imported.name === 'createRequire'
+  return isCreator && local?.type === 'Identifier' ? (local.name as string) : undefined
+}
+
+/**
+ * The local names an import of `node:module` or `module` gives `createRequire`.
+ */
+function creatorNamesOfImport(node: Node): string[] {
+  const source = stringOf(node.source as Node | undefined)
+  if (node.type !== 'ImportDeclaration' || (source !== 'node:module' && source !== 'module')) {
+    return []
+  }
+  const specifiers = (node.specifiers as Node[] | undefined) ?? []
+  return specifiers.flatMap((specifier) => creatorLocalNameOf(specifier) ?? [])
+}
+
+/**
+ * The names `createRequire` goes by: its own, and the local name of each import of it from
+ * `node:module` or `module`, under another name or not.
+ */
+function creatorNamesIn(nodes: readonly Node[]): Set<string> {
+  return new Set(['createRequire', ...nodes.flatMap((node) => creatorNamesOfImport(node))])
+}
+
+const WRAPPERS = new Set([
+  'ParenthesizedExpression',
+  'TSAsExpression',
+  'TSNonNullExpression',
+  'TSSatisfiesExpression',
+  'TSTypeAssertion',
+])
+
+/**
+ * `node` with every parenthesis and type assertion (`as`, `satisfies`, `!`, `<T>`) around it
+ * removed.
+ */
+function unwrapped(node: Node | undefined): Node | undefined {
+  let current = node
+  while (current?.type !== undefined && WRAPPERS.has(current.type)) {
+    current = current.expression as Node | undefined
+  }
+  return current
+}
+
+/**
+ * The names a module's calls of `require` go by.
+ */
+function requireNamesIn(nodes: readonly Node[]): RequireNames {
+  const creators = creatorNamesIn(nodes)
+  const requires = new Set<string>()
   for (const node of nodes) {
     const id = node.id as Node | undefined
     if (node.type !== 'VariableDeclarator' || id?.type !== 'Identifier') continue
-    if (isCreateRequireCall(node.init as Node | undefined)) names.add(id.name as string)
+    if (isCreateRequireCall(unwrapped(node.init as Node | undefined), creators))
+      requires.add(id.name as string)
   }
-  return names
+  return { requires, creators }
 }
 
 /**

@@ -20,21 +20,20 @@ pnpm add @navecss/core
 - **A resolver that reads `exports` maps.** Every entry point, the stylesheet
   included, is reachable only through the package's `exports` map: there is no
   `main` field to fall back on.
-- **ES modules.** `@navecss/core/cx`, `@navecss/core/atoms`,
-  `@navecss/core/vite`, `@navecss/core/lightningcss`, `@navecss/core/check` and `@navecss/core/collect` load through `import` only. A `require()` of any of
-  them fails with `ERR_PACKAGE_PATH_NOT_EXPORTED`, which reads as though the
-  entry point did not exist. In TypeScript, set `moduleResolution` to `bundler`,
-  `node16` or `nodenext`; under `node10` their types are not found. A CommonJS
-  file type-checks against them and then fails when it runs, so import them from
-  an ES module. `@navecss/core/postcss` also loads through `require()` (Node
-  loads the ES module for you, which the Node version below includes), so a
+- **ES modules, with no CommonJS build.** The JavaScript entry points load
+  through `import`, and also through `require()`, which Node 22.18 supports for
+  ES modules. In TypeScript, set `moduleResolution` to `bundler`, `node16` or
+  `nodenext`; under `node10` the types are not found.
+  `require('@navecss/core/postcss')` returns the plugin function itself, so a
   CommonJS `postcss.config.js` can use it.
-  For TypeScript to check a `require()` of it, use `module` `nodenext`
-  (TypeScript 5.8 or later) or `node20` (5.9 or later) with `moduleResolution`
-  unset or `nodenext`, or `module` `preserve` with `moduleResolution` `bundler`,
-  or turn on `skipLibCheck`. Under `module` `node16`, or `nodenext` before 5.8,
-  TypeScript describes a Node that cannot `require()` an ES module and reports
-  an error in the package's types.
+  For TypeScript to check a `require()` of an entry point, use `module`
+  `nodenext` (TypeScript 5.8 or later) or `node20` (5.9 or later) with
+  `moduleResolution` unset or `nodenext`, or `module` `preserve` with
+  `moduleResolution` `bundler`. Under `module` `node16`, or `nodenext` before
+  5.8, TypeScript describes a Node that cannot `require()` an ES module. For
+  `@navecss/core/postcss` it reports an error in the package's types, which
+  `skipLibCheck` turns off; for every other entry point it reports the
+  `require()` in your own file, whatever `skipLibCheck` says.
 - **Node 22.18 or later.**
 - **A build step that resolves `@nave`: the Vite plugin, PostCSS 8, the Lightning
   CSS adapter or the command.** On
@@ -609,11 +608,15 @@ re-exports it. A module that gives `cx` out under another name, as a default
 or inside a namespace, or by assigning it first (`export const cn = cx`), still fails when your code
 takes that export, and the report names each file of yours that does: import `cx` from
 `@navecss/core/cx` there instead. A module of the package that uses `cx` where the build cannot
-follow it to an export, such as `obj.cn = cx`, `memo(cx)` or `{ cn: cx }`, or that takes a module
+follow it to an export, such as `obj.cn = cx`, `memo(cx)` or `{ cn: cx }`, or that requires
+`@navecss/core/cx` (by `require()`, `import x = require()` or `createRequire()`) and uses it other
+than as calls, or that takes a module
 holding a `cx` export in a way the build reads neither as calls only nor as a forward,
 such as the CommonJS that Babel, esbuild or Rollup write for `export * from`, fails whenever it is
 part of the build, whatever your code takes from the package, because the build cannot tell whether
-a call of yours goes through it. The report names the file and the form. The fix is the package's,
+a call of yours goes through it. The report names the file and the form. TypeScript's CommonJS
+output for `export { cx as cn } from '@navecss/core/cx'` is one such require: it hands `cx` out
+through a getter. The fix is the package's,
 in a release of it or a patched copy: export `cx` by name from an ES module. Until then, ship every
 atom (below). And a module of the package
 that you list in `cxModules` but that does not re-export Nave's `cx` under that name still fails:

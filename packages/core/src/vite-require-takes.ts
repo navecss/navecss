@@ -1,7 +1,8 @@
 /**
  * What a module takes from another by CommonJS: a `require()` call, a call of a name bound to
- * `createRequire()`'s result or of such a call itself, and TypeScript's `import x = require()`, each
- * with a string. The build reads none of these as a take of names, so each counts as taking the
+ * `createRequire()`'s result (itself imported from `node:module` or `module`, under its own name
+ * or another) or of such a call itself, and TypeScript's `import x = require()`, each with a
+ * string. The build reads none of these as a take of names, so each counts as taking the
  * module whole, beside whatever the same file imports from it. The forms a dependency writes at the
  * top of a module to pass another module's exports on are read instead, as forwards:
  * `module.exports = require(...)`, which gives out every export of the module required;
@@ -31,9 +32,13 @@ import {
   type ForwardInput,
   isExportsObject,
   isModuleExports,
-  isName,
   memberOf,
 } from './vite-commonjs-exports.ts'
+import {
+  createRequireNamesIn,
+  isCreateRequireCall,
+  type RequireNames,
+} from './vite-create-require.ts'
 import { isCxName } from './vite-cx-take-keys.ts'
 import { isUsedAsCallsOnly } from './vite-require-uses.ts'
 import { analyze } from './vite-scope.ts'
@@ -56,16 +61,6 @@ function held(specifier: string): Taken {
 }
 
 /**
- * Whether `node` is a `createRequire()` call, by its own name or as a member (`module.createRequire()`).
- */
-function isCreateRequireCall(node: AstNode | undefined): boolean {
-  if (node?.type !== 'CallExpression') return false
-  const callee = nodeAt(node, 'callee')
-  if (isName(callee, 'createRequire')) return true
-  return callee?.type === 'MemberExpression' && isName(nodeAt(callee, 'property'), 'createRequire')
-}
-
-/**
  * Every node of `program`.
  */
 function nodesIn(program: AstNode): AstNode[] {
@@ -77,20 +72,6 @@ function nodesIn(program: AstNode): AstNode[] {
     pushAll(stack, childrenOf(node))
   }
   return found
-}
-
-/**
- * The names of a `require` function: `require`, and those bound to the result of a `createRequire()`
- * call.
- */
-function requireNamesIn(nodes: readonly AstNode[]): Set<string> {
-  const names = new Set<string>(['require'])
-  for (const node of nodes) {
-    const id = nodeAt(node, 'id')
-    if (node.type !== 'VariableDeclarator' || id?.type !== 'Identifier') continue
-    if (isCreateRequireCall(nodeAt(node, 'init'))) names.add(id.name as string)
-  }
-  return names
 }
 
 /**
@@ -108,32 +89,47 @@ function equalsSpecifierOf(node: AstNode): string | undefined {
 /**
  * Whether a callee is a `require` function: a name in `requireNames`, or a `createRequire()` call.
  */
-function isRequireCallee(callee: AstNode | undefined, requireNames: ReadonlySet<string>): boolean {
-  if (callee?.type === 'Identifier') return requireNames.has(callee.name as string)
-  return isCreateRequireCall(callee)
+function isRequireCallee(callee: AstNode | undefined, names: RequireNames): boolean {
+  if (callee?.type === 'Identifier') return names.requires.has(callee.name as string)
+  return isCreateRequireCall(callee, names.creators)
 }
 
 /**
  * The specifier a CommonJS require writes, when `node` is one with a string.
  */
-function requiredBy(node: AstNode, requireNames: ReadonlySet<string>): string | undefined {
+function requiredBy(node: AstNode, names: RequireNames): string | undefined {
   if (node.type === 'TSImportEqualsDeclaration') return equalsSpecifierOf(node)
   if (node.type !== 'CallExpression') return undefined
   const args = nodesAt(node, 'arguments')
-  const isRequire = isRequireCallee(nodeAt(node, 'callee'), requireNames)
+  const isRequire = isRequireCallee(nodeAt(node, 'callee'), names)
   return isRequire && args.length === 1 ? staticStringOf(args[0]) : undefined
 }
 
 /**
  * Every CommonJS require of `program` that writes a string, with that string.
  */
-function requireCallsOf(program: AstNode): { node: AstNode; specifier: string }[] {
+export function requireCallsOf(program: AstNode): { node: AstNode; specifier: string }[] {
   const nodes = nodesIn(program)
-  const requireNames = requireNamesIn(nodes)
+  const created = createRequireNamesIn(nodes)
+  const names = { ...created, requires: new Set(['require', ...created.requires]) }
   return nodes.flatMap((node) => {
-    const specifier = requiredBy(node, requireNames)
+    const specifier = requiredBy(node, names)
     return specifier === undefined ? [] : [{ node, specifier }]
   })
+}
+
+/**
+ * Every specifier `program` requires through `createRequire()`, each once: by a call of a name bound
+ * to its result, or of the call itself. Vite leaves a module required this way out of the graph.
+ */
+export function createRequireSpecifiersIn(program: AstNode): string[] {
+  const nodes = nodesIn(program)
+  const names = createRequireNamesIn(nodes)
+  const specifiers = nodes.flatMap((node) => {
+    const specifier = node.type === 'CallExpression' ? requiredBy(node, names) : undefined
+    return specifier === undefined ? [] : [specifier]
+  })
+  return [...new Set(specifiers)]
 }
 
 /**

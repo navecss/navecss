@@ -6,18 +6,34 @@
  * importers of the resolved file, and the specifiers each one writes are read from its parse, so
  * an importer that reaches the file through any specifier but the package's, whatever else its
  * text says and whatever else it imports, fails the build naming the importer and the specifier.
+ * Vite leaves a module required through `createRequire()` out of the graph, so a module that takes
+ * `cx` that way is found from its own parse, and fails the build as a plain `require()` of it does.
+ * A module of a package `keepFor` lists is not judged by its imports, since `keepFor` stands in for
+ * its calls, but by what it hands out of a `cx` it takes through a specifier of its own.
  */
 import path from 'node:path'
 
+import type { AstNode } from './vite-ast.ts'
 import type { RenderContext } from './vite-types.ts'
 import type { UsedContext } from './vite-used.ts'
 
 import { CX_SOURCE } from './vite-collect.ts'
 import { filePathOf } from './vite-css-id.ts'
+import { handedOutSpecifiers } from './vite-cx-handed-out.ts'
 import { isDependencyId } from './vite-module-id.ts'
 import { isNaveOwn, moduleLabel, packageNameOf } from './vite-module-kind.ts'
 import { compareText } from './vite-problems.ts'
+import { createRequireSpecifiersIn } from './vite-require-takes.ts'
 import { type Importer, specifiersOf } from './vite-specifiers.ts'
+import { parseOf } from './vite-takes-host.ts'
+
+/**
+ * The resolved id of Nave's `cx` file, and the answers already had about which specifiers reach it.
+ */
+interface Known {
+  readonly answers: Map<string, boolean>
+  readonly cxId: string
+}
 
 /**
  * The ids of the modules that import `cxId`, statically or dynamically.
@@ -59,7 +75,7 @@ export async function isResolvingToCx(
   ctx: RenderContext,
   specifier: string,
   importer: Importer,
-  known: { readonly answers: Map<string, boolean>; readonly cxId: string },
+  known: Known,
 ): Promise<boolean> {
   if (specifier === CX_SOURCE) return false
   const key = `${importer.id}\0${specifier}`
@@ -69,6 +85,30 @@ export async function isResolvingToCx(
   const isCx = resolved?.id === known.cxId
   known.answers.set(key, isCx)
   return isCx
+}
+
+/**
+ * Whether `importer` takes Nave's `cx` through `createRequire()`, by the package's specifier or
+ * any other that resolves to the file.
+ */
+async function isCreateRequiringCx(
+  ctx: RenderContext,
+  importer: Importer,
+  known: Known,
+): Promise<boolean> {
+  if (!importer.code.includes('createRequire')) return false
+  let specifiers: string[]
+  try {
+    specifiers = createRequireSpecifiersIn(parseOf(ctx, importer.code, importer.id) as AstNode)
+  } catch {
+    return false
+  }
+  for (const specifier of specifiers) {
+    if (specifier === CX_SOURCE || (await isResolvingToCx(ctx, specifier, importer, known))) {
+      return true
+    }
+  }
+  return false
 }
 
 /**
@@ -90,7 +130,7 @@ async function lineOf(
   ctx: RenderContext,
   context: UsedContext,
   importer: Importer,
-  known: { readonly answers: Map<string, boolean>; readonly cxId: string },
+  known: Known,
 ): Promise<string | undefined> {
   const written = specifiersOf(ctx, importer)
   const unread: string[] = []
@@ -100,9 +140,46 @@ async function lineOf(
   }
   const label = moduleLabel(context.root, importer.id)
   if (unread.length > 0) return lineFor(label, unread)
+  if (await isCreateRequiringCx(ctx, importer, known)) return lineFor(label, [])
   // An escape in the specifier hides it from a search of the text, not from the parse.
   const isRead = written?.includes(CX_SOURCE) ?? importer.code.includes(CX_SOURCE)
   return isRead ? undefined : lineFor(label, [])
+}
+
+/**
+ * The modules to check: those the graph lists as importers of `cx`, and those whose text holds a
+ * `createRequire()`, which the graph does not link to what they require.
+ */
+function idsToCheck(ctx: RenderContext, importers: ReadonlySet<string>): Set<string> {
+  const ids = new Set(importers)
+  const graph = ctx.getModuleIds?.() ?? []
+  for (const id of graph) {
+    if (ctx.getModuleInfo?.(id)?.code?.includes('createRequire') === true) ids.add(id)
+  }
+  return ids
+}
+
+/**
+ * The line for the module `id`, or `undefined` when the build read every take of `cx` it makes.
+ */
+async function moduleLineOf(
+  ctx: RenderContext,
+  context: UsedContext,
+  input: { readonly id: string; readonly importers: ReadonlySet<string>; readonly known: Known },
+): Promise<string | undefined> {
+  const { id, importers, known } = input
+  const code = ctx.getModuleInfo?.(id)?.code
+  if (code === null || code === undefined || isNaveOwn(id)) return undefined
+  const importer = { id, code }
+  const label = moduleLabel(context.root, id)
+  if (await isStoodInFor(context, id)) {
+    const handedOut = await handedOutSpecifiers(ctx, importer, (specifier) =>
+      isResolvingToCx(ctx, specifier, importer, known),
+    )
+    return handedOut.length > 0 ? lineFor(label, handedOut) : undefined
+  }
+  if (importers.has(id)) return lineOf(ctx, context, importer, known)
+  return (await isCreateRequiringCx(ctx, importer, known)) ? lineFor(label, []) : undefined
 }
 
 /**
@@ -113,10 +190,10 @@ export async function checkCxImporters(ctx: RenderContext, context: UsedContext)
   const resolved = await ctx.resolve?.(CX_SOURCE, path.join(context.root, 'index.html'))
   if (!resolved) return
   const known = { cxId: resolved.id, answers: new Map<string, boolean>() }
+  const importers = new Set(importerIdsOf(ctx, resolved.id))
   const lines: string[] = []
-  for (const id of importerIdsOf(ctx, resolved.id)) {
-    const importer = await candidateOf(ctx, context, id)
-    const line = importer && (await lineOf(ctx, context, importer, known))
+  for (const id of idsToCheck(ctx, importers)) {
+    const line = await moduleLineOf(ctx, context, { id, importers, known })
     if (line) lines.push(line)
   }
   if (lines.length === 0) return
