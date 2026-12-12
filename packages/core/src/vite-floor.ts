@@ -112,7 +112,7 @@ const warnedInvocations = (registry[WARNED_KEY] ??= new WeakSet<object>())
 /**
  * The hooks that set the floor and warn below it. One set serves one `navePlugin()` call. It warns
  * once per invocation, the config object the host was handed: however many times the host resolves
- * it (Astro resolves one object for each stage of its build) and however many calls it loads, and
+ * it (Astro hands one object to every stage of its build) and however many calls it loads, and
  * once again for each further build, whether it loads its config afresh or reuses this call. A host
  * that hands no config object gets one warning from this call.
  */
