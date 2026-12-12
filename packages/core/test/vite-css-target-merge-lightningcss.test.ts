@@ -110,5 +110,24 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
       },
       TIMEOUT,
     )
+
+    // Nave's config hook is ordered post. Vite runs hooks by `order` before `enforce`, so without
+    // that order Nave's hook would join the normal bucket and run before a later post-enforced
+    // plugin's normal-order hook, which would then merge its engines over the floor key by key.
+    it(
+      'AC-vite-css-target-13: row t, a later post-enforced plugin’s targets are used whole, not merged over the floor',
+      async () => {
+        const later: PluginOption = {
+          name: 'scratch-targets-post',
+          enforce: 'post',
+          config: () => ({ css: { lightningcss: { targets: STATED } } }),
+        }
+        const resolved = await resolve([nave(), later])
+
+        expect(resolved.css.lightningcss?.targets).toEqual(STATED)
+        expect(Object.keys(resolved.css.lightningcss?.targets ?? {})).toEqual(['chrome'])
+      },
+      TIMEOUT,
+    )
   })
 })

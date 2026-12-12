@@ -310,5 +310,29 @@ describe.each(Object.entries(FLOOR_APIS))('on Vite %s', (_name, api) => {
       },
       TIMEOUT,
     )
+
+    // Nave's configEnvironment hook is ordered post. Vite runs hooks by `order` before `enforce`, so
+    // without that order Nave's hook would join the normal bucket, run before a later post-enforced
+    // plugin's normal-order hook, and that plugin's list would be concatenated with the floor.
+    it.each(TRANSFORMERS)(
+      'AC-vite-css-target-04: under %s, a later post-enforced plugin’s normal-order configEnvironment list is left whole',
+      async (transformer) => {
+        const later: PluginOption = {
+          name: 'scratch-later-post-normal',
+          enforce: 'post',
+          configEnvironment: (name: string) =>
+            name === 'ssr' ? { build: { cssTarget: STATED } } : undefined,
+        }
+        const resolved = await api.resolveConfig(
+          envConfig(app.root, transformer, { other: { plugin: later, position: 'after' } }, [
+            PLUGIN(),
+          ]),
+          'build',
+        )
+
+        expect(cssTargetsOf(resolved)).toEqual({ client: FLOOR, ssr: STATED })
+      },
+      TIMEOUT,
+    )
   })
 })

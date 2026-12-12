@@ -174,6 +174,29 @@ function warningsFromHook(config: Record<string, unknown>): string[] {
   return warnings.filter((each) => each.startsWith(WARNING_OPENING))
 }
 
+/**
+ * The stub's one `navePlugin()` call resolved `times` times by a host that hands no config
+ * object, in `command`.
+ */
+function warningsFromReusedCall(command: string, times: number): string[] {
+  const { logger, warnings } = recordingLogger()
+  const resolved = {
+    command,
+    root: process.cwd(),
+    logger,
+    build: { cssTarget: ['ie11'] },
+    environments: { client: { build: { cssTarget: ['ie11'] } } },
+    css: {},
+  }
+  const plugins = navePlugin({ atomic: 'all' })
+  for (let time = 0; time < times; time += 1) {
+    for (const plugin of plugins) {
+      ;(plugin as { configResolved?: (config: unknown) => void }).configResolved?.(resolved)
+    }
+  }
+  return warnings.filter((each) => each.startsWith(WARNING_OPENING))
+}
+
 describe('AC-vite-css-target-29 through the hook with a resolved-config stub', () => {
   it('AC-vite-css-target-29: ie11 is always below the floor and warns once', () => {
     const warned = warningsFromHook({
@@ -208,5 +231,15 @@ describe('AC-vite-css-target-29 through the hook with a resolved-config stub', (
         css: { transformer: 'lightningcss', lightningcss: { targets: { chrome: 125 << 16 } } },
       }),
     ).toEqual([])
+  })
+
+  it('AC-vite-css-target-27: a host that hands no config object gets one warning from one call, however often it resolves', () => {
+    expect(warningsFromReusedCall('build', 1)).toHaveLength(1)
+    expect(warningsFromReusedCall('build', 3)).toHaveLength(1)
+  })
+
+  it('AC-vite-css-target-28: a serve-mode resolve below the floor prints nothing, and the same stub in build does', () => {
+    expect(warningsFromReusedCall('serve', 2)).toEqual([])
+    expect(warningsFromReusedCall('build', 1)).toHaveLength(1)
   })
 })
