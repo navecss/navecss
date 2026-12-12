@@ -210,6 +210,10 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     ])
   })
 
+  it('a code sample with "every other" and "child" on adjacent lines is not the claim', () => {
+    expect(problemsWithRecipeOpening('```text\nevery other\nchild\n```\n\nA sample.')).toEqual([])
+  })
+
   it('control (c): a second copy of the recipe in prune’s README is reported, fence by fence', () => {
     const section = readmeSection(RECIPE_HEADING, docs.coreReadme)
     const copied = (matching: string): string[] => {
@@ -541,6 +545,43 @@ describe('AC-layer-order-guard-22: the only inline order statements in the docs 
     ].join('\n')
 
     expect(inlineStatementsIn('scratch.md', markdown)).toHaveLength(1)
+  })
+
+  it('a closed style whose CSS holds "/>" is one element, not two', () => {
+    expect(inlineStatementsIn('scratch.md', '<style>@layer a, b; /* x /> */</style>')).toEqual([
+      { file: 'scratch.md', heading: '', isAppRouter: false },
+    ])
+  })
+
+  it('control: a self-closing style carrying the statement in an attribute is still one element', () => {
+    expect(
+      inlineStatementsIn(
+        'scratch.md',
+        `<style dangerouslySetInnerHTML={{ __html: '@layer a, b;' }} data-x="a/>b" />`,
+      ),
+    ).toEqual([{ file: 'scratch.md', heading: '', isAppRouter: false }])
+  })
+
+  it('a "<style" inside a quoted attribute value does not hide the tag around it', () => {
+    expect(
+      inlineStatementsIn(
+        'scratch.md',
+        '<style precedence="x" data-note="<style">@layer a, b;</style>',
+      ),
+    ).toEqual([{ file: 'scratch.md', heading: '', isAppRouter: true }])
+  })
+
+  it('control: an unquoted "<style" still ends the tag before it, so a tag named in prose never closes', () => {
+    expect(
+      inlineStatementsIn('scratch.md', '<style precedence <style>@layer a, b;</style>'),
+    ).toEqual([{ file: 'scratch.md', heading: '', isAppRouter: false }])
+  })
+
+  it('control: reading an unclosed style tag with an unbalanced quote grows in line with the text', () => {
+    expect(
+      costOf(readInline, '<style data-x="', 100) /
+        Math.max(costOf(readInline, '<style data-x="', 10), 0.5),
+    ).toBeLessThan(30)
   })
 
   it('control: reading an unclosed style tag repeated grows in line with the text', () => {

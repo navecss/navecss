@@ -101,7 +101,7 @@ function placementFacts(section: string): Fact[] {
         'does not give the reason: Next.js places its stylesheets ahead of everything the layout writes into <head>',
     },
     {
-      holds: !section.replaceAll(/\s+/g, ' ').toLowerCase().includes('every other child'),
+      holds: !hasSentence(section, 'every other child'),
       missing: 'claims Next.js places its stylesheets ahead of "every other child"',
     },
     {

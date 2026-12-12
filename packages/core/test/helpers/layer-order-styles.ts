@@ -33,41 +33,65 @@ function firstFrom(positions: readonly number[], from: number): number {
   return positions[low] ?? Infinity
 }
 
+const STYLE_OPEN = /<style\b/y
+
+/**
+ * Whether another `<style` opens at `at`.
+ */
+function isStyleOpenAt(markdown: string, at: number): boolean {
+  STYLE_OPEN.lastIndex = at
+  return STYLE_OPEN.test(markdown)
+}
+
 /**
  * Where the start tag that begins at `from` ends: the first `>` outside a quoted attribute value,
- * looked for no further than `limit`, or `Infinity`.
+ * or `Infinity` when another `<style` opens first outside a quote, or the text ends. A `<style`
+ * inside a quoted value does not end the search.
  */
-function startTagEnd(markdown: string, from: number, limit: number): number {
+function startTagEnd(markdown: string, from: number): number {
   let quote: string | undefined
-  for (let at = from; at < limit; at++) {
+  for (let at = from; at < markdown.length; at++) {
     const char = markdown[at]!
     if (quote !== undefined) {
       if (char === quote) quote = undefined
     } else if (char === '"' || char === "'") quote = char
     else if (char === '>') return at
+    else if (char === '<' && isStyleOpenAt(markdown, at)) return Infinity
   }
   return Infinity
+}
+
+interface StartTag {
+  readonly attributes: string
+  readonly end: number
+  readonly open: number
+}
+
+/**
+ * The `<style ...>` start tags of `markdown` that end with a `>` of their own.
+ */
+function startTagsIn(markdown: string): StartTag[] {
+  return positionsOf(/<style\b/g, markdown).flatMap((open) => {
+    const end = startTagEnd(markdown, open + '<style'.length)
+    if (end === Infinity) return []
+    return [{ attributes: markdown.slice(open + '<style'.length, end), end, open }]
+  })
 }
 
 /**
  * The `<style ...>` elements of `markdown` with a closing tag. A `<style>` named in prose never
  * closes: the body may not run past another `<style`. A tag that ends in `/>` is self-closing and
- * has no body. A `>` inside a quoted attribute value does not end the tag. Each position is looked up once in a sorted list, so the cost grows in line with the
- * text however many unclosed tags it repeats.
+ * has no body. A `>` inside a quoted attribute value does not end the tag, and neither does a
+ * `<style` inside one. Each position is looked up once in a sorted list, so the cost grows in
+ * line with the text however many unclosed tags it repeats.
  */
 export function closedStylesIn(markdown: string): StyleElement[] {
   const opens = positionsOf(/<style\b/g, markdown)
   const closes = positionsOf(/<\/style>/g, markdown)
   const found: StyleElement[] = []
-  for (const [position, open] of opens.entries()) {
-    const end = startTagEnd(
-      markdown,
-      open + '<style'.length,
-      opens[position + 1] ?? markdown.length,
-    )
-    const attributes = markdown.slice(open + '<style'.length, end)
+  for (const { attributes, end, open } of startTagsIn(markdown)) {
     const close = firstFrom(closes, end + 1)
-    if (end === Infinity || close === Infinity || attributes.endsWith('/')) continue
+    if (close === Infinity || attributes.endsWith('/')) continue
     if (firstFrom(opens, end + 1) < close) continue
     found.push({
       attributes,
@@ -80,11 +104,14 @@ export function closedStylesIn(markdown: string): StyleElement[] {
 }
 
 /**
- * The self-closing `<style ... />` elements of `markdown`. One holds its statement in an attribute,
- * so nothing in it may open a tag.
+ * The self-closing `<style ... />` elements of `markdown`: a start tag that ends in `/>` at its
+ * own end, never in a body. One holds its statement in an attribute.
  */
 export const selfClosingStylesIn = (markdown: string): StyleElement[] =>
-  markdown
-    .matchAll(/<style\b([^<]*?)\/>/g)
-    .map((match) => ({ attributes: match[1]!, index: match.index, text: match[0] }))
-    .toArray()
+  startTagsIn(markdown)
+    .filter(({ attributes }) => attributes.endsWith('/'))
+    .map(({ attributes, end, open }) => ({
+      attributes,
+      index: open,
+      text: markdown.slice(open, end + 1),
+    }))
