@@ -54,5 +54,6 @@ export default defineConfig({
 })
 ```
 
-`vite build` now prints a warning when a CSS target is below the floor, these two included. It
-cannot be turned off, since Nave's colours need the floor whatever the build targets.
+`vite build` now prints a warning when a CSS target is below the floor, these two included. The
+plugin has no option to turn it off, since Nave's colours need the floor whatever the build targets.
+Vite's `logLevel: 'error'` hides it, along with every other warning.
