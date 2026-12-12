@@ -82,6 +82,18 @@ result still does not run on the older engines it was targeting. In Vite that is
 valid, slightly stricter target. Consumer documentation states this beside the
 floor.
 
+- **Correction (2026-12-11):** from `@navecss/core` 0.7.0, the Vite plugin
+  (`navePlugin()` from `@navecss/core/vite`) sets `build.cssTarget` to the floor
+  when the project's config sets neither `build.cssTarget` nor `build.target`,
+  and sets `css.lightningcss.targets` to the floor when the config sets none, so
+  a project that runs it needs neither line. A target the project sets is used
+  as written, and `vite build` warns when a CSS target is below the floor. Vite
+  takes the CSS target from `build.target` when `build.cssTarget` is unset, so a
+  project that sets `build.target` below the floor for its JavaScript still sets
+  `build.cssTarget` itself. The requirement in this decision is unchanged, and so
+  is the line for a build that runs no plugin, such as one importing a prebuilt
+  stylesheet: it sets the target itself.
+
 **4. A feature past the floor may be used only as progressive enhancement**:
 where its absence leaves an acceptable rendering, and with a comment at the
 declaration saying so. Current cases: `text-wrap: pretty` and
@@ -102,6 +114,10 @@ feature, its engines, and the new versions, and amends this one.
 - The build-target instruction becomes part of setup. It is one line, and
   leaving it out changes behaviour under a widely used bundler's default
   configuration, so it belongs in the quick start rather than in a footnote.
+- **Correction (2026-12-11):** on Vite the plugin supplies the build target
+  (decision 3's correction), so the Vite quick start no longer shows the line.
+  It stays in the setup of every other route, and a Vite project that sets
+  `build.target` below the floor sets `build.cssTarget` beside it.
 
 ## Alternatives considered
 

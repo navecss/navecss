@@ -17,11 +17,13 @@
  * step, so a stylesheet reached through `@import`, a Sass or Less file, a CSS Module, and a Vue
  * or Svelte style block are all read as the CSS they compile to. It never runs before Vite's CSS
  * step: that order misses `@import`-reached files and breaks Sass `@mixin`. The second runs in
- * post order and reads the JavaScript. Neither adds runtime machinery to the browser bundle.
+ * post order and reads the JavaScript, and it sets Nave's browser floor as the CSS target of a
+ * build that states none. Neither adds runtime machinery to the browser bundle.
  */
 import type { AtomDefinition } from './atoms.ts'
 import type { NaveCollectPlugin } from './vite-collect-plugin.ts'
 import type { UsedConfig } from './vite-config-hooks.ts'
+import type { NaveFloorHooks } from './vite-floor.ts'
 import type { UsedAtomOptions } from './vite-options.ts'
 import type {
   BuilderLike,
@@ -113,7 +115,7 @@ export interface NaveVitePlugin {
 /**
  * What `navePlugin()` returns: the same two plugin objects whatever the options.
  */
-export type NavePlugins = [NaveVitePlugin, NaveCollectPlugin]
+export type NavePlugins = [NaveVitePlugin, NaveCollectPlugin & NaveFloorHooks]
 
 /**
  * The pair of plugin halves for one build, which share a context of their own. `extend` is the

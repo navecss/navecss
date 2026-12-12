@@ -2,7 +2,8 @@
  * Generates what the three-engine test renders, GITIGNORED and regenerated before every
  * `test:browser:engines` run (never committed, same treatment as `dist/` and the other generated
  * fixtures beside it): for each row of `test/helpers/native-order-engine-rows.ts`, the CSS a real
- * `vite build` with the plugin emitted (default transformer, Vite's default targets) and the CSS
+ * `vite build` with the plugin emitted (default transformer, Vite's previous default targets,
+ * stated explicitly, since a project that states no target now gets the floor) and the CSS
  * the PostCSS host printed.
  *
  * Node-only, deliberately: a browser test cannot run `vite build`. Every row is its own entry of
@@ -18,6 +19,7 @@ import { build } from 'vite'
 import { navePlugin as postcssPlugin } from '../src/postcss.ts'
 import { navePlugin as vitePlugin } from '../src/vite.ts'
 import { ENGINE_ROWS } from '../test/helpers/native-order-engine-rows.ts'
+import { OLD } from '../test/helpers/previous-targets.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const FIXTURES_DIR = path.resolve(HERE, '../test/browser/fixtures')
@@ -44,6 +46,7 @@ async function builtByVite(): Promise<string[]> {
       logLevel: 'silent',
       plugins: [vitePlugin()],
       build: {
+        cssTarget: OLD,
         write: false,
         rollupOptions: {
           input,

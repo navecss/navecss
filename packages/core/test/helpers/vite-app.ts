@@ -18,6 +18,8 @@ import {
 } from 'vite'
 import * as viteFloor from 'vite-floor'
 
+import { FLOOR_LIGHTNINGCSS, FLOOR_VITE } from '../../src/browser-floor.ts'
+
 const CORE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 export type Transformer = 'lightningcss' | 'postcss'
@@ -49,16 +51,10 @@ export const VITE_APIS: Readonly<Record<string, ViteApi>> = {
 }
 
 /**
- * Browser floor, in the two spellings Vite needs under Lightning CSS (the documented fence).
+ * Browser floor, in the two spellings Vite needs under Lightning CSS, read from the one source.
  */
-const FLOOR_TARGETS = ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18']
-const FLOOR_LIGHTNING = {
-  chrome: 125 << 16,
-  edge: 125 << 16,
-  firefox: 128 << 16,
-  ios_saf: 18 << 16,
-  safari: 18 << 16,
-}
+const FLOOR_TARGETS = [...FLOOR_VITE]
+const FLOOR_LIGHTNING = { ...FLOOR_LIGHTNINGCSS }
 
 export interface ScratchApp {
   readonly root: string

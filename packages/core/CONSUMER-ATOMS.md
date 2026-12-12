@@ -61,15 +61,12 @@ import { myAtoms } from './src/design-system/atoms'
 export default defineConfig({
   // your existing options stay as they are; add navePlugin() to your existing plugins
   plugins: [navePlugin({ extend: myAtoms })],
-  build: { cssTarget: ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18'] },
 })
 ```
 
-`build.cssTarget` is the browser floor, in Vite's terms:
-[Vite plugin setup](./README.md#vite-plugin-setup) says what goes wrong
-without it. On Next.js, webpack or another pipeline that runs PostCSS plugins, pass
-the same `extend` to `navePlugin` from `@navecss/core/postcss`, in your PostCSS
-config ([PostCSS plugin setup](./README.md#postcss-plugin-setup)).
+On Next.js, webpack or another pipeline that runs PostCSS plugins, pass the same
+`extend` to `navePlugin` from `@navecss/core/postcss`, in your PostCSS config
+([PostCSS plugin setup](./README.md#postcss-plugin-setup)).
 
 **An `extend` object, written inline in a cached host's config or imported
 into it as above, does not invalidate that host's cache.** A host with a

@@ -9,9 +9,12 @@
  * given, or, when none did, to the pairs whose root holds it.
  */
 import type { NaveCollectPlugin } from './vite-collect-plugin.ts'
+import type { NaveFloorHooks } from './vite-floor.ts'
 import type { RenderContext, ResolvedConfigLike, TransformContext } from './vite-types.ts'
 import type { NaveWorkerPlugin } from './vite-worker-collect.ts'
 import type { NavePlugins, NaveVitePlugin } from './vite.ts'
+
+import { createFloorHooks } from './vite-floor.ts'
 
 export interface Assembled {
   readonly nave: NaveVitePlugin
@@ -118,12 +121,14 @@ function firstHalf(
 }
 
 /**
- * The second plugin object, handing each hook to the pair for the build it runs for.
+ * The second plugin object, handing each hook to the pair for the build it runs for. It also holds
+ * the browser-floor default, which belongs to the `navePlugin()` call and not to one build's pair.
  */
-function secondHalf(pickers: Pickers): NaveCollectPlugin {
+function secondHalf(pickers: Pickers): NaveCollectPlugin & NaveFloorHooks {
   return {
     name: 'nave:collect',
     enforce: 'post',
+    ...createFloorHooks(),
     transform(code, id, meta) {
       return pickers.forHook(this).collect.transform.call(this, code, id, meta)
     },

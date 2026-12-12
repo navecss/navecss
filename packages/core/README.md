@@ -14,8 +14,10 @@ pnpm add @navecss/core
   Every semantic colour in Nave's token stylesheet is a `light-dark()` pair, and
   most of them are also derived with relative colour syntax. An older browser
   drops whichever of them it does not support, without an error: surfaces and
-  text lose their colours. Your CSS build has to target the same floor, and
-  [Vite plugin setup](#vite-plugin-setup) has the line for Vite.
+  text lose their colours. Your CSS build has to target the same floor. On Vite,
+  `navePlugin()` sets it when your config sets neither `build.cssTarget` nor
+  `build.target`, and [Vite plugin setup](#vite-plugin-setup) says what happens
+  when your config sets one.
   [Why this floor](https://github.com/navecss/navecss/blob/main/docs/04-adr/0005-browser-floor.md).
 - **A resolver that reads `exports` maps.** Every entry point, the stylesheet
   included, is reachable only through the package's `exports` map: there is no
@@ -341,7 +343,6 @@ import { navePlugin } from '@navecss/core/vite'
 export default defineConfig({
   // your existing options stay as they are; add navePlugin() to your existing plugins
   plugins: [navePlugin()],
-  build: { cssTarget: ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18'] },
 })
 ```
 
@@ -358,13 +359,20 @@ its own measured list: [Astro](#astro).
 such as `cx(variant)` with a prop, is an error in the dev server and fails `vite build`.
 By default only the atoms Nave can read a use for are served, in the dev server as in the build. A `nave-*` class neither can see, such as one in a server template or in CMS text, or one a package listed in `keepFor` applies at run time, has no rule unless its atom is listed in `keep` or in a `keepFor` entry. Run your checks, keyboard, screen-reader and automated accessibility checks included, against a production build as well as in dev, because the two can still differ; [Which atoms the build ships](#which-atoms-the-build-ships) says what the build reads and where dev differs.
 
-`build.cssTarget` is the browser floor, in Vite's terms. Vite's default targets
-older browsers, and building for them gains you nothing, because the output
-still needs the floor. It does cost you something: Vite rewrites `light-dark()`
-in Nave's colours into an emulation that a `color-scheme` set from script, or on
-part of the page, does not switch. The plugin sets no floor of its own, because the floor is a
-requirement of Nave's stylesheets, not of the directive: a project that never writes `@nave`
-needs the same key.
+`build.cssTarget` is the browser floor, in Vite's terms, and `navePlugin()` sets
+it when your config sets neither `build.cssTarget` nor `build.target`. Vite's own
+default targets older browsers, and building for them gains you nothing, because
+the output still needs the floor. It does cost you something: Vite rewrites
+`light-dark()` in Nave's colours into an emulation that a `color-scheme` set from
+script, or on part of the page, does not switch. The floor applies to all the CSS
+the build writes, yours included: CSS of yours that Vite's default would lower
+for older browsers, such as nesting it would flatten, is written for the floor
+instead. A `build.cssTarget` or `build.target` you set yourself is used as you
+wrote it, and the plugin then sets no `build.cssTarget`. Vite uses `build.target`
+for CSS when `build.cssTarget` is unset, and a JavaScript target such as
+`'es2020'`, or even `'es2024'`, is below the floor there: if yours is, set
+`build.cssTarget` beside it, to the floor or above, `['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18']`.
+`vite build` warns when a CSS target is below the floor.
 
 **Migrating from the PostCSS plugin.** Move `navePlugin()` from `css.postcss` or
 `postcss.config.js` to `plugins`, importing it from `@navecss/core/vite`. Leaving both is
@@ -373,9 +381,12 @@ atoms ship: the PostCSS plugin ships every atom, and this one chooses them from 
 read, in the dev server too, so after the move a `cx()` call it cannot read fails the build, and a
 Nave class it cannot see has no rule unless its atom is listed in `keep`.
 
-**Under `css.transformer: 'lightningcss'`** the plugin expands exactly as it does under the default
-transformer once both floor keys below are set. At Vite's default targets, which sit below the
-floor, Lightning CSS lowers CSS nesting before any plugin runs, and three things change.
+**Under `css.transformer: 'lightningcss'`** the plugin also sets `css.lightningcss.targets` to the
+floor when your config sets none, whatever your build target is, because `build.cssTarget` alone
+still rewrites `light-dark()` under that transformer. With those targets at the floor or above, the
+plugin expands exactly as it does under the default transformer. With a `css.lightningcss.targets`
+of your own below the floor, Lightning CSS lowers CSS nesting before any plugin runs, and three
+things change.
 A directive written after a declaration that follows a nested rule can be moved ahead of that
 declaration: in `.a { &:hover { color: red; } display: grid; @nave block; }`, `grid` wins with no
 message, where the default transformer makes `block` win.
@@ -392,34 +403,7 @@ It does so by wrapping the logger Vite resolved. Stated cost: that is a logger V
 your own object when you pass a `customLogger`. The filter matches case-insensitively, and an
 escaped spelling (`@n\61ve`) may still warn. It fails open: if Vite changes its prefix or its
 logging path the warnings come back and nothing is lost, and the end-of-build scan below catches
-any directive that did survive. A warning about any other unknown at-rule is still printed. Set both
-floor keys:
-
-```ts
-// vite.config.ts, with css.transformer: 'lightningcss'
-import { defineConfig } from 'vite'
-import { navePlugin } from '@navecss/core/vite'
-
-export default defineConfig({
-  plugins: [navePlugin()],
-  build: { cssTarget: ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18'] },
-  css: {
-    transformer: 'lightningcss',
-    lightningcss: {
-      targets: {
-        chrome: 125 << 16,
-        edge: 125 << 16,
-        firefox: 128 << 16,
-        safari: 18 << 16,
-        ios_saf: 18 << 16,
-      },
-    },
-  },
-})
-```
-
-`build.cssTarget` alone still rewrites `light-dark()` under that transformer, so the two keys go
-together.
+any directive that did survive. A warning about any other unknown at-rule is still printed.
 
 **The end of every build is checked.** The plugin reads the CSS files the build wrote and fails the
 build if a `@nave` directive is left in one, with the same lines
@@ -722,8 +706,10 @@ List every atom your components can apply at run time, `focusRing`, `srOnly`, `s
 #### Astro
 
 Astro builds with Vite, so the Vite plugin is the route there too. Add it under `vite` in your
-Astro config, which is where Astro takes Vite plugins, and put the floor key under `vite` as well:
-Astro's own `build` has no `cssTarget`, and drops one written there without an error.
+Astro config, which is where Astro takes Vite plugins. Astro sets Vite's `build.target` itself
+(`'esnext'` on Astro 7.4.0, which keeps Nave's colours), so the plugin sets no `build.cssTarget`
+there. A CSS target of your own goes under `vite` as well, as `vite.build.cssTarget`: Astro's own
+`build` has no `cssTarget`, and drops one written there without an error.
 
 ```js
 // astro.config.mjs
@@ -733,7 +719,6 @@ import { navePlugin } from '@navecss/core/vite'
 export default defineConfig({
   vite: {
     plugins: [navePlugin()],
-    build: { cssTarget: ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18'] },
   },
 })
 ```

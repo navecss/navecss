@@ -6,17 +6,31 @@
  */
 import type { ScratchApp } from './vite-app.ts'
 
+import { FLOOR_LIGHTNINGCSS, FLOOR_VITE } from '../../src/browser-floor.ts'
 import { expandText } from '../../src/directive/expand-text.ts'
+import { OLD, OLD_LC } from './previous-targets.ts'
 import { appFiles, makeUsedApp } from './used-atoms-app.ts'
 
-export const FLOOR_KEYS = `
-  build: { cssTarget: ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18'] },
-  css: {
-    transformer: 'lightningcss',
-    lightningcss: { targets: { chrome: 125 << 16, edge: 125 << 16, firefox: 128 << 16, safari: 18 << 16, ios_saf: 18 << 16 } },
-  },`
+/**
+ * The floor stated in the `build` key, as the browser-floor module spells it.
+ */
+const FLOOR_CSS_TARGET = `\n  build: { cssTarget: ${JSON.stringify(FLOOR_VITE)} },`
 
-export const LIGHTNING_DEFAULT_TARGETS = "  css: { transformer: 'lightningcss' },"
+export const FLOOR_KEYS = `${FLOOR_CSS_TARGET}
+  css: { transformer: 'lightningcss', lightningcss: { targets: ${JSON.stringify(FLOOR_LIGHTNINGCSS)} } },`
+
+/**
+ * Lightning CSS at Vite's previous default targets, stated in both keys: below the floor, where
+ * Lightning CSS lowers nesting before Nave's transform runs.
+ */
+export const PREVIOUS_KEYS = `
+  build: { cssTarget: ${JSON.stringify(OLD)} },
+  css: { transformer: 'lightningcss', lightningcss: { targets: ${JSON.stringify(OLD_LC)} } },`
+
+/**
+ * Lightning CSS with neither target key stated, which the plugin fills with the floor.
+ */
+export const LIGHTNING_NO_KEYS = "  css: { transformer: 'lightningcss' },"
 
 export interface OrderProject {
   /**
@@ -51,7 +65,7 @@ const probe = {
 }
 
 export default {
-  plugins: [navePlugin(${project.options ?? ''}), probe],${project.keys ?? "\n  build: { cssTarget: ['chrome125', 'edge125', 'firefox128', 'safari18', 'ios18'] },"}
+  plugins: [navePlugin(${project.options ?? ''}), probe],${project.keys ?? FLOOR_CSS_TARGET}
   environments: { ssr: { build: { outDir: 'dist-ssr', rolldownOptions: { input: 'src/entry-server.tsx' } } } },
   builder: {
     async buildApp(builder) {
