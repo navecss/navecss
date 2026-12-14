@@ -15,11 +15,12 @@
  * the requiring module is not the application's to change or the specifier has no `import` entry.
  *
  * A module of a package `keepFor` lists is not judged so, since `keepFor` stands in for the
- * package's own calls. But a `createRequire()` take of a JavaScript file of its own package (the
- * file `require()` loads from the module lies inside the module's installed package directory,
- * links followed) whose result the module hands on, which is any use but calls, fails the build
- * too, since what it hands on may be Nave's `cx` and the build does not read the file. The same
- * remedies apply.
+ * package's own calls. But a `createRequire()` take of a JavaScript file of its own package whose
+ * result the module hands on, which is any use but calls, fails the build too, since what it hands
+ * on may be Nave's `cx` and the build does not read the file. The file is the package's own when
+ * the one `require()` loads from the module lies inside the module's installed package directory,
+ * links followed, and not under a `node_modules` folder of it, where another package's files are.
+ * The same remedies apply.
  */
 import { isBuiltin } from 'node:module'
 import path from 'node:path'
@@ -174,7 +175,8 @@ export async function isStoodInFor(context: UsedContext, id: string): Promise<bo
 
 /**
  * Whether `createRequire()` in the module `id` loads for `specifier` a JavaScript file of the
- * package the module is installed in, by the file Node's `require()` loads, links followed.
+ * package the module is installed in, by the file Node's `require()` loads, links followed. A
+ * dependency installed inside the package (under its own `node_modules`) is another package's file.
  */
 function isOwnFileTake(id: string, specifier: string): boolean {
   const from = filePathOf(id)

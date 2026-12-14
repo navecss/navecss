@@ -53,12 +53,13 @@ export function isSamePath(
 
 /**
  * Whether `file` lies inside `directory`, both by their real paths, so a link in either is
- * followed.
+ * followed, and not under a `node_modules` folder of it, which holds another package's files.
  */
 export function isInsideDirectory(file: string, directory: string): boolean {
   const relative = path.relative(realPathOf(directory), realPathOf(file))
   const isOutside = relative === '..' || relative.startsWith(`..${path.sep}`)
-  return relative !== '' && !isOutside && !path.isAbsolute(relative)
+  if (relative === '' || isOutside || path.isAbsolute(relative)) return false
+  return !relative.split(path.sep).includes('node_modules')
 }
 
 /**
