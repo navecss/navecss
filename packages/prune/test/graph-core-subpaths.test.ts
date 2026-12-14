@@ -1,7 +1,7 @@
 /**
  * Imports of core's subpaths other than `cx` (its stylesheets, its manifest, its atom map) are no
- * use of `cx` and no problem, from the application or from a package; only a `require()` of a
- * subpath core exports for `import` alone cannot be resolved.
+ * use of `cx` and no problem, from the application or from a package, whether through `import` or
+ * `require()`.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -68,15 +68,13 @@ ${LAYOUT}`,
     expect(record.problems).toEqual([])
   })
 
-  it('require() of the atom map, which core exports for import only, cannot be resolved', async () => {
+  it('require() of the atom map records no problem', async () => {
     const { record } = await runAndRead(
       project({
         'app/extra.cjs': "module.exports = require('@navecss/core/atoms')\n",
         'app/page.tsx': `import './extra.cjs'\n${PAGE}`,
       }),
     )
-    expect(
-      record.problems.map((problem) => [problem.file, problem.kind, problem.construct]),
-    ).toEqual([['app/extra.cjs', 'unreadable', "'@navecss/core/atoms'"]])
+    expect(record.problems).toEqual([])
   })
 })

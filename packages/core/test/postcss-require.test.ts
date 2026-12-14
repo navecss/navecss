@@ -1,7 +1,8 @@
 /**
  * `@navecss/core/postcss` loads through `require()` as well as `import`, so a CommonJS
  * `postcss.config.js` (and Next.js's webpack pipeline, which loads the plugin by its package
- * name) can use it. The other JavaScript subpaths stay import-only.
+ * name) can use it. Every other JavaScript subpath loads through `require()` too, as the ES
+ * module itself: `require-entries.test.ts` holds that.
  *
  * The CommonJS side is held here and nowhere else: `check:pack` runs `attw --profile esm-only`,
  * which ignores the `node16 (from CJS)` column, so a later regression in `postcss.d.cts` would
@@ -148,14 +149,6 @@ describe('require(@navecss/core/postcss) from a CommonJS file', () => {
     expect(output).toContain('display: flex')
     expect(output).not.toContain('@nave')
   })
-
-  it.each(['./cx', './atoms'])('still refuses require() of %s', (subpath) => {
-    const specifier = `@navecss/core/${subpath.slice(2)}`
-    const { status, output } = runCommonJs(`require(${JSON.stringify(specifier)})`)
-
-    expect(status).not.toBe(0)
-    expect(output).toContain('ERR_PACKAGE_PATH_NOT_EXPORTED')
-  })
 })
 
 const GOOD_CTS = [
@@ -272,17 +265,5 @@ describe('the CommonJS shim is a pointer, not a second copy of the plugin', () =
       import: { types: './dist/postcss.d.ts', default: './dist/postcss.js' },
       require: { types: './dist/postcss.d.cts', default: './dist/postcss.cjs' },
     })
-  })
-
-  it('leaves ./cx and ./atoms import-only', () => {
-    const manifest = JSON.parse(readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8')) as {
-      exports: Record<string, Record<string, unknown>>
-    }
-
-    for (const subpath of ['./cx', './atoms']) {
-      expect(
-        Object.keys(manifest.exports[subpath]!).toSorted((a, b) => a.localeCompare(b)),
-      ).toEqual(['import', 'types'])
-    }
   })
 })

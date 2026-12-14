@@ -30,6 +30,10 @@ export interface ReadOptions {
    */
   readonly isDependency: boolean
   /**
+   * Whether this module belongs to a package `keepFor` lists, which stands in for its own calls.
+   */
+  readonly isStoodInFor?: boolean
+  /**
    * For a compiled Vue template: what its component's script exposes to it.
    */
   readonly setup?: SetupExposures | undefined

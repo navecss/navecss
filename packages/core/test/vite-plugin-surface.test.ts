@@ -195,7 +195,11 @@ describe('AC-directive-core-34 — only hosts with a green fixture are exported'
   it('adds ./vite and no key for another host', () => {
     const exports = manifest().exports as Record<string, unknown>
 
-    expect(exports['./vite']).toEqual({ types: './dist/vite.d.ts', import: './dist/vite.js' })
+    expect(exports['./vite']).toEqual({
+      types: './dist/vite.d.ts',
+      import: './dist/vite.js',
+      default: './dist/vite.js',
+    })
     for (const host of ['rspack', 'esbuild', 'rollup', 'rolldown', 'webpack', 'turbopack']) {
       expect(Object.keys(exports).filter((k) => k.includes(host))).toEqual([])
     }

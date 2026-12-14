@@ -67,6 +67,17 @@ it for `./cx`, `./atoms` and `./postcss` in its next minor release; 0.1.x ships
 `import` only on those three. The change is additive (it removes no path and
 changes no file), so it is a minor release under 0.x.
 
+- **Correction (2026-12-10):** `./postcss` came first, by a different route.
+  From `@navecss/core` 0.3.0 it carries a `require` condition naming a
+  one-line CommonJS file that re-exports the ES module's plugin function, so
+  `require()` returns the function itself, which is what a PostCSS
+  configuration file expects; both loaders reach the one ES module, so there
+  is still one copy of the plugin. The package meanwhile gained four more
+  JavaScript entry points in the `import`-only shape (`./vite`,
+  `./lightningcss`, `./check`, `./collect`). From 0.7.0 all six remaining
+  entry points (`./cx`, `./atoms` and those four) carry `default` beside
+  `import`, as this decision states.
+
 **3. No top-level `await` in a published entry point's module graph.** Decision
 2 depends on it, so it is checked by a test that installs each packed package
 and `require()`s every JavaScript subpath in its export map, by package name, on
@@ -78,6 +89,14 @@ package's entries fails at the export map whatever the modules contain. Until
 it lands, 0.1.x keeps the rule because no published module uses top-level
 `await` (measured above), not because anything checks all of them.
 
+- **Correction (2026-12-10):** the test exists:
+  `packages/core/test/require-entries.test.ts` packs `@navecss/core` and
+  `@navecss/tokens`, unpacks both into a scratch project's `node_modules`, and
+  `require()`s every JavaScript subpath of each packed export map by package
+  name, in a separate `node` process. It reads the subpaths from the export
+  maps, so an entry point added later is covered without editing it. CI runs it
+  on Node 22.18 as well as on the pinned version.
+
 **4. The consequences for consumers are accepted and stated where they will see
 them.** Each package's README states: ES modules, no CommonJS build; `import`,
 and `require()` on Node 22.18 or later; in TypeScript, `moduleResolution` set to
@@ -85,6 +104,10 @@ and `require()` on Node 22.18 or later; in TypeScript, `moduleResolution` set to
 `@navecss/tokens`'s README says this today. `@navecss/core`'s says `import`
 only, which is accurate for 0.1.x, and changes in the same release as its export
 map.
+
+- **Correction (2026-12-10):** `@navecss/core`'s README now states the same
+  rule, from the release that adds `default` to its entry points, together with
+  the TypeScript `module` settings that type-check a `require()` of one.
 
 **5. `attw --profile esm-only` stays.** It now applies this record, rather than
 standing in for a decision nobody wrote down.
@@ -94,6 +117,10 @@ standing in for a decision nobody wrote down.
 - A CommonJS consumer on the supported Node version can use every JavaScript
   entry point with a plain `require()`. Only `@navecss/core`'s three entries
   change behaviour; `@navecss/tokens` already worked this way.
+- **Correction (2026-12-10):** six of `@navecss/core`'s entries change
+  behaviour in 0.7.0 (`./cx`, `./atoms`, `./vite`, `./lightningcss`, `./check`
+  and `./collect`); `./postcss` already loaded through `require()` from 0.3.0,
+  as the correction under decision 2 records.
 - A consumer whose TypeScript uses `moduleResolution: node10`, or whose bundler
   predates `exports` maps, still cannot resolve subpaths. That was true before
   this record and stays true.
@@ -101,6 +128,9 @@ standing in for a decision nobody wrote down.
   Once the test in decision 3 exists, it turns such a change red rather than
   letting it ship. Until then, only the module graph of `@navecss/tokens`'s
   main entry is checked, by an existing test that loads it through `require()`.
+- **Correction (2026-12-10):** the test in decision 3 now exists and checks
+  every JavaScript entry point of both packages, so top-level `await` in any of
+  their module graphs turns it red.
 - Stylesheet entry points are unaffected. They are not JavaScript and are
   resolved by CSS tooling, not by `require()`.
 - The Node floor stays 22.18 (the `engines` field). Decision 2 needs 22.12 or

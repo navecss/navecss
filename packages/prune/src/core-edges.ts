@@ -83,7 +83,7 @@ export function isUnboundCxEdge(
   if (!edge.isRequire && edge.specifier === CX_SOURCE) return false
   const { resolver, isCxFile } = walk
   const cx = new Set(resolver.resolve(importer, CX_SOURCE, false).files)
-  // core's `cx` has no `require` condition, so a `require()` of it is asked as an import too.
+  // A `require()` is also asked as an import, so it reaches core's `cx` under either condition.
   const reached = edge.isRequire
     ? [...files, ...resolver.resolve(importer, edge.specifier, false).files]
     : files

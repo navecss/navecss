@@ -233,6 +233,7 @@ async function recordParsed(
       ctx.addWatchFile(file)
     }),
     isDependency: isDependencyId(id),
+    isStoodInFor: isListed(context, pkg),
     isVueScript: /\.vue(?:$|\?)/.test(id),
     setup: await setupExposuresFor(context, ctx, { program, code, id }),
     // A build turns each call into the string it returns; the dev server keeps the functions.
