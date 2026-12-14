@@ -30,10 +30,10 @@ export function mEachRegistration(
 ): LayerOrder {
   let next = 0
   const alone = foundIn(entries, options).map((item): Found => {
-    if (item.kind !== 'layer' || (item.conditions.length === 0 && item.absent.length === 0))
+    if (item.kind !== 'layer' || (item.conditions.length === 0 && item.unprinted.length === 0))
       return item
-    next -= 1
-    return { ...item, conditions: [], absent: [next] }
+    next += 1
+    return { ...item, conditions: [], unprinted: [`alone ${next}`] }
   })
   return judgeEveryWorld(alone)
 }

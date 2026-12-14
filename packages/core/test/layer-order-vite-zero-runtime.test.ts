@@ -124,8 +124,12 @@ describe('AC-layer-order-guard-08: the reader is exported from @navecss/core/col
       .filter((file) => /\.c?js$/.test(file))
       .filter((file) => readFileSync(path.join(DIST, file), 'utf8').includes(PROBE_IDENTIFIER))
 
+    const reader = closureOf(path.join(DIST, 'collect.js'))
+
     expect(holding.length).toBeGreaterThan(0)
-    expect(holding.filter((file) => file !== 'vite.js' && !file.startsWith('chunk-'))).toEqual([])
+    expect(
+      holding.filter((file) => file !== 'vite.js' && !reader.has(path.join(DIST, file))),
+    ).toEqual([])
   })
 
   it('no browser-bound entry (cx, atoms, layers) reaches it; control: a scratch entry that imports collect does', () => {

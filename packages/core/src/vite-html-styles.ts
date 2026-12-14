@@ -4,7 +4,10 @@
  * `vite-html-markup.ts` reads it, and the page's first `<base href>`. A `<link>` is read when its
  * `rel` names `stylesheet` without `alternate`, or `preload` with `as="style"`, which a page turns
  * into a stylesheet where it sits. A preload, a `disabled` link and a link whose `type` is not CSS
- * are read as possibly absent: the page may not apply them where they sit.
+ * are read as possibly absent: the page may not apply them where they sit. A link that is or may be
+ * a stylesheet one, whose `rel`, `as`, `href`, `type` or `media` holds a character reference the
+ * reader does not decode, is a stylesheet it cannot read: it cannot tell what the browser loads.
+ * So is one it cannot tell is an HTML element, inside `<svg>` or `<math>`.
  */
 import { markupElements } from './vite-html-markup.ts'
 
@@ -15,6 +18,11 @@ export interface HtmlElement {
    */
   readonly attributes: ReadonlyMap<string, string>
   /**
+   * The names of its attributes whose value holds a character reference the reader does not
+   * decode.
+   */
+  readonly unknown: ReadonlySet<string>
+  /**
    * The text of a `<style>`; `''` for a `<link>` or a `<base>`.
    */
   readonly text: string
@@ -22,14 +30,19 @@ export interface HtmlElement {
    * The line its start tag opens on, from 1.
    */
   readonly line: number
+  /**
+   * Marks an element the reader cannot tell is an HTML one.
+   */
+  readonly isUnsure?: true
 }
 
 /**
  * One stylesheet of a page: a link to one, or an inline style with the line it opens on. `media`
  * is the element's `media` value, when it has a non-empty one; `absent` marks a link the page may
- * not apply where it sits.
+ * not apply where it sits; `unreadable` a link whose stylesheet the reader cannot tell.
  */
 export type PageStyle =
+  | { readonly href: string; readonly kind: 'link'; readonly unreadable: true }
   | {
       readonly absent?: true
       readonly href: string
@@ -57,10 +70,9 @@ function lineCounter(html: string): (at: number) => number {
  */
 export function htmlElements(html: string): HtmlElement[] {
   const lineAt = lineCounter(html)
-  return markupElements(html, WANTED).map(({ name, attributes, text, at }) => ({
-    name: name as HtmlElement['name'],
-    attributes,
-    text,
+  return markupElements(html, WANTED).map(({ at, ...element }) => ({
+    ...element,
+    name: element.name as HtmlElement['name'],
     line: lineAt(at),
   }))
 }
@@ -70,10 +82,23 @@ export function htmlElements(html: string): HtmlElement[] {
  * from, or `undefined` for none.
  */
 export function documentBaseOf(elements: readonly HtmlElement[]): string | undefined {
-  return elements
-    .find((element) => element.name === 'base' && element.attributes.has('href'))
-    ?.attributes.get('href')
-    ?.trim()
+  return baseOf(elements)?.attributes.get('href')?.trim()
+}
+
+/**
+ * The page's first `<base>` that has an `href`.
+ */
+const baseOf = (elements: readonly HtmlElement[]): HtmlElement | undefined =>
+  elements.find((element) => element.name === 'base' && element.attributes.has('href'))
+
+/**
+ * Whether the reader cannot tell where the page's relative URLs resolve from: the `href` of the
+ * page's first `<base>` that has one holds a character reference it does not decode, or it cannot
+ * tell that `<base>` is an HTML one.
+ */
+export function isBaseUnknown(elements: readonly HtmlElement[]): boolean {
+  const base = baseOf(elements)
+  return base?.isUnsure === true || base?.unknown.has('href') === true
 }
 
 /**
@@ -85,19 +110,42 @@ function mediaOf(element: HtmlElement): { media?: string } {
 }
 
 /**
+ * The keywords of a `<link>`'s `rel`, lowercased.
+ */
+const relOf = (element: HtmlElement): Set<string> =>
+  new Set((element.attributes.get('rel') ?? '').toLowerCase().split(/\s+/))
+
+/**
  * Whether a `<link>` loads a stylesheet where it sits.
  */
 function isStylesheetLink(element: HtmlElement): boolean {
-  const rel = new Set((element.attributes.get('rel') ?? '').toLowerCase().split(/\s+/))
+  const rel = relOf(element)
   if (rel.has('stylesheet')) return !rel.has('alternate')
   return isPreload(element)
+}
+
+/**
+ * The attributes the reader classifies a `<link>` by, or resolves.
+ */
+const READ = ['as', 'href', 'media', 'rel', 'type']
+
+/**
+ * Whether the reader cannot tell what a `<link>` loads: it cannot tell the link is an HTML one, or
+ * one of the values it reads holds a reference it does not decode; and the link is, or by that
+ * value may be, a stylesheet one.
+ */
+function isUnclear(element: HtmlElement): boolean {
+  const { unknown } = element
+  if (element.isUnsure !== true && READ.every((name) => !unknown.has(name))) return false
+  if (unknown.has('rel') || isStylesheetLink(element)) return true
+  return unknown.has('as') && relOf(element).has('preload')
 }
 
 /**
  * Whether a `<link>` is a preload of a stylesheet, which applies only once a page makes it one.
  */
 function isPreload(element: HtmlElement): boolean {
-  const rel = new Set((element.attributes.get('rel') ?? '').toLowerCase().split(/\s+/))
+  const rel = relOf(element)
   return (
     !rel.has('stylesheet') &&
     rel.has('preload') &&
@@ -135,7 +183,9 @@ function styleOf(element: HtmlElement): PageStyle[] {
   }
   if (element.name !== 'link') return []
   const href = element.attributes.get('href')?.trim()
-  if (!href || !isStylesheetLink(element)) return []
+  if (!href) return []
+  if (isUnclear(element)) return [{ kind: 'link', href, unreadable: true }]
+  if (!isStylesheetLink(element)) return []
   const absent = isPossiblyAbsent(element) ? { absent: true as const } : {}
   return [{ kind: 'link', href, ...mediaOf(element), ...absent }]
 }

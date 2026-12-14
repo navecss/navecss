@@ -232,19 +232,14 @@ export const mSkipImport: Reader = (entries, options) =>
   )
 
 /**
- * M-count-all-imports: treats every external `@import` as unreadable, even one after rules, by
- * moving each to the top of its text, where the reader counts it.
+ * A reader that exempts any subset of the two token layers from being reported as registering
+ * some, where the exemption is both of them, exactly.
  */
-export const mCountAllImports: Reader = (entries, options) =>
-  replayLayerOrder(
-    mapTexts(entries, (css) => {
-      const imports = css.match(/@import\s+url\(['"]?(?:https?:)?\/\/[^;]*;/g) ?? []
-      let rest = css
-      for (const rule of imports) rest = rest.replace(rule, '')
-      return `${imports.join('\n')}\n${rest}`
-    }),
-    options,
-  )
+export const mSubsetExempt: Reader = (entries, options) => {
+  const { partial: _partial, ...read } = replayLayerOrder(entries, options)
+  const isTokensOnly = read.registered.every((name) => name.startsWith('tokens.'))
+  return isTokensOnly ? read : replayLayerOrder(entries, options)
+}
 
 /**
  * The real reader's result with `conditions` changed by `change` on an inverted outcome.

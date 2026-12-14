@@ -20,7 +20,7 @@ export function foundIn(
   entries: readonly LayerOrderEntry[],
   options: LayerOrderOptions = {},
 ): Found[] {
-  const replay: Replay = { found: [], options, anonymous: 0 }
+  const replay: Replay = { found: [], options, anonymous: 0, dropped: 0 }
   for (const [index, entry] of entries.entries()) {
     if (!('css' in entry)) {
       replay.found.push({ kind: 'unreadable', stylesheet: entry.stylesheet })
@@ -29,7 +29,7 @@ export function foundIn(
     readText(replay, entry.css, {
       prefix: [],
       conditions: entry.conditions ?? [],
-      absent: entry.possiblyAbsent === true ? [index] : [],
+      unprinted: entry.possiblyAbsent === true ? [`absent ${index}`] : [],
       stylesheet: entry.stylesheet,
       chain: [entry.stylesheet],
     })

@@ -26,6 +26,15 @@ const EXTERNAL = 'https://cdn.example.test/f.css'
 const sheet = (stylesheet: string, css: string, conditions?: readonly string[]): LayerOrderEntry =>
   conditions === undefined ? { stylesheet, css } : { stylesheet, css, conditions }
 
+/**
+ * 400 blocks, each registering `name` under a width condition of its own, from `from`.
+ */
+const blocks = (name: string, from: number): string =>
+  Array.from(
+    { length: 400 },
+    (_, index) => `@media (min-width: ${from + index}px) { @layer ${name} { .a {} } }`,
+  ).join('\n')
+
 const ROWS: Readonly<Record<string, readonly LayerOrderEntry[]>> = {
   a: [sheet('/print.css', S, ['print']), sheet('assets/index.css', BAD)],
   b: [sheet('page.css', `@media print { ${S} }\n@layer overrides { .p {} }\n${S}`)],
@@ -89,6 +98,22 @@ describe('AC-layer-order-guard-48: a registration the browser may not apply cann
     expect(read('g')).toMatchObject({ outcome: 'holds', count: 'all', partial: true })
   })
 
+  it('a page is reported as registering some from a world only a conditional registration makes: the two token layers, then reset under print', () => {
+    expect(
+      replayLayerOrder([
+        sheet(
+          'page.css',
+          '@layer tokens.defaults, tokens.presets;\n@media print { @layer reset {} }',
+        ),
+      ]),
+    ).toEqual({
+      outcome: 'holds',
+      count: 'some',
+      registered: ['tokens.defaults', 'tokens.presets', 'reset'],
+      partial: true,
+    })
+  })
+
   // This row pins a documented limit: conditions written differently are judged on their own, so
   // the world where neither `print` nor `not print` holds is judged though no browser shows it.
   // Changing it changes the documented behaviour.
@@ -144,6 +169,17 @@ function registeredOf(css: string): string[] {
     .split(',')
     .map((name) => name.trim())
 }
+
+describe('AC-layer-order-guard-48: the number of worlds judged grows with the square of the registrations', () => {
+  it('a page of 400 conditional overrides and 400 conditional components.consumer after a print statement reads in under five seconds, naming overrides', () => {
+    const css = `@media print { ${S} }\n${blocks('overrides', 0)}\n${blocks('components.consumer', 400)}`
+    const started = performance.now()
+    const result = replayLayerOrder([sheet('page.css', css)])
+
+    expect(performance.now() - started).toBeLessThan(5000)
+    expect(result).toMatchObject({ outcome: 'inverted', layer: 'overrides' })
+  })
+})
 
 describe('AC-layer-order-guard-48: the reader agrees with every one of the 2^k worlds, on generated pages', () => {
   const cases = generatedCases(0x5e_ed, 400)

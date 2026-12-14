@@ -63,16 +63,25 @@ type LayerFound = Extract<Found, { kind: 'layer' }>
 /**
  * The positions of the offender, the registration made earliest among those that precede a name
  * the contract places before them, and of the first such later registration; `undefined` when the
- * order holds. Each layer is given with its position in the list judged.
+ * order holds. Each layer is given with its position in the list judged. One pass from the end
+ * keeps where each name is next registered, so the first later registration each layer precedes
+ * is found among the few names there are.
  */
 function inversionOf(
   layers: readonly (readonly [LayerFound, number])[],
 ): readonly [number, number] | undefined {
-  for (const [index, [earlier, at]] of layers.entries()) {
-    const later = layers.slice(index + 1).find(([item]) => isPlacedBefore(item.name, earlier.name))
-    if (later !== undefined) return [at, later[1]]
+  const next = new Map<string, number>()
+  let pair: readonly [number, number] | undefined
+  for (let index = layers.length - 1; index >= 0; index -= 1) {
+    const [earlier, at] = layers[index]!
+    let later: number | undefined
+    for (const [name, position] of next)
+      if (isPlacedBefore(name, earlier.name) && (later === undefined || position < later))
+        later = position
+    if (later !== undefined) pair = [at, later]
+    next.set(earlier.name, at)
   }
-  return undefined
+  return pair
 }
 
 /**

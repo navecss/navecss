@@ -334,9 +334,11 @@ describe('AC-layer-order-guard-11: Astro, whose pages Vite’s bundle does not h
     const app = makeAstroApp({ files: shapeFiles(false), options: BROWSER_KEEP, probe: {} })
     try {
       const result = await buildAstro(app)
-      const bundles = probeBundles(app)
 
       expect(result.error).toBe(undefined)
+
+      const bundles = probeBundles(app)
+
       expect(result.output).not.toContain('nave: the layer')
       expect(bundles.length).toBeGreaterThan(0)
       for (const { environment, files } of bundles) {

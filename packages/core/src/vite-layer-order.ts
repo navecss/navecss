@@ -19,7 +19,7 @@ import type { PageSite, Texts } from './vite-page-urls.ts'
 import type { BundleContext, BundleEntry } from './vite-types.ts'
 
 import { replayLayerOrder } from './layer-order.ts'
-import { documentBaseOf, htmlElements, pageStyles } from './vite-html-styles.ts'
+import { documentBaseOf, htmlElements, isBaseUnknown, pageStyles } from './vite-html-styles.ts'
 import { viteInversion, viteSomeLayers, viteUnreadable } from './vite-layer-order-messages.ts'
 import { fromBase, resolve } from './vite-page-urls.ts'
 
@@ -66,10 +66,12 @@ const inlineName = (page: string, line: number): string => `<style> on line ${li
  * The entry the reader takes for one stylesheet of a page.
  */
 function entryOf(style: PageStyle, page: string, texts: Texts, site: PageSite): LayerOrderEntry {
+  if ('unreadable' in style) return { stylesheet: style.href, unreadable: true }
   const conditions = style.media === undefined ? {} : { conditions: [style.media] }
   if (style.kind === 'style')
     return { stylesheet: inlineName(page, style.line), css: style.css, ...conditions }
-  const read = resolve(fromBase(style.href, page, site), page, texts, site)
+  const href = fromBase(style.href, page, site)
+  const read = href === undefined ? undefined : resolve(href, page, texts, site)
   if (read === undefined) return { stylesheet: style.href, unreadable: true }
   return { ...read, ...conditions, ...(style.absent && { possiblyAbsent: true }) }
 }
@@ -106,7 +108,7 @@ export function importsOf(page: string, texts: Texts, site: PageSite): LayerOrde
   return {
     readImport: (url, stylesheet) => {
       const href = isInline(stylesheet) ? fromBase(url, page, site) : url
-      return resolve(href, fileOf(stylesheet), texts, site)
+      return href === undefined ? undefined : resolve(href, fileOf(stylesheet), texts, site)
     },
   }
 }
@@ -126,7 +128,8 @@ export function htmlPages(texts: Texts): { readonly html: string; readonly page:
 export function readPage(page: string, texts: Texts, site: PageSite): LayerOrder {
   const elements = htmlElements(texts[page] ?? '')
   const documentBase = documentBaseOf(elements)
-  const pageSite = documentBase === undefined ? site : { ...site, documentBase }
+  const unread = isBaseUnknown(elements) ? { isBaseUnread: true as const } : {}
+  const pageSite = documentBase === undefined ? site : { ...site, documentBase, ...unread }
   return replayLayerOrder(
     entriesOf(pageStyles(elements), page, texts, pageSite),
     importsOf(page, texts, pageSite),

@@ -27,17 +27,19 @@ interface Registration {
 const TOKEN_LAYERS = new Set(['tokens.defaults', 'tokens.presets'])
 
 /**
- * The conditions a registration needs, as keys: each written condition by its text, each entry
- * that may not apply by its position.
+ * The conditions a registration needs, as keys: each written condition by its text, and each one
+ * never printed by the key the walk gave it.
  */
 const keysOf = (item: LayerFound): Set<string> =>
-  new Set([
-    ...item.conditions.map((condition) => `written ${condition}`),
-    ...item.absent.map((entry) => `absent ${entry}`),
-  ])
+  new Set([...item.conditions.map((condition) => `written ${condition}`), ...item.unprinted])
 
 const isSubset = (a: ReadonlySet<string>, b: ReadonlySet<string>): boolean =>
   [...a].every((key) => b.has(key))
+
+/**
+ * Orders two keys by their code units, which names a set of keys the same however it was built.
+ */
+const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : Number(a > b))
 
 /**
  * The page's registrations, less each one that is never new: one whose name an earlier one
@@ -57,21 +59,25 @@ function registrationsOf(found: readonly Found[]): Registration[] {
 }
 
 /**
- * The verdict of the world where `holds` says which registrations apply, its pair given by
- * positions in the page's list.
+ * The verdict of the world where `isApplied` says which of `items` apply, its pair given by
+ * positions in the page's list. Each item is given with its position there, in the page's order.
  */
-function worldVerdict(found: readonly Found[], isApplied: (item: LayerFound) => boolean): Verdict {
+function worldVerdict(
+  items: readonly (readonly [Found, number])[],
+  isApplied: (item: LayerFound) => boolean,
+): Verdict {
   const registered = new Set<string>()
   const at: number[] = []
-  const world = found.filter((item, index) => {
+  const world: Found[] = []
+  for (const [item, index] of items) {
     if (item.kind === 'layer') {
-      if (!isApplied(item) || registered.has(item.name)) return false
+      if (!isApplied(item) || registered.has(item.name)) continue
       registered.add(item.name)
       registered.add(item.name.split('.', 1)[0]!)
     }
     at.push(index)
-    return true
-  })
+    world.push(item)
+  }
   const verdict = judge(world)
   return verdict.pair === undefined
     ? verdict
@@ -86,19 +92,44 @@ export function judgeIn(
   found: readonly Found[],
   isApplied: (item: LayerFound) => boolean,
 ): LayerOrder {
-  return worldVerdict(found, isApplied).result
+  return worldVerdict(
+    found.map((item, at) => [item, at] as const),
+    isApplied,
+  ).result
 }
 
 /**
- * A memo of worlds, each named by its sorted keys.
+ * A memo of worlds, each named by its sorted keys. A world is judged on the page's registrations
+ * less those that are never new, and its first stylesheet that could not be read, which give the
+ * verdict the whole page gives there: a registration never new is never counted, and only the
+ * first unreadable stylesheet can come before all seven names. They are found through the keys
+ * each needs, so a world reads only what may apply in it.
  */
-function worldsOf(found: readonly Found[]): (keys: ReadonlySet<string>) => Verdict {
+function worldsOf(
+  found: readonly Found[],
+  registrations: readonly Registration[],
+): (keys: ReadonlySet<string>) => Verdict {
+  const unread = found.findIndex((item) => item.kind === 'unreadable')
+  const always: (readonly [Found, number])[] = unread === -1 ? [] : [[found[unread]!, unread]]
+  const byKey = new Map<string, Registration[]>()
+  for (const registration of registrations) {
+    const [first] = registration.keys
+    if (first === undefined) always.push([registration.item, registration.at])
+    else byKey.set(first, [...(byKey.get(first) ?? []), registration])
+  }
   const memo = new Map<string, Verdict>()
   return (keys) => {
-    const name = [...keys].toSorted((a, b) => a.localeCompare(b)).join('\n')
+    const name = JSON.stringify([...keys].toSorted(byCodeUnits))
     let verdict = memo.get(name)
     if (verdict === undefined) {
-      verdict = worldVerdict(found, (item) => isSubset(keysOf(item), keys))
+      const items = [...keys]
+        .flatMap((key) => byKey.get(key) ?? [])
+        .filter((registration) => isSubset(registration.keys, keys))
+        .map((registration) => [registration.item, registration.at] as const)
+      verdict = worldVerdict(
+        [...always, ...items].toSorted((a, b) => a[1] - b[1]),
+        () => true,
+      )
       memo.set(name, verdict)
     }
     return verdict
@@ -109,18 +140,28 @@ const isEarlier = (a: readonly [number, number], b: readonly [number, number]): 
   a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
 
 /**
- * The inverting worlds of the pairs `earlier` makes with each of `later` that the contract places
- * before it.
+ * Of two verdicts, the one that inverts by the earlier pair, `first` on a tie; `undefined` when
+ * neither inverts.
  */
-function inversionsFrom(
+function earliestOf(first: Verdict | undefined, next: Verdict | undefined): Verdict | undefined {
+  if (next?.pair === undefined) return first
+  return first === undefined || isEarlier(next.pair, first.pair!) ? next : first
+}
+
+/**
+ * The first inverting world among the worlds of the pairs `earlier` makes with each of `later`
+ * that could invert.
+ */
+function inversionWith(
   earlier: Registration,
   later: readonly Registration[],
   worldOf: (keys: ReadonlySet<string>) => Verdict,
-): Verdict[] {
-  return later
-    .filter((registration) => isPlacedBefore(registration.item.name, earlier.item.name))
-    .map((registration) => worldOf(new Set([...earlier.keys, ...registration.keys])))
-    .filter((verdict) => verdict.pair !== undefined)
+): Verdict | undefined {
+  const inverting = later.filter((next) => isPlacedBefore(next.item.name, earlier.item.name))
+  let first: Verdict | undefined
+  for (const next of inverting)
+    first = earliestOf(first, worldOf(new Set([...earlier.keys, ...next.keys])))
+  return first
 }
 
 /**
@@ -131,12 +172,11 @@ function firstInversion(
   registrations: readonly Registration[],
   worldOf: (keys: ReadonlySet<string>) => Verdict,
 ): Verdict | undefined {
-  const inverting = registrations.flatMap((earlier, index) =>
-    inversionsFrom(earlier, registrations.slice(index + 1), worldOf),
-  )
   let first: Verdict | undefined
-  for (const verdict of inverting)
-    if (first?.pair === undefined || isEarlier(verdict.pair!, first.pair)) first = verdict
+  for (const [index, earlier] of registrations.entries()) {
+    const later = registrations.slice(index + 1)
+    first = earliestOf(first, inversionWith(earlier, later, worldOf))
+  }
   return first
 }
 
@@ -167,9 +207,9 @@ function hasPartialWorld(
  * names of the world where every condition holds.
  */
 export function judgeEveryWorld(found: readonly Found[]): LayerOrder {
-  const all = worldVerdict(found, () => true).result
+  const all = judgeIn(found, () => true)
   const registrations = registrationsOf(found)
-  const worldOf = worldsOf(found)
+  const worldOf = worldsOf(found, registrations)
   const finish = (result: LayerOrder): LayerOrder => {
     const { partial: _partial, ...rest } = result
     const counted = { ...rest, count: all.count, registered: all.registered }

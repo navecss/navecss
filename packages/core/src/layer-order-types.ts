@@ -81,15 +81,16 @@ export type LayerOrder =
 
 /**
  * One thing the reader found, in document order: a registration of one of Nave's names or their
- * parents, the deepest such name it reaches, with the conditions it sits under as written and the
- * entries that may not apply, by position; or a stylesheet it could not read.
+ * parents, the deepest such name it reaches, with the conditions it sits under as written and those
+ * it needs that are never printed, each as a key (an entry the page may not apply, by position, and
+ * the rules before a late `@import` that the browser must drop); or a stylesheet it could not read.
  */
 export type Found =
   | {
-      readonly absent: readonly number[]
       readonly conditions: readonly string[]
       readonly kind: 'layer'
       readonly name: string
       readonly stylesheet: string
+      readonly unprinted: readonly string[]
     }
   | { readonly kind: 'unreadable'; readonly stylesheet: string }

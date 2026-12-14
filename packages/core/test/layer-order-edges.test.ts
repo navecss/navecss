@@ -16,6 +16,7 @@ import { replayLayerOrder } from '../src/collect.ts'
 import { htmlElements, pageStyles } from '../src/vite-html-styles.ts'
 import { checkLayerOrder, readPage, reportOf } from '../src/vite-layer-order.ts'
 import { layersStatement } from './helpers/astro-readme.ts'
+import { mClosingList } from './helpers/layer-order-import-mutants.ts'
 
 const STATEMENT = layersStatement()
 
@@ -280,8 +281,9 @@ describe('the reader reads an @import after a rule the browser drops, as the bro
     ['an invalid @layer block', '@layer a, b {}'],
     ['a block at-rule written as a statement', '@media print;'],
     ['an @import with an invalid layer()', '@import url(y.css) layer(a,);'],
-    // Firefox does not know @view-transition and reads the @import after it; Chromium and WebKit
-    // do not. Reading it is the side on which the build can warn or fail rather than pass.
+    // Firefox does not know @view-transition and loads the @import after it; Chromium and WebKit
+    // keep the rule and ignore the @import. Which rules an engine keeps differs, so the reader
+    // reads the @import as possibly present.
     ['@view-transition, which Firefox does not know', '@view-transition { navigation: auto; }'],
   ])('after %s, an @import of another site is still read: cannot tell', (_name, rule) => {
     expect(firstThenNave(`${rule}\n${EXTERNAL_IMPORT}`)).toMatchObject({
@@ -296,9 +298,21 @@ describe('the reader reads an @import after a rule the browser drops, as the bro
     ['@layer a {}'],
     ['.x {}'],
     ['@font-face { font-family: x; src: url(x.woff); }'],
-  ])('control: after %s, the @import is ignored, so the page holds', (rule) => {
-    expect(firstThenNave(`${rule}\n${EXTERNAL_IMPORT}`).outcome).toBe('holds')
-  })
+  ])(
+    'after %s, a rule an engine may keep or drop, the @import is possibly present: cannot tell; M-closing-list ignores it and holds',
+    (rule) => {
+      expect(firstThenNave(`${rule}\n${EXTERNAL_IMPORT}`)).toMatchObject({
+        outcome: 'cannot-tell',
+        stylesheet: 'https://x.test/e.css',
+      })
+      expect(
+        mClosingList([
+          { stylesheet: 'first.css', css: `${rule}\n${EXTERNAL_IMPORT}` },
+          { stylesheet: 'app.css', css: STATEMENT },
+        ]).outcome,
+      ).toBe('holds')
+    },
+  )
 })
 
 /**

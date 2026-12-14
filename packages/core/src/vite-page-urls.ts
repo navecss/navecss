@@ -1,7 +1,9 @@
 /**
  * Where a URL a page writes points, for the Vite layer order check: the bundle's CSS asset, a file
  * of the public directory, or neither (another site's URL, a `data:` URL, or a path that reaches no
- * file). A page-relative URL of the page itself resolves from the page's first `<base href>`.
+ * file). A page-relative URL of the page itself resolves from the page's first `<base href>`. A path
+ * resolves as the browser resolves it from where the file is served, so one that climbs above the
+ * root stops there, and one that reaches outside the build's base reaches no file of the build.
  */
 import path from 'node:path'
 
@@ -12,11 +14,13 @@ import { SCHEME } from './vite-layer-order-messages.ts'
 /**
  * Where a page's URLs point: the base the build writes them under, the text of a file of the
  * public directory by its path there (`undefined` for none), and the page's first `<base href>`,
- * when it has one.
+ * when it has one. `isBaseUnread` marks a page whose `<base href>` the reader could not read, so
+ * that it cannot tell where the page's relative URLs point.
  */
 export interface PageSite {
   readonly base: string
   readonly documentBase?: string
+  readonly isBaseUnread?: true
   readPublic(name: string): string | undefined
 }
 
@@ -35,15 +39,17 @@ function withoutQuery(href: string): string {
 
 /**
  * The path in the output an `href` written in the file `from` points at, or `undefined` for a URL
- * with a scheme that the build's base does not hold, such as another site's or a `data:` URL.
+ * with a scheme that the build's base does not hold, such as another site's or a `data:` URL, and
+ * for a path outside the base. A path resolves from the base the build serves its files under.
  */
 function outputPath(href: string, from: string, base: string): string | undefined {
   const bare = withoutQuery(href)
   if (SCHEME.test(bare))
     return SCHEME.test(base) && bare.startsWith(base) ? bare.slice(base.length) : undefined
-  if (base.startsWith('/') && bare.startsWith(base)) return bare.slice(base.length)
-  if (bare.startsWith('/')) return bare.slice(1)
-  return path.posix.normalize(path.posix.join(path.posix.dirname(from), bare))
+  const root = base.startsWith('/') ? base : '/'
+  const served = bare.startsWith('/') ? bare : path.posix.join(root, path.posix.dirname(from), bare)
+  const normal = path.posix.normalize(served)
+  return normal.startsWith(root) ? normal.slice(root.length) : undefined
 }
 
 const PAGE_ORIGIN = 'https://page.invalid'
@@ -51,10 +57,13 @@ const PAGE_ORIGIN = 'https://page.invalid'
 /**
  * A page-relative `href` the page `page` writes, resolved from the page's `<base href>` as the
  * browser resolves it: a path from the root of the page's site, or a whole URL when the base
- * names another. Unchanged when the page has no base, or `href` names its own path or site.
+ * names another. Unchanged when the page has no base, or `href` names its own path or site;
+ * `undefined` when the reader could not read the page's base.
  */
-export function fromBase(href: string, page: string, site: PageSite): string {
-  if (site.documentBase === undefined || SCHEME.test(href) || href.startsWith('/')) return href
+export function fromBase(href: string, page: string, site: PageSite): string | undefined {
+  if (SCHEME.test(href) || href.startsWith('/')) return href
+  if (site.isBaseUnread === true) return undefined
+  if (site.documentBase === undefined) return href
   const served = site.base.startsWith('/') ? site.base : '/'
   try {
     const base = new URL(site.documentBase, new URL(page, `${PAGE_ORIGIN}${served}`))

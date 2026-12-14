@@ -6,9 +6,12 @@
  * blocks changes nothing here. A `@layer` inside `@media`, `@supports` or `@container` registers
  * whenever its condition holds, so it counts, with the condition kept as written; one nested in a
  * style rule or `@scope` counts with no condition of its own. A `@layer` whose prelude the browser
- * drops registers nothing. An `@import` registers at its position, and is read only where the
- * browser reads it: before any rule other than `@charset`, `@import`, `@layer` statements and the
- * rules the browser drops.
+ * drops registers nothing. An `@import` registers at its position. One that follows only
+ * `@charset`, `@import` and `@layer` statements, and rules every engine drops by their grammar, is
+ * read as present. After any other rule the browser ignores it where it keeps that rule and loads
+ * it where it drops it, and which rules an engine keeps differs by engine and version, so such an
+ * `@import` is read as possibly present: it needs a condition of its own, never printed, that the
+ * browser drops every such rule before it in its stylesheet.
  */
 import type { Found, LayerOrderOptions } from './layer-order-types.ts'
 import type { Sheet, Statement } from './vite-css-blocks.ts'
@@ -19,12 +22,12 @@ import { readSheet } from './vite-css-blocks.ts'
 
 const CONDITIONAL = new Set(['container', 'media', 'supports'])
 /**
- * The block at-rules the browser keeps, after which it reads no `@import`. An unknown at-rule, and
- * a block rule written as a statement, are dropped and leave the `@import`s open. Firefox does not
- * know `@view-transition` and reads an `@import` after it, so it is left out: reading the
- * `@import` is the side on which the build warns or fails rather than passes.
+ * At-rules that take a block. Written as a statement, one is dropped by every engine by its
+ * grammar, and an `@import` after it is still read as present. A block at-rule missing from this
+ * list errs on the side where the build warns or fails: its statement is read as a rule that may
+ * end the `@import`s.
  */
-const CLOSING_BLOCKS = new Set([
+const BLOCK_RULES = new Set([
   '-webkit-keyframes',
   'container',
   'counter-style',
@@ -39,6 +42,7 @@ const CLOSING_BLOCKS = new Set([
   'scope',
   'starting-style',
   'supports',
+  'view-transition',
 ])
 const PASSING = new Set(['scope', 'starting-style'])
 const NAVE_PARENTS = new Set(['components', 'tokens'])
@@ -50,9 +54,10 @@ interface Place {
   readonly prefix: readonly string[]
   readonly conditions: readonly string[]
   /**
-   * The positions of the entries the text sits in that the page may not apply.
+   * The conditions the text needs that are never printed, as keys: each entry it sits in that the
+   * page may not apply, and the rules before each late `@import` that reaches it.
    */
-  readonly absent: readonly number[]
+  readonly unprinted: readonly string[]
   readonly stylesheet: string
   /**
    * The stylesheets being read, outermost first, each by the name it was read under, so an
@@ -68,6 +73,10 @@ export interface Replay {
   readonly found: Found[]
   readonly options: LayerOrderOptions
   anonymous: number
+  /**
+   * How many conditions for the rules before a late `@import` have been named.
+   */
+  dropped: number
 }
 
 /**
@@ -86,7 +95,7 @@ function register(replay: Replay, segments: readonly string[], place: Place): vo
       name: named,
       stylesheet: place.stylesheet,
       conditions: place.conditions,
-      absent: place.absent,
+      unprinted: place.unprinted,
     })
 }
 
@@ -202,32 +211,32 @@ function atRuleName(sheet: Sheet, statement: Statement): string | undefined {
 }
 
 /**
- * Whether an `@import` may still follow `statement`: a style rule, `@namespace` and a block rule
- * the browser keeps end the `@import`s; any other statement, and a rule the browser drops, do not.
+ * Whether `statement` may end the `@import`s: any rule but a `@charset`, `@import` or `@layer`
+ * statement, a `@layer` block whose prelude the browser drops, or a block rule written as one.
  */
-function isImportPrelude(sheet: Sheet, statement: Statement): boolean {
+function canEndImports(sheet: Sheet, statement: Statement): boolean {
   const name = atRuleName(sheet, statement)
-  if (name === undefined || name === 'namespace') return false
-  if (statement.open === undefined) return true
-  if (name === 'layer') return layerPrelude(sheet, statement) === undefined
-  return !CLOSING_BLOCKS.has(name)
+  if (name === undefined) return true
+  if (statement.open !== undefined)
+    return name !== 'layer' || layerPrelude(sheet, statement) !== undefined
+  return !['charset', 'import', 'layer'].includes(name) && !BLOCK_RULES.has(name)
 }
 
 /**
- * Reads one statement of a region.
+ * Reads one statement of a region. `imports` is the place an `@import` there is read at, or
+ * `undefined` inside a block, where none is read.
  */
 function readStatement(
   replay: Replay,
   sheet: Sheet,
   statement: Statement,
-  context: { readonly importsOpen: boolean; readonly place: Place },
+  context: { readonly imports: Place | undefined; readonly place: Place },
 ): void {
-  const { place, importsOpen } = context
+  const { place, imports } = context
   const name = atRuleName(sheet, statement)
   switch (name) {
     case 'import': {
-      if (importsOpen) readImportRule(replay, sheet, statement, place)
-
+      if (imports) readImportRule(replay, sheet, statement, imports)
       break
     }
     case 'layer': {
@@ -236,7 +245,6 @@ function readStatement(
     }
     case undefined: {
       if (statement.open !== undefined) readBlock(replay, sheet, statement, place)
-
       break
     }
     default: {
@@ -268,17 +276,24 @@ function readGroup(
  */
 function readBlock(replay: Replay, sheet: Sheet, statement: Statement, place: Place): void {
   const inside = sheet.statements(statement.open! + 1, statement.close!)
-  for (const inner of inside) readStatement(replay, sheet, inner, { place, importsOpen: false })
+  for (const inner of inside) readStatement(replay, sheet, inner, { place, imports: undefined })
 }
 
 /**
- * Reads a whole stylesheet's text at `place`.
+ * Reads a whole stylesheet's text at `place`. The rules between two `@import`s are one condition,
+ * that the browser drops all of them, since no `@import` needs only some of them dropped.
  */
 export function readText(replay: Replay, css: string, place: Place): void {
   const sheet = readSheet(css)
-  let isImportsOpen = true
+  let imports = place
+  let hasEnding = false
   for (const statement of sheet.statements(0, sheet.tokens.length)) {
-    readStatement(replay, sheet, statement, { place, importsOpen: isImportsOpen })
-    isImportsOpen &&= isImportPrelude(sheet, statement)
+    if (hasEnding && atRuleName(sheet, statement) === 'import') {
+      replay.dropped += 1
+      imports = { ...imports, unprinted: [...imports.unprinted, `dropped ${replay.dropped}`] }
+      hasEnding = false
+    }
+    readStatement(replay, sheet, statement, { place, imports })
+    hasEnding ||= canEndImports(sheet, statement)
   }
 }

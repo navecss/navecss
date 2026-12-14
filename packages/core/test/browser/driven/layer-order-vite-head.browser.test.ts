@@ -155,7 +155,7 @@ describe.each(MINIFIED)(
       expect(warnings[0]).not.toContain('another site')
     })
 
-    it('row k: row c’s warning, for a URL with a scheme, does not ask to check how it is written, nor say another site', async () => {
+    it('row c: its warning, for a URL with a scheme, does not ask to check how it is written, nor say another site', async () => {
       const [warning] = orderWarnings(await builtCli('c', combo))
 
       expect(warning).not.toContain('check how it is written')

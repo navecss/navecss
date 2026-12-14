@@ -1,13 +1,27 @@
 /**
  * An HTML page's markup read as the browser's tokenizer reads it, for the few elements the layer
- * order check needs. A comment ends at `-->` or `--!>` (`<!-->` and `<!--->` at their own `>`); a
- * `<!` or `<?` that opens no comment, and a `</` not followed by a letter, open a bogus comment
- * that ends at the next `>`. The text of an element the browser does not parse as markup
- * (`<script>`, with its escaped and double-escaped states, `<noscript>` and the like) and the
- * content of a `<template>` hold no element, and nothing after `<plaintext>` is markup. Inside
- * `<svg>` or `<math>` those elements are markup again, a CDATA section is text, and a `<style>`
- * holds the text inside its CDATA sections.
+ * order check needs. A tag name runs to a tab, a line break, a form feed, a space, `/` or `>`. An
+ * attribute's value is read with its character references decoded (`vite-html-references.ts`). A
+ * comment ends at `-->` or `--!>` (`<!-->` and `<!--->` at their own `>`); a `<!` or `<?` that
+ * opens no comment, and a `</` not followed by a letter, open a bogus comment that ends at the next
+ * `>`. The text of an element the browser does not parse as markup (`<script>`, read as
+ * `vite-html-script.ts` reads it, `<noscript>` and the like) and the content of a `<template>` hold
+ * no element, and nothing after `<plaintext>` is markup. Inside `<svg>` or `<math>`, read as
+ * `vite-html-foreign.ts` reads them, those elements are markup again, a `<link>` or a `<base>` is
+ * not an HTML element, a CDATA section is text, and a `<style>` holds the text inside its CDATA
+ * sections.
  */
+import {
+  closeTag,
+  type Frames,
+  isInForeign,
+  newFrames,
+  openForeign,
+  openHtml,
+  readStart,
+} from './vite-html-foreign.ts'
+import { decodeValue } from './vite-html-references.ts'
+import { scriptEnd } from './vite-html-script.ts'
 
 export interface MarkupElement {
   readonly name: string
@@ -16,6 +30,11 @@ export interface MarkupElement {
    */
   readonly attributes: ReadonlyMap<string, string>
   /**
+   * The names of its attributes whose value holds a character reference this reader does not
+   * decode.
+   */
+  readonly unknown: ReadonlySet<string>
+  /**
    * The element's text, for one whose content is text; `''` otherwise.
    */
   readonly text: string
@@ -23,6 +42,11 @@ export interface MarkupElement {
    * The index its start tag opens at.
    */
   readonly at: number
+  /**
+   * Marks an element read as foreign where the reader cannot tell whether the foreign content had
+   * already ended, so that it may be an HTML one.
+   */
+  readonly isUnsure?: true
 }
 
 /**
@@ -42,18 +66,16 @@ const RAW_TEXT = new Set([
   'xmp',
 ])
 
-const FOREIGN = new Set(['math', 'svg'])
-
-const TAG_NAME = /<(\/?)([a-z][\w:-]*)/iy
-const ATTRIBUTE = /[\s/]*([^\s"'/=>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y
-const TAG_END = /[\s/]*>/y
-const SCRIPT_STATES = /<!--|-->|<(\/?)script[\s/>]/giy
+const TAG_NAME = /<(\/?)([a-z][^\t\n\f\r />]*)/iy
+const SEPARATORS = /[\s/]*/y
+const ATTRIBUTE = /([^\s"'/=>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y
 
 interface Tag {
   readonly name: string
   readonly isClosing: boolean
   readonly isSelfClosing: boolean
   readonly attributes: Map<string, string>
+  readonly unknown: Set<string>
   /**
    * The index after the tag's `>`.
    */
@@ -61,28 +83,45 @@ interface Tag {
 }
 
 /**
- * The attributes from `at` to the end of a start tag, and the index after its `>`.
+ * A start tag's attributes, decoded, with the names of those holding a reference not decoded.
  */
-function readAttributes(
-  html: string,
-  at: number,
-): { attributes: Map<string, string>; end: number } {
-  const attributes = new Map<string, string>()
+interface Attributes {
+  readonly attributes: Map<string, string>
+  readonly unknown: Set<string>
+}
+
+/**
+ * Keeps the attribute `match` read, unless one of its name came first.
+ */
+function keep(read: Attributes, match: RegExpExecArray): void {
+  const name = match[1]!.toLowerCase()
+  if (read.attributes.has(name)) return
+  const { value, isUnknown } = decodeValue(match[2] ?? match[3] ?? match[4] ?? '')
+  read.attributes.set(name, value)
+  if (isUnknown) read.unknown.add(name)
+}
+
+/**
+ * The attributes from `at` to the end of a start tag, and the index after its `>`. Each run of
+ * whitespace and `/` between them is read once.
+ */
+function readAttributes(html: string, at: number): Attributes & { end: number } {
+  const read: Attributes = { attributes: new Map(), unknown: new Set() }
   let index = at
   for (;;) {
-    TAG_END.lastIndex = index
-    if (TAG_END.test(html)) return { attributes, end: TAG_END.lastIndex }
+    SEPARATORS.lastIndex = index
+    SEPARATORS.test(html)
+    index = SEPARATORS.lastIndex
+    if (index >= html.length) return { ...read, end: html.length }
+    if (html[index] === '>') return { ...read, end: index + 1 }
     ATTRIBUTE.lastIndex = index
     const match = ATTRIBUTE.exec(html)
-    if (match === null) {
-      // A stray quote or the like: the browser drops it, and so does this reader.
-      if (index >= html.length) return { attributes, end: html.length }
-      index += 1
-      continue
+    // A stray quote or the like: the browser drops it, and so does this reader.
+    if (match === null) index += 1
+    else {
+      keep(read, match)
+      index = ATTRIBUTE.lastIndex
     }
-    const name = match[1]!.toLowerCase()
-    if (!attributes.has(name)) attributes.set(name, match[2] ?? match[3] ?? match[4] ?? '')
-    index = ATTRIBUTE.lastIndex
   }
 }
 
@@ -93,12 +132,13 @@ function readTag(html: string, at: number): Tag | undefined {
   TAG_NAME.lastIndex = at
   const match = TAG_NAME.exec(html)
   if (match === null) return undefined
-  const { attributes, end } = readAttributes(html, TAG_NAME.lastIndex)
+  const { attributes, unknown, end } = readAttributes(html, TAG_NAME.lastIndex)
   return {
     name: match[2]!.toLowerCase(),
     isClosing: match[1] === '/',
     isSelfClosing: html[end - 2] === '/',
     attributes,
+    unknown,
     end,
   }
 }
@@ -120,28 +160,6 @@ function rawTextEnd(html: string, name: string, at: number): number {
 }
 
 /**
- * The index of the `</script` that ends a script's text from `at`: `<!--` escapes the text, a
- * `<script` inside the escape escapes it twice, where `</script` only undoes the second escape,
- * and `-->` ends either escape.
- */
-function scriptEnd(html: string, at: number): number {
-  let state: 'data' | 'double' | 'escaped' = 'data'
-  for (let index = at; index < html.length; index += 1) {
-    SCRIPT_STATES.lastIndex = index
-    const match = SCRIPT_STATES.exec(html)
-    if (match === null) continue
-    const token = match[0].slice(0, 4).toLowerCase()
-    if (token === '<!--') state = state === 'data' ? 'escaped' : state
-    else if (token === '-->') state = 'data'
-    else if (match[1] !== '/') state = state === 'escaped' ? 'double' : state
-    else if (state === 'double') state = 'escaped'
-    else return index
-    index = SCRIPT_STATES.lastIndex - 1
-  }
-  return html.length
-}
-
-/**
  * The index after the `>`, or after `close`, that ends what opens at `at`; the end of the text
  * when nothing ends it.
  */
@@ -156,7 +174,11 @@ function endOf(html: string, at: number, close: string): number {
 function commentEnd(html: string, at: number): number {
   if (html[at + 4] === '>') return at + 5
   if (html.startsWith('->', at + 4)) return at + 6
-  return Math.min(endOf(html, at + 4, '-->'), endOf(html, at + 4, '--!>'))
+  for (let close = html.indexOf('>', at + 4); close !== -1; close = html.indexOf('>', close + 1)) {
+    const dashes = close - (html[close - 1] === '!' ? 3 : 2)
+    if (dashes >= at + 4 && html.startsWith('--', dashes)) return close + 1
+  }
+  return html.length
 }
 
 /**
@@ -172,28 +194,44 @@ function skipAt(html: string, at: number, isForeign: boolean): number | undefine
 }
 
 /**
- * The state of one reading: how deep in `<svg>` or `<math>` it is, and what it found.
+ * The state of one reading: the elements open inside `<svg>` or `<math>`, and what it found.
  */
 interface Scan {
-  foreign: number
+  readonly frames: Frames
   readonly wanted: ReadonlySet<string>
   readonly found: MarkupElement[]
 }
 
 /**
- * Reads a start tag in foreign content: a `<style>` holds the text of its CDATA sections, and no
- * other element's content is text.
+ * The element `tag` opens at `at`, with its text.
+ */
+const elementOf = (tag: Tag, text: string, at: number): MarkupElement => ({
+  name: tag.name,
+  attributes: tag.attributes,
+  unknown: tag.unknown,
+  text,
+  at,
+})
+
+/**
+ * Reads a start tag the browser reads as foreign: of the elements wanted, a `<style>` is kept,
+ * holding the text of its CDATA sections, and any other only where the reader cannot tell whether
+ * the foreign content had ended; no element's content there is text.
  */
 function readForeign(html: string, scan: Scan, tag: Tag, at: number): number {
-  if (FOREIGN.has(tag.name) && !tag.isSelfClosing) scan.foreign += 1
+  openForeign(scan.frames, tag)
   if (!scan.wanted.has(tag.name)) return tag.end
-  if (tag.name !== 'style' || tag.isSelfClosing) {
-    scan.found.push({ name: tag.name, attributes: tag.attributes, text: '', at })
+  if (tag.name !== 'style') {
+    if (scan.frames.isUnsure) scan.found.push({ ...elementOf(tag, '', at), isUnsure: true })
+    return tag.end
+  }
+  if (tag.isSelfClosing) {
+    scan.found.push(elementOf(tag, '', at))
     return tag.end
   }
   const close = rawTextEnd(html, 'style', tag.end)
   const text = html.slice(tag.end, close).replaceAll(/<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)/g, '$1')
-  scan.found.push({ name: tag.name, attributes: tag.attributes, text, at })
+  scan.found.push(elementOf(tag, text, at))
   return close
 }
 
@@ -214,16 +252,14 @@ function readElement(html: string, scan: Scan, at: number): number {
   const tag = readTag(html, at)
   if (tag === undefined) return at + 1
   if (tag.isClosing) {
-    if (FOREIGN.has(tag.name) && scan.foreign > 0) scan.foreign -= 1
+    closeTag(scan.frames, tag.name)
     return tag.end
   }
-  if (scan.foreign > 0 || FOREIGN.has(tag.name)) return readForeign(html, scan, tag, at)
+  if (readStart(scan.frames, tag) === 'foreign') return readForeign(html, scan, tag, at)
+  openHtml(scan.frames, tag)
   if (tag.name === 'plaintext') return html.length
   const close = textEnd(html, tag)
-  if (scan.wanted.has(tag.name)) {
-    const text = html.slice(tag.end, close)
-    scan.found.push({ name: tag.name, attributes: tag.attributes, text, at })
-  }
+  if (scan.wanted.has(tag.name)) scan.found.push(elementOf(tag, html.slice(tag.end, close), at))
   return close
 }
 
@@ -231,9 +267,9 @@ function readElement(html: string, scan: Scan, at: number): number {
  * Every element of `html` named in `wanted`, in document order.
  */
 export function markupElements(html: string, wanted: ReadonlySet<string>): MarkupElement[] {
-  const scan: Scan = { foreign: 0, wanted, found: [] }
+  const scan: Scan = { frames: newFrames(), wanted, found: [] }
   for (let at = html.indexOf('<'); at !== -1 && at < html.length;) {
-    const next = skipAt(html, at, scan.foreign > 0) ?? readElement(html, scan, at)
+    const next = skipAt(html, at, isInForeign(scan.frames)) ?? readElement(html, scan, at)
     at = html.indexOf('<', next)
   }
   return scan.found

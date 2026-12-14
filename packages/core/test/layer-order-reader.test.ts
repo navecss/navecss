@@ -16,8 +16,8 @@ import {
   replayLayerOrder,
 } from '../src/collect.ts'
 import { layersStatement } from './helpers/astro-readme.ts'
+import { mClosingList } from './helpers/layer-order-import-mutants.ts'
 import {
-  mCountAllImports,
   mInnerOnly,
   mLast,
   mLawful,
@@ -25,6 +25,7 @@ import {
   mOrder,
   mReaderDrops,
   mSkipImport,
+  mSubsetExempt,
   mTransparent,
   NAVE_NAMES,
 } from './helpers/layer-order-mutants.ts'
@@ -268,14 +269,6 @@ describe('AC-layer-order-guard-06: @import ... layer(name) counts, and a bare pa
   })
 })
 
-/**
- * Whether a check that exempts any subset of the two token layers warns on the page `css` makes.
- */
-function isWarnedBySubsetRule(css: string): boolean {
-  const { count, registered } = pageOf(css)
-  return count === 'some' && registered.some((name) => !name.startsWith('tokens.'))
-}
-
 describe('AC-layer-order-guard-07: the count is none, some or all, and a partial page is data', () => {
   const SOME =
     '/* tokens.defaults tokens.presets reset atomic components.nave */\n@layer components.consumer { .c { color: red } }\n@layer overrides { .o { color: red } }'
@@ -323,9 +316,14 @@ describe('AC-layer-order-guard-07: the count is none, some or all, and a partial
     },
   )
 
-  it('a check that exempts any subset of the two token layers reds (f) and (g)', () => {
-    expect(isWarnedBySubsetRule('@layer tokens.presets { :root { --b: 1 } }')).toBe(false)
-    expect(isWarnedBySubsetRule('@layer tokens.defaults { :root { --a: 1 } }')).toBe(false)
+  it('a reader that exempts any subset of the two token layers reports neither (f) nor (g) as registering some, and reds both', () => {
+    for (const css of [
+      '@layer tokens.presets { :root { --b: 1 } }',
+      '@layer tokens.defaults { :root { --a: 1 } }',
+    ]) {
+      expect(pageOf(css)).toHaveProperty('partial', true)
+      expect(pageOf(css, mSubsetExempt)).not.toHaveProperty('partial')
+    }
   })
 
   it('control: (b) with reset registered after overrides is inverted, with "some"', () => {
@@ -406,9 +404,16 @@ describe('AC-layer-order-guard-42: an @import the build did not inline is an unr
     })
   })
 
-  it('c and f: an @import after a rule is ignored, as the browser ignores it', () => {
-    expect(withStatement(rows.c)).toMatchObject({ outcome: 'holds', count: 'all' })
-    expect(withStatement(rows.f)).toMatchObject({ outcome: 'holds', count: 'all' })
+  // Rows c and f record the stated cost of reading a late @import as possibly present: in a Vite
+  // and a webpack build the browser ignores these bytes (AC-layer-order-guard-45), yet the target
+  // cannot be read, so it is an unreadable entry, which applies in every world. A change to them
+  // is a decision, never a quiet fix.
+  it('c and f, the stated cost: an @import after a rule is possibly present and its target unreadable: cannot tell, naming the URL', () => {
+    for (const css of [rows.c, rows.f])
+      expect(withStatement(css)).toMatchObject({
+        outcome: 'cannot-tell',
+        stylesheet: 'https://x.test/e.css',
+      })
   })
 
   it('d: the statement, then the @import, holds', () => {
@@ -432,12 +437,16 @@ describe('AC-layer-order-guard-42: an @import the build did not inline is an unr
     expect(pageOf(rows.c).count).toBe('none')
   })
 
-  it('control: row a moved after a style rule holds (the same bytes, a different position)', () => {
-    expect(withStatement(`.a { color: red } ${rows.a}`).outcome).toBe('holds')
+  it('control: row c with Nave’s statement first in the text holds (the unreadable entry then comes after all seven)', () => {
+    expect(pageOf(`${STATEMENT}\n${rows.c}`)).toMatchObject({ outcome: 'holds', count: 'all' })
   })
 
-  it('control: M-skip-import holds on row a; M-count-all-imports cannot tell on row c', () => {
+  it('control: M-skip-import holds on row a', () => {
     expect(withStatement(rows.a, mSkipImport).outcome).toBe('holds')
-    expect(withStatement(rows.c, mCountAllImports).outcome).toBe('cannot-tell')
+  })
+
+  it('M-closing-list (the rule before: an @import after a style rule or a listed block at-rule is ignored) holds on rows c and f, and reds them', () => {
+    expect(withStatement(rows.c, mClosingList).outcome).toBe('holds')
+    expect(withStatement(rows.f, mClosingList).outcome).toBe('holds')
   })
 })
