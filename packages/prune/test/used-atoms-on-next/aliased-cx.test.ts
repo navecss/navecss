@@ -135,6 +135,7 @@ describe('AC-nextjs-used-atoms-17: AC-used-atoms-52 row 65, the controls of row 
       "import * as m from '#cx', only called through m.cx",
       acme("import * as m from '#cx'\nexport const Pill = (v) => m.cx('flex', v)\n"),
     ],
+    ["export {} from '#cx', which forwards no name", acme("export {} from '#cx'\n")],
   ] as const
   const rows = CALLS_ONLY.flatMap(([name, files]) =>
     LISTS.map(([list, keepFor]) => [name, list, { files, keepFor }] as const),
@@ -164,7 +165,7 @@ describe('AC-nextjs-used-atoms-17: AC-used-atoms-52 row 65, the controls of row 
   )
 
   it.each(NAMESPACE_USES)(
-    "import * as m from '#cx', %s, is held whatever the app imports",
+    "import * as m from '#cx', %s, is held when the app takes only Menu",
     async (_, use) => {
       const outcome = await run(ONLY_MENU, acme(`import * as m from '#cx'\n${use}`), {
         '@acme/ui': ['flex'],

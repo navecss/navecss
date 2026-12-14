@@ -3,8 +3,9 @@
  * and none of the build's. The code it ships is code the build reads, so the plugin adds this one:
  * it reads each module of that build as a module of the client environment, into the state the
  * build's own plugins share, and reports nothing itself (its problems are reported once, with
- * the rest, when the build ends), except that a worker's import of `cx` through an alias fails
- * its own build, since no later step sees the worker's module graph.
+ * the rest, when the build ends), except that a worker's import of `cx` through an alias, and its
+ * `createRequire()` take of a module of a package that uses Nave, fail its own build, since no
+ * later step sees the worker's module graph.
  */
 import type {
   RenderContext,

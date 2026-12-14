@@ -10,7 +10,7 @@
  * `cx`. The remedy is to `import` the same specifier, which puts the module in the graph.
  */
 import { readFile } from 'node:fs/promises'
-import { isBuiltin } from 'node:module'
+import { createRequire, isBuiltin } from 'node:module'
 import path from 'node:path'
 
 import type { AstNode } from './vite-ast.ts'
@@ -20,13 +20,14 @@ import type { UsedContext } from './vite-used.ts'
 import { filePathOf } from './vite-css-id.ts'
 import { isDependencyId } from './vite-module-id.ts'
 import { isNaveOwn, moduleLabel, packageNameOf } from './vite-module-kind.ts'
+import { packageOfPath } from './vite-order.ts'
 import { compareText } from './vite-problems.ts'
 import { createRequireSpecifiersIn } from './vite-require-takes.ts'
 import { parseOf } from './vite-takes-host.ts'
 
 /**
- * The extensions of a JavaScript module; a target with any other (`.json`, a `.node` addon) is not
- * one, and a specifier with none names one (a package entry, an `exports` subpath).
+ * The extensions of a JavaScript module; a file with any other (`.json`, a `.node` addon) is not
+ * one, and a file with none is taken for one.
  */
 const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
   '.cjs',
@@ -64,7 +65,7 @@ interface Named {
 }
 
 /**
- * Whether the path's extension, if it has one, is not a JavaScript module's.
+ * Whether the file's extension, if it has one, is not a JavaScript module's.
  */
 function isOtherThanScript(file: string): boolean {
   const extension = path.extname(file)
@@ -115,42 +116,55 @@ async function installedDirectoryOf(name: string, from: string): Promise<string 
 }
 
 /**
- * The directory of the nearest manifest above `file` that has a name.
+ * The package installed under `node_modules` that holds `file`, named by its directory there, as a
+ * bare specifier names it: a nested manifest (a `dist/package.json` setting `type`, or one with
+ * another or an empty name) does not rename it.
  */
-async function namedDirectoryAbove(file: string): Promise<string | undefined> {
-  let directory = path.dirname(file)
-  for (;;) {
-    const manifest = await manifestIn(directory)
-    if (typeof manifest?.name === 'string') return directory
-    const parent = path.dirname(directory)
-    if (parent === directory) return undefined
-    directory = parent
+function installedPackageOf(file: string): Named | undefined {
+  const normalized = file.replaceAll('\\', '/')
+  const name = packageOfPath(normalized)
+  if (name === undefined) return undefined
+  const marker = 'node_modules/'
+  const directory = `${normalized.slice(0, normalized.lastIndexOf(marker) + marker.length)}${name}`
+  return { name, directory }
+}
+
+/**
+ * The file `createRequire()` in `file` loads for the bare `specifier`, under the `require`
+ * conditions, or `undefined` when it resolves to none from there.
+ */
+function requiredFileOf(specifier: string, file: string): string | undefined {
+  try {
+    return createRequire(file).resolve(specifier)
+  } catch {
+    return undefined
   }
 }
 
 /**
  * The package `specifier` names from the module `id`, or `undefined` when it names no JavaScript
- * module of an installed package. A bare specifier names its package by its first segments; any
- * other is resolved, and names the package installed under `node_modules` that holds the file.
+ * module of an installed package. A bare specifier names its package by its first segments, and its
+ * file is the one `require()` resolves it to (when it resolves to none, it is judged by its package
+ * alone); any other is resolved, and names the package installed under `node_modules` that holds
+ * the file.
  */
 async function packageOfTake(
   ctx: RenderContext,
-  context: UsedContext,
   input: { readonly id: string; readonly specifier: string },
 ): Promise<Named | undefined> {
   const { id, specifier } = input
-  if (isBuiltin(specifier) || isOtherThanScript(specifier)) return undefined
+  if (isBuiltin(specifier)) return undefined
   if (isBare(specifier)) {
+    const from = filePathOf(id)
+    const file = requiredFileOf(specifier, from)
+    if (file !== undefined && isOtherThanScript(file)) return undefined
     const name = bareNameOf(specifier)
-    const directory = await installedDirectoryOf(name, path.dirname(filePathOf(id)))
-    return { name, directory }
+    return { name, directory: await installedDirectoryOf(name, path.dirname(from)) }
   }
   const resolved = await ctx.resolve?.(specifier, id)
   if (!resolved || !isDependencyId(resolved.id)) return undefined
   const file = filePathOf(resolved.id)
-  if (isOtherThanScript(file)) return undefined
-  const name = await packageNameOf(file, context.packageNames)
-  return name === undefined ? undefined : { name, directory: await namedDirectoryAbove(file) }
+  return isOtherThanScript(file) ? undefined : installedPackageOf(file)
 }
 
 /**
@@ -166,11 +180,11 @@ function isDeclaringCore(manifest: Manifest | undefined): boolean {
 }
 
 /**
- * Whether the package is a Nave consumer that is not Nave's own: `keepFor` lists it, or its manifest
- * declares `@navecss/core`.
+ * Whether the package is a Nave consumer other than `@navecss/core` itself: `keepFor` lists it, or
+ * its manifest declares `@navecss/core`.
  */
 async function isConsumer(context: UsedContext, named: Named): Promise<boolean> {
-  if (named.name.startsWith('@navecss/')) return false
+  if (named.name === '@navecss/core') return false
   if (Object.hasOwn(context.options.keepFor, named.name)) return true
   return named.directory !== undefined && isDeclaringCore(await manifestIn(named.directory))
 }
@@ -210,7 +224,7 @@ async function consumerSpecifiersOf(
   }
   const found: string[] = []
   for (const specifier of specifiers) {
-    const named = await packageOfTake(ctx, context, { id: input.id, specifier })
+    const named = await packageOfTake(ctx, { id: input.id, specifier })
     if (named && (await isConsumer(context, named))) found.push(specifier)
   }
   return found

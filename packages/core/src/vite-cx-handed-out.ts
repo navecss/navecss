@@ -96,11 +96,13 @@ export async function handedOutSpecifiers(
     ...staticTakesOf(program),
   ]
     .filter(({ specifier }) => specifier !== CX_SOURCE)
-    .filter((take) => isHandedOut(program, analysis, take))
     .toSorted((a, b) => a.node.start - b.node.start)
   const found = new Set<string>()
-  for (const { specifier } of takes) {
-    if (!found.has(specifier) && (await isCx(specifier))) found.add(specifier)
+  // Resolving is cheaper than judging a static take, which walks the module again: only a take
+  // that names Nave's `cx` is judged.
+  for (const take of takes) {
+    if (found.has(take.specifier) || !(await isCx(take.specifier))) continue
+    if (isHandedOut(program, analysis, take)) found.add(take.specifier)
   }
   return [...found]
 }

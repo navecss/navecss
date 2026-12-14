@@ -456,3 +456,116 @@ describe('AC-used-atoms-52 - row 63: the take beside other lines in one error', 
     expect(both.error).not.toContain('src/App.ts (')
   })
 })
+
+/**
+ * `name`'s files: a manifest declaring `@navecss/core` with `main` as its entry, over `files`.
+ */
+function declaring(
+  name: string,
+  main: string,
+  files: Record<string, string>,
+): Record<string, string> {
+  return {
+    'package.json': JSON.stringify({
+      name,
+      version: '1.0.0',
+      type: 'module',
+      main,
+      dependencies: { '@navecss/core': '*' },
+    }),
+    ...files,
+  }
+}
+
+describe('AC-used-atoms-52 - rows 57, 61 and 62: the package and the file a take names', () => {
+  it('a bare name holding a dot names a package, not a file, and fails naming the take', async () => {
+    const built = await run(
+      takingApp('acme.ui'),
+      { '@acme/ui': ACME, 'acme.ui': declaring('acme.ui', './index.js', { 'index.js': CN }) },
+      { keepFor: KEEP_FLEX },
+    )
+
+    expect(onlyTakeLineOf(built.error, 'src/App.ts', 'acme.ui')).toContain(REMEDY)
+  })
+
+  it('a bare package root that require() resolves to a .json file is not a JavaScript module', async () => {
+    const code = `${MENU_IMPORT}${CREATE_REQUIRE}const data = createRequire(import.meta.url)('@data/ui')\nexport const A = [Menu, data]\n`
+    const built = await run(
+      code,
+      { '@acme/ui': ACME, '@data/ui': declaring('@data/ui', './data.json', { 'data.json': '{}' }) },
+      { keepFor: KEEP_FLEX },
+    )
+
+    expect(built.error).toBeUndefined()
+    expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+  })
+
+  it('a package under the @navecss scope that declares core is a consumer like any other', async () => {
+    const built = await run(
+      takingApp('@navecss/ui-kit/cn.js'),
+      {
+        '@acme/ui': ACME,
+        '@navecss/ui-kit': declaring('@navecss/ui-kit', './index.js', {
+          'index.js': "export const K = 'k'\n",
+          'cn.js': CN,
+        }),
+      },
+      { keepFor: KEEP_FLEX },
+    )
+
+    expect(onlyTakeLineOf(built.error, 'src/App.ts', '@navecss/ui-kit/cn.js')).toContain(REMEDY)
+  })
+
+  it('a nested manifest with an empty name does not hide the owning package’s declaration', async () => {
+    const specifier = '../node_modules/@other/ui/dist/cn.js'
+    const built = await run(
+      takingApp(specifier),
+      {
+        '@acme/ui': ACME,
+        '@other/ui': declaring('@other/ui', './index.js', {
+          'index.js': "export const Other = 'o'\n",
+          'dist/package.json': '{"name":""}',
+          'dist/cn.js': CN,
+        }),
+      },
+      { keepFor: KEEP_FLEX },
+    )
+
+    expect(onlyTakeLineOf(built.error, 'src/App.ts', specifier)).toContain(REMEDY)
+  })
+})
+
+describe('AC-used-atoms-52 - row 57: the take in a module worker', () => {
+  const START =
+    "export const w = new Worker(new URL('./w.js', import.meta.url), { type: 'module' })\n"
+
+  /**
+   * Builds the app with a module worker holding `worker`, the worker kept out of the page's graph.
+   */
+  function withWorker(worker: string): ReturnType<typeof runScenario> {
+    return runScenario({
+      app: { 'src/a.js': START, 'src/w.js': worker },
+      code: `${MENU_IMPORT}export const A = [Menu]\n`,
+      imports: ['src/App.ts', 'src/a.js'],
+      options: { keepFor: KEEP_FLEX },
+      packages: { '@acme/ui': ACME },
+    })
+  }
+
+  it('fails the build naming the worker module and its take', async () => {
+    const built = await withWorker(
+      `${CREATE_REQUIRE}const { Menu: M } = createRequire(import.meta.url)('@acme/ui/menu.js')\npostMessage(String(M))\n`,
+    )
+
+    expect(onlyTakeLineOf(built.error, 'src/w.js', '@acme/ui/menu.js')).toContain(REMEDY)
+  })
+
+  it('control: the worker importing the same specifier builds green', async () => {
+    const built = await withWorker(
+      "import { Menu as M } from '@acme/ui/menu.js'\npostMessage(String(M))\n",
+    )
+
+    expect(built.error).toBeUndefined()
+    expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+  })
+})

@@ -23,7 +23,7 @@ const MISSING = 'which the CSS already written does not hold.'
  * The package a module path belongs to: the name after its last `node_modules/` segment, a scoped
  * name whole. `undefined` for a module that is not under `node_modules`.
  */
-function packageOfPath(file: string): string | undefined {
+export function packageOfPath(file: string): string | undefined {
   const marker = 'node_modules/'
   const at = file.lastIndexOf(marker)
   if (at === -1) return undefined
