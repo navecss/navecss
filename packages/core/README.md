@@ -555,25 +555,28 @@ stylesheets it links:
 
 The statement is the one `@navecss/core/layers` holds, and the two must stay identical.
 
-Where a page loads a stylesheet from another site's URL, by a `<link>` or by an `@import`, before
-Nave's layers are registered, the plugin cannot read which layers it declares. It warns, naming
-the page and the URL, and the build goes on. With the `<style>` above as the first element of
-`<head>`, the order holds whatever that stylesheet declares, and the build checks the page again.
-A file in `public/` is read like any other stylesheet.
+Where a page loads a stylesheet the build cannot read before Nave's layers are registered, the
+plugin cannot tell which layers it declares. The build reads the CSS files it writes and the files
+in `public/`, and nothing from another site, so a `<link>` or an `@import` of another site's URL is
+one such stylesheet, and so is a path at which the build finds no file, such as one your server
+answers. It warns, naming the page and the URL, and the build goes on. With the `<style>` above as
+the first element of `<head>`, the order holds whatever that stylesheet declares, and the build
+checks the page again.
 
-The usual case is an `@import` of another site's stylesheet in your CSS, such as a font
-provider's, and the `<style>` above is what fixes it. Vite moves such an `@import` to the top of
-the stylesheet it bundles, above the order statement and above `@navecss/core/layers`. Writing
-either of them above the `@import` does not help: Vite moves the `@import` back above them, or,
-with Lightning CSS as its CSS transformer, refuses to build.
+The usual case is an `@import` of another site's stylesheet, such as a font provider's, in CSS
+that Vite bundles, and the `<style>` above is what fixes it. Vite moves such an `@import` to the
+top of the stylesheet it bundles, above the order statement and above `@navecss/core/layers`.
+Writing either of them above the `@import` does not help: Vite moves the `@import` back above
+them, or, with Lightning CSS as its CSS transformer, refuses to build. Vite leaves an `@import` in
+a file of `public/` or in a `<style>` of the page where it is, so there the order statement written
+above it works too.
 
 A page that registers some of Nave's layers and not all seven, such as one whose HTML loads only a
 stylesheet of yours in `@layer components.consumer`, gets a warning naming it. If Nave's CSS
 reaches that page later, from a script, the layers already registered stay below the ones it
-adds, and the order inverts. Vite adds a lazily imported module's CSS after the entry's. Importing
-`@navecss/core/layers` first in the entry, or the `<style>` above, makes the order hold and lets the
-build check the page. A page that registers none of Nave's layers passes, and so does one that
-registers only the two token layers.
+adds, and the order inverts. Vite adds a lazily imported module's CSS after the entry's. Importing `@navecss/core/layers` first in the entry, or
+the `<style>` above, makes the order hold and lets the build check the page. A page that registers
+none of Nave's layers passes, and so does one that registers only the two token layers.
 
 Three things are not checked: a build whose HTML pages Vite does not write, because the framework
 writes them and decides their order ([Astro](#astro) is one, with its own recipe); CSS that a

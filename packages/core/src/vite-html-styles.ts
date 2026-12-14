@@ -1,20 +1,21 @@
 /**
  * The stylesheets an HTML page loads, in document order: each `<style>` and each `<link>` the
- * browser reads as a stylesheet, wherever in the page it sits. A comment, the text of an element
- * the browser does not parse as markup (`<script>`, `<noscript>` and the like), and the content of
- * a `<template>`, which the browser parses into an inert fragment that applies no style, hold no
- * element. A `<link>` is read when its `rel` names `stylesheet` without
- * `alternate`, or `preload` with `as="style"`, which a page turns into a stylesheet where it sits.
+ * browser reads as a stylesheet, wherever in the page it sits, read from the markup as
+ * `vite-html-markup.ts` reads it, and the page's first `<base href>`. A `<link>` is read when its
+ * `rel` names `stylesheet` without `alternate`, or `preload` with `as="style"`, which a page turns
+ * into a stylesheet where it sits. A preload, a `disabled` link and a link whose `type` is not CSS
+ * are read as possibly absent: the page may not apply them where they sit.
  */
+import { markupElements } from './vite-html-markup.ts'
 
 export interface HtmlElement {
-  readonly name: 'link' | 'style'
+  readonly name: 'base' | 'link' | 'style'
   /**
    * The element's attributes by lowercased name, the first of a repeated one kept.
    */
   readonly attributes: ReadonlyMap<string, string>
   /**
-   * The text of a `<style>`; `''` for a `<link>`.
+   * The text of a `<style>`; `''` for a `<link>` or a `<base>`.
    */
   readonly text: string
   /**
@@ -25,95 +26,19 @@ export interface HtmlElement {
 
 /**
  * One stylesheet of a page: a link to one, or an inline style with the line it opens on. `media`
- * is the element's `media` value, when it has a non-empty one.
+ * is the element's `media` value, when it has a non-empty one; `absent` marks a link the page may
+ * not apply where it sits.
  */
 export type PageStyle =
-  | { readonly href: string; readonly kind: 'link'; readonly media?: string }
+  | {
+      readonly absent?: true
+      readonly href: string
+      readonly kind: 'link'
+      readonly media?: string
+    }
   | { readonly css: string; readonly kind: 'style'; readonly line: number; readonly media?: string }
 
-/**
- * Elements whose content is text, not markup, up to their own end tag; and `<template>`, whose
- * content applies no style, up to the end tag that closes it.
- */
-const RAW_TEXT = new Set([
-  'iframe',
-  'noembed',
-  'noframes',
-  'noscript',
-  'script',
-  'style',
-  'template',
-  'textarea',
-  'title',
-  'xmp',
-])
-
-const TAG_NAME = /<(\/?)([a-z][\w:-]*)/iy
-const ATTRIBUTE = /[\s/]*([^\s"'/=>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y
-const TAG_END = /[\s/]*>/y
-
-interface Tag {
-  readonly name: string
-  readonly isClosing: boolean
-  readonly attributes: Map<string, string>
-  /**
-   * The index after the tag's `>`.
-   */
-  readonly end: number
-}
-
-/**
- * The attributes from `at` to the end of a start tag, and the index after its `>`.
- */
-function readAttributes(
-  html: string,
-  at: number,
-): { attributes: Map<string, string>; end: number } {
-  const attributes = new Map<string, string>()
-  let index = at
-  for (;;) {
-    TAG_END.lastIndex = index
-    if (TAG_END.test(html)) return { attributes, end: TAG_END.lastIndex }
-    ATTRIBUTE.lastIndex = index
-    const match = ATTRIBUTE.exec(html)
-    if (match === null) {
-      // A stray quote or the like: the browser drops it, and so does this reader.
-      if (index >= html.length) return { attributes, end: html.length }
-      index += 1
-      continue
-    }
-    const name = match[1]!.toLowerCase()
-    if (!attributes.has(name)) attributes.set(name, match[2] ?? match[3] ?? match[4] ?? '')
-    index = ATTRIBUTE.lastIndex
-  }
-}
-
-/**
- * The tag that opens at `at`, or `undefined` when the `<` there opens none.
- */
-function readTag(html: string, at: number): Tag | undefined {
-  TAG_NAME.lastIndex = at
-  const match = TAG_NAME.exec(html)
-  if (match === null) return undefined
-  const { attributes, end } = readAttributes(html, TAG_NAME.lastIndex)
-  return { name: match[2]!.toLowerCase(), isClosing: match[1] === '/', attributes, end }
-}
-
-/**
- * The index of the end tag of the raw text element `name` from `at`, or the end of the text. A
- * `<template>` nested in one is counted, so the end tag found is the one that closes it.
- */
-function rawTextEnd(html: string, name: string, at: number): number {
-  const tag = new RegExp(String.raw`<(/?)${name}[\s/>]`, 'ig')
-  tag.lastIndex = at
-  let depth = 1
-  for (let match = tag.exec(html); match !== null; match = tag.exec(html)) {
-    if (match[1] === '/') depth -= 1
-    else if (name === 'template') depth += 1
-    if (depth === 0) return match.index
-  }
-  return html.length
-}
+const WANTED: ReadonlySet<string> = new Set(['base', 'link', 'style'])
 
 /**
  * Counts the lines of a text as a reader moves forward through it.
@@ -128,44 +53,27 @@ function lineCounter(html: string): (at: number) => number {
 }
 
 /**
- * Where the markup from `at` resumes after a comment that opens there. `<!-->` and `<!--->` end
- * at their own `>`, as the browser's tokenizer ends them.
- */
-function afterComment(html: string, at: number): number {
-  if (html[at + 4] === '>') return at + 5
-  if (html.startsWith('->', at + 4)) return at + 6
-  const close = html.indexOf('-->', at + 4)
-  return close === -1 ? html.length : close + 3
-}
-
-/**
- * What opens at `at`: the element a start tag opens, if it is a `<style>` or a `<link>`, and the
- * index where the markup resumes, past a comment, a tag, and the text of a raw text element.
- */
-function readAt(html: string, at: number): { element?: Omit<HtmlElement, 'line'>; next: number } {
-  if (html.startsWith('<!--', at)) return { next: afterComment(html, at) }
-  const tag = readTag(html, at)
-  if (tag === undefined || tag.isClosing) return { next: tag?.end ?? at + 1 }
-  const close = RAW_TEXT.has(tag.name) ? rawTextEnd(html, tag.name, tag.end) : tag.end
-  if (tag.name !== 'style' && tag.name !== 'link') return { next: close }
-  return {
-    element: { name: tag.name, attributes: tag.attributes, text: html.slice(tag.end, close) },
-    next: close,
-  }
-}
-
-/**
- * Every `<style>` and `<link>` element of `html`, in document order.
+ * Every `<style>`, `<link>` and `<base>` element of `html`, in document order.
  */
 export function htmlElements(html: string): HtmlElement[] {
-  const found: HtmlElement[] = []
   const lineAt = lineCounter(html)
-  for (let at = html.indexOf('<'); at !== -1;) {
-    const { element, next } = readAt(html, at)
-    if (element !== undefined) found.push({ ...element, line: lineAt(at) })
-    at = html.indexOf('<', next)
-  }
-  return found
+  return markupElements(html, WANTED).map(({ name, attributes, text, at }) => ({
+    name: name as HtmlElement['name'],
+    attributes,
+    text,
+    line: lineAt(at),
+  }))
+}
+
+/**
+ * The `href` of the page's first `<base>` that has one, which the page's relative URLs resolve
+ * from, or `undefined` for none.
+ */
+export function documentBaseOf(elements: readonly HtmlElement[]): string | undefined {
+  return elements
+    .find((element) => element.name === 'base' && element.attributes.has('href'))
+    ?.attributes.get('href')
+    ?.trim()
 }
 
 /**
@@ -182,7 +90,30 @@ function mediaOf(element: HtmlElement): { media?: string } {
 function isStylesheetLink(element: HtmlElement): boolean {
   const rel = new Set((element.attributes.get('rel') ?? '').toLowerCase().split(/\s+/))
   if (rel.has('stylesheet')) return !rel.has('alternate')
-  return rel.has('preload') && element.attributes.get('as')?.trim().toLowerCase() === 'style'
+  return isPreload(element)
+}
+
+/**
+ * Whether a `<link>` is a preload of a stylesheet, which applies only once a page makes it one.
+ */
+function isPreload(element: HtmlElement): boolean {
+  const rel = new Set((element.attributes.get('rel') ?? '').toLowerCase().split(/\s+/))
+  return (
+    !rel.has('stylesheet') &&
+    rel.has('preload') &&
+    element.attributes.get('as')?.trim().toLowerCase() === 'style'
+  )
+}
+
+/**
+ * Whether a stylesheet `<link>` may not apply where it sits: a preload, a `disabled` one, or one
+ * whose `type` is neither empty nor CSS.
+ */
+function isPossiblyAbsent(element: HtmlElement): boolean {
+  const type = element.attributes.get('type')
+  const essence = type?.split(';', 1)[0]!.trim().toLowerCase()
+  const isCss = ['', 'text/css', undefined].includes(essence)
+  return isPreload(element) || element.attributes.has('disabled') || !isCss
 }
 
 /**
@@ -202,8 +133,11 @@ function styleOf(element: HtmlElement): PageStyle[] {
       ? [{ kind: 'style', css: element.text, line: element.line, ...mediaOf(element) }]
       : []
   }
+  if (element.name !== 'link') return []
   const href = element.attributes.get('href')?.trim()
-  return href && isStylesheetLink(element) ? [{ kind: 'link', href, ...mediaOf(element) }] : []
+  if (!href || !isStylesheetLink(element)) return []
+  const absent = isPossiblyAbsent(element) ? { absent: true as const } : {}
+  return [{ kind: 'link', href, ...mediaOf(element), ...absent }]
 }
 
 /**

@@ -34,12 +34,23 @@ export function viteInversion(input: {
 }
 
 /**
- * Vite: a page loads a stylesheet from another site's URL, by a link or an `@import`, before
- * Nave's layers are registered.
+ * A URL with a scheme, or one that starts with `//`.
+ */
+export const SCHEME = /^(?:[a-z][\d+.a-z-]*:|\/\/)/i
+
+/**
+ * Vite: a page loads a stylesheet the build does not read, by a link or an `@import`, before Nave's
+ * layers are registered. The build reads the bundle's CSS assets and the files of the public
+ * directory, so this is another site's URL or a `data:` URL, a path that reaches neither, or an
+ * `@import` of a stylesheet already being read. A `url` with no scheme and no `//` adds the
+ * sentence that asks the reader to check how it is written.
  */
 export function viteUnreadable(input: { readonly page: string; readonly url: string }): string {
   const { page, url } = input
-  return `nave: the layer order on ${page} was not checked: the page loads ${url} before Nave's layers are registered, and the build cannot read a stylesheet from another site, so it cannot tell which layers that one declares. Put Nave's order statement in a <style> as the first element of the page's <head>: the order then holds whatever ${url} declares, and the build checks the page. If ${url} comes from an @import in your CSS, writing @navecss/core/layers or the order statement above that @import does not help: Vite moves the @import above both. See "Layer order" in the @navecss/core README: ${CORE_LAYER_ORDER}`
+  const checkPath = SCHEME.test(url)
+    ? ''
+    : ` If ${url} is meant to be one of those files, check how it is written.`
+  return `nave: the layer order on ${page} was not checked: the page loads ${url} before Nave's layers are registered, and the build cannot tell which layers that stylesheet declares. The build reads only the CSS files it writes and the files in public/.${checkPath} Put Nave's order statement in a <style> as the first element of the page's <head>: the order then holds whatever ${url} declares, and the build checks the page. If ${url} comes from an @import in a stylesheet Vite bundles, writing @navecss/core/layers or the order statement above that @import does not help: Vite moves the @import above both. See "Layer order" in the @navecss/core README: ${CORE_LAYER_ORDER}`
 }
 
 /**

@@ -147,15 +147,16 @@ export const fFirstUnreadable: Feeder = (texts, site) => {
 }
 
 /**
- * F-silent-some: treats a page that registers some of the seven as one that registers none.
+ * F-silent-some: treats a page that registers some of the seven, in any world, as one that
+ * registers none.
  */
 export const fSilentSome: Feeder = feederOf({
   report: (readings) =>
     reportOf(
-      readings.map(({ page, result }) => ({
-        page,
-        result: result.count === 'some' ? { ...result, count: 'none' } : result,
-      })),
+      readings.map(({ page, result }) => {
+        const { partial: _partial, ...rest } = result
+        return { page, result: result.count === 'some' ? { ...rest, count: 'none' } : rest }
+      }),
       readNothing,
     ),
 })
@@ -177,6 +178,55 @@ export const fTokens: Feeder = feederOf({
     const added = tokensOnly.map(({ page }) => viteSomeLayers({ page, entry: undefined }))
     return { errors: real.errors, warnings: [...real.warnings, ...added] }
   },
+})
+
+/**
+ * F-subset-tokens: exempts a page that registers any of the two token layers and no other, not
+ * only one that registers both.
+ */
+export const fSubsetTokens: Feeder = feederOf({
+  report: (readings) =>
+    reportOf(
+      readings.map(({ page, result }) => {
+        const { partial: _partial, ...rest } = result
+        const isTokens =
+          result.count === 'some' && result.registered.every((name) => TOKEN_LAYERS.has(name))
+        return { page, result: isTokens ? rest : result }
+      }),
+      readNothing,
+    ),
+})
+
+/**
+ * F-all-held-some: reports "some" from the count of the world where every condition holds alone,
+ * not from every world.
+ */
+export const fAllHeldSome: Feeder = feederOf({
+  report: (readings) =>
+    reportOf(
+      readings.map(({ page, result }) => {
+        const { partial: _partial, ...rest } = result
+        const isTokens =
+          result.registered.length === 2 &&
+          result.registered.every((name) => TOKEN_LAYERS.has(name))
+        const isSome = result.count === 'some' && !isTokens
+        return { page, result: isSome ? { ...rest, partial: true as const } : rest }
+      }),
+      readNothing,
+    ),
+})
+
+/**
+ * F-always-present: passes a link the browser may not apply (`disabled`, a preload, a type that is
+ * not CSS) to the reader as one that always applies.
+ */
+export const fAlwaysPresent: Feeder = feederOf({
+  entries: (entries) =>
+    entries.map((entry) => {
+      if (!('css' in entry)) return entry
+      const { possiblyAbsent: _possiblyAbsent, ...rest } = entry
+      return rest
+    }),
 })
 
 /**

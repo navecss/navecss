@@ -5,7 +5,7 @@
 import type { Token } from './directive/tokenizer.ts'
 
 export interface ImportRule {
-  readonly url: string | undefined
+  readonly url: string
   /**
    * The layer name's segments, `[]` for the anonymous `layer` keyword, `undefined` for no layer.
    */
@@ -53,23 +53,61 @@ export function textOf(tokens: readonly Token[]): string {
 }
 
 /**
- * The layer names a list of them holds, each as its segments, read as the browser reads them: an
- * identifier by its value, escapes decoded, and a segment ended only by a `.` or a `,` token.
+ * The state of reading a list of layer names: the names read, the segments of the one being read,
+ * whether a segment is due next, and whether a blank has been seen since the last token.
  */
-export function layerNameSegments(tokens: readonly Token[]): string[][] {
-  const names: string[][] = []
-  let segments: string[] = []
-  for (const token of tokens) {
-    if (isBlankToken(token)) continue
-    if (token.type === 'comma-token') {
-      if (segments.length > 0) names.push(segments)
-      segments = []
-    } else if (token.type !== 'delim-token' || valueOf(token) !== '.') {
-      segments.push(token.type === 'ident-token' ? valueOf(token) : token.raw)
-    }
+interface NameList {
+  readonly names: string[][]
+  segments: string[]
+  isSegmentDue: boolean
+  hasGap: boolean
+}
+
+/**
+ * Reads one meaningful token of a list of layer names; `false` when the browser cannot read the
+ * list with it.
+ */
+function didTakeNameToken(list: NameList, token: Token): boolean {
+  if (token.type === 'comma-token') {
+    if (list.isSegmentDue) return false
+    list.names.push(list.segments)
+    list.segments = []
+    list.isSegmentDue = true
+    return true
   }
-  if (segments.length > 0) names.push(segments)
-  return names
+  if (list.hasGap && list.segments.length > 0) return false
+  if (list.isSegmentDue) {
+    if (token.type !== 'ident-token') return false
+    list.segments.push(valueOf(token))
+    list.isSegmentDue = false
+    return true
+  }
+  if (token.type !== 'delim-token' || valueOf(token) !== '.') return false
+  list.isSegmentDue = true
+  return true
+}
+
+/**
+ * The layer names a list of them holds, each as its segments, read as the browser reads them: an
+ * identifier by its value, escapes decoded, joined by `.` with nothing but comments between, and
+ * the names separated by commas. `[]` for an empty list; `undefined` for a list the browser drops,
+ * such as one with an empty name, a trailing `.` or `,`, a blank inside a name or a token that is
+ * not an identifier.
+ */
+export function layerNames(tokens: readonly Token[]): string[][] | undefined {
+  const list: NameList = { names: [], segments: [], isSegmentDue: true, hasGap: false }
+  for (const token of tokens) {
+    if (token.type === 'comment') continue
+    if (token.type === 'whitespace-token') {
+      list.hasGap = true
+      continue
+    }
+    if (!didTakeNameToken(list, token)) return undefined
+    list.hasGap = false
+  }
+  if (list.names.length === 0 && list.segments.length === 0) return []
+  if (list.isSegmentDue) return undefined
+  return [...list.names, list.segments]
 }
 
 /**
@@ -106,25 +144,30 @@ function isNamed(token: Token | undefined, type: Token['type'], name: string): b
 }
 
 /**
- * The `layer` or `layer(<name>)` at `index`, if there is one, and the index after it.
+ * The `layer` or `layer(<name>)` at `index`, if there is one, and the index after it; `undefined`
+ * for a `layer()` that does not hold exactly one name the browser can read.
  */
 function readLayer(
   tokens: readonly Token[],
   index: number,
-): { layer: readonly string[] | undefined; next: number } {
+): { layer: readonly string[] | undefined; next: number } | undefined {
   if (isNamed(tokens[index], 'ident-token', 'layer')) return { layer: [], next: index + 1 }
   if (!isNamed(tokens[index], 'function-token', 'layer')) return { layer: undefined, next: index }
   const close = closeOf(tokens, index)
-  const [segments = []] = layerNameSegments(tokens.slice(index + 1, close))
-  return { layer: segments, next: close + 1 }
+  const names = layerNames(tokens.slice(index + 1, close))
+  if (names?.length !== 1) return undefined
+  return { layer: names[0]!, next: close + 1 }
 }
 
 /**
- * Reads the prelude tokens of an `@import` (everything after the at-keyword).
+ * Reads the prelude tokens of an `@import` (everything after the at-keyword); `undefined` for one
+ * the browser ignores: no URL, or a `layer()` it cannot read.
  */
-export function readImport(tokens: readonly Token[]): ImportRule {
+export function readImport(tokens: readonly Token[]): ImportRule | undefined {
   const { url, next } = readUrl(tokens)
-  const { layer, next: afterLayer } = readLayer(tokens, skipBlank(tokens, next))
+  const read = url === undefined ? undefined : readLayer(tokens, skipBlank(tokens, next))
+  if (url === undefined || read === undefined) return undefined
+  const { layer, next: afterLayer } = read
   let index = skipBlank(tokens, afterLayer)
   const conditions: string[] = []
   if (isNamed(tokens[index], 'function-token', 'supports')) {

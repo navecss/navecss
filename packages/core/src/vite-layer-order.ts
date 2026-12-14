@@ -1,37 +1,29 @@
 /**
  * The Vite plugin's layer order check. For each HTML page the bundle holds, it reads the page's
  * inline styles and stylesheet links in document order, resolves each link to the bundle's CSS
- * asset, to a file of the public directory, or to another site, and runs the layer order reader on
- * them. An inversion fails the build; a stylesheet it cannot read ahead of Nave's layers, and a page
- * that registers some of Nave's seven layers but not all (other than only the two token layers),
- * each print one warning. A bundle with no HTML page is read as nothing. Vite writes the
- * stylesheet link of a page's entry last in `<head>`, and folds a source stylesheet the page links
- * into it, so reading the emitted HTML in order reads the stylesheets as the browser registers them.
+ * asset, to a file of the public directory, or to neither, and runs the layer order reader on
+ * them. An inversion fails the build; a stylesheet it cannot read ahead of Nave's layers (another
+ * site's, or a path that reaches no file it reads), and a page that registers some of Nave's seven
+ * layers but not all (other than exactly the two token layers) in some combination of its
+ * conditions, each print one warning. A bundle with no HTML page is read as nothing. Vite writes
+ * the stylesheet link of a page's entry last in `<head>`, and folds a source stylesheet the page
+ * links into it, so reading the emitted HTML in order reads the stylesheets as the browser
+ * registers them.
  */
 import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
-import type {
-  ImportedText,
-  LayerOrder,
-  LayerOrderEntry,
-  LayerOrderOptions,
-} from './layer-order-types.ts'
+import type { LayerOrder, LayerOrderEntry, LayerOrderOptions } from './layer-order-types.ts'
 import type { PageStyle } from './vite-html-styles.ts'
+import type { PageSite, Texts } from './vite-page-urls.ts'
 import type { BundleContext, BundleEntry } from './vite-types.ts'
 
 import { replayLayerOrder } from './layer-order.ts'
-import { htmlElements, pageStyles } from './vite-html-styles.ts'
+import { documentBaseOf, htmlElements, pageStyles } from './vite-html-styles.ts'
 import { viteInversion, viteSomeLayers, viteUnreadable } from './vite-layer-order-messages.ts'
+import { fromBase, resolve } from './vite-page-urls.ts'
 
-/**
- * Where a page's URLs point: the base the build writes them under, and the text of a file of the
- * public directory by its path there, or `undefined` for none.
- */
-export interface PageSite {
-  readonly base: string
-  readPublic(name: string): string | undefined
-}
+export type { PageSite } from './vite-page-urls.ts'
 
 /**
  * The context the check runs in: a bundle hook's, with what the module graph holds about the
@@ -50,11 +42,6 @@ interface PageBundleEntry extends BundleEntry {
 }
 
 /**
- * The bundle's HTML pages and CSS assets: each file's text by its file name.
- */
-type Texts = Readonly<Record<string, string>>
-
-/**
  * What the reader says of one page.
  */
 export interface PageReading {
@@ -70,41 +57,6 @@ export interface Report {
   readonly warnings: string[]
 }
 
-const SCHEME = /^(?:[a-z][\d+.a-z-]*:|\/\/)/i
-const TOKEN_LAYERS = new Set(['tokens.defaults', 'tokens.presets'])
-
-/**
- * The path in the output an `href` written in the file `from` points at, or `undefined` for
- * another site's URL.
- */
-function outputPath(href: string, from: string, base: string): string | undefined {
-  const bare = href.replace(/[#?].*$/s, '')
-  if (SCHEME.test(bare))
-    return SCHEME.test(base) && bare.startsWith(base) ? bare.slice(base.length) : undefined
-  if (base.startsWith('/') && bare.startsWith(base)) return bare.slice(base.length)
-  if (bare.startsWith('/')) return bare.slice(1)
-  return path.posix.normalize(path.posix.join(path.posix.dirname(from), bare))
-}
-
-/**
- * The stylesheet an `href` written in the file `from` reaches: the bundle's CSS asset, named by its
- * file name, or a file of the public directory, named by its path there after a `/`. `undefined`
- * when the build cannot read it.
- */
-function resolve(
-  href: string,
-  from: string,
-  texts: Texts,
-  site: PageSite,
-): ImportedText | undefined {
-  const target = outputPath(href, from, site.base)
-  if (target === undefined) return undefined
-  const asset = target.endsWith('.css') ? texts[target] : undefined
-  if (asset !== undefined) return { stylesheet: target, css: asset }
-  const file = site.readPublic(target)
-  return file === undefined ? undefined : { stylesheet: `/${target}`, css: file }
-}
-
 /**
  * The name the check gives a page's inline style.
  */
@@ -117,10 +69,9 @@ function entryOf(style: PageStyle, page: string, texts: Texts, site: PageSite): 
   const conditions = style.media === undefined ? {} : { conditions: [style.media] }
   if (style.kind === 'style')
     return { stylesheet: inlineName(page, style.line), css: style.css, ...conditions }
-  const read = resolve(style.href, page, texts, site)
-  return read === undefined
-    ? { stylesheet: style.href, unreadable: true }
-    : { ...read, ...conditions }
+  const read = resolve(fromBase(style.href, page, site), page, texts, site)
+  if (read === undefined) return { stylesheet: style.href, unreadable: true }
+  return { ...read, ...conditions, ...(style.absent && { possiblyAbsent: true }) }
 }
 
 /**
@@ -136,17 +87,28 @@ export function entriesOf(
 }
 
 /**
+ * Whether a stylesheet is one of a page's inline styles, by the name the check gives it.
+ */
+const isInline = (stylesheet: string): boolean => stylesheet.startsWith('<style> on line ')
+
+/**
  * How the reader reads an `@import` in a page's stylesheets: resolved as a link is, from the file
  * the importing stylesheet is. That is the bundle's asset of that name, the page for an inline
- * style, and otherwise the file of the public directory `resolve` named.
+ * style (whose URLs resolve from the page's `<base href>`), and otherwise the file of the public
+ * directory `resolve` named.
  */
 export function importsOf(page: string, texts: Texts, site: PageSite): LayerOrderOptions {
   const fileOf = (stylesheet: string): string => {
     if (Object.hasOwn(texts, stylesheet)) return stylesheet
-    if (stylesheet.startsWith('<style> on line ')) return page
+    if (isInline(stylesheet)) return page
     return stylesheet.slice(1)
   }
-  return { readImport: (url, stylesheet) => resolve(url, fileOf(stylesheet), texts, site) }
+  return {
+    readImport: (url, stylesheet) => {
+      const href = isInline(stylesheet) ? fromBase(url, page, site) : url
+      return resolve(href, fileOf(stylesheet), texts, site)
+    },
+  }
 }
 
 /**
@@ -162,16 +124,13 @@ export function htmlPages(texts: Texts): { readonly html: string; readonly page:
  * What the reader says of a page.
  */
 export function readPage(page: string, texts: Texts, site: PageSite): LayerOrder {
-  const styles = pageStyles(htmlElements(texts[page] ?? ''))
-  return replayLayerOrder(entriesOf(styles, page, texts, site), importsOf(page, texts, site))
-}
-
-/**
- * Whether a page registered some of Nave's names that the "some" warning is about: not only the
- * two token layers, which are the contract's own first two names.
- */
-function isPartial(result: LayerOrder): boolean {
-  return result.count === 'some' && result.registered.some((name) => !TOKEN_LAYERS.has(name))
+  const elements = htmlElements(texts[page] ?? '')
+  const documentBase = documentBaseOf(elements)
+  const pageSite = documentBase === undefined ? site : { ...site, documentBase }
+  return replayLayerOrder(
+    entriesOf(pageStyles(elements), page, texts, pageSite),
+    importsOf(page, texts, pageSite),
+  )
 }
 
 /**
@@ -190,7 +149,7 @@ export function reportOf(
       )
     } else if (result.outcome === 'cannot-tell') {
       report.warnings.push(viteUnreadable({ page, url: result.stylesheet }))
-    } else if (isPartial(result)) {
+    } else if (result.partial === true) {
       report.warnings.push(viteSomeLayers({ page, entry: entryOf(page) }))
     }
   }
@@ -230,7 +189,8 @@ const STYLESHEET_REQUEST = /\.(?:css|less|pcss|postcss|sass|scss|sss|styl|stylus
 
 /**
  * The entry module a page loads, as a path from `root`: the first module its HTML imports that is
- * not a stylesheet and not one of Vite's own. `undefined` when the bundle holds no entry chunk for
+ * not a stylesheet, not one of Vite's own and not an inline module script, which Vite reads as a
+ * module of the page's own (`?html-proxy`). `undefined` when the bundle holds no entry chunk for
  * the page.
  */
 function pageEntry(
@@ -246,7 +206,9 @@ function pageEntry(
   const facade = chunk?.facadeModuleId
   if (!facade) return undefined
   const imported = ctx.getModuleInfo?.(facade)?.importedIds ?? []
-  const entry = imported.find((id) => !id.startsWith('\0') && !STYLESHEET_REQUEST.test(id))
+  const entry = imported.find(
+    (id) => !id.startsWith('\0') && !STYLESHEET_REQUEST.test(id) && !id.includes('?html-proxy'),
+  )
   return entry === undefined ? undefined : path.relative(root, entry).replaceAll('\\', '/')
 }
 

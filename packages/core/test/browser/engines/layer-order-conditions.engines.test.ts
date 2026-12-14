@@ -1,9 +1,10 @@
 /**
  * The browser half of AC-layer-order-guard-04, -05 and -06: a `@layer` under a condition that
  * holds registers, one under a condition that is false does not, and a layer named by
- * `@import ... layer()` or registered bare counts, in Chromium, Firefox and WebKit. The reader runs
- * on the same texts in the same page, so its answer and the engine's are read side by side. Runs
- * from `vitest.browser.engines.config.ts` only.
+ * `@import ... layer()` or registered bare counts, in Chromium, Firefox and WebKit; an `@layer` or
+ * `@import ... layer()` the browser drops registers nothing, and an `@import` after a rule the
+ * browser drops is still loaded. The reader runs on the same texts in the same page, so its answer
+ * and the engine's are read side by side. Runs from `vitest.browser.engines.config.ts` only.
  */
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -16,7 +17,8 @@ import { replayLayerOrder } from '../../../src/layer-order.ts'
  */
 const PROBE_RULES = `@layer overrides { #probe-o { display: block; } }
 @layer components.consumer { #probe-c { display: block; } }
-@layer tokens.defaults { #probe-r { color: rgb(255, 0, 0); } }
+@layer tokens.defaults { #probe-r { color: rgb(255, 0, 0); } #probe-t { color: rgb(255, 0, 0); } }
+@layer tokens.presets { #probe-t { color: rgb(0, 0, 255); } }
 @layer reset { #probe-r { color: rgb(0, 0, 255); } }`
 
 /**
@@ -33,6 +35,8 @@ function mount(texts: readonly string[]): void {
     <div id="probe-o" class="nave-hidden"></div>
     <div id="probe-c" class="nave-hidden"></div>
     <div id="probe-r"></div>
+    <div id="probe-t"></div>
+    <div id="probe-i"></div>
   </div></div>`
 }
 
@@ -173,4 +177,165 @@ describe('AC-layer-order-guard-06: @import ... layer() and a parent registered b
       expect(readerOf(texts)).toMatchObject({ outcome: 'inverted', layer: 'overrides' })
     },
   )
+})
+
+/**
+ * Whether the page runs in Firefox.
+ */
+const isFirefox = navigator.userAgent.includes('Firefox')
+
+/**
+ * The colour a probe computes.
+ */
+const color = (id: string): string => getComputedStyle(document.querySelector(`#${id}`)!).color
+
+/**
+ * Waits for the `@import`s, then a tenth of a second more, as a dropped one never loads.
+ */
+async function settled(): Promise<void> {
+  await importsLoaded()
+  await new Promise((resolve) => setTimeout(resolve, 100))
+}
+
+describe('the browser drops an invalid @layer or @import ... layer() prelude, and the reader agrees', () => {
+  it.each([
+    '@layer overrides, {}',
+    '@layer overrides, components {}',
+    '@layer over rides {}',
+    '@layer overrides, ;',
+    '@layer overrides !;',
+    '@layer overrides x;',
+    '@layer overrides .x;',
+    '@layer overrides. x;',
+    '@layer overrides.;',
+    '@layer .overrides;',
+    '@layer "overrides";',
+    '@layer a,,overrides;',
+  ])('%s first: the page computes HOLDS, and the reader agrees', (first) => {
+    const texts = pageOf(first)
+    mount(texts)
+
+    expect(verdict()).toBe('HOLDS')
+    expect(readerOf(texts).outcome).toBe('holds')
+  })
+
+  it.each([
+    ['@layer components/**/.consumer;', 'components.consumer'],
+    ['@layer initial, overrides;', 'overrides'],
+    ['@layer overrides {}', 'overrides'],
+  ])(
+    'control: %s is valid: the page computes INVERTED, and the reader names %s',
+    (first, layer) => {
+      const texts = pageOf(first)
+      mount(texts)
+
+      expect(verdict()).toBe('INVERTED')
+      expect(readerOf(texts)).toMatchObject({ outcome: 'inverted', layer })
+    },
+  )
+
+  const IMPORTED =
+    '@import url("data:text/css,%40layer%20overrides%7B%23probe-x%7Bcolor:red%7D%7D")'
+
+  it.each(['layer(overrides,)', 'layer()', 'layer(over rides)'])(
+    'an @import with %s first: nothing it holds registers, the page computes HOLDS, and the reader ignores it',
+    async (layer) => {
+      const texts = pageOf(`${IMPORTED} ${layer};`)
+      mount(texts)
+      await settled()
+
+      expect(verdict()).toBe('HOLDS')
+      expect(readerOf(texts).outcome).toBe('holds')
+    },
+  )
+
+  it('control: the same @import with no layer() registers the overrides it holds, INVERTED; under layer(vendor) they are vendor’s, HOLDS', async () => {
+    mount(pageOf(`${IMPORTED} layer(vendor);`))
+    await settled()
+
+    expect(verdict()).toBe('HOLDS')
+    for (const node of document.head.querySelectorAll('style[data-fixture]')) node.remove()
+    mount(pageOf(`${IMPORTED};`))
+    await settled()
+
+    expect(verdict()).toBe('INVERTED')
+  })
+})
+
+const GREEN = 'rgb(0, 128, 0)'
+const IMPORT_I = '@import url("data:text/css,%23probe-i%7Bcolor:rgb(0,128,0)%7D");'
+
+/**
+ * Which engines load an `@import` written after the rule, as measured: every engine, none, or
+ * Firefox only.
+ */
+const IMPORTS_AFTER: readonly (readonly [string, string, 'all' | 'none' | 'firefox'])[] = [
+  ['an unknown at-rule statement', '@foo;', 'all'],
+  ['an unknown at-rule block', '@foo {}', 'all'],
+  ['a block at-rule written as a statement', '@media print;', 'all'],
+  ['@font-face written as a statement', '@font-face;', 'all'],
+  ['an invalid @layer block', '@layer a, b {}', 'all'],
+  ['an invalid @layer statement', '@layer a, ;', 'all'],
+  ['@-moz-document', '@-moz-document url(x) {}', 'all'],
+  ['an @import with an invalid layer()', '@import url("data:text/css,") layer(a,);', 'all'],
+  ['a valid @layer statement', '@layer vendor;', 'all'],
+  // Firefox does not know @view-transition, drops it and loads the @import after it; Chromium and
+  // WebKit keep the rule and ignore the @import. The reader reads the @import, which is the side
+  // on which the build warns or fails rather than passes.
+  ['@view-transition', '@view-transition { navigation: auto; }', 'firefox'],
+  ['a valid @layer block', '@layer vendor {}', 'none'],
+  ['a style rule', '.x {}', 'none'],
+  ['@media print {}', '@media print {}', 'none'],
+  ['@namespace', '@namespace x url(y);', 'none'],
+  ['@container', '@container (min-width: 0px) {}', 'none'],
+  ['@font-face', '@font-face { font-family: x; src: url(x.woff); }', 'none'],
+  ['@keyframes', '@keyframes x {}', 'none'],
+  ['@page', '@page {}', 'none'],
+  ['@property', "@property --x { syntax: '*'; inherits: false; }", 'none'],
+  ['@scope', '@scope (body) {}', 'none'],
+  ['@starting-style', '@starting-style {}', 'none'],
+  ['@supports', '@supports (display: block) {}', 'none'],
+]
+
+describe('an @import after a rule the browser drops is still loaded, and the reader reads it', () => {
+  it.each(IMPORTS_AFTER)(
+    'after %s (%s), the engines that load the later @import: %s',
+    async (_name, rule, loads) => {
+      mount([`${rule}\n${IMPORT_I}`, PROBE_RULES])
+      await settled()
+      const isLoaded = loads === 'all' || (loads === 'firefox' && isFirefox)
+      const reading = readerOf([`${rule}\n@import url(https://x.test/e.css);`, LAYERS_CSS])
+
+      expect(color('probe-i') === GREEN).toBe(isLoaded)
+      expect(reading.outcome).toBe(loads === 'none' ? 'holds' : 'cannot-tell')
+    },
+  )
+})
+
+describe('AC-layer-order-guard-06: a token sublayer named by @import ... layer() counts at its place in Firefox, as in Chromium and WebKit', () => {
+  // The mirror of the row above: the @import names the contract's first layer and the statement
+  // after it names the rest, so the order holds only if the engine counts the @import's layer
+  // where it is written. If Firefox counted it late, tokens.presets would sit below tokens.defaults.
+  it('the @import of tokens.defaults, then the rest of the statement: the page computes HOLDS with the token sublayers in order, and the reader agrees', async () => {
+    const first =
+      '@import url("data:text/css,.vendor%7Bcolor:red%7D") layer(tokens.defaults);\n@layer tokens.presets, reset, atomic, components.nave, components.consumer, overrides;'
+    const texts = pageOf(first)
+    mount(texts)
+    await settled()
+
+    expect(verdict()).toBe('HOLDS')
+    expect(color('probe-t')).toBe('rgb(0, 0, 255)')
+    expect(
+      replayLayerOrder(
+        texts.map((css, index) => ({ stylesheet: `text-${index}`, css })),
+        { readImport: (url) => ({ stylesheet: url, css: '.vendor{color:red}' }) },
+      ).outcome,
+    ).toBe('holds')
+  })
+
+  it('control: tokens.presets registered first puts the token sublayers out of order', () => {
+    mount(pageOf('@layer tokens.presets;'))
+
+    expect(color('probe-t')).toBe('rgb(255, 0, 0)')
+  })
 })

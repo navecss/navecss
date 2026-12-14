@@ -268,6 +268,14 @@ describe('AC-layer-order-guard-06: @import ... layer(name) counts, and a bare pa
   })
 })
 
+/**
+ * Whether a check that exempts any subset of the two token layers warns on the page `css` makes.
+ */
+function isWarnedBySubsetRule(css: string): boolean {
+  const { count, registered } = pageOf(css)
+  return count === 'some' && registered.some((name) => !name.startsWith('tokens.'))
+}
+
 describe('AC-layer-order-guard-07: the count is none, some or all, and a partial page is data', () => {
   const SOME =
     '/* tokens.defaults tokens.presets reset atomic components.nave */\n@layer components.consumer { .c { color: red } }\n@layer overrides { .o { color: red } }'
@@ -282,6 +290,7 @@ describe('AC-layer-order-guard-07: the count is none, some or all, and a partial
       outcome: 'holds',
       count: 'some',
       registered: ['components.consumer', 'overrides'],
+      partial: true,
     })
     expect(pageOf(STATEMENT)).toMatchObject({ outcome: 'holds', count: 'all' })
     expect(
@@ -291,12 +300,32 @@ describe('AC-layer-order-guard-07: the count is none, some or all, and a partial
     ).toMatchObject({ outcome: 'inverted', count: 'all', layer: 'components.nave' })
   })
 
-  it('(e) only the two token layers: holds, "some", with those two names', () => {
+  it('(e) only the two token layers: holds, "some", with those two names, and not reported as registering some', () => {
     expect(pageOf('@layer tokens.defaults { :root { --a: 1 } }\n@layer tokens.presets;')).toEqual({
       outcome: 'holds',
       count: 'some',
       registered: ['tokens.defaults', 'tokens.presets'],
     })
+  })
+
+  it.each([
+    ['(f) only tokens.presets', '@layer tokens.presets { :root { --b: 1 } }', 'tokens.presets'],
+    ['(g) only tokens.defaults', '@layer tokens.defaults { :root { --a: 1 } }', 'tokens.defaults'],
+  ])(
+    '%s: holds, "some", with its one name, and reported as registering some (the exemption is both token layers, exactly)',
+    (_row, css, name) => {
+      expect(pageOf(css)).toEqual({
+        outcome: 'holds',
+        count: 'some',
+        registered: [name],
+        partial: true,
+      })
+    },
+  )
+
+  it('a check that exempts any subset of the two token layers reds (f) and (g)', () => {
+    expect(isWarnedBySubsetRule('@layer tokens.presets { :root { --b: 1 } }')).toBe(false)
+    expect(isWarnedBySubsetRule('@layer tokens.defaults { :root { --a: 1 } }')).toBe(false)
   })
 
   it('control: (b) with reset registered after overrides is inverted, with "some"', () => {

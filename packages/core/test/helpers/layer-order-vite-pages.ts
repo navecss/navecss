@@ -208,10 +208,11 @@ function lazyPage(
   staticImports: readonly string[],
   lazyImports: readonly string[],
   files: Readonly<Record<string, string>> = {},
+  head = '',
 ): PageApp {
   return {
     files: {
-      'index.html': pageHtml(),
+      'index.html': pageHtml(head),
       'src/main.ts': `${staticImports.map((specifier) => `import '${specifier}'`).join('\n')}\n${USES_HIDDEN}import('./lazy.ts')\n`,
       'src/lazy.ts': `${lazyImports.map((specifier) => `import '${specifier}'`).join('\n')}\nObject.assign(globalThis, { lazyDone: true })\n`,
       'src/app.css': APP_CSS,
@@ -226,15 +227,39 @@ function lazyPage(
 
 /**
  * AC-46's pages: (a) a consumer stylesheet in the HTML, Nave's CSS lazily; (b) every stylesheet
- * lazily; (c) all seven in the HTML; (d) only the two token layers in the HTML; and row a with
- * Nave's layers first in the entry.
+ * lazily; (c) all seven in the HTML; (d) only the two token layers in the HTML; (e) only
+ * `tokens.presets` in the HTML, Nave's CSS lazily; (f) the order statement linked under
+ * `media="print"`, then row a; and row a with Nave's layers first in the entry.
  */
 export const somePages = {
   a: (): PageApp => lazyPage(['./consumer.css'], ['./app.css']),
   b: (): PageApp => lazyPage([], ['./app.css', './components.css']),
   c: (): PageApp => lazyPage(['./app.css', './components.css'], []),
   d: (): PageApp => lazyPage(['./tokens-only.css'], ['./app.css', './components.css']),
+  e: (): PageApp =>
+    lazyPage(['./presets-only.css'], ['./app.css', './components.css'], {
+      'src/presets-only.css': '@layer tokens.presets {\n  :root { --y: 1; }\n}\n',
+    }),
+  f: (): PageApp =>
+    lazyPage(
+      ['./consumer.css'],
+      ['./app.css'],
+      { 'public/layers.css': `${layersStatement()}\n` },
+      '<link rel="stylesheet" href="/layers.css" media="print">',
+    ),
   aFixed: (): PageApp => lazyPage(['@navecss/core/layers', './consumer.css'], ['@navecss/core']),
+}
+
+/**
+ * AC-48's Vite pages: the entry registers `components.consumer` before Nave's layers (as `bad`
+ * does), and `extra`, ahead of it in `<head>`, holds the order statement where the browser may not
+ * apply it. With `isFixed`, the entry imports the layers entry first.
+ */
+export function conditionPage(extra: string, isFixed = false): PageApp {
+  const imports = ['./components.css', './app.css']
+  return pageApp(pageHtml(extra), isFixed ? ['@navecss/core/layers', ...imports] : imports, {
+    'public/layers.css': `${layersStatement()}\n`,
+  })
 }
 
 /**

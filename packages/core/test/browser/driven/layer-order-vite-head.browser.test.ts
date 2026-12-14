@@ -1,8 +1,9 @@
 /**
  * The Vite check reads a page's `<head>` as the browser loads it: a `public/` file and a folded
- * source file are read, a stylesheet from another site ahead of Nave's layers is the one case it
- * cannot read, link attributes count as the browser counts them, and an `@import` of another
- * site's stylesheet lands where the bundler puts it.
+ * source file are read, a stylesheet it cannot read ahead of Nave's layers (another site's, or a
+ * path that reaches no file of the bundle or of `public/`) warns, link attributes count as the
+ * browser counts them, and an `@import` of another site's stylesheet lands where the bundler puts
+ * it.
  */
 import type { Browser } from 'playwright'
 
@@ -69,6 +70,7 @@ const ROWS: Readonly<Record<string, () => PageApp>> = {
   h: () => jsfirstWith(`${link('/layers.css')}${link(EXTERNAL)}`),
   i: () => jsfirstWith(`${link(EXTERNAL)}${link(EXTERNAL_B)}`),
   j: () => fi(),
+  k: () => jsfirstWith(link('/missing.css')),
 }
 
 const PAGES: Readonly<Record<string, () => PageApp>> = {
@@ -141,6 +143,25 @@ describe.each(MINIFIED)(
       },
     )
 
+    it('row k: a path with no file passes with one warning naming the page and /missing.css, that asks to check how it is written', async () => {
+      const build = await builtCli('k', combo)
+      const warnings = orderWarnings(build)
+
+      expect(build.failed, build.error).toBe(false)
+      expect(warnings).toHaveLength(1)
+      expect(warnings[0]).toContain('index.html')
+      expect(warnings[0]).toContain('/missing.css')
+      expect(warnings[0]).toContain('check how it is written')
+      expect(warnings[0]).not.toContain('another site')
+    })
+
+    it('row k: row c’s warning, for a URL with a scheme, does not ask to check how it is written, nor say another site', async () => {
+      const [warning] = orderWarnings(await builtCli('c', combo))
+
+      expect(warning).not.toContain('check how it is written')
+      expect(warning).not.toContain('another site')
+    })
+
     it('row i names the first of the two URLs only', async () => {
       const [warning] = orderWarnings(await builtCli('i', combo))
 
@@ -161,6 +182,7 @@ describe.each(MINIFIED)(
       ['e', 'INVERTED'],
       ['g', 'HOLDS'],
       ['h', 'HOLDS'],
+      ['k', 'HOLDS'],
     ])('row %s computes %s in Chromium', async (row, verdict) => {
       expect(await computed(row, combo)).toBe(verdict)
     })

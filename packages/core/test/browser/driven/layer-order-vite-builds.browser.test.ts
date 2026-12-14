@@ -60,6 +60,7 @@ const SHAPES = {
   inlineLate: pages.inlineLate,
   linked: () => pages.linked(),
   linkedFixed: () => pages.linked(pages.inlineStatement()),
+  inlineModuleFirst: () => pages.bad('', '<script type="module">console.log(0)</script>'),
 } satisfies Record<string, () => PageApp>
 
 /**
@@ -311,3 +312,17 @@ describe('the printed inversion is viteInversion’s, built from what the check 
     ])
   })
 })
+
+describe.each(MINIFIED)(
+  'the remedy names the entry module, not an inline module script Vite turns into a module of its own ($vite, $transformer)',
+  (combo) => {
+    it('a page whose first module script is inline: the build fails, and the remedy names src/main.ts and holds no html-proxy', async () => {
+      const build = await built('inlineModuleFirst', combo)
+      const [message] = orderFailures(build)
+
+      expect(isOrderFailure(build)).toBe(true)
+      expect(message).not.toContain('html-proxy')
+      expect(message).toContain('Import @navecss/core/layers first in src/main.ts')
+    })
+  },
+)

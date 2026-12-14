@@ -6,12 +6,15 @@
 /**
  * One stylesheet of a page, in the order the page loads it: a named CSS text, or a named
  * stylesheet whose text could not be read. `conditions` are those the whole text sits under, such
- * as the `media` value of the link that loads it, each as written.
+ * as the `media` value of the link that loads it, each as written. `possiblyAbsent` marks a text
+ * the page may not apply where it sits (a `disabled` link, a preload, a link whose `type` is not
+ * CSS): a condition of its own, never printed.
  */
 export type LayerOrderEntry =
   | {
       readonly conditions?: readonly string[]
       readonly css: string
+      readonly possiblyAbsent?: boolean
       readonly stylesheet: string
     }
   | {
@@ -43,18 +46,28 @@ export interface LayerOrderOptions {
 export type LayerCount = 'all' | 'none' | 'some'
 
 interface Counted {
+  /**
+   * How many of Nave's seven the page registers where every condition holds.
+   */
   readonly count: LayerCount
   /**
-   * The names of Nave's seven the page registered, in registration order.
+   * The names of Nave's seven the page registers where every condition holds, in registration
+   * order.
    */
   readonly registered: readonly string[]
+  /**
+   * Present, and `true`, when some combination of the page's conditions registers some of Nave's
+   * seven and not all, other than exactly the two token layers.
+   */
+  readonly partial?: true
 }
 
 /**
- * What the reader says of a page: the order holds; it is inverted, naming the layer registered
- * earliest out of order, the stylesheet that registered it and, when there are any, the
- * conditions that registration sits under, outermost first; or it cannot tell, naming the
- * stylesheet it could not read before all seven names were registered.
+ * What the reader says of a page, judged in every combination of its conditions: the order
+ * holds; it is inverted, naming the layer registered earliest out of order, the stylesheet that
+ * registered it and, when there are any, the conditions that registration sits under as written,
+ * outermost first; or it cannot tell, naming the stylesheet it could not read before all seven
+ * names were registered.
  */
 export type LayerOrder =
   | (Counted & { readonly outcome: 'holds' })
@@ -68,10 +81,12 @@ export type LayerOrder =
 
 /**
  * One thing the reader found, in document order: a registration of one of Nave's names or their
- * parents, or a stylesheet it could not read.
+ * parents, the deepest such name it reaches, with the conditions it sits under as written and the
+ * entries that may not apply, by position; or a stylesheet it could not read.
  */
 export type Found =
   | {
+      readonly absent: readonly number[]
       readonly conditions: readonly string[]
       readonly kind: 'layer'
       readonly name: string

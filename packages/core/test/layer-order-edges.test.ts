@@ -14,7 +14,7 @@ import type { PageSite } from '../src/vite-layer-order.ts'
 
 import { replayLayerOrder } from '../src/collect.ts'
 import { htmlElements, pageStyles } from '../src/vite-html-styles.ts'
-import { checkLayerOrder, readPage } from '../src/vite-layer-order.ts'
+import { checkLayerOrder, readPage, reportOf } from '../src/vite-layer-order.ts'
 import { layersStatement } from './helpers/astro-readme.ts'
 
 const STATEMENT = layersStatement()
@@ -116,7 +116,8 @@ describe('AC-layer-order-guard-10 (public directory): a link to a directory of i
   it('warns that the page was not checked, and the build goes on', () => {
     const publicDir = mkdtempSync(path.join(os.tmpdir(), 'nave-public-'))
     mkdirSync(path.join(publicDir, 'themes'))
-    const ctx = { warn: vi.fn(), error: vi.fn() as never }
+    const error = vi.fn()
+    const ctx = { warn: vi.fn(), error: error as never }
     const html = '<link rel="stylesheet" href="/themes">'
     const bundle = { 'index.html': { type: 'asset', fileName: 'index.html', source: html } }
 
@@ -125,6 +126,7 @@ describe('AC-layer-order-guard-10 (public directory): a link to a directory of i
     }).not.toThrow()
     expect(ctx.warn).toHaveBeenCalledTimes(1)
     expect(ctx.warn.mock.calls[0]![0]).toContain('/themes')
+    expect(error).not.toHaveBeenCalled()
   })
 })
 
@@ -145,5 +147,216 @@ describe('the feeder reads a page’s comments and templates as the browser does
 
   it('control: a comment that ends at --> still hides the link inside it', () => {
     expect(pageStyles(htmlElements('<!-- <link rel="stylesheet" href="/x.css"> -->'))).toEqual([])
+  })
+})
+
+describe('the feeder reads a page’s markup as the browser’s tokenizer does', () => {
+  it('a comment ended by --!> ends there, so the link after it is read', () => {
+    expect(
+      pageStyles(htmlElements('<!-- x --!><link rel="stylesheet" href="/x.css"><!-- -->')),
+    ).toEqual([{ kind: 'link', href: '/x.css' }])
+  })
+
+  it('an SVG <style> holding a CDATA section is read as the CSS inside it', () => {
+    const html = '<svg><style><![CDATA[@layer overrides{.p{}}]]></style></svg>'
+
+    expect(pageStyles(htmlElements(html))).toEqual([
+      { kind: 'style', css: '@layer overrides{.p{}}', line: 1 },
+    ])
+    expect(
+      readPage(
+        'index.html',
+        { 'index.html': `${html}<link rel="stylesheet" href="/all.css">` },
+        publicSite({ 'all.css': STATEMENT }),
+      ),
+    ).toMatchObject({ outcome: 'inverted', layer: 'overrides' })
+  })
+
+  it.each([
+    ['a bogus comment <?...>', '<?x <link rel="stylesheet" href="/x.css"> ?>'],
+    ['a bogus comment <!x>', '<!x <link rel="stylesheet" href="/x.css">>'],
+    ['the text after <plaintext>', '<plaintext><link rel="stylesheet" href="/x.css">'],
+    [
+      'double-escaped script data',
+      '<script><!--<script></script><link rel="stylesheet" href="/x.css">--></script>',
+    ],
+  ])('no stylesheet is read inside %s', (_name, html) => {
+    expect(pageStyles(htmlElements(html))).toEqual([])
+  })
+
+  it.each([
+    [
+      'an escaped script ended by its end tag',
+      '<script><!--</script><link rel="stylesheet" href="/x.css">',
+    ],
+    [
+      'a double-escaped script that ends',
+      '<script><!--<script></script>--></script><link rel="stylesheet" href="/x.css">',
+    ],
+    ['a bogus comment that ends before it', '<?x?><link rel="stylesheet" href="/x.css">'],
+  ])('control: the link after %s is read', (_name, html) => {
+    expect(pageStyles(htmlElements(html))).toEqual([{ kind: 'link', href: '/x.css' }])
+  })
+})
+
+/**
+ * An `@import` reader for which `x.css` registers `overrides`, and nothing else can be read.
+ */
+const readOverrides = (url: string): ImportedText | undefined =>
+  url === 'x.css' ? { stylesheet: 'x.css', css: '@layer overrides {}' } : undefined
+
+describe('the reader drops an invalid @layer or @import layer() prelude as the browser does', () => {
+  it.each([
+    '@layer overrides, {}',
+    '@layer over rides {}',
+    '@layer overrides, ;',
+    '@layer overrides !;',
+    '@layer overrides x;',
+    '@layer overrides .x;',
+    '@layer overrides. x;',
+    '@layer overrides.;',
+    '@layer .overrides;',
+    '@layer a,,overrides;',
+  ])('%s registers nothing, so Nave’s statement after it holds', (first) => {
+    expect(firstThenNave(first).outcome).toBe('holds')
+  })
+
+  it('the order statement made invalid registers nothing, so an inversion after it is found', () => {
+    const invalid = STATEMENT.replace(/;\s*$/, ' !;')
+
+    expect(firstThenNave(`${invalid}\n@layer overrides {}`)).toMatchObject({
+      outcome: 'inverted',
+      layer: 'overrides',
+    })
+  })
+
+  it.each([
+    ['@layer components/**/.consumer;', 'components.consumer'],
+    ['@layer vendor, overrides;', 'overrides'],
+    ['@layer overrides {}', 'overrides'],
+  ])('control: %s is valid and registers %s', (first, layer) => {
+    expect(firstThenNave(first)).toMatchObject({ outcome: 'inverted', layer })
+  })
+
+  it.each([
+    ['layer(overrides,)', '@import url(x.css) layer(overrides,);'],
+    [
+      'an unreadable target under layer(tokens,)',
+      '@import url(https://x.test/e.css) layer(tokens,);',
+    ],
+    ['layer() with no name', '@import url(https://x.test/e.css) layer();'],
+  ])('an @import with %s is ignored: nothing registers, nothing is read', (_name, first) => {
+    expect(
+      replayLayerOrder(
+        [
+          { stylesheet: 'first.css', css: first },
+          { stylesheet: 'app.css', css: STATEMENT },
+        ],
+        { readImport: readOverrides },
+      ).outcome,
+    ).toBe('holds')
+  })
+
+  it('control: @import url(x.css) layer(overrides); registers overrides', () => {
+    expect(
+      replayLayerOrder(
+        [
+          { stylesheet: 'first.css', css: '@import url(x.css) layer(overrides);' },
+          { stylesheet: 'app.css', css: STATEMENT },
+        ],
+        { readImport: readOverrides },
+      ),
+    ).toMatchObject({ outcome: 'inverted', layer: 'overrides' })
+  })
+})
+
+describe('the reader reads an @import after a rule the browser drops, as the browser does', () => {
+  const EXTERNAL_IMPORT = '@import url(https://x.test/e.css);'
+
+  it.each([
+    ['an unknown at-rule statement', '@foo;'],
+    ['an unknown at-rule block', '@foo {}'],
+    ['an invalid @layer statement', '@layer a, ;'],
+    ['an invalid @layer block', '@layer a, b {}'],
+    ['a block at-rule written as a statement', '@media print;'],
+    ['an @import with an invalid layer()', '@import url(y.css) layer(a,);'],
+    // Firefox does not know @view-transition and reads the @import after it; Chromium and WebKit
+    // do not. Reading it is the side on which the build can warn or fail rather than pass.
+    ['@view-transition, which Firefox does not know', '@view-transition { navigation: auto; }'],
+  ])('after %s, an @import of another site is still read: cannot tell', (_name, rule) => {
+    expect(firstThenNave(`${rule}\n${EXTERNAL_IMPORT}`)).toMatchObject({
+      outcome: 'cannot-tell',
+      stylesheet: 'https://x.test/e.css',
+    })
+  })
+
+  it.each([
+    ['@media print {}'],
+    ['@namespace x url(y);'],
+    ['@layer a {}'],
+    ['.x {}'],
+    ['@font-face { font-family: x; src: url(x.woff); }'],
+  ])('control: after %s, the @import is ignored, so the page holds', (rule) => {
+    expect(firstThenNave(`${rule}\n${EXTERNAL_IMPORT}`).outcome).toBe('holds')
+  })
+})
+
+/**
+ * A bundle of one page whose markup is `head`, then a link to `/all.css`.
+ */
+const page = (head: string): Record<string, string> => ({
+  'index.html': `${head}<link rel="stylesheet" href="/all.css">`,
+})
+
+describe('the feeder resolves a page’s own URLs from its first <base href>', () => {
+  const site = publicSite({
+    'sub/reg.css': '@layer overrides;',
+    'reg.css': '',
+    'all.css': STATEMENT,
+  })
+  it('a link to reg.css under <base href="/sub/"> reads /sub/reg.css, which registers overrides first: the build fails', () => {
+    const texts = page('<base href="/sub/"><link rel="stylesheet" href="reg.css">')
+    const result = readPage('index.html', texts, site)
+
+    expect(result).toMatchObject({
+      outcome: 'inverted',
+      layer: 'overrides',
+      stylesheet: '/sub/reg.css',
+    })
+    expect(reportOf([{ page: 'index.html', result }], () => {}).errors).toHaveLength(1)
+  })
+
+  it('control: the same link with no <base> reads the empty /reg.css, and the page holds', () => {
+    expect(
+      readPage('index.html', page('<link rel="stylesheet" href="reg.css">'), site).outcome,
+    ).toBe('holds')
+  })
+
+  it.each([
+    ['an inline style’s @import', '<base href="/sub/"><style>@import "reg.css";</style>'],
+    [
+      'only the first <base href>',
+      '<base href="/sub/"><base href="/"><link rel="stylesheet" href="reg.css">',
+    ],
+    [
+      'a <base> with no href skipped',
+      '<base target="_top"><base href="/sub/"><link rel="stylesheet" href="reg.css">',
+    ],
+    ['a relative <base href>', '<base href="sub/"><link rel="stylesheet" href="reg.css">'],
+  ])('%s resolves from the base', (_name, head) => {
+    expect(readPage('index.html', page(head), site)).toMatchObject({
+      outcome: 'inverted',
+      stylesheet: '/sub/reg.css',
+    })
+  })
+
+  it('a URL that names its own path is not moved by the base', () => {
+    expect(
+      readPage(
+        'index.html',
+        page('<base href="/sub/"><link rel="stylesheet" href="/reg.css">'),
+        site,
+      ).outcome,
+    ).toBe('holds')
   })
 })

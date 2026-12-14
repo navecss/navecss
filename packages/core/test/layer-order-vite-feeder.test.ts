@@ -17,7 +17,13 @@ import {
 } from '../src/vite-layer-order-messages.ts'
 import { entriesOf, htmlPages, importsOf, readPage, reportOf } from '../src/vite-layer-order.ts'
 import { layersStatement } from './helpers/astro-readme.ts'
-import { fHtml, realFeeder } from './helpers/layer-order-feeders.ts'
+import {
+  fAllHeldSome,
+  fAlwaysPresent,
+  fHtml,
+  fSubsetTokens,
+  realFeeder,
+} from './helpers/layer-order-feeders.ts'
 import { readTracked } from './helpers/layer-order-fences.ts'
 import { headingsWithSlug } from './helpers/layer-order-markdown.ts'
 
@@ -80,6 +86,21 @@ describe('AC-layer-order-guard-32 (Vite texts): each names its slots and only th
     )
     expect(message).not.toMatch(/move (?:the|that|your) (?:<link>|link)/i)
     expect(message).not.toContain('Import @navecss/core/layers first')
+  })
+
+  it('AC-layer-order-guard-12 row k: viteUnreadable asks to check how a path is written, and not of a URL with a scheme or //; neither says another site', () => {
+    const path = viteUnreadable({ page: SENTINEL.page, url: '/missing.css' })
+    const urls = [SENTINEL.url, '//cdn.example.test/x.css', 'data:text/css,x'].map((url) =>
+      viteUnreadable({ page: SENTINEL.page, url }),
+    )
+
+    expect(path).toContain(
+      'If /missing.css is meant to be one of those files, check how it is written.',
+    )
+    for (const message of urls) expect(message).not.toContain('check how it is written')
+    for (const message of [path, ...urls]) expect(message).not.toContain('another site')
+    expect(path).toContain('The build reads only the CSS files it writes and the files in public/.')
+    expect(path).toContain('If /missing.css comes from an @import in a stylesheet Vite bundles')
   })
 
   it('viteSomeLayers names the entry slot as viteInversion does, and both fixes', () => {
@@ -259,6 +280,8 @@ describe('the feeder resolves each link to the bundle, the public directory or a
   it.each([
     ['/assets/x.css', '/', 'index.html', 'assets/x.css'],
     ['/assets/x.css?v=1#h', '/', 'index.html', 'assets/x.css'],
+    ['/assets/x.css?v=1#x', '/', 'index.html', 'assets/x.css'],
+    ['/assets/x.css#x?v=1', '/', 'index.html', 'assets/x.css'],
     ['/app/assets/x.css', '/app/', 'index.html', 'assets/x.css'],
     ['../assets/x.css', './', 'sub/page.html', 'assets/x.css'],
     ['https://cdn.test/app/assets/x.css', 'https://cdn.test/app/', 'index.html', 'assets/x.css'],
@@ -383,6 +406,128 @@ describe('the feeder reports each page by the reader’s outcome', () => {
 
     expect(realFeeder(texts, SITE)).toEqual({ errors: [], warnings: [] })
     expect(fHtml(texts, SITE).warnings).not.toEqual([])
+  })
+})
+
+const ABSENT_LINKS: readonly (readonly [string, string])[] = [
+  ['disabled', '<link rel="stylesheet" href="/all.css" disabled>'],
+  ['a preload as style', '<link rel="preload" as="style" href="/all.css">'],
+  ['a type that is not CSS', '<link rel="stylesheet" type="text/plain" href="/all.css">'],
+]
+
+describe('AC-layer-order-guard-48 (feeder): a link the browser may not apply is a condition of its own, never printed', () => {
+  it.each(ABSENT_LINKS)('a link %s is read as possibly absent', (_name, html) => {
+    expect(pageStyles(htmlElements(html))).toEqual([
+      { kind: 'link', href: '/all.css', absent: true },
+    ])
+  })
+
+  it.each([
+    ['no type', '<link rel="stylesheet" href="/all.css">'],
+    ['type text/css', '<link rel="stylesheet" type="text/css" href="/all.css">'],
+    [
+      'type TEXT/CSS with a parameter',
+      '<link rel="stylesheet" type=" TEXT/CSS; charset=utf-8" href="/all.css">',
+    ],
+    ['an empty type', '<link rel="stylesheet" type="" href="/all.css">'],
+  ])('control: a stylesheet link with %s always applies', (_name, html) => {
+    expect(pageStyles(htmlElements(html))).toEqual([{ kind: 'link', href: '/all.css' }])
+  })
+
+  it('a possibly absent link is an entry that may not apply, under no printed condition', () => {
+    expect(
+      entriesOf([{ kind: 'link', href: '/all.css', absent: true }], 'index.html', {}, SITE),
+    ).toEqual([{ stylesheet: '/all.css', css: layersStatement(), possiblyAbsent: true }])
+  })
+
+  it.each(ABSENT_LINKS)(
+    'the order statement in a link %s, then an inversion: the build fails, with no condition clause',
+    (_name, html) => {
+      const texts = page(
+        `${html}<style>@layer components.consumer {}</style><link rel="stylesheet" href="/all.css">`,
+      )
+
+      expect(report(texts)).toEqual({
+        errors: [
+          viteInversion({
+            page: 'index.html',
+            stylesheet: '<style> on line 1 of index.html',
+            layer: 'components.consumer',
+            entry: 'src/main.ts',
+            conditions: [],
+          }),
+        ],
+        warnings: [],
+      })
+      expect(fAlwaysPresent(texts, SITE)).toEqual({ errors: [], warnings: [] })
+    },
+  )
+
+  it('control: the same page with a link that always applies passes with nothing printed', () => {
+    expect(
+      report(
+        page(
+          '<link rel="stylesheet" href="/all.css"><style>@layer components.consumer {}</style><link rel="stylesheet" href="/all.css">',
+        ),
+      ),
+    ).toEqual({ errors: [], warnings: [] })
+  })
+
+  it('an offender in a link the browser may not apply is still found, and its message names no condition', () => {
+    expect(
+      report(
+        page(
+          '<link rel="stylesheet" href="/reg.css" disabled><link rel="stylesheet" href="/all.css">',
+        ),
+      ).errors,
+    ).toEqual([
+      viteInversion({
+        page: 'index.html',
+        stylesheet: '/reg.css',
+        layer: 'overrides',
+        entry: 'src/main.ts',
+        conditions: [],
+      }),
+    ])
+  })
+
+  it('the pages of the reader’s rows f and g: one viteUnreadable warning for f, one viteSomeLayers warning for g, and neither fails', () => {
+    const print = '<link rel="stylesheet" href="/all.css" media="print">'
+    const f = page(
+      `${print}<link rel="stylesheet" href="https://cdn.example.test/f.css"><link rel="stylesheet" href="/all.css">`,
+    )
+    const g = page(`${print}<style>@layer components.consumer { .c {} }</style>`)
+
+    expect(report(f)).toEqual({
+      errors: [],
+      warnings: [viteUnreadable({ page: 'index.html', url: 'https://cdn.example.test/f.css' })],
+    })
+    expect(report(g)).toEqual({
+      errors: [],
+      warnings: [viteSomeLayers({ page: 'index.html', entry: 'src/main.ts' })],
+    })
+    expect(fAllHeldSome(g, SITE).warnings).toEqual([])
+  })
+})
+
+describe('AC-layer-order-guard-46 rows e and f (feeder): "some" is exactly the two token layers exempt, read in every world', () => {
+  const some = [viteSomeLayers({ page: 'index.html', entry: 'src/main.ts' })]
+
+  it.each([['tokens.presets'], ['tokens.defaults']])(
+    'a page that registers only %s gets the warning; F-subset-tokens prints nothing',
+    (name) => {
+      const texts = page(`<style>@layer ${name} { :root { --x: 1 } }</style>`)
+
+      expect(report(texts).warnings).toEqual(some)
+      expect(fSubsetTokens(texts, SITE).warnings).toEqual([])
+    },
+  )
+
+  it('control: both token layers, and no other, print nothing', () => {
+    expect(report(page('<style>@layer tokens.defaults, tokens.presets;</style>'))).toEqual({
+      errors: [],
+      warnings: [],
+    })
   })
 })
 

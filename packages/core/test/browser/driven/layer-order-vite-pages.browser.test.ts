@@ -15,8 +15,17 @@ import { navePlugin } from '../../../src/vite.ts'
 import { makeAstroApp } from '../../helpers/astro-app.ts'
 import { buildAstro } from '../../helpers/astro-build.ts'
 import { BROWSER_KEEP } from '../../helpers/astro-checks.ts'
+import { probeBundles } from '../../helpers/astro-probe-bundles.ts'
 import { shapeFiles } from '../../helpers/astro-shapes.ts'
-import { feed, fSilentSome, fTokens, readingsOf } from '../../helpers/layer-order-feeders.ts'
+import {
+  fAllHeldSome,
+  feed,
+  fHtml,
+  fSilentSome,
+  fSubsetTokens,
+  fTokens,
+  readingsOf,
+} from '../../helpers/layer-order-feeders.ts'
 import { computedOf, startBrowser, verdictOf } from '../../helpers/layer-order-vite-browser.ts'
 import {
   bad,
@@ -43,6 +52,8 @@ import { devCss, startDev, stopDev } from '../../helpers/vite-app.ts'
 import { devConfig, warningLogger } from '../../helpers/vite-browser.ts'
 
 const browser: Browser = await startBrowser()
+
+const SITE = { base: '/', readPublic: (): undefined => undefined }
 
 afterAll(async () => {
   await browser.close()
@@ -74,6 +85,8 @@ const PAGES: Readonly<Record<string, () => PageApp>> = {
   someB: somePages.b,
   someC: somePages.c,
   someD: somePages.d,
+  someE: somePages.e,
+  someF: somePages.f,
   someAFixed: somePages.aFixed,
   ...Object.fromEntries(
     Object.entries(OFFENDERS).map(([row, page]) => [`offender-${row}`, () => page(false)]),
@@ -151,6 +164,38 @@ describe.each(MINIFIED)(
       expect(build.failed, build.error).toBe(false)
       expect(orderWarnings(build)).toEqual([])
       expect(await countOf(name, combo)).toBe(count)
+    })
+
+    it.each([
+      ['e', 'some'],
+      ['f', 'all'],
+    ])(
+      'row %s: one warning, viteSomeLayers’, naming the page; the count is %s',
+      async (row, count) => {
+        const name = `some${row.toUpperCase()}`
+        const build = await built(name, combo)
+        const warnings = orderWarnings(build)
+
+        expect(build.failed, build.error).toBe(false)
+        expect(warnings).toHaveLength(1)
+        expect(warnings[0]).toContain('index.html')
+        expect(warnings[0]).toContain("registers some of Nave's seven layers and not all")
+        expect(await countOf(name, combo)).toBe(count)
+      },
+    )
+
+    it('row f: on screen, after the lazy chunk has loaded, the page computes INVERTED', async () => {
+      const { verdict } = await computedOf(browser, await built('someF', combo), PAGES.someF!(), {
+        isLazy: true,
+        media: 'screen',
+      })
+
+      expect(verdict).toBe('INVERTED')
+    })
+
+    it('F-subset-tokens passes row e with no warning, and F-all-held-some passes row f with none', async () => {
+      expect(feed(fSubsetTokens, await built('someE', combo), PAGES.someE!()).warnings).toEqual([])
+      expect(feed(fAllHeldSome, await built('someF', combo), PAGES.someF!()).warnings).toEqual([])
     })
 
     it('F-silent-some passes row a with no warning, and F-tokens warns on row d', async () => {
@@ -278,19 +323,29 @@ describe.each(Object.keys(Object.groupBy(COMBOS, (combo) => combo.vite)))(
         expect(build.failed, build.error).toBe(false)
         expect(build.warnings.join('\n')).not.toContain('nave: the layer')
         expect(Object.keys(build.files).filter((file) => file.endsWith('.html'))).toEqual([])
+        expect(feed(fHtml, build, source).warnings).not.toEqual([])
       },
     )
   },
 )
 
 describe('AC-layer-order-guard-11: Astro, whose pages Vite’s bundle does not hold, is not checked', () => {
-  it('the shapes whose components come first build, and the check prints nothing', async () => {
-    const app = makeAstroApp({ files: shapeFiles(false), options: BROWSER_KEEP })
+  it('the shapes whose components come first build, and the check prints nothing; control: no Vite bundle holds an .html file, and F-html warns on each', async () => {
+    const app = makeAstroApp({ files: shapeFiles(false), options: BROWSER_KEEP, probe: {} })
     try {
       const result = await buildAstro(app)
+      const bundles = probeBundles(app)
 
       expect(result.error).toBe(undefined)
       expect(result.output).not.toContain('nave: the layer')
+      expect(bundles.length).toBeGreaterThan(0)
+      for (const { environment, files } of bundles) {
+        expect(
+          Object.keys(files).filter((file) => file.endsWith('.html')),
+          environment,
+        ).toEqual([])
+        expect(fHtml(files, SITE).warnings, environment).not.toEqual([])
+      }
     } finally {
       app.dispose()
     }

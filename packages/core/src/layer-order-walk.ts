@@ -1,20 +1,45 @@
 /**
  * Replays the layers a stylesheet registers, in the order the browser registers them, and records
- * each new registration of one of Nave's names or their parents. It reads the syntax, never the
- * bytes of the order statement: a minifier that rewrites the statement into blocks changes nothing
- * here. A `@layer` inside `@media`, `@supports` or `@container` registers whenever its condition
- * holds, so it counts, with the condition kept as written; one nested in a style rule or `@scope`
- * counts with no condition of its own. An `@import` registers at its position, and is read only
- * where the browser reads it: before any rule other than `@charset` and `@layer` statements.
+ * each registration of one of Nave's names or their parents, whether or not the name is new: which
+ * registrations are new depends on which conditions hold, and that is judged later. It reads the
+ * syntax, never the bytes of the order statement: a minifier that rewrites the statement into
+ * blocks changes nothing here. A `@layer` inside `@media`, `@supports` or `@container` registers
+ * whenever its condition holds, so it counts, with the condition kept as written; one nested in a
+ * style rule or `@scope` counts with no condition of its own. A `@layer` whose prelude the browser
+ * drops registers nothing. An `@import` registers at its position, and is read only where the
+ * browser reads it: before any rule other than `@charset`, `@import`, `@layer` statements and the
+ * rules the browser drops.
  */
 import type { Found, LayerOrderOptions } from './layer-order-types.ts'
 import type { Sheet, Statement } from './vite-css-blocks.ts'
 
 import { isNaveName } from './layer-order-contract.ts'
-import { isBlankToken, layerNameSegments, readImport, textOf } from './layer-order-import.ts'
+import { isBlankToken, layerNames, readImport, textOf } from './layer-order-import.ts'
 import { readSheet } from './vite-css-blocks.ts'
 
 const CONDITIONAL = new Set(['container', 'media', 'supports'])
+/**
+ * The block at-rules the browser keeps, after which it reads no `@import`. An unknown at-rule, and
+ * a block rule written as a statement, are dropped and leave the `@import`s open. Firefox does not
+ * know `@view-transition` and reads an `@import` after it, so it is left out: reading the
+ * `@import` is the side on which the build warns or fails rather than passes.
+ */
+const CLOSING_BLOCKS = new Set([
+  '-webkit-keyframes',
+  'container',
+  'counter-style',
+  'font-face',
+  'font-feature-values',
+  'font-palette-values',
+  'keyframes',
+  'media',
+  'page',
+  'position-try',
+  'property',
+  'scope',
+  'starting-style',
+  'supports',
+])
 const PASSING = new Set(['scope', 'starting-style'])
 const NAVE_PARENTS = new Set(['components', 'tokens'])
 
@@ -24,6 +49,10 @@ const NAVE_PARENTS = new Set(['components', 'tokens'])
 interface Place {
   readonly prefix: readonly string[]
   readonly conditions: readonly string[]
+  /**
+   * The positions of the entries the text sits in that the page may not apply.
+   */
+  readonly absent: readonly number[]
   readonly stylesheet: string
   /**
    * The stylesheets being read, outermost first, each by the name it was read under, so an
@@ -37,21 +66,18 @@ interface Place {
  */
 export interface Replay {
   readonly found: Found[]
-  readonly registered: Set<string>
   readonly options: LayerOrderOptions
   anonymous: number
 }
 
 /**
  * Registers the layer `segments` names at `place`: each of its ancestors first, then itself. The
- * deepest of them that is one of Nave's names or their parents and is new is recorded.
+ * deepest of them that is one of Nave's names or their parents is recorded.
  */
 function register(replay: Replay, segments: readonly string[], place: Place): void {
   let named: string | undefined
   for (let length = 1; length <= segments.length; length += 1) {
     const path = segments.slice(0, length).join('.')
-    if (replay.registered.has(path)) continue
-    replay.registered.add(path)
     if (isNaveName(path)) named = path
   }
   if (named !== undefined)
@@ -60,6 +86,7 @@ function register(replay: Replay, segments: readonly string[], place: Place): vo
       name: named,
       stylesheet: place.stylesheet,
       conditions: place.conditions,
+      absent: place.absent,
     })
 }
 
@@ -86,20 +113,30 @@ function firstToken(sheet: Sheet, from: number, to: number): number {
 }
 
 /**
- * Reads a `@layer` rule: a statement registers each name, a block registers its one name and its
- * contents nest under it.
+ * The names a `@layer` rule's prelude lists, or `undefined` when the browser drops the rule: a
+ * list it cannot read, or a block that names more than one layer.
  */
-function readLayerRule(replay: Replay, sheet: Sheet, statement: Statement, place: Place): void {
+function layerPrelude(sheet: Sheet, statement: Statement): string[][] | undefined {
   const head = firstToken(sheet, statement.from, statement.to) + 1
   const end = statement.open ?? statement.to
-  const names = layerNameSegments(
+  const names = layerNames(
     sheet.tokens.slice(head, end).filter((t) => t.type !== 'semicolon-token'),
   )
+  if (names === undefined) return undefined
+  return statement.open !== undefined && names.length > 1 ? undefined : names
+}
+
+/**
+ * Reads a `@layer` rule: a statement registers each name, a block registers its one name and its
+ * contents nest under it. A rule the browser drops registers nothing, and its contents nothing.
+ */
+function readLayerRule(replay: Replay, sheet: Sheet, statement: Statement, place: Place): void {
+  const names = layerPrelude(sheet, statement)
+  if (names === undefined) return
   if (statement.open === undefined) {
     for (const name of names) register(replay, [...place.prefix, ...name], place)
     return
   }
-  if (names.length > 1) return
   const segments = [...place.prefix, ...(names[0] ?? [anonymous(replay)])]
   register(replay, segments, place)
   readBlock(replay, sheet, statement, { ...place, prefix: segments })
@@ -114,7 +151,7 @@ function readImportRule(replay: Replay, sheet: Sheet, statement: Statement, plac
   const head = firstToken(sheet, statement.from, statement.to) + 1
   const tokens = sheet.tokens.slice(head, statement.to).filter((t) => t.type !== 'semicolon-token')
   const rule = readImport(tokens)
-  if (rule.url === undefined) return
+  if (rule === undefined) return
   const inner: Place = { ...place, conditions: [...place.conditions, ...rule.conditions] }
   const segments = importSegments(replay, place.prefix, rule.layer)
   if (rule.layer !== undefined) register(replay, segments, inner)
@@ -165,13 +202,15 @@ function atRuleName(sheet: Sheet, statement: Statement): string | undefined {
 }
 
 /**
- * Whether an `@import` may still follow `statement`: only `@charset`, `@import` and `@layer`
- * statements may precede one.
+ * Whether an `@import` may still follow `statement`: a style rule, `@namespace` and a block rule
+ * the browser keeps end the `@import`s; any other statement, and a rule the browser drops, do not.
  */
 function isImportPrelude(sheet: Sheet, statement: Statement): boolean {
   const name = atRuleName(sheet, statement)
-  if (name === 'layer') return statement.open === undefined
-  return name === 'charset' || name === 'import'
+  if (name === undefined || name === 'namespace') return false
+  if (statement.open === undefined) return true
+  if (name === 'layer') return layerPrelude(sheet, statement) === undefined
+  return !CLOSING_BLOCKS.has(name)
 }
 
 /**

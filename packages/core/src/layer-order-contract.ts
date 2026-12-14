@@ -7,6 +7,15 @@
 import type { Found, LayerCount, LayerOrder } from './layer-order-types.ts'
 
 /**
+ * The verdict of one combination of conditions, with, when it is inverted, the positions in the
+ * list judged of the offender and of the first later registration the contract places before it.
+ */
+export interface Verdict {
+  readonly result: LayerOrder
+  readonly pair?: readonly [number, number]
+}
+
+/**
  * Each name of the contract with its position: a top-level position, then a position among its
  * parent's sublayers.
  */
@@ -39,7 +48,7 @@ export function isNaveName(name: string): boolean {
 /**
  * Whether the contract places `earlier` before `later`, where neither contains the other.
  */
-function isPlacedBefore(earlier: string, later: string): boolean {
+export function isPlacedBefore(earlier: string, later: string): boolean {
   const first = POSITIONS.get(earlier)!
   const second = POSITIONS.get(later)!
   const shared = Math.min(first.length, second.length)
@@ -52,13 +61,18 @@ function isPlacedBefore(earlier: string, later: string): boolean {
 type LayerFound = Extract<Found, { kind: 'layer' }>
 
 /**
- * The offender: the registration made earliest among those that precede a name the contract
- * places before them, or `undefined` when the order holds.
+ * The positions of the offender, the registration made earliest among those that precede a name
+ * the contract places before them, and of the first such later registration; `undefined` when the
+ * order holds. Each layer is given with its position in the list judged.
  */
-function offenderOf(layers: readonly LayerFound[]): LayerFound | undefined {
-  return layers.find((earlier, index) =>
-    layers.slice(index + 1).some((later) => isPlacedBefore(later.name, earlier.name)),
-  )
+function inversionOf(
+  layers: readonly (readonly [LayerFound, number])[],
+): readonly [number, number] | undefined {
+  for (const [index, [earlier, at]] of layers.entries()) {
+    const later = layers.slice(index + 1).find(([item]) => isPlacedBefore(item.name, earlier.name))
+    if (later !== undefined) return [at, later[1]]
+  }
+  return undefined
 }
 
 /**
@@ -86,27 +100,31 @@ function firstBlindSpot(found: readonly Found[]): number {
 }
 
 /**
- * The verdict on what a page registered, in the order it did. Only what came before the first
- * stylesheet it could not read is judged, since that one may have registered anything; an
- * inversion found there stands whatever follows it.
+ * The verdict on what a page registered in one combination of its conditions, each registration
+ * new there, in the order it was made. Only what came before the first stylesheet it could not
+ * read is judged, since that one may have registered anything; an inversion found there stands
+ * whatever follows it.
  */
-export function judge(found: readonly Found[]): LayerOrder {
+export function judge(found: readonly Found[]): Verdict {
   const counted = countOf(found)
   const blind = firstBlindSpot(found)
-  const layers = found.slice(0, blind).filter((item): item is LayerFound => item.kind === 'layer')
-  const offender = offenderOf(layers)
-  if (offender) {
-    const { name, stylesheet, conditions } = offender
-    return {
+  const layers = found
+    .slice(0, blind)
+    .flatMap((item, at) => (item.kind === 'layer' ? [[item, at] as const] : []))
+  const pair = inversionOf(layers)
+  if (pair) {
+    const { name, stylesheet, conditions } = found[pair[0]] as LayerFound
+    const result: LayerOrder = {
       outcome: 'inverted',
       ...counted,
       layer: name,
       stylesheet,
       ...(conditions.length > 0 && { conditions }),
     }
+    return { result, pair }
   }
   const unread = found[blind]
   if (unread?.kind === 'unreadable')
-    return { outcome: 'cannot-tell', ...counted, stylesheet: unread.stylesheet }
-  return { outcome: 'holds', ...counted }
+    return { result: { outcome: 'cannot-tell', ...counted, stylesheet: unread.stylesheet } }
+  return { result: { outcome: 'holds', ...counted } }
 }
