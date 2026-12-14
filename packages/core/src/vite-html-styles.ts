@@ -1,8 +1,9 @@
 /**
  * The stylesheets an HTML page loads, in document order: each `<style>` and each `<link>` the
- * browser reads as a stylesheet, wherever in the page it sits. A comment, and the text of an
- * element the browser does not parse as markup (`<script>`, `<template>`, `<noscript>` and the
- * like), holds no element. A `<link>` is read when its `rel` names `stylesheet` without
+ * browser reads as a stylesheet, wherever in the page it sits. A comment, the text of an element
+ * the browser does not parse as markup (`<script>`, `<noscript>` and the like), and the content of
+ * a `<template>`, which the browser parses into an inert fragment that applies no style, hold no
+ * element. A `<link>` is read when its `rel` names `stylesheet` without
  * `alternate`, or `preload` with `as="style"`, which a page turns into a stylesheet where it sits.
  */
 
@@ -31,7 +32,8 @@ export type PageStyle =
   | { readonly css: string; readonly kind: 'style'; readonly line: number; readonly media?: string }
 
 /**
- * Elements whose content is text, not markup, up to their own end tag.
+ * Elements whose content is text, not markup, up to their own end tag; and `<template>`, whose
+ * content applies no style, up to the end tag that closes it.
  */
 const RAW_TEXT = new Set([
   'iframe',
@@ -98,12 +100,19 @@ function readTag(html: string, at: number): Tag | undefined {
 }
 
 /**
- * The index of the end tag of the raw text element `name` from `at`, or the end of the text.
+ * The index of the end tag of the raw text element `name` from `at`, or the end of the text. A
+ * `<template>` nested in one is counted, so the end tag found is the one that closes it.
  */
 function rawTextEnd(html: string, name: string, at: number): number {
-  const close = new RegExp(String.raw`</${name}[\s/>]`, 'ig')
-  close.lastIndex = at
-  return close.exec(html)?.index ?? html.length
+  const tag = new RegExp(String.raw`<(/?)${name}[\s/>]`, 'ig')
+  tag.lastIndex = at
+  let depth = 1
+  for (let match = tag.exec(html); match !== null; match = tag.exec(html)) {
+    if (match[1] === '/') depth -= 1
+    else if (name === 'template') depth += 1
+    if (depth === 0) return match.index
+  }
+  return html.length
 }
 
 /**
@@ -119,9 +128,12 @@ function lineCounter(html: string): (at: number) => number {
 }
 
 /**
- * Where the markup from `at` resumes after a comment that opens there.
+ * Where the markup from `at` resumes after a comment that opens there. `<!-->` and `<!--->` end
+ * at their own `>`, as the browser's tokenizer ends them.
  */
 function afterComment(html: string, at: number): number {
+  if (html[at + 4] === '>') return at + 5
+  if (html.startsWith('->', at + 4)) return at + 6
   const close = html.indexOf('-->', at + 4)
   return close === -1 ? html.length : close + 3
 }

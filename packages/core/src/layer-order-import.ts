@@ -7,9 +7,9 @@ import type { Token } from './directive/tokenizer.ts'
 export interface ImportRule {
   readonly url: string | undefined
   /**
-   * The layer name, `''` for the anonymous `layer` keyword, `undefined` for no layer.
+   * The layer name's segments, `[]` for the anonymous `layer` keyword, `undefined` for no layer.
    */
-  readonly layer: string | undefined
+  readonly layer: readonly string[] | undefined
   readonly conditions: readonly string[]
 }
 
@@ -53,6 +53,26 @@ export function textOf(tokens: readonly Token[]): string {
 }
 
 /**
+ * The layer names a list of them holds, each as its segments, read as the browser reads them: an
+ * identifier by its value, escapes decoded, and a segment ended only by a `.` or a `,` token.
+ */
+export function layerNameSegments(tokens: readonly Token[]): string[][] {
+  const names: string[][] = []
+  let segments: string[] = []
+  for (const token of tokens) {
+    if (isBlankToken(token)) continue
+    if (token.type === 'comma-token') {
+      if (segments.length > 0) names.push(segments)
+      segments = []
+    } else if (token.type !== 'delim-token' || valueOf(token) !== '.') {
+      segments.push(token.type === 'ident-token' ? valueOf(token) : token.raw)
+    }
+  }
+  if (segments.length > 0) names.push(segments)
+  return names
+}
+
+/**
  * The URL the rule's first meaningful token names, and the index after it.
  */
 function readUrl(tokens: readonly Token[]): { next: number; url: string | undefined } {
@@ -91,11 +111,12 @@ function isNamed(token: Token | undefined, type: Token['type'], name: string): b
 function readLayer(
   tokens: readonly Token[],
   index: number,
-): { layer: string | undefined; next: number } {
-  if (isNamed(tokens[index], 'ident-token', 'layer')) return { layer: '', next: index + 1 }
+): { layer: readonly string[] | undefined; next: number } {
+  if (isNamed(tokens[index], 'ident-token', 'layer')) return { layer: [], next: index + 1 }
   if (!isNamed(tokens[index], 'function-token', 'layer')) return { layer: undefined, next: index }
   const close = closeOf(tokens, index)
-  return { layer: textOf(tokens.slice(index + 1, close)).replaceAll(' ', ''), next: close + 1 }
+  const [segments = []] = layerNameSegments(tokens.slice(index + 1, close))
+  return { layer: segments, next: close + 1 }
 }
 
 /**

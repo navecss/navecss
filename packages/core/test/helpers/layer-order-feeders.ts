@@ -1,7 +1,9 @@
 /**
- * The Vite feeder as the plugin runs it, and scratch feeders that are each wrong in one stated way,
- * run on the bundle a real build's check read. None is shipped. Each is the real feeder with one
- * piece changed, so it differs from it only in the way its name says. Not a test file.
+ * The Vite feeder as the plugin runs it, except that it names no entry module (a message says
+ * "the entry <page> loads" where the build names the module), and scratch feeders that are each
+ * wrong in one stated way, run on the bundle a real build's check read. None is shipped. Each is
+ * the real feeder with one piece changed, so it differs from it only in the way its name says. Not
+ * a test file.
  */
 import type { LayerOrder, LayerOrderEntry, LayerOrderOptions } from '../../src/collect.ts'
 import type { PageStyle } from '../../src/vite-html-styles.ts'

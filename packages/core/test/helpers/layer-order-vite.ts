@@ -16,7 +16,13 @@ import type { NaveViteOptions } from '../../src/vite.ts'
 import { FLOOR_LIGHTNINGCSS, FLOOR_VITE } from '../../src/browser-floor.ts'
 import { navePlugin } from '../../src/vite.ts'
 import { makeUsedApp } from './used-atoms-app.ts'
-import { appConfig, type ScratchApp, type Transformer, VITE_APIS } from './vite-app.ts'
+import {
+  appConfig,
+  type ScratchApp,
+  type Transformer,
+  VITE_APIS,
+  VITE_PACKAGES,
+} from './vite-app.ts'
 
 /**
  * One Vite, one CSS transformer, and `cssMinify` left to Vite (`undefined`) or `false`.
@@ -184,7 +190,8 @@ export default {
  * The `vite` command of the combination's Vite.
  */
 function viteBin(combo: Combo): string {
-  const name = combo.vite === '8.2.1' ? 'vite-floor' : 'vite'
+  const name = VITE_PACKAGES[combo.vite]
+  if (name === undefined) throw new Error(`no package is named for Vite ${combo.vite}`)
   const manifest = createRequire(import.meta.url).resolve(`${name}/package.json`)
   return path.join(path.dirname(manifest), 'bin', 'vite.js')
 }

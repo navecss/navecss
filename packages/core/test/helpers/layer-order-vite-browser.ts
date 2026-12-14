@@ -94,7 +94,8 @@ export async function computedOf(
     const displays = await page.evaluate(() =>
       ['probe-o', 'probe-c'].map((id) => {
         const element = document.querySelector(`#${id}`)
-        return element === null ? 'block' : getComputedStyle(element).display
+        if (element === null) throw new Error(`the page has no #${id} to read`)
+        return getComputedStyle(element).display
       }),
     )
     return { verdict: displays.includes('none') ? 'INVERTED' : 'HOLDS', fetched }

@@ -7,12 +7,11 @@
  * counts with no condition of its own. An `@import` registers at its position, and is read only
  * where the browser reads it: before any rule other than `@charset` and `@layer` statements.
  */
-import type { Token } from './directive/tokenizer.ts'
 import type { Found, LayerOrderOptions } from './layer-order-types.ts'
 import type { Sheet, Statement } from './vite-css-blocks.ts'
 
 import { isNaveName } from './layer-order-contract.ts'
-import { isBlankToken, readImport, textOf } from './layer-order-import.ts'
+import { isBlankToken, layerNameSegments, readImport, textOf } from './layer-order-import.ts'
 import { readSheet } from './vite-css-blocks.ts'
 
 const CONDITIONAL = new Set(['container', 'media', 'supports'])
@@ -27,7 +26,8 @@ interface Place {
   readonly conditions: readonly string[]
   readonly stylesheet: string
   /**
-   * The stylesheets being read, outermost first, so an `@import` cycle ends.
+   * The stylesheets being read, outermost first, each by the name it was read under, so an
+   * `@import` cycle ends however its URLs are written.
    */
   readonly chain: readonly string[]
 }
@@ -64,14 +64,6 @@ function register(replay: Replay, segments: readonly string[], place: Place): vo
 }
 
 /**
- * The layer names of a `@layer` prelude, each as its segments.
- */
-function layerNames(tokens: readonly Token[]): string[][] {
-  const text = textOf(tokens).replaceAll(' ', '')
-  return text === '' ? [] : text.split(',').map((name) => name.split('.'))
-}
-
-/**
  * A segment no author can write, for an anonymous layer.
  */
 function anonymous(replay: Replay): string {
@@ -100,7 +92,7 @@ function firstToken(sheet: Sheet, from: number, to: number): number {
 function readLayerRule(replay: Replay, sheet: Sheet, statement: Statement, place: Place): void {
   const head = firstToken(sheet, statement.from, statement.to) + 1
   const end = statement.open ?? statement.to
-  const names = layerNames(
+  const names = layerNameSegments(
     sheet.tokens.slice(head, end).filter((t) => t.type !== 'semicolon-token'),
   )
   if (statement.open === undefined) {
@@ -126,9 +118,8 @@ function readImportRule(replay: Replay, sheet: Sheet, statement: Statement, plac
   const inner: Place = { ...place, conditions: [...place.conditions, ...rule.conditions] }
   const segments = importSegments(replay, place.prefix, rule.layer)
   if (rule.layer !== undefined) register(replay, segments, inner)
-  const text = place.chain.includes(rule.url)
-    ? undefined
-    : replay.options.readImport?.(rule.url, place.stylesheet)
+  const read = replay.options.readImport?.(rule.url, place.stylesheet)
+  const text = read && place.chain.includes(read.stylesheet) ? undefined : read
   if (text === undefined) {
     if (canHideNaveNames(segments)) replay.found.push({ kind: 'unreadable', stylesheet: rule.url })
     return
@@ -137,7 +128,7 @@ function readImportRule(replay: Replay, sheet: Sheet, statement: Statement, plac
     ...inner,
     prefix: segments,
     stylesheet: text.stylesheet,
-    chain: [...place.chain, rule.url],
+    chain: [...place.chain, text.stylesheet],
   })
 }
 
@@ -148,10 +139,10 @@ function readImportRule(replay: Replay, sheet: Sheet, statement: Statement, plac
 function importSegments(
   replay: Replay,
   prefix: readonly string[],
-  layer: string | undefined,
+  layer: readonly string[] | undefined,
 ): string[] {
   if (layer === undefined) return [...prefix]
-  return [...prefix, ...(layer === '' ? [anonymous(replay)] : layer.split('.'))]
+  return [...prefix, ...(layer.length === 0 ? [anonymous(replay)] : layer)]
 }
 
 /**
@@ -168,7 +159,9 @@ function canHideNaveNames(segments: readonly string[]): boolean {
  */
 function atRuleName(sheet: Sheet, statement: Statement): string | undefined {
   const token = sheet.tokens[firstToken(sheet, statement.from, statement.to)]
-  return token?.type === 'at-keyword-token' ? token.raw.slice(1).toLowerCase() : undefined
+  return token?.type === 'at-keyword-token'
+    ? (token.structured as { value: string }).value.toLowerCase()
+    : undefined
 }
 
 /**

@@ -3,7 +3,7 @@
  * the check counts and the limit that follows, what it does not check and why, and the release
  * notice. Read at test time, by subject, never by sentence bytes.
  */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -170,6 +170,22 @@ const SUBJECTS: readonly (readonly [RegExp, string])[] = [
   [/scripts add after it loads/, 'docs only'],
 ]
 
+/**
+ * The titles of this package's `describe` blocks, across its test files.
+ */
+function testTitles(): string[] {
+  const root = path.join(REPO_ROOT, 'packages/core/test')
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('.test.ts'))
+    .flatMap((file) => {
+      const text = readFileSync(path.join(root, file), 'utf8')
+      return text
+        .matchAll(/^describe\('([^']+)'/gm)
+        .map((match) => match[1]!)
+        .toArray()
+    })
+}
+
 const subjectOf = (item: string): string | undefined =>
   SUBJECTS.find(([pattern]) => pattern.test(item))?.[1]
 
@@ -180,6 +196,16 @@ describe('AC-layer-order-guard-24 (Vite rows): each exclusion is shown as behavi
       'docs only',
       'AC-layer-order-guard-39',
     ])
+  })
+
+  it('each row it cites is a test of this package, by its title', () => {
+    const titles = testTitles()
+    const cited = SUBJECTS.map(([, row]) => row).filter((row) => row !== 'docs only')
+
+    const isTitled = (row: string): boolean =>
+      titles.some((title) => title.startsWith(row) && !/\d/.test(title[row.length] ?? ''))
+
+    expect(cited.filter((row) => !isTitled(row))).toEqual([])
   })
 
   it('the pages that pass silently are behaviour rows too: none (AC-37) and only the token layers (AC-46)', () => {

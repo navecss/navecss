@@ -153,7 +153,7 @@ describe('AC-layer-order-guard-02: the reader returns data with three outcomes a
     )
   })
 
-  it('control: (c) with app.css first holds; M-order reds (d)', () => {
+  it('control: (d), app.css first then an unreadable stylesheet, holds; M-order reds it', () => {
     expect(replayLayerOrder([APP, unread('ext.css')]).outcome).toBe('holds')
     expect(mOrder([APP, unread('ext.css')]).outcome).toBe('cannot-tell')
   })

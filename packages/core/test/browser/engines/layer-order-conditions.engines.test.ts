@@ -156,7 +156,7 @@ describe('AC-layer-order-guard-06: @import ... layer() and a parent registered b
     mount(texts)
 
     expect(verdict()).toBe(expected)
-    expect(readerOf(texts).outcome === 'inverted' ? 'INVERTED' : 'HOLDS').toBe(expected)
+    expect(readerOf(texts).outcome).toBe(expected === 'INVERTED' ? 'inverted' : 'holds')
   })
 
   // The criterion names Chromium for this row. Firefox computed HOLDS for it on the first run, with

@@ -8,7 +8,7 @@
  * stylesheet link of a page's entry last in `<head>`, and folds a source stylesheet the page links
  * into it, so reading the emitted HTML in order reads the stylesheets as the browser registers them.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import type {
@@ -88,8 +88,8 @@ function outputPath(href: string, from: string, base: string): string | undefine
 
 /**
  * The stylesheet an `href` written in the file `from` reaches: the bundle's CSS asset, named by its
- * file name, or a file of the public directory, named as the `href` writes it. `undefined` when
- * the build cannot read it.
+ * file name, or a file of the public directory, named by its path there after a `/`. `undefined`
+ * when the build cannot read it.
  */
 function resolve(
   href: string,
@@ -102,7 +102,7 @@ function resolve(
   const asset = target.endsWith('.css') ? texts[target] : undefined
   if (asset !== undefined) return { stylesheet: target, css: asset }
   const file = site.readPublic(target)
-  return file === undefined ? undefined : { stylesheet: href, css: file }
+  return file === undefined ? undefined : { stylesheet: `/${target}`, css: file }
 }
 
 /**
@@ -137,13 +137,14 @@ export function entriesOf(
 
 /**
  * How the reader reads an `@import` in a page's stylesheets: resolved as a link is, from the file
- * the importing stylesheet is.
+ * the importing stylesheet is. That is the bundle's asset of that name, the page for an inline
+ * style, and otherwise the file of the public directory `resolve` named.
  */
 export function importsOf(page: string, texts: Texts, site: PageSite): LayerOrderOptions {
   const fileOf = (stylesheet: string): string => {
     if (Object.hasOwn(texts, stylesheet)) return stylesheet
     if (stylesheet.startsWith('<style> on line ')) return page
-    return outputPath(stylesheet, page, site.base) ?? page
+    return stylesheet.slice(1)
   }
   return { readImport: (url, stylesheet) => resolve(url, fileOf(stylesheet), texts, site) }
 }
@@ -212,14 +213,15 @@ function bundleTexts(bundle: Readonly<Record<string, BundleEntry>>): Record<stri
 }
 
 /**
- * The text of a file of `publicDir`, by its path there; `undefined` for none, or for a path that
- * leaves the directory.
+ * The text of a file of `publicDir`, by its path there; `undefined` for none, for a directory, or
+ * for a path that leaves the directory.
  */
 function publicReader(publicDir: string): (name: string) => string | undefined {
   return (name) => {
     if (publicDir === '') return
     const file = path.resolve(publicDir, name)
-    if (!file.startsWith(`${path.resolve(publicDir)}${path.sep}`) || !existsSync(file)) return
+    if (!file.startsWith(`${path.resolve(publicDir)}${path.sep}`)) return
+    if (statSync(file, { throwIfNoEntry: false })?.isFile() !== true) return
     return readFileSync(file, 'utf8')
   }
 }

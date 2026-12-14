@@ -51,6 +51,14 @@ export const VITE_APIS: Readonly<Record<string, ViteApi>> = {
 }
 
 /**
+ * The package each Vite of `VITE_APIS` is installed as, by the same key: for a run of its CLI.
+ */
+export const VITE_PACKAGES: Readonly<Record<string, string>> = {
+  '8.2.1': 'vite-floor',
+  'newest 8.x': 'vite',
+}
+
+/**
  * Browser floor, in the two spellings Vite needs under Lightning CSS, read from the one source.
  */
 const FLOOR_TARGETS = [...FLOOR_VITE]
