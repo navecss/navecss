@@ -305,8 +305,10 @@ const IMPORTS_AFTER: readonly (readonly [string, string, Loads])[] = [
   ['@scope', '@scope (body) {}', 'none'],
   ['@starting-style', '@starting-style {}', 'none'],
   ['@supports', '@supports (display: block) {}', 'none'],
-  // A block at-rule whose prelude or body the engine cannot read is dropped, and the @imports stay
-  // open after it, though the same rule written validly ends them.
+  // A block at-rule whose prelude or body an engine cannot read is dropped by that engine, and the
+  // @imports stay open after it there, though the same rule written validly ends them. Two rows are
+  // not that: an invalid media query is a kept rule that matches nothing, and Chromium keeps
+  // `@counter-style x {}` while Firefox and WebKit drop it.
   ['@position-try with an invalid name', '@position-try foo {}', 'all'],
   ['@position-try with no name', '@position-try {}', 'all'],
   ['@counter-style with no name', '@counter-style {}', 'all'],

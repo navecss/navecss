@@ -220,6 +220,7 @@ describe('the feeder resolves a URL as the browser resolves it from the page', (
   const files: Readonly<Record<string, string>> = {
     'style.css': STATEMENT,
     'other/x.css': STATEMENT,
+    'host/x.css': STATEMENT,
   }
   const at = (base: string): PageSite => ({ base, readPublic: (name) => files[name] })
 
@@ -236,6 +237,14 @@ describe('the feeder resolves a URL as the browser resolves it from the page', (
 
   it('a relative URL that climbs above a path base leaves it, and reaches no file of the build', () => {
     expect(resolve('../style.css', 'index.html', {}, at('/app/'))).toBe(undefined)
+  })
+
+  it('a URL that opens with // names a host, not a path: the public file host/x.css is not read', () => {
+    expect(resolve('//host/x.css', 'index.html', {}, at('/'))).toBe(undefined)
+    expect(resolve('//host/x.css', 'index.html', {}, at('/app/'))).toBe(undefined)
+    expect(resolve('/host/x.css', 'index.html', {}, at('/'))).toMatchObject({
+      stylesheet: '/host/x.css',
+    })
   })
 
   it('control: a path under the base, and a relative URL inside it, are read', () => {

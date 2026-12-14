@@ -299,7 +299,7 @@ describe('the reader reads an @import after a rule the browser drops, as the bro
     ['.x {}'],
     ['@font-face { font-family: x; src: url(x.woff); }'],
   ])(
-    'after %s, a rule an engine may keep or drop, the @import is possibly present: cannot tell; M-closing-list ignores it and holds',
+    'after %s, the @import is read as possibly present, so the page warns: cannot tell; M-closing-list ignores it and holds',
     (rule) => {
       expect(firstThenNave(`${rule}\n${EXTERNAL_IMPORT}`)).toMatchObject({
         outcome: 'cannot-tell',

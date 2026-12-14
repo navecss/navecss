@@ -66,7 +66,10 @@ const inlineName = (page: string, line: number): string => `<style> on line ${li
  * The entry the reader takes for one stylesheet of a page.
  */
 function entryOf(style: PageStyle, page: string, texts: Texts, site: PageSite): LayerOrderEntry {
-  if ('unreadable' in style) return { stylesheet: style.href, unreadable: true }
+  if ('unreadable' in style) {
+    const stylesheet = style.kind === 'style' ? inlineName(page, style.line) : style.href
+    return { stylesheet, unreadable: true }
+  }
   const conditions = style.media === undefined ? {} : { conditions: [style.media] }
   if (style.kind === 'style')
     return { stylesheet: inlineName(page, style.line), css: style.css, ...conditions }

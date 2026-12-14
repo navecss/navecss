@@ -10,17 +10,20 @@
  * an integration point are followed by their own start and end tags only, not by those the browser
  * implies. The HTML elements outside foreign content are not followed at all, so an end tag inside
  * it that closes none of the elements open there may close one of them, and the foreign content
- * with it: from there until the foreign content ends, the reader cannot tell whether it has.
+ * with it: from there until the foreign content ends, the reader cannot tell whether it has. Nor,
+ * from an `<annotation-xml>` whose `encoding` holds a character reference the reader does not
+ * decode, can it tell whether what follows is HTML.
  */
 
 /**
- * The tag a frame is opened or closed by: its lowercased name, whether it ends in `/>`, and its
- * attributes by lowercased name.
+ * The tag a frame is opened or closed by: its lowercased name, whether it ends in `/>`, its
+ * attributes by lowercased name, and the names of those whose value holds a reference not decoded.
  */
 export interface ForeignTag {
   readonly name: string
   readonly isSelfClosing: boolean
   readonly attributes: ReadonlyMap<string, string>
+  readonly unknown: ReadonlySet<string>
 }
 
 /**
@@ -47,7 +50,9 @@ export interface Frames {
   readonly named: Map<string, number[]>
   readonly html: number[]
   /**
-   * Whether an end tag that closed none of the open elements may have ended the foreign content.
+   * Whether the reader cannot tell that the markup is still foreign: an end tag that closed none of
+   * the open elements may have ended the foreign content, or an `<annotation-xml>` it cannot read
+   * the `encoding` of may hold HTML.
    */
   isUnsure: boolean
 }
@@ -239,8 +244,11 @@ export function openHtml(frames: Frames, tag: ForeignTag): void {
  * Opens the element of a start tag read as foreign, unless it ends in `/>`.
  */
 export function openForeign(frames: Frames, tag: ForeignTag): void {
-  const top = frames.open.at(-1)!
-  if (!tag.isSelfClosing) push(frames, foreignFrame(tag, top.space === 'math' ? 'math' : 'svg'))
+  if (tag.isSelfClosing) return
+  const space = frames.open.at(-1)!.space === 'math' ? 'math' : 'svg'
+  push(frames, foreignFrame(tag, space))
+  if (space === 'math' && tag.name === 'annotation-xml' && tag.unknown.has('encoding'))
+    frames.isUnsure = true
 }
 
 /**

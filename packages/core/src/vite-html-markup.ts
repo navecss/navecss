@@ -44,7 +44,8 @@ export interface MarkupElement {
   readonly at: number
   /**
    * Marks an element read as foreign where the reader cannot tell whether the foreign content had
-   * already ended, so that it may be an HTML one.
+   * already ended, or whether an `<annotation-xml>` around it holds HTML, so that it may be an HTML
+   * one.
    */
   readonly isUnsure?: true
 }
@@ -68,7 +69,7 @@ const RAW_TEXT = new Set([
 
 const TAG_NAME = /<(\/?)([a-z][^\t\n\f\r />]*)/iy
 const SEPARATORS = /[\s/]*/y
-const ATTRIBUTE = /([^\s"'/=>]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y
+const ATTRIBUTE = /([^\s/>][^\s/=>]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]*)))?/y
 
 interface Tag {
   readonly name: string
@@ -110,18 +111,15 @@ function readAttributes(html: string, at: number): Attributes & { end: number } 
   let index = at
   for (;;) {
     SEPARATORS.lastIndex = index
-    SEPARATORS.test(html)
-    index = SEPARATORS.lastIndex
+    index += SEPARATORS.exec(html)![0].length
     if (index >= html.length) return { ...read, end: html.length }
     if (html[index] === '>') return { ...read, end: index + 1 }
+    // Any character but whitespace, `/` and `>` opens a name here, a quote, `<` or `=` among
+    // them, and the browser keeps it as the name's first character: `"rel=x` is an attribute
+    // named `"rel`. So a name always matches.
     ATTRIBUTE.lastIndex = index
-    const match = ATTRIBUTE.exec(html)
-    // A stray quote or the like: the browser drops it, and so does this reader.
-    if (match === null) index += 1
-    else {
-      keep(read, match)
-      index = ATTRIBUTE.lastIndex
-    }
+    keep(read, ATTRIBUTE.exec(html)!)
+    index = ATTRIBUTE.lastIndex
   }
 }
 

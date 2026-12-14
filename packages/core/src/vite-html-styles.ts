@@ -7,7 +7,8 @@
  * are read as possibly absent: the page may not apply them where they sit. A link that is or may be
  * a stylesheet one, whose `rel`, `as`, `href`, `type` or `media` holds a character reference the
  * reader does not decode, is a stylesheet it cannot read: it cannot tell what the browser loads.
- * So is one it cannot tell is an HTML element, inside `<svg>` or `<math>`.
+ * So is one it cannot tell is an HTML element, inside `<svg>` or `<math>`, and so is a `<style>`
+ * whose `type` holds such a reference.
  */
 import { markupElements } from './vite-html-markup.ts'
 
@@ -39,10 +40,11 @@ export interface HtmlElement {
 /**
  * One stylesheet of a page: a link to one, or an inline style with the line it opens on. `media`
  * is the element's `media` value, when it has a non-empty one; `absent` marks a link the page may
- * not apply where it sits; `unreadable` a link whose stylesheet the reader cannot tell.
+ * not apply where it sits; `unreadable` a link or a style whose stylesheet the reader cannot tell.
  */
 export type PageStyle =
   | { readonly href: string; readonly kind: 'link'; readonly unreadable: true }
+  | { readonly kind: 'style'; readonly line: number; readonly unreadable: true }
   | {
       readonly absent?: true
       readonly href: string
@@ -165,10 +167,11 @@ function isPossiblyAbsent(element: HtmlElement): boolean {
 }
 
 /**
- * Whether a `<style>` holds CSS: no `type`, an empty one, or `text/css`.
+ * Whether a `<style>` holds CSS: no `type`, an empty one, or `text/css` in any case. The browser
+ * compares the value as written, so one with a space around it is not CSS.
  */
 function isCssStyle(element: HtmlElement): boolean {
-  const type = element.attributes.get('type')?.trim().toLowerCase()
+  const type = element.attributes.get('type')?.toLowerCase()
   return type === undefined || ['', 'text/css'].includes(type)
 }
 
@@ -177,6 +180,8 @@ function isCssStyle(element: HtmlElement): boolean {
  */
 function styleOf(element: HtmlElement): PageStyle[] {
   if (element.name === 'style') {
+    if (element.unknown.has('type'))
+      return [{ kind: 'style', line: element.line, unreadable: true }]
     return isCssStyle(element)
       ? [{ kind: 'style', css: element.text, line: element.line, ...mediaOf(element) }]
       : []
