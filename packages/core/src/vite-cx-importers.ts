@@ -23,7 +23,7 @@ import { filePathOf } from './vite-css-id.ts'
 import { handedOutSpecifiers } from './vite-cx-handed-out.ts'
 import { isNaveOwn, moduleLabel } from './vite-module-kind.ts'
 import { compareText } from './vite-problems.ts'
-import { createRequireSpecifiersIn } from './vite-require-takes.ts'
+import { createRequireSpecifiersIn, type TakeKind } from './vite-require-takes.ts'
 import { isRequiredAs } from './vite-required-file.ts'
 import { type Importer, specifiersOf } from './vite-specifiers.ts'
 import { parseOf } from './vite-takes-host.ts'
@@ -88,8 +88,29 @@ export async function isResolvingToCx(
 }
 
 /**
+ * Whether a take of `specifier` from `importer` loads Nave's `cx` file, judged by the file the take
+ * loads at run time: Node's `require()` for a `createRequire()` take, which Vite leaves alone;
+ * Node's or Vite's for a `require()` call, which a bundler may resolve in Node's place; Vite's
+ * resolution for an `import`, which Vite bundles. The two resolvers can name different files for
+ * the same specifier (a subpath import mapped under `import` and `require` separately), so the
+ * answer for a take is its own kind's.
+ */
+async function isTakenAsCx(
+  ctx: RenderContext,
+  take: { readonly kind: TakeKind; readonly specifier: string },
+  importer: Importer,
+  known: Known,
+): Promise<boolean> {
+  const { kind, specifier } = take
+  if (kind === 'imported') return isResolvingToCx(ctx, specifier, importer, known)
+  const isRequired = isRequiredAs(specifier, filePathOf(importer.id), filePathOf(known.cxId))
+  if (kind === 'created' || isRequired) return isRequired
+  return isResolvingToCx(ctx, specifier, importer, known)
+}
+
+/**
  * Whether `importer` takes Nave's `cx` through `createRequire()`, by the package's specifier or
- * any other that resolves to the file.
+ * any other that Node's `require()` resolves to the file.
  */
 async function isCreateRequiringCx(
   ctx: RenderContext,
@@ -104,9 +125,8 @@ async function isCreateRequiringCx(
     return false
   }
   for (const specifier of specifiers) {
-    if (specifier === CX_SOURCE || (await isResolvingToCx(ctx, specifier, importer, known))) {
-      return true
-    }
+    const take = { kind: 'created', specifier } as const
+    if (specifier === CX_SOURCE || (await isTakenAsCx(ctx, take, importer, known))) return true
   }
   return false
 }
@@ -173,8 +193,8 @@ async function moduleLineOf(
   const importer = { id, code }
   const label = moduleLabel(context.root, id)
   if (await isStoodInFor(context, id)) {
-    const handedOut = await handedOutSpecifiers(ctx, importer, (specifier) =>
-      isResolvingToCx(ctx, specifier, importer, known),
+    const handedOut = await handedOutSpecifiers(ctx, importer, (take) =>
+      isTakenAsCx(ctx, take, importer, known),
     )
     return handedOut.length > 0 ? lineFor(label, handedOut) : undefined
   }

@@ -449,7 +449,7 @@ describe('AC-used-atoms-52 - rows 57, 61 and 62: the package and the file a take
     expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
   })
 
-  it('AC-used-atoms-52 - row 62 N1: a package of the @navecss scope that peers on core is Nave’s own, not a consumer, and is green', async () => {
+  it('AC-used-atoms-52 - row 62: a package of the @navecss scope that peers on core is Nave’s own, not a consumer, and is green', async () => {
     const code = `${MENU_IMPORT}${CREATE_REQUIRE}const plugin = createRequire(import.meta.url)('@navecss/eslint-plugin')\nexport const A = [Menu, plugin.meta]\n`
     const built = await run(
       code,

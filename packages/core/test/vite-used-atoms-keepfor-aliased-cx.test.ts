@@ -11,7 +11,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { atomLayerAtoms, atoms } from './helpers/used-atoms-app.ts'
-import { KEEP_FLEX, KEEP_NONE, run } from './helpers/used-atoms-keepfor.ts'
+import { KEEP_FLEX, KEEP_NONE, run, runScenario } from './helpers/used-atoms-keepfor.ts'
 import { IMPORT } from './helpers/used-atoms-rows.ts'
 
 const APP = "import { Menu, cn } from '@acme/ui'\nexport const A = [Menu, cn('block')]\n"
@@ -210,7 +210,7 @@ const CX_IMPORT = { '#cx': '@navecss/core/cx' }
  */
 function acmeStatic(
   text: string,
-  imports: Record<string, string> = CX_IMPORT,
+  imports: Record<string, unknown> = CX_IMPORT,
   files: Record<string, string> = {},
 ): Record<string, string> {
   return {
@@ -321,6 +321,10 @@ describe('AC-used-atoms-52 - row 65: the controls of row 64', () => {
       "import * as m from '#cx', only called through m.cx",
       acmeStatic("import * as m from '#cx'\nexport const Pill = (v) => m.cx('flex', v)\n"),
     ],
+    [
+      "import * as m from '#cx', only called through m?.cx",
+      acmeStatic("import * as m from '#cx'\nexport const Pill = (v) => m?.cx('flex', v)\n"),
+    ],
     ["export {} from '#cx', which forwards no name", acmeStatic("export {} from '#cx'\n")],
   ] as const
   const rows = CALLS_ONLY.flatMap(([name, files]) =>
@@ -395,4 +399,135 @@ describe('AC-used-atoms-52 - row 65: the controls of row 64', () => {
       expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
     },
   )
+})
+
+/**
+ * `#cx` where Node's `require()` and Vite's `import` resolution name different files: `require`
+ * (and `default`) name `required`, `import` names `imported`.
+ */
+function splitCx(imported: string, required: string): Record<string, unknown> {
+  return { '#cx': { import: imported, require: required } }
+}
+
+describe('AC-used-atoms-52 - row 60: a listed package whose #cx maps require and import to different files', () => {
+  const SPLIT = splitCx('./fake.js', '@navecss/core/cx')
+  const FAKE = { 'fake.js': "export const cx = (...a) => a.join(' ')\n" }
+  const HANDED = [
+    [
+      'createRequire()',
+      acmeStatic(
+        `${CREATE_REQUIRE}export const cn = createRequire(import.meta.url)('#cx').cx\n`,
+        SPLIT,
+        FAKE,
+      ),
+    ],
+    [
+      'require() in CommonJS',
+      {
+        ...acme(
+          "exports.cn = require('#cx').cx\nexports.Menu = require('./menu.js').Menu\n",
+          false,
+        ),
+        ...FAKE,
+        'package.json': JSON.stringify({
+          name: '@acme/ui',
+          version: '1.0.0',
+          main: './index.js',
+          imports: SPLIT,
+          dependencies: { '@navecss/core': '*' },
+        }),
+      },
+    ],
+  ] as const
+  const rows = HANDED.flatMap(([name, files]) =>
+    LISTS.map(([list, keepFor]) => [name, list, { files, keepFor }] as const),
+  )
+
+  it.each(rows)(
+    '%s, require to Nave’s cx and import to another file, listed with %s, is held',
+    async (_, __, row) => {
+      const built = await run(APP, { '@acme/ui': row.files }, { keepFor: row.keepFor })
+
+      expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(LINE)
+      expect(built.error).not.toMatch(/keepFor/u)
+    },
+  )
+
+  it.each(LISTS)(
+    'createRequire(), require to another file and import to Nave’s cx, listed with %s, is green: Node loads the other file',
+    async (_, keepFor) => {
+      const files = acmeStatic(
+        `${CREATE_REQUIRE}export const cn = createRequire(import.meta.url)('#cx').cx\n`,
+        splitCx('@navecss/core/cx', './fake.js'),
+        FAKE,
+      )
+      const built = await run(APP, { '@acme/ui': files }, { keepFor })
+
+      expect(built.error).toBeUndefined()
+      expect(built.warnings).toEqual([])
+    },
+  )
+
+  it.each(LISTS)(
+    "export { cx as cn } from '#cx', import to Nave's cx and require to another file, listed with %s, is held: Vite bundles it",
+    async (_, keepFor) => {
+      const files = acmeStatic(
+        "export { cx as cn } from '#cx'\n",
+        splitCx('@navecss/core/cx', './fake.js'),
+        FAKE,
+      )
+      const built = await run(APP, { '@acme/ui': files }, { keepFor })
+
+      expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(LINE)
+    },
+  )
+})
+
+describe('AC-used-atoms-52 - row 55: a createRequire() take of #cx in the application, judged by the file Node loads', () => {
+  const UNREAD = 'src/App.ts: imports cx through a specifier the build does not read.'
+  const CALLS = `import { Menu } from '@acme/ui'\n${CREATE_REQUIRE}const { cx } = createRequire(import.meta.url)('#cx')\nexport const A = [Menu, cx('block')]\n`
+  const FAKE = { 'src/fake.js': "export const cx = (...a) => a.join(' ')\n" }
+  const manifestWith = (conditions: unknown): Record<string, string> => ({
+    'package.json': JSON.stringify({
+      private: true,
+      type: 'module',
+      imports: { '#cx': conditions },
+    }),
+    ...FAKE,
+  })
+
+  it.each([
+    [
+      'import to another file and default to Nave’s cx',
+      { import: './src/fake.js', default: '@navecss/core/cx' },
+    ],
+    ['one file, Nave’s cx', '@navecss/core/cx'],
+  ] as const)('#cx mapped with %s, fails naming the module', async (_, conditions) => {
+    const built = await runScenario({
+      app: manifestWith(conditions),
+      code: CALLS,
+      imports: ['src/App.ts'],
+      options: { keepFor: KEEP_FLEX },
+      packages: {
+        '@acme/ui': { 'index.js': "export { Menu } from './menu.js'\n", 'menu.js': MENU },
+      },
+    })
+
+    expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(UNREAD)
+  })
+
+  it('#cx mapped with import to Nave’s cx and default to another file is not a take of cx: Node loads the application’s own file', async () => {
+    const built = await runScenario({
+      app: manifestWith({ import: '@navecss/core/cx', default: './src/fake.js' }),
+      code: CALLS,
+      imports: ['src/App.ts'],
+      options: { keepFor: KEEP_FLEX },
+      packages: {
+        '@acme/ui': { 'index.js': "export { Menu } from './menu.js'\n", 'menu.js': MENU },
+      },
+    })
+
+    expect(built.error).toContain("src/App.ts: requires '#cx' through createRequire()")
+    expect(built.error).not.toContain('imports cx through')
+  })
 })

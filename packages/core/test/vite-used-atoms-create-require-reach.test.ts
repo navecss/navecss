@@ -85,13 +85,13 @@ function forwarding(
 describe('AC-used-atoms-52 - row 57: a take whose file Node resolves from the requiring module', () => {
   const SUBPATH_CELLS = [
     [
-      'C1, a conditional #ui, import to a local file and default to the listed package',
+      'a conditional #ui, import to a local file and default to the listed package',
       { import: './src/local.js', default: '@acme/ui/cn.js' },
       { 'src/local.js': JOIN },
       { '@acme/ui': ACME },
     ],
     [
-      'C1b, a conditional #ui, import to a package that declares no core and default to the listed one',
+      'a conditional #ui, import to a package that declares no core and default to the listed one',
       { import: 'plain-lib/cn.js', default: '@acme/ui/cn.js' },
       {},
       { '@acme/ui': ACME, 'plain-lib': plainLib('plain-lib') },
@@ -110,7 +110,7 @@ describe('AC-used-atoms-52 - row 57: a take whose file Node resolves from the re
     expect(onlyTakeLineOf(built.error, 'src/App.ts', '#ui')).toContain(REMEDY)
   })
 
-  it('C4, a file of a listed package with an extension of its own, fails naming the take', async () => {
+  it('a file of a listed package with an extension of its own, fails naming the take', async () => {
     const built = await run(
       takingApp('@acme/ui/cn.es6'),
       { '@acme/ui': { ...ACME, 'cn.es6': FROM_CJS } },
@@ -130,7 +130,7 @@ describe('AC-used-atoms-52 - row 57: a take whose file Node resolves from the re
     expect(onlyTakeLineOf(built.error, 'src/App.ts', '@acme/ui/lib/cn')).toContain(REMEDY)
   })
 
-  it('R1b, a subpath exported under require only, fails naming the take, and atomic: all builds it', async () => {
+  it('a subpath exported under require only, fails naming the take, and atomic: all builds it', async () => {
     const taken = takingApp('@acme/ui/cn')
     const built = await run(taken, { '@acme/ui': REQUIRE_ONLY }, { keepFor: KEEP_FLEX })
     const shipped = await run(
@@ -144,7 +144,7 @@ describe('AC-used-atoms-52 - row 57: a take whose file Node resolves from the re
     expect(atomLayerAtoms(shipped.css)).toEqual(expect.arrayContaining(['block', 'flex']))
   })
 
-  it('R1b followed by its first remedy, an import of that subpath, fails Vite’s own resolution', async () => {
+  it('a subpath exported under require only, followed by its first remedy, an import of it, fails Vite’s own resolution', async () => {
     const imported = `${MENU_IMPORT}import { cn } from '@acme/ui/cn'\nexport const A = [Menu, cn('block')]\n`
     const built = await run(imported, { '@acme/ui': REQUIRE_ONLY }, { keepFor: KEEP_FLEX })
 
@@ -159,10 +159,10 @@ describe('AC-used-atoms-52 - row 61: a package that depends on a package that us
     '@fwd2/ui': forwarding('@fwd2/ui', { '@fwd/ui': '*' }, '@fwd/ui/cn.js'),
   }
   const CELLS = [
-    ["(c) C2, '@fwd/ui/cn.js', beside a keepFor entry for @acme/ui", '@fwd/ui/cn.js', FORWARDER],
-    ["(c) '@fwd/ui/cn.js', with no keepFor entry", '@fwd/ui/cn.js', FORWARDER, {}],
-    ["(c) two hops, '@fwd2/ui/cn.js'", '@fwd2/ui/cn.js', TWO_HOPS, {}],
-    ["(d) the cost, '@fwd/ui/util.js', which hands nothing on", '@fwd/ui/util.js', FORWARDER],
+    ["'@fwd/ui/cn.js', beside a keepFor entry for @acme/ui", '@fwd/ui/cn.js', FORWARDER],
+    ["'@fwd/ui/cn.js', with no keepFor entry", '@fwd/ui/cn.js', FORWARDER, {}],
+    ["two hops, '@fwd2/ui/cn.js'", '@fwd2/ui/cn.js', TWO_HOPS, {}],
+    ["the cost, '@fwd/ui/util.js', which hands nothing on", '@fwd/ui/util.js', FORWARDER],
   ] as const
 
   it.each(CELLS)(
@@ -182,10 +182,10 @@ describe('AC-used-atoms-52 - row 61: a file outside node_modules, judged by its 
 
   it.each([
     [
-      '(e) C3, the application’s #helper, its package.json declaring core',
+      'the application’s #helper, its package.json declaring core',
       { dependencies: { '@navecss/core': '*' } },
     ],
-    ['(e) C3, the application’s #helper, its package.json declaring core in no field', {}],
+    ['the application’s #helper, its package.json declaring core in no field', {}],
   ] as const)('%s, fails naming the take', async (_, fields) => {
     const built = await runScenario({
       app: { ...applicationManifest(IMPORTS, fields), ...HELPER },
@@ -198,7 +198,7 @@ describe('AC-used-atoms-52 - row 61: a file outside node_modules, judged by its 
     expect(onlyTakeLineOf(built.error, 'src/App.ts', '#helper')).toContain(REMEDY)
   })
 
-  it('(e) C7, a listed package laid out at packages/ui, fails naming the take', async () => {
+  it('a listed package laid out at packages/ui, fails naming the take', async () => {
     const built = await runScenario({
       app: {
         'packages/ui/package.json': JSON.stringify({
@@ -218,7 +218,7 @@ describe('AC-used-atoms-52 - row 61: a file outside node_modules, judged by its 
     expect(onlyTakeLineOf(built.error, 'src/App.ts', '../packages/ui/cn.js')).toContain(REMEDY)
   })
 
-  it('(e) the cost, a plain file of the application taken by a relative specifier, fails naming the take', async () => {
+  it('the cost, a plain file of the application taken by a relative specifier, fails naming the take', async () => {
     const built = await runScenario({
       app: { 'src/util.js': 'export const pad = (s) => s\n' },
       code: takingApp('./util.js'),
@@ -294,12 +294,12 @@ describe('AC-used-atoms-52 - row 62: the controls of the take rules', () => {
   }
 
   it.each([
-    ['N1, @navecss/eslint-plugin, which peers on core', '@navecss/eslint-plugin'],
+    ['@navecss/eslint-plugin, which peers on core', '@navecss/eslint-plugin'],
     [
       'a package that declares only @navecss/eslint-plugin, the scope stopping the walk',
       '@tool/lint',
     ],
-    ['R3, legacy-req, whose exports has a require entry only and declares no core', 'legacy-req'],
+    ['legacy-req, whose exports has a require entry only and declares no core', 'legacy-req'],
     ['two packages declaring each other and neither declaring core, one taken', 'cycle-a'],
     [
       "a .node file, which Node does not load as JavaScript, '@acme/ui/addon.node'",
@@ -315,7 +315,7 @@ describe('AC-used-atoms-52 - row 62: the controls of the take rules', () => {
     expect(outcomeOf(built)).toEqual(GREEN_FLEX)
   })
 
-  it('R4, legacy-req alone, with no keepFor and no Menu, is green and never a crash', async () => {
+  it('legacy-req alone, with no keepFor and no Menu, is green and never a crash', async () => {
     const code = `${CREATE_REQUIRE}const { pad } = createRequire(import.meta.url)('legacy-req')\nexport const A = [pad('x')]\n`
     const built = await run(code, { 'legacy-req': PACKAGES['legacy-req'] }, {})
 
@@ -338,7 +338,7 @@ describe('AC-used-atoms-52 - row 62: the controls of the take rules', () => {
     expect(outcomeOf(built)).toEqual(GREEN_FLEX)
   })
 
-  it('the converse of C1b, import to the listed package and default to a plain one, is green: Node loads the plain one', async () => {
+  it('the converse of a conditional #ui, import to the listed package and default to a plain one, is green: Node loads the plain one', async () => {
     const built = await runScenario({
       app: applicationManifest({ '#ui': { import: '@acme/ui/cn.js', default: 'plain-lib/cn.js' } }),
       code: keepingTake('#ui'),

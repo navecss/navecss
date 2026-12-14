@@ -8,9 +8,10 @@
  * (`vite-consumer-packages.ts`) fails the build, whether or not that module calls `cx`. A bare
  * specifier names its package; any other names the file `require()` loads from the requiring
  * module, Vite's resolver only where `require()` resolves none, and the package that holds it,
- * judged by its nearest `package.json` outside `node_modules`. The remedy is to `import` the same
- * specifier, which puts the module in the graph, or `atomic: 'all'` where the requiring module is
- * not the application's to change or the specifier has no `import` entry.
+ * judged by its nearest `package.json` outside `node_modules` that has a name or declares
+ * dependencies. The remedy is to `import` the same specifier, which puts the module in the graph,
+ * or `atomic: 'all'` where the requiring module is not the application's to change or the
+ * specifier has no `import` entry.
  */
 import { isBuiltin } from 'node:module'
 import path from 'node:path'
@@ -22,11 +23,11 @@ import type { UsedContext } from './vite-used.ts'
 import {
   installedDirectoryOf,
   isRootPackage,
+  isUsingNave,
   type Judge,
   judgeOf,
   type Named,
   nearestPackageOf,
-  usesNave,
 } from './vite-consumer-packages.ts'
 import { filePathOf } from './vite-css-id.ts'
 import { isDependencyId } from './vite-module-id.ts'
@@ -136,7 +137,7 @@ async function packageOfTake(
  * build's own root package.
  */
 async function isConsumer(judge: Judge, named: Named): Promise<boolean> {
-  return (await isRootPackage(judge, named)) || (await usesNave(judge, named))
+  return (await isRootPackage(judge, named)) || (await isUsingNave(judge, named))
 }
 
 /**

@@ -4,7 +4,8 @@
  * a specifier of its own, `import * as m from '#cx'`, and uses it only as `m.cx(...)`, builds green
  * and its built CSS holds a rule for the atom it names, with the application importing only the
  * component. The same package handing the member out, `export const cn = m.cx`, still stops the
- * build and names the package's entry, so the green is not a build that reads nothing.
+ * build and names the package's entry, so the green is not a build that reads nothing. A package
+ * that also writes `export {} from '#cx'`, which forwards no name, builds green the same way.
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
@@ -13,9 +14,11 @@ import type { NextApp, Run } from '../helpers/next-app.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { builtAtoms, BUNDLERS, configText, TIMEOUT } from '../helpers/used-atoms-build.ts'
 import { dependency } from '../helpers/used-atoms-fixture.ts'
+import { IMPORT } from '../helpers/used-atoms-rows.ts'
 
 const CALLED = "import * as m from '#cx'\nexport const Menu = (v) => m.cx('flex', v)\n"
 const HANDED_OUT = `${CALLED}export const cn = m.cx\n`
+const FORWARDING_NONE = `${IMPORT}export const Menu = (v) => cx('flex', v)\nexport {} from '#cx'\n`
 const PAGE =
   "import { Menu } from '@acme/ui'\n\nexport default function Page() {\n  return <main className={Menu()} />\n}\n"
 
@@ -39,6 +42,8 @@ interface Builds {
   readonly app: NextApp
   readonly atoms: string[]
   readonly called: Run
+  readonly forwardingAtoms: string[]
+  readonly forwardingNone: Run
   readonly handedOut: Run
 }
 
@@ -56,7 +61,11 @@ describe.skipIf(SKIP_REASON !== undefined)(
         install(app, HANDED_OUT)
         app.delete('.next')
         const handedOut = await app.next(['build', ...flags])
-        builds = { app, atoms, called, handedOut }
+        install(app, FORWARDING_NONE)
+        app.delete('.next')
+        const forwardingNone = await app.next(['build', ...flags])
+        const forwardingAtoms = builtAtoms(app)
+        builds = { app, atoms, called, forwardingAtoms, forwardingNone, handedOut }
       }, TIMEOUT)
       afterAll(async () => {
         await builds.app.remove()
@@ -67,6 +76,13 @@ describe.skipIf(SKIP_REASON !== undefined)(
 
         expect(code, output).toBe(0)
         expect(builds.atoms).toEqual(['flex'])
+      })
+
+      it("a package that also writes export {} from '#cx' builds green, and its CSS holds a rule for flex", () => {
+        const { code, output } = builds.forwardingNone
+
+        expect(code, output).toBe(0)
+        expect(builds.forwardingAtoms).toEqual(['flex'])
       })
 
       it('the same package exporting m.cx stops the build and names its entry', () => {
