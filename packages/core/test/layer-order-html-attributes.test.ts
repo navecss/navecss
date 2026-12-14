@@ -79,6 +79,10 @@ describe('the feeder reads a <style> type, an annotation-xml encoding and an att
   })
 
   it('control: a quote inside a name keeps it whole, so h"ref is no href', () => {
-    expect(stylesOf('<link rel=stylesheet h"ref="/x.css">')).toEqual([])
+    const html = '<link rel=stylesheet h"ref="/x.css">'
+    const [link] = htmlElements(html)
+
+    expect(link!.attributes.keys().toArray()).toEqual(['rel', 'h"ref'])
+    expect(stylesOf(html)).toEqual([])
   })
 })
