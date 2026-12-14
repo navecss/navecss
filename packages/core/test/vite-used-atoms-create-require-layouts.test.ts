@@ -3,9 +3,11 @@
  * when they sit where a package manager puts them. A package's dependencies are found from where
  * Node finds them, the real directory of the package behind a link, which is where pnpm lays
  * them; the build's own root package is the one the root comparison names whatever separators the
- * two paths are written with; a nameless manifest that declares core is the package of the file
- * under it, and one that declares only other packages is judged with the root package; and the
- * root package is read only when a take asks for it.
+ * two paths are written with; a nameless manifest above the file that declares a package is judged
+ * together with the nearest named package above it, or with the root package when no named one
+ * comes first, so one that declares core fails the take, and one that declares only other packages
+ * fails it only when the package it is judged with uses Nave; and the root package is read only
+ * when a take asks for it.
  */
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
