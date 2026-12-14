@@ -8,10 +8,10 @@
  * (`vite-consumer-packages.ts`) fails the build, whether or not that module calls `cx`. A bare
  * specifier names its package; any other names the file `require()` loads from the requiring
  * module, Vite's resolver only where `require()` resolves none, and the package that holds it,
- * judged by its nearest `package.json` outside `node_modules` that has a name or declares
- * dependencies. The remedy is to `import` the same specifier, which puts the module in the graph,
- * or `atomic: 'all'` where the requiring module is not the application's to change or the
- * specifier has no `import` entry.
+ * judged by its nearest `package.json` outside `node_modules` that has a name, declares a package
+ * in one of the three consumer fields, or is the root package's. The remedy is to `import` the
+ * same specifier, which puts the module in the graph, or `atomic: 'all'` where the requiring
+ * module is not the application's to change or the specifier has no `import` entry.
  */
 import { isBuiltin } from 'node:module'
 import path from 'node:path'

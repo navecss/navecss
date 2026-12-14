@@ -120,16 +120,21 @@ export function judgeOf(keepFor: Readonly<Record<string, unknown>>, root: string
 }
 
 /**
- * Whether two directories are the same one, however their separators are written and whether or
- * not either is resolved: Vite gives its root with forward slashes, Node's resolution gives a
- * file's path with the platform's own. `host` is the path module to resolve with.
+ * Whether two directories are the same one, however their separators are written, whatever the
+ * case of a drive letter, and whether or not either is resolved: Vite gives its root with forward
+ * slashes, Node's resolution gives a file's path with the platform's own. `host` is the path
+ * module to resolve with.
  */
 export function isSameDirectory(
   first: string,
   second: string,
   host: Pick<typeof path, 'resolve'> = path,
 ): boolean {
-  const keyOf = (directory: string): string => host.resolve(directory).replaceAll('\\', '/')
+  const keyOf = (directory: string): string =>
+    host
+      .resolve(directory)
+      .replaceAll('\\', '/')
+      .replace(/^[a-z]:/u, (drive) => drive.toUpperCase())
   return keyOf(first) === keyOf(second)
 }
 

@@ -3,6 +3,7 @@
  * reaches at run time, under the `require` conditions, which can differ from the file Vite's
  * resolver picks under the `import` ones.
  */
+import { realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
 
 /**
@@ -19,9 +20,23 @@ export function requiredFileOf(specifier: string, from: string): string | undefi
 }
 
 /**
- * Whether `require()` in `from` loads `file` for `specifier`.
+ * `file` with every link in its path followed, or `file` itself where it cannot be read.
+ */
+function realPathOf(file: string): string {
+  try {
+    return realpathSync(file)
+  } catch {
+    return file
+  }
+}
+
+/**
+ * Whether `require()` in `from` loads `file` for `specifier`. Node names the real path of the file
+ * it loads, while the path of `file` can run through a link (Vite names it so under
+ * `resolve.preserveSymlinks`), so the two are compared by their real paths.
  */
 export function isRequiredAs(specifier: string, from: string, file: string): boolean {
   const required = requiredFileOf(specifier, from)
-  return required?.replaceAll('\\', '/') === file.replaceAll('\\', '/')
+  if (required === undefined) return false
+  return realPathOf(required).replaceAll('\\', '/') === realPathOf(file).replaceAll('\\', '/')
 }

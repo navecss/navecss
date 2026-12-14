@@ -19,7 +19,14 @@ import {
   nearestPackageOf,
 } from '../src/vite-consumer-packages.ts'
 import { CN, CREATE_REQUIRE, onlyTakeLineOf, REMEDY } from './helpers/create-require-rows.ts'
-import { appFiles, buildUsed, makeUsedApp } from './helpers/used-atoms-app.ts'
+import {
+  appFiles,
+  atomLayerAtoms,
+  atoms,
+  buildUsed,
+  makeUsedApp,
+} from './helpers/used-atoms-app.ts'
+import { KEEP_FLEX, runScenario } from './helpers/used-atoms-keepfor.ts'
 import { IMPORT } from './helpers/used-atoms-rows.ts'
 
 const CORE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -210,6 +217,11 @@ describe('AC-used-atoms-52 - row 61: the root package, whatever separators a pat
     expect(isSameDirectory('C:/app2', walked, path.win32)).toBe(false)
   })
 
+  it('a directory on a drive written in the other letter case is the same one', () => {
+    expect(isSameDirectory('c:/app', String.raw`C:\app`, path.win32)).toBe(true)
+    expect(isSameDirectory('c:/app2', String.raw`C:\app`, path.win32)).toBe(false)
+  })
+
   it('a directory written the platform’s own way is the one written with a trailing separator', () => {
     expect(isSameDirectory(`${CORE_ROOT}${path.sep}`, CORE_ROOT)).toBe(true)
     expect(isSameDirectory(path.join(CORE_ROOT, 'src'), CORE_ROOT)).toBe(false)
@@ -231,4 +243,74 @@ describe('AC-used-atoms-52 - row 62: the root package is read when a take first 
       rmSync(root, { recursive: true, force: true })
     }
   })
+})
+
+describe('AC-used-atoms-52 - row 61: the root package when the build’s root is given through a link', () => {
+  it('a take of the application’s own file by #helper fails naming the take when the root package declares core in devDependencies only', async () => {
+    const app = makeUsedApp(
+      appFiles(
+        {
+          'package.json': JSON.stringify({
+            name: 'web',
+            private: true,
+            type: 'module',
+            imports: { '#helper': './src/helper.js' },
+            devDependencies: { '@navecss/core': '*' },
+          }),
+          'src/helper.js': `${IMPORT}export const h = () => cx('block')\n`,
+          'src/App.ts': `${CREATE_REQUIRE}const { h } = createRequire(import.meta.url)('#helper')\nexport const A = [h()]\n`,
+        },
+        ['src/App.ts'],
+      ),
+    )
+    const through = `${app.root}-link`
+    symlinkSync(app.root, through, 'dir')
+    try {
+      const built = await buildUsed({ ...app, root: through }, { options: {} })
+
+      expect(onlyTakeLineOf(built.error, 'src/App.ts', '#helper')).toContain(REMEDY)
+    } finally {
+      rmSync(through, { force: true })
+      app.dispose()
+    }
+  })
+})
+
+describe('AC-used-atoms-52 - row 61: accepted residual, a manifest that declares no package that uses Nave', () => {
+  it.each([
+    ['a nameless package.json', undefined],
+    ['a named package.json', 'legacy'],
+  ] as const)(
+    'a file that calls cx under %s that declares only another package builds green and ships what keepFor stands in for',
+    async (_, name) => {
+      const built = await runScenario({
+        app: {
+          'package.json': JSON.stringify({
+            name: 'web',
+            private: true,
+            type: 'module',
+            dependencies: { '@navecss/core': '*' },
+          }),
+          'src/legacy/package.json': JSON.stringify({
+            ...(name !== undefined && { name }),
+            type: 'module',
+            dependencies: { 'left-pad': '*' },
+          }),
+          'src/legacy/h.js': `${IMPORT}export const h = () => cx('block')\n`,
+        },
+        code: `import { Menu } from '@acme/ui'\n${CREATE_REQUIRE}const { h } = createRequire(import.meta.url)('./legacy/h.js')\nexport const A = [Menu, h()]\n`,
+        imports: ['src/App.ts'],
+        options: { keepFor: KEEP_FLEX },
+        packages: {
+          '@acme/ui': {
+            'index.js': "export { Menu } from './menu.js'\n",
+            'menu.js': `${IMPORT}export const Menu = () => cx('flex')\n`,
+          },
+        },
+      })
+
+      expect(built.error).toBeUndefined()
+      expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+    },
+  )
 })
