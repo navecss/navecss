@@ -92,17 +92,11 @@ describe('AC-used-atoms-52 - rows 55 and 60 with resolve.preserveSymlinks set', 
 })
 
 /**
- * The line of `error` that names the module and its take of `specifier` through `createRequire()`.
+ * The line the build prints for the module of the listed package and its one take of `specifier`
+ * through `createRequire()` whose result it hands on.
  */
-function takeNaming(error: string | undefined, specifier: string): string | undefined {
-  return error
-    ?.split('\n')
-    .find(
-      (line) =>
-        line.includes(MODULE) &&
-        line.includes(`'${specifier}'`) &&
-        line.includes('createRequire()'),
-    )
+function ownFileLine(specifier: string): string {
+  return `${MODULE}: requires '${specifier}' through createRequire() and hands on what it returns. That specifier names a file of the package this module is in, and keepFor stands in for that package's own calls, but the build does not read what createRequire() reaches, so it cannot tell whether what this module hands on is Nave's cx. If it is, a call your code makes through it names classes that ship with no rule, and no keepFor or cxModules entry changes that. Import that specifier instead. If this package is not yours to change, or that specifier does not load through import, ship every atom with atomic: 'all' in navePlugin().`
 }
 
 describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of its own file that it hands on', () => {
@@ -121,7 +115,9 @@ describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of its
         packages: { '@acme/ui': files },
       })
 
-      expect(takeNaming(built.error, '#cx'), built.error ?? 'green, no error').toBeDefined()
+      expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(
+        ownFileLine('#cx'),
+      )
     },
   )
 
@@ -140,10 +136,9 @@ describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of its
         packages: { '@acme/ui': files },
       })
 
-      expect(
-        takeNaming(built.error, './cx-wrap.cjs'),
-        built.error ?? 'green, no error',
-      ).toBeDefined()
+      expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(
+        ownFileLine('./cx-wrap.cjs'),
+      )
     },
   )
 })

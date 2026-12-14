@@ -454,7 +454,7 @@ describe('AC-used-atoms-52 - row 60: a listed package whose #cx maps require and
   )
 
   it.each(LISTS)(
-    'createRequire(), require to another file and import to Nave’s cx, listed with %s, is green: Node loads the other file',
+    'createRequire(), require to another file and import to Nave’s cx, listed with %s, fails as a take of its own file it hands on: Node loads the other file',
     async (_, keepFor) => {
       const files = acmeStatic(
         `${CREATE_REQUIRE}export const cn = createRequire(import.meta.url)('#cx').cx\n`,
@@ -463,8 +463,10 @@ describe('AC-used-atoms-52 - row 60: a listed package whose #cx maps require and
       )
       const built = await run(APP, { '@acme/ui': files }, { keepFor })
 
-      expect(built.error).toBeUndefined()
-      expect(built.warnings).toEqual([])
+      expect(built.error, 'green, no error').toContain(
+        "node_modules/@acme/ui/index.js: requires '#cx' through createRequire() and hands on what it returns.",
+      )
+      expect(built.error).not.toContain(LINE)
     },
   )
 

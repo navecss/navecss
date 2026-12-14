@@ -5,12 +5,16 @@
  * it declares there a package that uses Nave, each dependency found from the declaring package's
  * own directory, the real one behind a link, where a package manager lays them. A package of the
  * `@navecss/` scope is Nave's own, so it never counts and the walk does not enter it. A file
- * outside `node_modules` is judged by the nearest `package.json` above it that names itself or
- * declares a consumer field, and the build's own root package always uses Nave, whatever field
- * declares core, since the build running this plugin uses it.
+ * outside `node_modules` belongs to the nearest `package.json` above it that names itself, or to
+ * the root package's, and every manifest with no name on the way up that declares a consumer field
+ * is judged too. The build's own root package always uses Nave, whatever field declares core,
+ * since the build running this plugin uses it. The answer for a package is kept by its name and
+ * its real directory, so two names linking one directory are each judged by their own.
  */
 import { readFile, realpath } from 'node:fs/promises'
 import path from 'node:path'
+
+import { isSamePath } from './vite-required-file.ts'
 
 /**
  * A package's manifest, as far as this check reads it.
@@ -23,7 +27,7 @@ interface Manifest {
 }
 
 /**
- * A package: its name, and the directory its manifest sits in when the build found it.
+ * A package: its name (empty for a manifest with none), and the directory its manifest sits in when the build found it.
  */
 export interface Named {
   readonly name: string
@@ -128,41 +132,58 @@ export function judgeOf(keepFor: Readonly<Record<string, unknown>>, root: string
 export function isSameDirectory(
   first: string,
   second: string,
-  host: Pick<typeof path, 'resolve'> = path,
+  host: Pick<typeof path, 'resolve' | 'sep'> = path,
 ): boolean {
-  const keyOf = (directory: string): string =>
-    host
-      .resolve(directory)
-      .replaceAll('\\', '/')
-      .replace(/^[a-z]:/u, (drive) => drive.toUpperCase())
-  return keyOf(first) === keyOf(second)
+  return isSamePath(first, second, host)
 }
 
 /**
- * Whether a manifest with no name still stands for its package: it is the root package's, or it
- * declares a package in one of the consumer fields. One that does neither, such as a
- * `{"type":"module"}` in a `dist` folder, is a folder's setting and not a package.
+ * The package a file outside `node_modules` belongs to, and the manifests with no name above the
+ * file that declare a consumer field, which are judged with it.
  */
-function isPackageWithoutName(manifest: Manifest, isRoot: boolean): boolean {
-  return isRoot || declaredNames(manifest).length > 0
+export interface Owner extends Named {
+  readonly nameless: readonly Named[]
+}
+
+/**
+ * The owner of a file no manifest that names itself reaches: the root package, or, when the build
+ * has none, the nearest manifest with no name that declares a consumer field.
+ */
+async function rootOwnerOf(
+  judge: Judge,
+  rootDirectory: string | undefined,
+  nameless: readonly Named[],
+): Promise<Owner | undefined> {
+  if (rootDirectory !== undefined) {
+    const { name } = (await manifestIn(judge, rootDirectory)) ?? {}
+    return { name: typeof name === 'string' ? name : '', directory: rootDirectory, nameless }
+  }
+  const [first, ...rest] = nameless
+  return first && { ...first, nameless: rest }
 }
 
 /**
  * The package a file outside `node_modules` belongs to: the nearest `package.json` above it that
- * names itself, or, with no name, is the root package's or declares a consumer field.
+ * names itself, or the root package's. A manifest with no name on the way up that declares a
+ * package in one of the consumer fields does not end the lookup: it is returned in `nameless`, to
+ * be judged too. One that declares none, such as a `{"type":"module"}` in a `dist` folder, is a
+ * folder's setting and is passed over. A file no such manifest reaches belongs to the root
+ * package.
  */
-export async function nearestPackageOf(judge: Judge, file: string): Promise<Named | undefined> {
+export async function nearestPackageOf(judge: Judge, file: string): Promise<Owner | undefined> {
   const rootDirectory = await judge.rootDirectory()
+  const nameless: Named[] = []
   let directory = path.dirname(file)
   for (;;) {
     const manifest = await manifestIn(judge, directory)
-    const name = typeof manifest?.name === 'string' ? manifest.name : ''
-    const isRoot = rootDirectory !== undefined && isSameDirectory(directory, rootDirectory)
-    if (manifest !== undefined && (name !== '' || isPackageWithoutName(manifest, isRoot))) {
-      return { name, directory }
+    if (manifest !== undefined) {
+      const name = typeof manifest.name === 'string' ? manifest.name : ''
+      const isRoot = rootDirectory !== undefined && isSameDirectory(directory, rootDirectory)
+      if (name !== '' || isRoot) return { name, directory, nameless }
+      if (declaredNames(manifest).length > 0) nameless.push({ name: '', directory })
     }
     const parent = path.dirname(directory)
-    if (parent === directory) return undefined
+    if (parent === directory) return rootOwnerOf(judge, rootDirectory, nameless)
     directory = parent
   }
 }
@@ -219,10 +240,10 @@ async function isReachingNave(judge: Judge, start: Named): Promise<boolean> {
   const pending = [start]
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     if (next.name.startsWith('@navecss/')) continue
+    if (Object.hasOwn(judge.keepFor, next.name)) return true
     const { key, named } = await realOf(next)
     if (seen.has(key)) continue
     seen.add(key)
-    if (Object.hasOwn(judge.keepFor, named.name)) return true
     const { directory } = named
     if (directory === undefined) continue
     const manifest = await manifestIn(judge, directory)
@@ -234,11 +255,12 @@ async function isReachingNave(judge: Judge, start: Named): Promise<boolean> {
 }
 
 /**
- * Whether the package uses Nave: the answer is read once per package and build, by its real
- * directory.
+ * Whether the package uses Nave: the answer is read once per package and build, by its name and its
+ * real directory, since `keepFor` lists a name and two names can link one directory.
  */
 export async function isUsingNave(judge: Judge, named: Named): Promise<boolean> {
-  const { key } = await realOf(named)
+  const { key: directoryKey } = await realOf(named)
+  const key = `${named.name}\0${directoryKey}`
   const known = judge.answers.get(key)
   if (known) return known
   const answer = isReachingNave(judge, named)
