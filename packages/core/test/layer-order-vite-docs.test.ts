@@ -1,0 +1,284 @@
+/**
+ * What core's README and its changeset say of the Vite check: the inline statement it prints, what
+ * the check counts and the limit that follows, what it does not check and why, and the release
+ * notice. Read at test time, by subject, never by sentence bytes.
+ */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+import * as collect from '../src/collect.ts'
+import { layersStatement, layersStatementOf, orderStatementLine } from './helpers/astro-readme.ts'
+import { scanForBrainReferences } from './helpers/brain-reference-scan.ts'
+import {
+  isStyleFirstInViteHead,
+  readTracked,
+  REPO_ROOT,
+  VITE_HEADING,
+  viteFence,
+  viteStatement,
+} from './helpers/layer-order-fences.ts'
+import { hasSentence, sectionOrEmpty } from './helpers/layer-order-markdown.ts'
+
+const CORE_README = 'packages/core/README.md'
+const CHANGESET = '.changeset/layer-order-guard-core.md'
+
+const viteSection = (readme = readTracked(CORE_README)): string =>
+  sectionOrEmpty(VITE_HEADING, readme)
+
+/**
+ * The sentences of `text`, whitespace folded, lower case, split where a sentence ends.
+ */
+const sentencesOf = (text: string): string[] =>
+  text
+    .replaceAll(/\s+/g, ' ')
+    .toLowerCase()
+    .split(/(?<=[.!?])\s+(?=[`a-z<[])/)
+    .map((sentence) => sentence.trim())
+
+describe('AC-layer-order-guard-31 (Vite fence): the inline statement the Vite section prints is the one @navecss/core/layers ships', () => {
+  it('equals layers.css with its comments removed, the fence’s wrapping folded', () => {
+    expect(viteStatement(readTracked(CORE_README))).toBe(layersStatement())
+  })
+
+  it('is the first element of <head> in the fence', () => {
+    const { body } = viteFence(readTracked(CORE_README))
+
+    expect(isStyleFirstInViteHead(body)).toBe(true)
+  })
+
+  it('control: a fence with another element ahead of the <style> is reported', () => {
+    const body = viteFence(readTracked(CORE_README)).body.replace(
+      '<head>',
+      '<head>\n  <meta charset="utf-8" />',
+    )
+
+    expect(isStyleFirstInViteHead(body)).toBe(false)
+  })
+
+  it('control: a copy of layers.css with two layer names swapped reports a difference', () => {
+    const css = readFileSync(path.join(REPO_ROOT, 'packages/core/src/layers.css'), 'utf8')
+    const swapped = css.replace(
+      'tokens.defaults, tokens.presets',
+      'tokens.presets, tokens.defaults',
+    )
+
+    expect(viteStatement(readTracked(CORE_README))).not.toBe(layersStatementOf(swapped))
+  })
+
+  it('control: the Astro fence still equals it, so the three copies agree', () => {
+    const astro = orderStatementLine()
+      .replace(/^<style is:inline>/, '')
+      .replace(/<\/style>$/, '')
+
+    expect(astro).toBe(viteStatement(readTracked(CORE_README)))
+  })
+})
+
+/**
+ * What the Vite section is missing of the exclusions and the residual, by name.
+ */
+function viteSectionProblems(section: string): string[] {
+  const sentences = sentencesOf(section)
+  const counts = sentences.findIndex(
+    (sentence) =>
+      sentence.includes('inside `@media`') &&
+      sentence.includes('`media` attribute') &&
+      sentence.includes('counts'),
+  )
+  const residual = counts === -1 ? '' : (sentences[counts + 1] ?? '')
+  const checks: Readonly<Record<string, boolean>> = {
+    'the conditional @layer that counts': counts !== -1,
+    'the residual, right after it': [
+      'cannot know which conditions hold where the page is viewed',
+      'condition is false',
+      'order holds in the browser',
+    ].every((fact) => residual.includes(fact)),
+    'the fix clears the residual too': (sentences[counts + 2] ?? '').includes(
+      'clears that failure too',
+    ),
+    'builds whose HTML pages Vite does not write, with Astro and the reason': hasSentence(
+      section,
+      'html pages vite does not write',
+      'the framework writes them',
+      'astro',
+    ),
+    'CSS a page’s scripts add after it loads': hasSentence(
+      section,
+      "page's scripts add after it loads",
+    ),
+    'the dev server, with the reason': hasSentence(section, 'the dev server', 'writes no bundle'),
+  }
+  return Object.entries(checks)
+    .filter(([, isPresent]) => !isPresent)
+    .map(([name]) => name)
+}
+
+describe('AC-layer-order-guard-23 (Vite set): the Vite section states each exclusion and the residual, with their reasons', () => {
+  it('nothing is missing', () => {
+    expect(viteSectionProblems(viteSection())).toEqual([])
+  })
+
+  it.each([
+    [
+      'builds whose HTML pages Vite does not write, with Astro and the reason',
+      /a build whose HTML pages Vite does not write[^;]*; /,
+    ],
+    [
+      'CSS a page’s scripts add after it loads',
+      /CSS that a page's scripts add after it loads[^;]*; /,
+    ],
+    ['the dev server, with the reason', /and the dev server, which writes no bundle/],
+  ])('control: a copy without %s reds the row', (name, pattern) => {
+    const folded = viteSection().replaceAll(/\s+/g, ' ')
+    const removed = folded.replace(pattern, '')
+
+    expect(removed).not.toBe(folded)
+    expect(viteSectionProblems(removed)).toContain(name)
+  })
+
+  it('control: a copy without the residual sentence reds the row', () => {
+    const folded = viteSection().replaceAll(/\s+/g, ' ')
+    const removed = folded.replace(/The build cannot know[^.]*\./, '')
+
+    expect(removed).not.toBe(folded)
+    expect(viteSectionProblems(removed)).toContain('the residual, right after it')
+  })
+})
+
+/**
+ * The items of the Vite section's "not checked" sentence.
+ */
+function notChecked(section: string): string[] {
+  const sentence = sentencesOf(section).find((text) => text.includes('are not checked:'))
+  if (sentence === undefined) return []
+  return sentence
+    .slice(sentence.indexOf(':') + 1)
+    .split(/;\s*(?:and\s+)?/)
+    .map((item) => item.replace(/\.$/, '').trim())
+    .filter((item) => item !== '')
+}
+
+/**
+ * Each exclusion's behaviour row, or `docs only`.
+ */
+const SUBJECTS: readonly (readonly [RegExp, string])[] = [
+  [/html pages vite does not write/, 'AC-layer-order-guard-11'],
+  [/the dev server/, 'AC-layer-order-guard-39'],
+  [/scripts add after it loads/, 'docs only'],
+]
+
+const subjectOf = (item: string): string | undefined =>
+  SUBJECTS.find(([pattern]) => pattern.test(item))?.[1]
+
+describe('AC-layer-order-guard-24 (Vite rows): each exclusion is shown as behaviour or listed as docs only', () => {
+  it('the section lists three, and each has a row or is docs only', () => {
+    expect(notChecked(viteSection()).map((item) => subjectOf(item))).toEqual([
+      'AC-layer-order-guard-11',
+      'docs only',
+      'AC-layer-order-guard-39',
+    ])
+  })
+
+  it('the pages that pass silently are behaviour rows too: none (AC-37) and only the token layers (AC-46)', () => {
+    expect(
+      hasSentence(
+        viteSection(),
+        "registers none of nave's layers passes",
+        'only the two token layers',
+      ),
+    ).toBe(true)
+  })
+
+  it('control: an exclusion with no row and not listed reds the row', () => {
+    const section = viteSection().replace(
+      'and the dev server, which',
+      'the preview server, which serves it; and the dev server, which',
+    )
+
+    expect(notChecked(section).map((item) => subjectOf(item))).toContain(undefined)
+  })
+})
+
+/**
+ * What the core changeset is missing, by name.
+ */
+function changesetProblems(text: string): string[] {
+  const body = text.replaceAll(/\s+/g, ' ')
+  const named = Object.keys(collect).filter((name) => body.includes(`\`${name}()\``))
+  const checks: Readonly<Record<string, boolean>> = {
+    'a @navecss/core minor': text.startsWith("---\n'@navecss/core': minor\n---"),
+    'the failure notice, naming the build':
+      body.includes('`vite build` now fails') && body.includes('where it passed before'),
+    'the exported reader, by its real name':
+      named.includes('replayLayerOrder') && !/`<[^>]+>\(\)`/.test(body),
+    'the residual':
+      body.includes('counts even where its condition is false') &&
+      body.includes('the same fix clears it'),
+    'another site’s stylesheet warns, and the <style> fixes it':
+      body.includes("another site's URL") &&
+      body.includes('it warns') &&
+      body.includes("`<style>` first in the page's `<head>`"),
+    'the "some" warning': body.includes("some of Nave's seven layers and not all gets a warning"),
+    'no public file called unreadable': !/public[^.]*unreadable|unreadable[^.]*public/i.test(body),
+  }
+  return Object.entries(checks)
+    .filter(([, isPresent]) => !isPresent)
+    .map(([name]) => name)
+}
+
+describe('AC-layer-order-guard-27 (core): the core changeset', () => {
+  const text = readTracked(CHANGESET)
+
+  it('is a @navecss/core minor that says everything the release owes', () => {
+    expect(changesetProblems(text)).toEqual([])
+  })
+
+  it('holds no private tracker reference, persona id or dated id', () => {
+    expect(() => scanForBrainReferences(text, CHANGESET)).not.toThrow()
+  })
+
+  it('the group stays fixed: tokens, core and prune', () => {
+    const config = JSON.parse(readTracked('.changeset/config.json')) as { fixed: string[][] }
+
+    expect(config.fixed).toContainEqual(['@navecss/tokens', '@navecss/core', '@navecss/prune'])
+  })
+
+  it('the exclusions it lists are Vite’s: Astro’s pages and the dev server', () => {
+    expect(hasSentence(text, 'html pages vite does not write', 'astro')).toBe(true)
+    expect(hasSentence(text, 'the dev server')).toBe(true)
+  })
+
+  it('the exports table row for collect names the layer order, at the width of the row it replaced', () => {
+    const row = readTracked(CORE_README)
+      .split('\n')
+      .find((line) => line.startsWith('| `@navecss/core/collect`'))
+
+    expect(row).toContain('the layer order of a page')
+    expect(row!.split('|', 3)[2]!.trim()).toHaveLength(113)
+  })
+
+  it.each([
+    [
+      'a @navecss/core minor',
+      (copy: string) => copy.replace("'@navecss/core': minor", "'@navecss/core': patch"),
+    ],
+    [
+      'the failure notice, naming the build',
+      (copy: string) => copy.replace(/where it\s+passed before/, 'as before'),
+    ],
+    [
+      'the exported reader, by its real name',
+      (copy: string) => copy.replace('`replayLayerOrder()`', '`<reader>()`'),
+    ],
+    [
+      'no public file called unreadable',
+      (copy: string) => `${copy}\nA file in \`public/\` is unreadable too.\n`,
+    ],
+  ])('control: a copy without %s reds the row', (name, change) => {
+    const copy = change(text)
+
+    expect(copy).not.toBe(text)
+    expect(changesetProblems(copy)).toContain(name)
+  })
+})

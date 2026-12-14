@@ -5,7 +5,9 @@
  * twice. Once before any other plugin's `generateBundle`, while every stylesheet Astro will inline
  * or rename is still in the bundle; and once after them all, for what other plugins add late. The
  * first pass only records what it read, and the second raises, so a failure is the post-ordered
- * plugin's, as it always was, and a stylesheet both passes read is one asset, not two.
+ * plugin's, as it always was, and a stylesheet both passes read is one asset, not two. The second
+ * pass then checks the layer order of each HTML page the bundle holds, which Vite has written by
+ * then.
  */
 import type { Finding } from './directive/findings.ts'
 import type { LayerReading } from './vite-emit.ts'
@@ -15,6 +17,7 @@ import type { UsedContext } from './vite-used.ts'
 import { formatFinding } from './directive/findings.ts'
 import { layerMessage, mismatchLines, readLayers } from './vite-emit.ts'
 import { canWriteStylesheets, emittedSet } from './vite-emitted.ts'
+import { checkLayerOrder } from './vite-layer-order.ts'
 import { scanAssets, scanMessage } from './vite-scan.ts'
 import { noteWholeAssets, withoutWholeAssets } from './vite-whole.ts'
 
@@ -143,11 +146,14 @@ function failOnFindings(ctx: BundleContext, read: Read): void {
 }
 
 /**
- * The second pass's verdict: what both passes read, against the set the environment filtered with.
+ * The second pass's verdict: what both passes read, against the set the environment filtered with,
+ * and then the layer order of each HTML page the bundle holds.
  */
 function raise(
   ctx: BundleContext,
+  context: UsedContext,
   seen: {
+    readonly bundle: Readonly<Record<string, BundleEntry>>
     readonly emitted: ReadonlySet<string> | undefined
     readonly output: object
     readonly read: Read
@@ -156,6 +162,7 @@ function raise(
   reads.delete(seen.output)
   if (seen.emitted) failOnMismatch(ctx, mismatchLines(seen.read.layer, seen.emitted))
   failOnFindings(ctx, seen.read)
+  checkLayerOrder(ctx, seen.bundle, context)
 }
 
 /**
@@ -175,5 +182,5 @@ export function checkBundle(
   const output = typeof options === 'object' && options !== null ? options : bundle
   const written = readWritten(ctx, context, { bundle, output })
   const read = accumulate({ bundle, output }, written?.layer, written !== undefined)
-  if (pass === 'post') raise(ctx, { emitted: written?.emitted, output, read })
+  if (pass === 'post') raise(ctx, context, { bundle, emitted: written?.emitted, output, read })
 }

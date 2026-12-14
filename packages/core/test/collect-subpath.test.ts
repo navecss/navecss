@@ -114,7 +114,7 @@ describe('AC-nextjs-used-atoms-08 — the reader is one public, parser-free subp
     expect(collect.resolveUsedOptions).toBeTypeOf('function')
   })
 
-  it('exports exactly the reader, the report, its cause, the option validation, the layer pruner, the judgement of re-exports, the test of an unbound import of cx and the helpers they share', async () => {
+  it('exports exactly the reader, the report, its cause, the option validation, the layer pruner, the judgement of re-exports, the test of an unbound import of cx, the layer order reader and the helpers they share', async () => {
     const collect = (await import(pathToFileURL(path.join(DIST, 'collect.js')).href)) as Record<
       string,
       unknown
@@ -130,6 +130,7 @@ describe('AC-nextjs-used-atoms-08 — the reader is one public, parser-free subp
       'keptAtoms',
       'pruneAtomicLayer',
       'readModule',
+      'replayLayerOrder',
       'resolveUsedOptions',
       'unprunedAtoms',
       'withRestorers',
@@ -204,10 +205,10 @@ describe('AC-nextjs-used-atoms-08 — the reader is one public, parser-free subp
     }
   })
 
-  it('has an Exports-table row for the subpath that says it is not meant for application code', () => {
+  it('has an Exports-table row for the subpath that says it is not for application code', () => {
     const readme = readFileSync(path.join(ROOT, 'README.md'), 'utf8')
     const row = readme.split('\n').find((line) => line.startsWith('| `@navecss/core/collect`'))
     expect(row).toBeDefined()
-    expect(row).toContain('not meant for application code')
+    expect(row).toMatch(/not (?:meant )?for application code/)
   })
 })

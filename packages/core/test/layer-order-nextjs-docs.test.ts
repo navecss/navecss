@@ -34,6 +34,7 @@ import {
   REPO_ROOT,
   trackedInlineStatements,
   trackedNoErrorSentences,
+  VITE_HEADING,
 } from './helpers/layer-order-fences.ts'
 import {
   brokenAnchors,
@@ -471,9 +472,10 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
 })
 
 describe('AC-layer-order-guard-22: the only inline order statements in the docs are the ones that work', () => {
-  it('the tracked Markdown files hold two: Astro’s, and the Pages Router’s _document', () => {
+  it('the tracked Markdown files hold three: the Pages Router’s _document, the Vite page’s and Astro’s', () => {
     expect(trackedInlineStatements()).toEqual([
       { file: DOC_PATHS.coreReadme, heading: RECIPE_HEADING, isAppRouter: false },
+      { file: DOC_PATHS.coreReadme, heading: VITE_HEADING, isAppRouter: false },
       { file: DOC_PATHS.coreReadme, heading: '#### Astro', isAppRouter: false },
     ])
   })

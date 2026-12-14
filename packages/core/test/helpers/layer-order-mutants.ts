@@ -52,7 +52,7 @@ function textOf(entry: LayerOrderEntry): string | undefined {
 /**
  * Text with comments removed and whitespace folded.
  */
-function folded(css: string): string {
+export function folded(css: string): string {
   return css
     .replaceAll(/\/\*[\s\S]*?\*\//g, '')
     .replaceAll(/\s+/g, ' ')
