@@ -33,7 +33,7 @@ export function readLockfile(): string {
  * or tildes open one, and a line of the same character, at least as long and with nothing after
  * it, closes it.
  */
-function fenceAfter(open: string | undefined, line: string): string | undefined {
+export function fenceAfter(open: string | undefined, line: string): string | undefined {
   const match = /^ {0,3}(`{3,}|~{3,})/.exec(line)
   const marker = match?.[1]
   if (open === undefined) return marker

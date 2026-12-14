@@ -126,10 +126,16 @@ function renderLayersSection(sources: SkillGuideSources): string[] {
     '',
     'The order holds only if it is the first `@layer` declaration the page sees:',
     'a stylesheet that declares a layer and loads earlier fixes that layer’s position first,',
-    'and the order inverts with no error.',
+    'and the order inverts; the browser reports nothing.',
     'So keep `@navecss/core/layers`, the order statement alone, as the first import of the',
     'entry stylesheet, and load that stylesheet before anything that brings its own stylesheet,',
     'components included.',
+    'On Next.js’s App Router the entry is the root layout: import it first there, and never put',
+    'the order statement in an inline `<style>`, which Next.js places after its stylesheets.',
+    'An `@import` of another site’s stylesheet, such as a font provider’s, breaks the order if',
+    'that stylesheet declares a layer: Vite and Next.js can move the `@import` above the order',
+    'statement. On the App Router, load it with a `<link>` in the root layout’s `<head>` instead;',
+    'on Vite, put the order statement in a `<style>` first in the page’s `<head>`.',
     '',
     'Your own component CSS goes in `@layer components.consumer`; a deliberate exception goes in',
     '`@layer overrides`, which beats every other layer. A rule left outside any layer beats them',
@@ -278,10 +284,7 @@ export async function generate(sources?: SkillGuideSources): Promise<string> {
   ]
 
   const markdown = `${lines.join('\n').trimEnd()}\n`
-  return format(markdown, {
-    ...(await resolveConfig(OUTPUT_PATH)),
-    parser: 'markdown',
-  })
+  return format(markdown, { ...(await resolveConfig(OUTPUT_PATH)), parser: 'markdown' })
 }
 
 // Compare REALPATHS rather than a raw `file://` URL built from process.argv[1] (that older form
