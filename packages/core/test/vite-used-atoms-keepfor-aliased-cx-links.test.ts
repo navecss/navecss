@@ -204,6 +204,62 @@ describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of its
   })
 })
 
+describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of a dependency installed inside it', () => {
+  const NESTED = {
+    'node_modules/left-pad/index.js': 'module.exports = (s) => s\n',
+    'node_modules/left-pad/package.json': JSON.stringify({ name: 'left-pad', version: '1.0.0' }),
+  }
+  const MENU_ONLY = "import { Menu } from '@acme/ui'\nexport const A = [Menu]\n"
+
+  it.each(LISTS)(
+    'a nested dependency handed on builds green with the application’s atoms, listed with %s',
+    async (_, keepFor) => {
+      const files = acme(
+        `${CREATE_REQUIRE}export const pad = createRequire(import.meta.url)('left-pad')\n`,
+        { '#cx': '@navecss/core/cx' },
+        NESTED,
+      )
+      const built = await runScenario({
+        app: {},
+        code: MENU_ONLY,
+        options: { keepFor },
+        packages: { '@acme/ui': files },
+      })
+
+      expect(built.error).toBeUndefined()
+      expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+    },
+  )
+
+  it('a file of the package itself taken by its own name, handed on, still fails', async () => {
+    const files = acme(
+      `${CREATE_REQUIRE}export const cn = createRequire(import.meta.url)('@acme/ui/cx-wrap.cjs').cx\n`,
+      { '#cx': '@navecss/core/cx' },
+      {
+        ...WRAPPER,
+        ...NESTED,
+        'package.json': JSON.stringify({
+          name: '@acme/ui',
+          version: '1.0.0',
+          type: 'module',
+          exports: { '.': './index.js', './cx-wrap.cjs': './cx-wrap.cjs' },
+          dependencies: { '@navecss/core': '*' },
+        }),
+      },
+    )
+    const built = await runScenario({
+      app: {},
+      code: APP,
+      options: { keepFor: KEEP_FLEX },
+      packages: { '@acme/ui': files },
+    })
+
+    expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(
+      ownFileLine('@acme/ui/cx-wrap.cjs'),
+    )
+  })
+})
+
 describe('AC-used-atoms-52 - row 60: a createRequire() of a name only Vite knows', () => {
   it('a Vite alias to Nave’s cx taken by createRequire() in a listed package builds green with no message', async () => {
     const built = await runScenario({
