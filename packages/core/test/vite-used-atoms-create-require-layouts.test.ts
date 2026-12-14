@@ -4,7 +4,8 @@
  * Node finds them, the real directory of the package behind a link, which is where pnpm lays
  * them; the build's own root package is the one the root comparison names whatever separators the
  * two paths are written with; a nameless manifest that declares core is the package of the file
- * under it; and the root package is read only when a take asks for it.
+ * under it, and one that declares only other packages is judged with the root package; and the
+ * root package is read only when a take asks for it.
  */
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -198,7 +199,7 @@ describe('AC-used-atoms-52 - row 61: a nameless manifest outside node_modules', 
       write(root, 'lib/x.js', 'export const x = 1\n')
       const judge = judgeOf({}, root)
 
-      expect(await nearestPackageOf(judge, path.join(root, 'lib/x.js'))).toEqual({
+      expect(await nearestPackageOf(judge, path.join(root, 'lib/x.js'))).toMatchObject({
         name: 'web',
         directory: root,
       })
@@ -276,41 +277,117 @@ describe('AC-used-atoms-52 - row 61: the root package when the build’s root is
   })
 })
 
-describe('AC-used-atoms-52 - row 61: accepted residual, a manifest that declares no package that uses Nave', () => {
+/**
+ * The application module that imports `Menu` and takes `h` from `specifier` through
+ * `createRequire()`, and calls it.
+ */
+function takingHelper(specifier: string): string {
+  return `import { Menu } from '@acme/ui'\n${CREATE_REQUIRE}const { h } = createRequire(import.meta.url)('${specifier}')\nexport const A = [Menu, h()]\n`
+}
+
+describe('AC-used-atoms-52 - row 61: a nameless manifest that declares no package that uses Nave', () => {
+  const ROOT = {
+    'package.json': JSON.stringify({
+      name: 'web',
+      private: true,
+      type: 'module',
+      dependencies: { '@navecss/core': '*' },
+    }),
+  }
+  const ACME_PACKAGE = {
+    '@acme/ui': {
+      'index.js': "export { Menu } from './menu.js'\n",
+      'menu.js': `${IMPORT}export const Menu = () => cx('flex')\n`,
+    },
+  }
+  const H = `${IMPORT}export const h = () => cx('block')\n`
+
+  it('a file under a nameless package.json that declares only another package fails naming the take, since the root package is a consumer', async () => {
+    const specifier = './legacy/h.js'
+    const built = await runScenario({
+      app: {
+        ...ROOT,
+        'src/legacy/package.json': JSON.stringify({
+          type: 'module',
+          dependencies: { 'left-pad': '*' },
+        }),
+        'src/legacy/h.js': H,
+      },
+      code: takingHelper(specifier),
+      imports: ['src/App.ts'],
+      options: { keepFor: KEEP_FLEX },
+      packages: ACME_PACKAGE,
+    })
+
+    expect(onlyTakeLineOf(built.error, 'src/App.ts', specifier)).toContain(REMEDY)
+  })
+
+  it('a file under a named package.json that declares only another package builds green and ships what keepFor stands in for', async () => {
+    const built = await runScenario({
+      app: {
+        ...ROOT,
+        'src/legacy/package.json': JSON.stringify({
+          name: 'legacy',
+          type: 'module',
+          dependencies: { 'left-pad': '*' },
+        }),
+        'src/legacy/h.js': H,
+      },
+      code: takingHelper('./legacy/h.js'),
+      imports: ['src/App.ts'],
+      options: { keepFor: KEEP_FLEX },
+      packages: ACME_PACKAGE,
+    })
+
+    expect(built.error).toBeUndefined()
+    expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+  })
+
   it.each([
-    ['a nameless package.json', undefined],
-    ['a named package.json', 'legacy'],
+    ['a nameless {"type":"module"} folder manifest', { type: 'module' }],
+    [
+      'a nameless manifest that declares only another package',
+      { type: 'module', dependencies: { 'left-pad': '*' } },
+    ],
   ] as const)(
-    'a file that calls cx under %s that declares only another package builds green and ships what keepFor stands in for',
-    async (_, name) => {
+    '%s inside a named package that is no consumer is judged by that package and builds green',
+    async (_, inner) => {
       const built = await runScenario({
         app: {
-          'package.json': JSON.stringify({
-            name: 'web',
-            private: true,
-            type: 'module',
-            dependencies: { '@navecss/core': '*' },
-          }),
-          'src/legacy/package.json': JSON.stringify({
-            ...(name !== undefined && { name }),
-            type: 'module',
-            dependencies: { 'left-pad': '*' },
-          }),
-          'src/legacy/h.js': `${IMPORT}export const h = () => cx('block')\n`,
+          ...ROOT,
+          'src/legacy/package.json': JSON.stringify({ name: 'legacy', type: 'module' }),
+          'src/legacy/dist/package.json': JSON.stringify(inner),
+          'src/legacy/dist/h.js': H,
         },
-        code: `import { Menu } from '@acme/ui'\n${CREATE_REQUIRE}const { h } = createRequire(import.meta.url)('./legacy/h.js')\nexport const A = [Menu, h()]\n`,
+        code: takingHelper('./legacy/dist/h.js'),
         imports: ['src/App.ts'],
         options: { keepFor: KEEP_FLEX },
-        packages: {
-          '@acme/ui': {
-            'index.js': "export { Menu } from './menu.js'\n",
-            'menu.js': `${IMPORT}export const Menu = () => cx('flex')\n`,
-          },
-        },
+        packages: ACME_PACKAGE,
       })
 
       expect(built.error).toBeUndefined()
       expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
     },
   )
+
+  it('a nameless manifest that declares core fails naming the take, even inside a named package that is no consumer', async () => {
+    const specifier = './legacy/dist/h.js'
+    const built = await runScenario({
+      app: {
+        ...ROOT,
+        'src/legacy/package.json': JSON.stringify({ name: 'legacy', type: 'module' }),
+        'src/legacy/dist/package.json': JSON.stringify({
+          type: 'module',
+          dependencies: { '@navecss/core': '*' },
+        }),
+        'src/legacy/dist/h.js': H,
+      },
+      code: takingHelper(specifier),
+      imports: ['src/App.ts'],
+      options: { keepFor: KEEP_FLEX },
+      packages: ACME_PACKAGE,
+    })
+
+    expect(onlyTakeLineOf(built.error, 'src/App.ts', specifier)).toContain(REMEDY)
+  })
 })

@@ -2,8 +2,8 @@
  * AC-used-atoms-52 rows 55 and 60 where the project keeps Nave's `cx` behind a link: with Vite's
  * `resolve.preserveSymlinks` set, Vite names the link's path for the file while Node's `require()`
  * names the real one, and a `createRequire()` take is judged by the file Node loads. The cells
- * after them pin what a listed package's own `createRequire()` of its files and of a Vite-only
- * alias builds, as accepted residuals.
+ * after them pin what a listed package's own `createRequire()` of its files builds: a file it
+ * hands on fails the build, one it only calls, a `.json` file and a Vite-only alias build green.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -16,6 +16,7 @@ const APP = "import { Menu, cn } from '@acme/ui'\nexport const A = [Menu, cn('bl
 const MENU = `${IMPORT}export const Menu = () => cx('flex')\n`
 const LINE = "node_modules/@acme/ui/index.js: imports cx from '#cx'."
 const UNREAD = 'src/App.ts: imports cx through a specifier the build does not read.'
+const MODULE = 'node_modules/@acme/ui/index.js'
 const LINKED = (): Record<string, unknown> => ({ resolve: { preserveSymlinks: true } })
 const WRAPPER = { 'cx-wrap.cjs': "module.exports = require('@navecss/core/cx')\n" }
 const LISTS = [
@@ -90,9 +91,23 @@ describe('AC-used-atoms-52 - rows 55 and 60 with resolve.preserveSymlinks set', 
   )
 })
 
-describe('AC-used-atoms-52 - row 60: accepted residual, a listed package’s createRequire() of its own file', () => {
+/**
+ * The line of `error` that names the module and its take of `specifier` through `createRequire()`.
+ */
+function takeNaming(error: string | undefined, specifier: string): string | undefined {
+  return error
+    ?.split('\n')
+    .find(
+      (line) =>
+        line.includes(MODULE) &&
+        line.includes(`'${specifier}'`) &&
+        line.includes('createRequire()'),
+    )
+}
+
+describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of its own file that it hands on', () => {
   it.each(LISTS)(
-    'a #cx that require maps to the package’s own wrapper of cx builds green, listed with %s',
+    'a #cx that require maps to the package’s own wrapper of cx fails naming the module and the specifier, listed with %s',
     async (_, keepFor) => {
       const files = acme(
         HANDING_OUT,
@@ -106,13 +121,12 @@ describe('AC-used-atoms-52 - row 60: accepted residual, a listed package’s cre
         packages: { '@acme/ui': files },
       })
 
-      expect(built.error).toBeUndefined()
-      expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+      expect(takeNaming(built.error, '#cx'), built.error ?? 'green, no error').toBeDefined()
     },
   )
 
   it.each(LISTS)(
-    'a createRequire() of the package’s own wrapper of cx by its path builds green, listed with %s',
+    'a createRequire() of the package’s own wrapper of cx by its path fails naming the module and the specifier, listed with %s',
     async (_, keepFor) => {
       const files = acme(
         `${CREATE_REQUIRE}export const cn = createRequire(import.meta.url)('./cx-wrap.cjs').cx\n`,
@@ -126,10 +140,73 @@ describe('AC-used-atoms-52 - row 60: accepted residual, a listed package’s cre
         packages: { '@acme/ui': files },
       })
 
+      expect(
+        takeNaming(built.error, './cx-wrap.cjs'),
+        built.error ?? 'green, no error',
+      ).toBeDefined()
+    },
+  )
+})
+
+describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of its own file that it does not hand on', () => {
+  const MENU_ONLY = "import { Menu } from '@acme/ui'\nexport const A = [Menu]\n"
+
+  it.each(LISTS)(
+    'a file taken by its path and only called builds green with the application’s atoms, listed with %s',
+    async (_, keepFor) => {
+      const files = acme(
+        `${CREATE_REQUIRE}const { cx } = createRequire(import.meta.url)('./cx-wrap.cjs')\nexport const Own = () => cx('flex')\n`,
+        { '#cx': '@navecss/core/cx' },
+        WRAPPER,
+      )
+      const built = await runScenario({
+        app: {},
+        code: MENU_ONLY,
+        options: { keepFor },
+        packages: { '@acme/ui': files },
+      })
+
       expect(built.error).toBeUndefined()
       expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
     },
   )
+
+  it('a .json file of its own, handed on, builds green', async () => {
+    const files = acme(
+      `${CREATE_REQUIRE}export const data = createRequire(import.meta.url)('./data.json')\n`,
+      { '#cx': '@navecss/core/cx' },
+      { 'data.json': '{"a":1}' },
+    )
+    const built = await runScenario({
+      app: {},
+      code: MENU_ONLY,
+      options: { keepFor: KEEP_FLEX },
+      packages: { '@acme/ui': files },
+    })
+
+    expect(built.error).toBeUndefined()
+    expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+  })
+
+  it('a file of its own that only a Vite alias names, handed on, builds green', async () => {
+    const files = acme(
+      `${CREATE_REQUIRE}export const cn = createRequire(import.meta.url)('~wrap').cx\n`,
+      { '#cx': '@navecss/core/cx' },
+      WRAPPER,
+    )
+    const built = await runScenario({
+      app: {},
+      code: APP,
+      config: (root) => ({
+        resolve: { alias: { '~wrap': `${root}/node_modules/@acme/ui/cx-wrap.cjs` } },
+      }),
+      options: { keepFor: KEEP_FLEX },
+      packages: { '@acme/ui': files },
+    })
+
+    expect(built.error).toBeUndefined()
+    expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+  })
 })
 
 describe('AC-used-atoms-52 - row 60: a createRequire() of a name only Vite knows', () => {
