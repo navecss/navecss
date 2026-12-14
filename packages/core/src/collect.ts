@@ -7,8 +7,18 @@
  * tell whether a module hands out the `cx` it imports in a form the reader does not bind. The
  * tree must be the one Vite's parser returns, with no node for a pair of parentheses
  * (`oxc-parser` gives it with `preserveParens: false`); `readModule` throws a `TypeError` on a
- * tree that keeps one. Not meant for application code.
+ * tree that keeps one. It also exposes the layer order reader, `replayLayerOrder`, which replays the
+ * layers a page's stylesheets register, in order, and says whether Nave's order holds. Not meant
+ * for application code.
  */
+export type {
+  ImportedText,
+  LayerCount,
+  LayerOrder,
+  LayerOrderEntry,
+  LayerOrderOptions,
+} from './layer-order-types.ts'
+export { replayLayerOrder } from './layer-order.ts'
 export type { AstNode } from './vite-ast.ts'
 export { CX_SOURCE, readModule } from './vite-collect.ts'
 export type { ModuleReading, ReadOptions } from './vite-collect.ts'
