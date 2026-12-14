@@ -99,8 +99,8 @@ importers:
         specifier: 3.0.0
         version: 3.0.0(stylelint@17.16.0(typescript@6.0.3))
       stylelint-declaration-strict-value:
-        specifier: 1.12.1
-        version: 1.12.1(stylelint@17.16.0(typescript@6.0.3))
+        specifier: 1.13.0
+        version: 1.13.0(stylelint@17.16.0(typescript@6.0.3))
       stylelint-high-performance-animation:
         specifier: 2.0.0
         version: 2.0.0(stylelint@17.16.0(typescript@6.0.3))
@@ -429,8 +429,8 @@ importers:
         specifier: ^17.0.0
         version: 17.16.0(typescript@6.0.3)
       stylelint-declaration-strict-value:
-        specifier: 1.12.1
-        version: 1.12.1(stylelint@17.16.0(typescript@6.0.3))
+        specifier: 1.13.0
+        version: 1.13.0(stylelint@17.16.0(typescript@6.0.3))
     devDependencies:
       '@navecss/tokens':
         specifier: workspace:*
@@ -5819,11 +5819,11 @@ packages:
     peerDependencies:
       stylelint: ^17.0.0
 
-  stylelint-declaration-strict-value@1.12.1:
-    resolution: {integrity: sha512-KSQTXfWboeebH0tw3bZq5ZPLnkUBHvz9PtzAmIaqU7egLvjN7wU/F0tukFBVyGDKQEfDlLNGDNvhI/O1+6KipQ==}
+  stylelint-declaration-strict-value@1.13.0:
+    resolution: {integrity: sha512-d6Wv4qA1j+IcubFy1BjktfOwfXWK4HphJNTnvqKoqD25OqDRpiU/jSAcdZD2tXKg5WBfbH5qq1+bbg4iFzfKow==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
-      stylelint: '>=16 <=17'
+      stylelint: '>=16 <=18'
 
   stylelint-high-performance-animation@2.0.0:
     resolution: {integrity: sha512-wzxxfxJFyL7UKc91427EHmi6gNRXB0cBdsyCfIuXZFRb6Xv1qw8elNbF61e/tJRoRcavAGsZICivVsHCD3Mhug==}
@@ -11949,7 +11949,7 @@ snapshots:
     dependencies:
       stylelint: 17.16.0(typescript@6.0.3)
 
-  stylelint-declaration-strict-value@1.12.1(stylelint@17.16.0(typescript@6.0.3)):
+  stylelint-declaration-strict-value@1.13.0(stylelint@17.16.0(typescript@6.0.3)):
     dependencies:
       regexp.escape: 2.0.1
       stylelint: 17.16.0(typescript@6.0.3)
