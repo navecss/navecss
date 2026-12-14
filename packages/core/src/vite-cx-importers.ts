@@ -19,10 +19,12 @@ import type { UsedContext } from './vite-used.ts'
 
 import { CX_SOURCE } from './vite-collect.ts'
 import { createRequireConsumerLines, isStoodInFor } from './vite-create-require-consumers.ts'
+import { filePathOf } from './vite-css-id.ts'
 import { handedOutSpecifiers } from './vite-cx-handed-out.ts'
 import { isNaveOwn, moduleLabel } from './vite-module-kind.ts'
 import { compareText } from './vite-problems.ts'
 import { createRequireSpecifiersIn } from './vite-require-takes.ts'
+import { isRequiredAs } from './vite-required-file.ts'
 import { type Importer, specifiersOf } from './vite-specifiers.ts'
 import { parseOf } from './vite-takes-host.ts'
 
@@ -59,7 +61,10 @@ export async function candidateOf(
  * Whether `specifier` resolves to `cxId` from `importer`, asked once for each importer and
  * specifier: a subpath import (`#cx`) resolves through the nearest `package.json`, so the same
  * text can name different files from different importers. A relative specifier is asked too, since
- * it can name the installed file.
+ * it can name the installed file. Vite's resolver rejects a specifier its `import` conditions do
+ * not match (a subpath import mapped under `require` only), and for it the answer is the one
+ * `require()` gives from the importer: the file it loads is `cxId`, or none resolves and it is not
+ * `cx`.
  */
 export async function isResolvingToCx(
   ctx: RenderContext,
@@ -71,8 +76,13 @@ export async function isResolvingToCx(
   const key = `${importer.id}\0${specifier}`
   const answered = known.answers.get(key)
   if (answered !== undefined) return answered
-  const resolved = await ctx.resolve?.(specifier, importer.id)
-  const isCx = resolved?.id === known.cxId
+  let isCx: boolean
+  try {
+    const resolved = await ctx.resolve?.(specifier, importer.id)
+    isCx = resolved?.id === known.cxId
+  } catch {
+    isCx = isRequiredAs(specifier, filePathOf(importer.id), filePathOf(known.cxId))
+  }
   known.answers.set(key, isCx)
   return isCx
 }

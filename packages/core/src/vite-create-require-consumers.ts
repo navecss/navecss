@@ -1,75 +1,53 @@
 /**
- * A `createRequire()` take of a module of a package that uses Nave. Vite leaves a module required
- * that way out of the graph, and Node resolves it at run time from the built output, under the
- * `require` conditions, so the build can read neither the module nor which file it is: a dual
- * package's `require` entry is another file than the one Vite would read. So the take is judged
- * by the package its specifier names, not by the module: in a module the build transforms, outside
- * Nave's own and outside a package `keepFor` lists, a take of a JavaScript module of a package
- * that `keepFor` lists, or whose `package.json` declares `@navecss/core` in `dependencies`,
- * `peerDependencies` or `optionalDependencies`, fails the build, whether or not that module calls
- * `cx`. The remedy is to `import` the same specifier, which puts the module in the graph.
+ * A `createRequire()` take of a JavaScript module of a package that uses Nave. Vite leaves a module
+ * required that way out of the graph, and Node resolves it at run time from the built output,
+ * under the `require` conditions, so the build can read neither the module nor which file it is.
+ * So the take is judged by the package that holds the file, not by the module: in a module the
+ * build transforms, outside Nave's own and outside a package `keepFor` lists, a take of a
+ * JavaScript module (anything but `.json` and `.node`) of a package that uses Nave
+ * (`vite-consumer-packages.ts`) fails the build, whether or not that module calls `cx`. A bare
+ * specifier names its package; any other names the file `require()` loads from the requiring
+ * module, Vite's resolver only where `require()` resolves none, and the package that holds it,
+ * judged by its nearest `package.json` outside `node_modules`. The remedy is to `import` the same
+ * specifier, which puts the module in the graph, or `atomic: 'all'` where the requiring module is
+ * not the application's to change or the specifier has no `import` entry.
  */
-import { readFile } from 'node:fs/promises'
-import { createRequire, isBuiltin } from 'node:module'
+import { isBuiltin } from 'node:module'
 import path from 'node:path'
 
 import type { AstNode } from './vite-ast.ts'
 import type { RenderContext } from './vite-types.ts'
 import type { UsedContext } from './vite-used.ts'
 
+import {
+  installedDirectoryOf,
+  isRootPackage,
+  type Judge,
+  judgeOf,
+  type Named,
+  nearestPackageOf,
+  usesNave,
+} from './vite-consumer-packages.ts'
 import { filePathOf } from './vite-css-id.ts'
 import { isDependencyId } from './vite-module-id.ts'
 import { isNaveOwn, moduleLabel, packageNameOf } from './vite-module-kind.ts'
 import { packageOfPath } from './vite-order.ts'
 import { compareText } from './vite-problems.ts'
 import { createRequireSpecifiersIn } from './vite-require-takes.ts'
+import { requiredFileOf } from './vite-required-file.ts'
 import { parseOf } from './vite-takes-host.ts'
 
 /**
- * The extensions of a JavaScript module; a file with any other (`.json`, a `.node` addon) is not
- * one, and a file with none is taken for one.
+ * The extensions of a file Node's `require()` does not load as JavaScript; every other file, one
+ * with an extension of its own or none, is taken for a JavaScript module.
  */
-const SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set([
-  '.cjs',
-  '.cts',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '.mts',
-  '.ts',
-  '.tsx',
-])
+const NON_SCRIPT_EXTENSIONS: ReadonlySet<string> = new Set(['.json', '.node'])
 
 /**
- * The dependency fields that make a package a Nave consumer when they declare `@navecss/core`.
- */
-const CONSUMER_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'] as const
-
-/**
- * A package's manifest, as far as this check reads it.
- */
-interface Manifest {
-  readonly name?: unknown
-  readonly dependencies?: unknown
-  readonly peerDependencies?: unknown
-  readonly optionalDependencies?: unknown
-}
-
-/**
- * The package a take names: its name, and the directory its manifest sits in when the build found
- * it.
- */
-interface Named {
-  readonly name: string
-  readonly directory: string | undefined
-}
-
-/**
- * Whether the file's extension, if it has one, is not a JavaScript module's.
+ * Whether the file is one `require()` loads as something other than JavaScript.
  */
 function isOtherThanScript(file: string): boolean {
-  const extension = path.extname(file)
-  return extension !== '' && !SCRIPT_EXTENSIONS.has(extension)
+  return NON_SCRIPT_EXTENSIONS.has(path.extname(file))
 }
 
 /**
@@ -89,33 +67,6 @@ function bareNameOf(specifier: string): string {
 }
 
 /**
- * The manifest in `directory`, or `undefined` when it has none that parses.
- */
-async function manifestIn(directory: string): Promise<Manifest | undefined> {
-  try {
-    return JSON.parse(await readFile(path.join(directory, 'package.json'), 'utf8')) as Manifest
-  } catch {
-    return undefined
-  }
-}
-
-/**
- * The directory of the package `name` as Node finds it from `from`: the first `node_modules/<name>`
- * holding a manifest, walking up. A package linked into `node_modules` (a workspace package) is
- * found through its link.
- */
-async function installedDirectoryOf(name: string, from: string): Promise<string | undefined> {
-  let directory = from
-  for (;;) {
-    const candidate = path.join(directory, 'node_modules', name)
-    if ((await manifestIn(candidate)) !== undefined) return candidate
-    const parent = path.dirname(directory)
-    if (parent === directory) return undefined
-    directory = parent
-  }
-}
-
-/**
  * The package installed under `node_modules` that holds `file`, named by its directory there, as a
  * bare specifier names it: a nested manifest (a `dist/package.json` setting `type`, or one with
  * another or an empty name) does not rename it.
@@ -130,63 +81,62 @@ function installedPackageOf(file: string): Named | undefined {
 }
 
 /**
- * The file `createRequire()` in `file` loads for the bare `specifier`, under the `require`
- * conditions, or `undefined` when it resolves to none from there.
+ * The file Vite's resolver gives for `specifier` from the module `id`, when `require()` resolves it
+ * to none: an absolute path, or `undefined` when Vite resolves none either, rejects it, or gives
+ * an id that is no file.
  */
-function requiredFileOf(specifier: string, file: string): string | undefined {
+async function viteFileOf(
+  ctx: RenderContext,
+  input: { readonly id: string; readonly specifier: string },
+): Promise<string | undefined> {
   try {
-    return createRequire(file).resolve(specifier)
+    const resolved = await ctx.resolve?.(input.specifier, input.id)
+    const file = resolved ? filePathOf(resolved.id) : undefined
+    return file !== undefined && path.isAbsolute(file) ? file : undefined
   } catch {
     return undefined
   }
 }
 
 /**
+ * The package that holds the JavaScript file `file`: the one installed under `node_modules`, or,
+ * outside it, the one whose `package.json` is the nearest above the file.
+ */
+function packageOfFile(judge: Judge, file: string): Promise<Named | undefined> {
+  const installed = installedPackageOf(file)
+  return installed ? Promise.resolve(installed) : nearestPackageOf(judge, file)
+}
+
+/**
  * The package `specifier` names from the module `id`, or `undefined` when it names no JavaScript
- * module of an installed package. A bare specifier names its package by its first segments, and its
- * file is the one `require()` resolves it to (when it resolves to none, it is judged by its package
- * alone); any other is resolved, and names the package installed under `node_modules` that holds
- * the file.
+ * module of a package. A bare specifier names its package by its first segments, and is judged by
+ * that package alone when `require()` resolves it to none; any other names the file `require()`
+ * loads from the module, or, where it resolves none, the one Vite's resolver gives.
  */
 async function packageOfTake(
   ctx: RenderContext,
+  judge: Judge,
   input: { readonly id: string; readonly specifier: string },
 ): Promise<Named | undefined> {
   const { id, specifier } = input
   if (isBuiltin(specifier)) return undefined
+  const from = filePathOf(id)
+  const required = requiredFileOf(specifier, from)
   if (isBare(specifier)) {
-    const from = filePathOf(id)
-    const file = requiredFileOf(specifier, from)
-    if (file !== undefined && isOtherThanScript(file)) return undefined
+    if (required !== undefined && isOtherThanScript(required)) return undefined
     const name = bareNameOf(specifier)
-    return { name, directory: await installedDirectoryOf(name, path.dirname(from)) }
+    return { name, directory: await installedDirectoryOf(judge, name, path.dirname(from)) }
   }
-  const resolved = await ctx.resolve?.(specifier, id)
-  if (!resolved || !isDependencyId(resolved.id)) return undefined
-  const file = filePathOf(resolved.id)
-  return isOtherThanScript(file) ? undefined : installedPackageOf(file)
+  const file = required ?? (await viteFileOf(ctx, input))
+  return file === undefined || isOtherThanScript(file) ? undefined : packageOfFile(judge, file)
 }
 
 /**
- * Whether a manifest declares `@navecss/core` in one of the consumer fields.
+ * Whether a take of the package is one the build fails on: the package uses Nave, or it is the
+ * build's own root package.
  */
-function isDeclaringCore(manifest: Manifest | undefined): boolean {
-  return CONSUMER_FIELDS.some((field) => {
-    const declared = manifest?.[field]
-    return (
-      typeof declared === 'object' && declared !== null && Object.hasOwn(declared, '@navecss/core')
-    )
-  })
-}
-
-/**
- * Whether the package is a Nave consumer other than `@navecss/core` itself: `keepFor` lists it, or
- * its manifest declares `@navecss/core`.
- */
-async function isConsumer(context: UsedContext, named: Named): Promise<boolean> {
-  if (named.name === '@navecss/core') return false
-  if (Object.hasOwn(context.options.keepFor, named.name)) return true
-  return named.directory !== undefined && isDeclaringCore(await manifestIn(named.directory))
+async function isConsumer(judge: Judge, named: Named): Promise<boolean> {
+  return (await isRootPackage(judge, named)) || (await usesNave(judge, named))
 }
 
 /**
@@ -203,9 +153,19 @@ export async function isStoodInFor(context: UsedContext, id: string): Promise<bo
  */
 function lineFor(label: string, specifiers: readonly string[]): string {
   const written = specifiers.map((specifier) => `'${specifier}'`).join(', ')
-  const [them, it] =
-    specifiers.length === 1 ? ['it', 'that specifier'] : ['them', 'those specifiers']
-  return `${label}: requires ${written} through createRequire(), from a package that uses Nave, and the build does not read what createRequire() reaches, so the atoms named through ${them} would not ship. Import ${it} instead, so the build reads the module.`
+  const [names, those, unloadable] =
+    specifiers.length === 1
+      ? [
+          'It names your own code or a package that uses Nave or depends on one that does',
+          'that specifier',
+          'that specifier does',
+        ]
+      : [
+          'They name your own code or packages that use Nave or depend on one that does',
+          'those specifiers',
+          'one of them does',
+        ]
+  return `${label}: requires ${written} through createRequire(). ${names}, and the build does not read what createRequire() reaches, so it cannot tell what that code names, and a Nave class named there would ship with no rule. Import ${those} instead. If this module is not yours to change, or ${unloadable} not load through import, ship every atom with atomic: 'all' in navePlugin().`
 }
 
 /**
@@ -213,7 +173,7 @@ function lineFor(label: string, specifiers: readonly string[]): string {
  */
 async function consumerSpecifiersOf(
   ctx: RenderContext,
-  context: UsedContext,
+  judge: Judge,
   input: { readonly code: string; readonly id: string },
 ): Promise<string[]> {
   let specifiers: string[]
@@ -224,8 +184,8 @@ async function consumerSpecifiersOf(
   }
   const found: string[] = []
   for (const specifier of specifiers) {
-    const named = await packageOfTake(ctx, { id: input.id, specifier })
-    if (named && (await isConsumer(context, named))) found.push(specifier)
+    const named = await packageOfTake(ctx, judge, { id: input.id, specifier })
+    if (named && (await isConsumer(judge, named))) found.push(specifier)
   }
   return found
 }
@@ -236,12 +196,13 @@ async function consumerSpecifiersOf(
 async function lineOf(
   ctx: RenderContext,
   context: UsedContext,
+  judge: Judge,
   id: string,
 ): Promise<string | undefined> {
   const code = ctx.getModuleInfo?.(id)?.code
   if (!code?.includes('createRequire') || isNaveOwn(id)) return undefined
   if (await isStoodInFor(context, id)) return undefined
-  const specifiers = await consumerSpecifiersOf(ctx, context, { code, id })
+  const specifiers = await consumerSpecifiersOf(ctx, judge, { code, id })
   return specifiers.length > 0 ? lineFor(moduleLabel(context.root, id), specifiers) : undefined
 }
 
@@ -254,9 +215,10 @@ export async function createRequireConsumerLines(
   context: UsedContext,
 ): Promise<string[]> {
   const ids = [...(ctx.getModuleIds?.() ?? [])]
+  const judge = judgeOf(context.options.keepFor, context.root)
   const lines: string[] = []
   for (const id of ids) {
-    const line = await lineOf(ctx, context, id)
+    const line = await lineOf(ctx, context, judge, id)
     if (line !== undefined) lines.push(line)
   }
   return lines.toSorted(compareText)

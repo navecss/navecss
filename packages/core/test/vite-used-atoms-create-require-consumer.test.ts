@@ -3,11 +3,14 @@
  * and outside a listed package that takes a JavaScript module of a package that uses Nave through
  * `createRequire()`. Vite leaves a module required that way out of the graph, and Node resolves it
  * from the built output under the `require` conditions, so the build judges the take by the
- * package its specifier names, not by the module: a package `keepFor` lists, or one whose
- * `package.json` declares `@navecss/core` in `dependencies`, `peerDependencies` or
- * `optionalDependencies`, fails the build with a line that names the module and the specifier and
- * says to `import` it instead, without claiming that the module takes `cx`. A package that does
- * not use Nave, a built-in, a `.json` target, a `.resolve()` and `atomic: 'all'` stay green.
+ * package that holds the file, not by the module: a package `keepFor` lists, or one that declares
+ * `@navecss/core` (or a package that does) in `dependencies`, `peerDependencies` or
+ * `optionalDependencies`, fails the build with a line that names the module and the specifier,
+ * says that the build cannot tell what the code reached names, and gives two remedies: `import` the
+ * specifier instead, and `atomic: 'all'` for a module that is not yours to change or a specifier
+ * with no `import` entry. A package that does not use Nave, a built-in, a `.json` target, a
+ * `.resolve()` and `atomic: 'all'` stay green. The rows for the file Node resolves, the packages
+ * that count and the controls of that rule are in `vite-used-atoms-create-require-reach.test.ts`.
  * The lines ride the two errors the build throws at its end: the listed-route report, as its last
  * paragraph, and the error for the modules that import `cx` unread, after its block. They do not
  * ride an error thrown earlier, while a module is transformed, or later, as the bundle is written
@@ -18,6 +21,19 @@ import { describe, expect, it } from 'vitest'
 import type { ScratchApp } from './helpers/vite-app.ts'
 
 import {
+  ACME,
+  acmeWith,
+  CN,
+  CREATE_REQUIRE,
+  declaring,
+  MENU_IMPORT,
+  onlyTakeLineOf,
+  READS,
+  REMEDY,
+  takeLine,
+  takingApp,
+} from './helpers/create-require-rows.ts'
+import {
   addPackage,
   appFiles,
   atomLayerAtoms,
@@ -26,70 +42,6 @@ import {
   makeUsedApp,
 } from './helpers/used-atoms-app.ts'
 import { KEEP_FLEX, run, runScenario } from './helpers/used-atoms-keepfor.ts'
-import { IMPORT } from './helpers/used-atoms-rows.ts'
-
-const CREATE_REQUIRE = "import { createRequire } from 'node:module'\n"
-const MENU_IMPORT = "import { Menu } from '@acme/ui'\n"
-const CN = "export { cx as cn } from '@navecss/core/cx'\n"
-const MENU_JS = `${IMPORT}export const Menu = () => cx('flex')\n`
-const ACME = { 'index.js': "export { Menu } from './menu.js'\n", 'menu.js': MENU_JS, 'cn.js': CN }
-const READS = 'the build does not read what createRequire() reaches'
-const REMEDY = 'Import that specifier instead'
-
-/**
- * `src/App.ts` beside `import { Menu } from '@acme/ui'`, taking `cn` from `specifier` through
- * `createRequire()` and calling it with `'block'`.
- */
-function takingApp(specifier: string, menu = MENU_IMPORT): string {
-  return `${menu}${CREATE_REQUIRE}const { cn } = createRequire(import.meta.url)('${specifier}')\nexport const A = [Menu, cn('block')]\n`
-}
-
-/**
- * The line of the error that names the module `label` and its take of `specifier`.
- */
-function takeLine(error: string | undefined, label: string, specifier: string): string | undefined {
-  return error
-    ?.split('\n')
-    .find((line) => line.startsWith(`${label}: requires '${specifier}' through createRequire()`))
-}
-
-/**
- * The line of `error` for the take of `specifier` in `label`, after asserting that it says what the
- * build does not read and that nothing in the error claims that a module takes `cx` or offers a
- * setting. The caller asserts the remedy on it.
- */
-function onlyTakeLineOf(error: string | undefined, label: string, specifier: string): string {
-  const line = takeLine(error, label, specifier)
-
-  expect(line, error).toContain(READS)
-  expect(error).not.toMatch(/imports? cx|modules? import/u)
-  expect(error).not.toContain("Import cx from '@navecss/core/cx' directly")
-  expect(error).not.toContain('keepFor: {')
-  expect(error).not.toContain('cxModules: [')
-  expect(error).not.toContain("atomic: 'all'")
-  return line ?? 'no line for the take'
-}
-
-/**
- * `@acme/ui` with a manifest of `fields` over `ACME`'s files.
- */
-function acmeWith(
-  fields: Record<string, unknown>,
-  files: Record<string, string> = {},
-): Record<string, string> {
-  return {
-    ...ACME,
-    'package.json': JSON.stringify({
-      name: '@acme/ui',
-      version: '1.0.0',
-      type: 'module',
-      main: './index.js',
-      dependencies: { '@navecss/core': '*' },
-      ...fields,
-    }),
-    ...files,
-  }
-}
 
 const SPELLINGS = [
   ["'@acme/ui/cn.js'", '@acme/ui/cn.js', { '@acme/ui': ACME }, KEEP_FLEX, {}, MENU_IMPORT],
@@ -159,6 +111,22 @@ describe('AC-used-atoms-52 - row 57: a createRequire() take of a module of a lis
       expect(onlyTakeLineOf(built.error, 'src/App.ts', specifier)).toContain(REMEDY)
     },
   )
+
+  it('prints the line, for one specifier and for several, as written', async () => {
+    const one = await run(takingApp('@acme/ui/cn.js'), { '@acme/ui': ACME }, { keepFor: KEEP_FLEX })
+    const several = await run(
+      `${MENU_IMPORT}${CREATE_REQUIRE}const { cn } = createRequire(import.meta.url)('@acme/ui/cn.js')\nconst { cn: k } = createRequire(import.meta.url)('@acme/ui/menu.js')\nexport const A = [Menu, cn('block'), k]\n`,
+      { '@acme/ui': ACME },
+      { keepFor: KEEP_FLEX },
+    )
+
+    expect(one.error).toBe(
+      "src/App.ts: requires '@acme/ui/cn.js' through createRequire(). It names your own code or a package that uses Nave or depends on one that does, and the build does not read what createRequire() reaches, so it cannot tell what that code names, and a Nave class named there would ship with no rule. Import that specifier instead. If this module is not yours to change, or that specifier does not load through import, ship every atom with atomic: 'all' in navePlugin().",
+    )
+    expect(several.error).toBe(
+      "src/App.ts: requires '@acme/ui/menu.js', '@acme/ui/cn.js' through createRequire(). They name your own code or packages that use Nave or depend on one that does, and the build does not read what createRequire() reaches, so it cannot tell what that code names, and a Nave class named there would ship with no rule. Import those specifiers instead. If this module is not yours to change, or one of them does not load through import, ship every atom with atomic: 'all' in navePlugin().",
+    )
+  })
 
   const ENTRY = { '@acme/ui': { ...ACME, 'index.js': `export { Menu } from './menu.js'\n${CN}` } }
 
@@ -404,15 +372,15 @@ describe('AC-used-atoms-52 - row 63: the take beside other lines in one error', 
     const code = `${MENU_IMPORT}${CREATE_REQUIRE}const { cn } = createRequire(import.meta.url)('@acme/ui/cn.js')\nconst { cx } = createRequire(import.meta.url)('@navecss/core/cx')\nexport const A = [Menu, cn('block'), cx('grid')]\n`
     const built = await run(code, { '@acme/ui': ACME }, { keepFor: KEEP_FLEX })
     const lines = built.error?.split('\n') ?? []
+    const line = takeLine(built.error, 'src/App.ts', '@acme/ui/cn.js') ?? 'no line for the take'
 
     expect(lines.slice(0, 3)).toEqual([
       '1 module imports cx through a specifier the build does not follow, so the atoms its calls name would not ship:',
       'src/App.ts: imports cx through a specifier the build does not read.',
       "Import cx from '@navecss/core/cx' directly where it is called.",
     ])
-    expect(
-      takeLine(built.error, 'src/App.ts', '@acme/ui/cn.js') ?? 'no line for the take',
-    ).toContain(READS)
+    expect(line).toContain(READS)
+    expect(lines, 'row 57’s line is the last of the error').toEqual([...lines.slice(0, 3), line])
   })
 
   it('two takes of packages that use Nave in one module are both named', async () => {
@@ -429,6 +397,7 @@ describe('AC-used-atoms-52 - row 63: the take beside other lines in one error', 
     expect(line ?? 'no line for the takes', built.error).toContain("'@acme/ui/cn.js'")
     expect(line).toContain("'@other/ui/cn.js'")
     expect(built.error).not.toMatch(/imports? cx|modules? import/u)
+    expect(built.error?.split('\n'), 'the error holds that line and no other').toEqual([line])
   })
 
   it('beside a require() in another module, neither line suppresses the other', async () => {
@@ -457,26 +426,6 @@ describe('AC-used-atoms-52 - row 63: the take beside other lines in one error', 
   })
 })
 
-/**
- * `name`'s files: a manifest declaring `@navecss/core` with `main` as its entry, over `files`.
- */
-function declaring(
-  name: string,
-  main: string,
-  files: Record<string, string>,
-): Record<string, string> {
-  return {
-    'package.json': JSON.stringify({
-      name,
-      version: '1.0.0',
-      type: 'module',
-      main,
-      dependencies: { '@navecss/core': '*' },
-    }),
-    ...files,
-  }
-}
-
 describe('AC-used-atoms-52 - rows 57, 61 and 62: the package and the file a take names', () => {
   it('a bare name holding a dot names a package, not a file, and fails naming the take', async () => {
     const built = await run(
@@ -500,20 +449,25 @@ describe('AC-used-atoms-52 - rows 57, 61 and 62: the package and the file a take
     expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
   })
 
-  it('a package under the @navecss scope that declares core is a consumer like any other', async () => {
+  it('AC-used-atoms-52 - row 62 N1: a package of the @navecss scope that peers on core is Nave’s own, not a consumer, and is green', async () => {
+    const code = `${MENU_IMPORT}${CREATE_REQUIRE}const plugin = createRequire(import.meta.url)('@navecss/eslint-plugin')\nexport const A = [Menu, plugin.meta]\n`
     const built = await run(
-      takingApp('@navecss/ui-kit/cn.js'),
+      code,
       {
         '@acme/ui': ACME,
-        '@navecss/ui-kit': declaring('@navecss/ui-kit', './index.js', {
-          'index.js': "export const K = 'k'\n",
-          'cn.js': CN,
-        }),
+        '@navecss/eslint-plugin': declaring(
+          '@navecss/eslint-plugin',
+          './index.js',
+          { 'index.js': "export const meta = { name: 'nave' }\n" },
+          { peerDependencies: { '@navecss/core': '>=0.1.0 <1.0.0' } },
+        ),
       },
       { keepFor: KEEP_FLEX },
     )
 
-    expect(onlyTakeLineOf(built.error, 'src/App.ts', '@navecss/ui-kit/cn.js')).toContain(REMEDY)
+    expect(built.error).toBeUndefined()
+    expect(built.warnings).toEqual([])
+    expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
   })
 
   it('a nested manifest with an empty name does not hide the owning package’s declaration', async () => {

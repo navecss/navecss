@@ -138,6 +138,68 @@ describe('AC-used-atoms-52 - row 60: a listed package that hands out cx through 
 })
 
 /**
+ * `@acme/ui` whose `#cx` names Nave's `cx` file under the `require` condition only, with `index`
+ * as its entry beside `menu.js`.
+ */
+function acmeRequireOnly(index: string, isModule: boolean): Record<string, string> {
+  return {
+    ...acme(index, isModule),
+    'package.json': JSON.stringify({
+      name: '@acme/ui',
+      version: '1.0.0',
+      main: './index.js',
+      ...(isModule && { type: 'module' }),
+      imports: { '#cx': { require: '@navecss/core/cx' } },
+      dependencies: { '@navecss/core': '*' },
+    }),
+  }
+}
+
+describe('AC-used-atoms-52 - row 60 (iv): a listed package whose #cx is mapped under require only', () => {
+  const HANDED = [
+    [
+      'require() in CommonJS',
+      acmeRequireOnly(
+        "exports.cn = require('#cx').cx\nmodule.exports.Menu = require('./menu.js').Menu\n",
+        false,
+      ),
+    ],
+    [
+      'createRequire()',
+      acmeRequireOnly(
+        `${CREATE_REQUIRE}export const cn = createRequire(import.meta.url)('#cx').cx\nexport { Menu } from './menu.js'\n`,
+        true,
+      ),
+    ],
+  ] as const
+  const rows = HANDED.flatMap(([name, files]) =>
+    LISTS.map(([list, keepFor]) => [name, list, { files, keepFor }] as const),
+  )
+
+  it.each(rows)('%s, listed with %s, handed out, is held and never a crash', async (_, __, row) => {
+    const built = await run(APP, { '@acme/ui': row.files }, { keepFor: row.keepFor })
+
+    expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(LINE)
+    expect(built.error).not.toMatch(/keepFor/u)
+  })
+
+  it.each(LISTS)(
+    'createRequire() of #cx only called, listed with %s, is green and ships what keepFor stands in for',
+    async (list, keepFor) => {
+      const files = acmeRequireOnly(
+        `${CREATE_REQUIRE}const { cx } = createRequire(import.meta.url)('#cx')\nexport const Menu = (v) => cx('flex', v)\n`,
+        true,
+      )
+      const built = await run(CALLING_APP, { '@acme/ui': files }, { keepFor })
+
+      expect(built.error).toBeUndefined()
+      expect(built.warnings).toEqual([])
+      expect(atomLayerAtoms(built.css)).toEqual(list === '[]' ? [] : atoms('flex'))
+    },
+  )
+})
+
+/**
  * The subpath import that names Nave's `cx` file as `#cx`.
  */
 const CX_IMPORT = { '#cx': '@navecss/core/cx' }
@@ -243,10 +305,10 @@ describe('AC-used-atoms-52 - row 64: a listed package that hands out cx through 
 })
 
 const NAMESPACE_USES = [
-  ['passed to a function', 'const wrap = (x) => x\nexport const u = wrap(m)\n'],
-  ['its cx member exported', 'export const cn = m.cx\n'],
-  ['its cx member bound', 'export const cn = m.cx.bind(null)\n'],
-  ['a member by a computed key called', "export const f = (k) => m[k]('flex')\n"],
+  ['passed to a function', 'const wrap = (x) => x\nexport const u = wrap(m)\n', 'u'],
+  ['its cx member exported', 'export const cn = m.cx\n', 'cn'],
+  ['its cx member bound', 'export const cn = m.cx.bind(null)\n', 'cn'],
+  ['a member by a computed key called', "export const f = (k) => m[k]('flex')\n", 'f'],
 ] as const
 
 describe('AC-used-atoms-52 - row 65: the controls of row 64', () => {
@@ -289,13 +351,30 @@ describe('AC-used-atoms-52 - row 65: the controls of row 64', () => {
     },
   )
 
-  it.each(NAMESPACE_USES)(
-    "import * as m from '#cx', %s, is held when the app takes only Menu",
-    async (_, use) => {
-      const files = acmeStatic(`import * as m from '#cx'\n${use}`)
-      const built = await run(CALLING_APP, { '@acme/ui': files }, { keepFor: KEEP_FLEX })
+  const TAKING = [
+    ['takes only Menu', () => CALLING_APP],
+    [
+      'takes the name handed out',
+      (name: string) =>
+        `import { Menu, ${name} } from '@acme/ui'\nexport const A = [Menu, ${name}]\n`,
+    ],
+  ] as const
+  const namespaceRows = NAMESPACE_USES.flatMap(([use, text, name]) =>
+    LISTS.flatMap(([list, keepFor]) =>
+      TAKING.map(
+        ([taking, app]) => [use, list, taking, { app: app(name), keepFor, text }] as const,
+      ),
+    ),
+  )
+
+  it.each(namespaceRows)(
+    "import * as m from '#cx', %s, listed with %s, the app %s, is held with no keepFor line",
+    async (_, __, ___, row) => {
+      const files = acmeStatic(`import * as m from '#cx'\n${row.text}`)
+      const built = await run(row.app, { '@acme/ui': files }, { keepFor: row.keepFor })
 
       expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(LINE)
+      expect(built.error).not.toMatch(/keepFor/u)
     },
   )
 
