@@ -11,7 +11,7 @@ export const CORE_LAYER_ORDER =
  * `@media` or `@supports` prelude, a link's `media` value, an `@import`'s media list), each quoted
  * as written, outermost first. Nothing is added when the registration is unconditional.
  */
-export function conditionClause(conditions: readonly string[]): string {
+function conditionClause(conditions: readonly string[]): string {
   if (conditions.length === 0) return ''
   const holds = conditions.length === 1 ? 'that holds' : 'those hold'
   return ` It is registered under ${conditions.join(' and ')}, and the build counts it whether or not ${holds} where the page is viewed; the same fix clears it.`

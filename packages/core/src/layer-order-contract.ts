@@ -25,7 +25,7 @@ const POSITIONS: ReadonlyMap<string, readonly number[]> = new Map([
 /**
  * Nave's seven layer names, in the contract's order.
  */
-export const NAVE_LAYERS: readonly string[] = POSITIONS.keys()
+const NAVE_LAYERS: readonly string[] = POSITIONS.keys()
   .filter((name) => name !== 'tokens' && name !== 'components')
   .toArray()
 

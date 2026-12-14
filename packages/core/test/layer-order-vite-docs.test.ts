@@ -19,9 +19,11 @@ import {
   viteStatement,
 } from './helpers/layer-order-fences.ts'
 import { hasSentence, sectionOrEmpty } from './helpers/layer-order-markdown.ts'
+import { changelogEntries, shippedChangesetProse } from './helpers/released-changeset.ts'
 
 const CORE_README = 'packages/core/README.md'
 const CHANGESET = '.changeset/layer-order-guard-core.md'
+const CHANGELOG = 'packages/core/CHANGELOG.md'
 
 const viteSection = (readme = readTracked(CORE_README)): string =>
   sectionOrEmpty(VITE_HEADING, readme)
@@ -201,13 +203,29 @@ describe('AC-layer-order-guard-24 (Vite rows): each exclusion is shown as behavi
 })
 
 /**
- * What the core changeset is missing, by name.
+ * The core changeset's text and the bump it ships: from its front matter while it is pending, from
+ * the CHANGELOG heading its entry sits under once the release has consumed it.
  */
-function changesetProblems(text: string): string[] {
+function shippedChangeset(): { readonly bump: string; readonly text: string } {
+  const text = shippedChangesetProse(
+    path.join(REPO_ROOT, CHANGESET),
+    path.join(REPO_ROOT, CHANGELOG),
+    '`vite build` now fails on a page',
+  )
+  const pending = /^---\n'@navecss\/core': (\w+)\n---/.exec(text)
+  if (pending) return { bump: pending[1]!, text }
+  const entry = changelogEntries(readTracked(CHANGELOG)).find((item) => item.text === text)
+  return { bump: entry?.kind.replace(/ Changes$/, '').toLowerCase() ?? '', text }
+}
+
+/**
+ * What the core changeset is missing, by name, for its text and the bump it ships.
+ */
+function changesetProblems(text: string, bump: string): string[] {
   const body = text.replaceAll(/\s+/g, ' ')
   const named = Object.keys(collect).filter((name) => body.includes(`\`${name}()\``))
   const checks: Readonly<Record<string, boolean>> = {
-    'a @navecss/core minor': text.startsWith("---\n'@navecss/core': minor\n---"),
+    'a @navecss/core minor': bump === 'minor',
     'the failure notice, naming the build':
       body.includes('`vite build` now fails') && body.includes('where it passed before'),
     'the exported reader, by its real name':
@@ -228,10 +246,10 @@ function changesetProblems(text: string): string[] {
 }
 
 describe('AC-layer-order-guard-27 (core): the core changeset', () => {
-  const text = readTracked(CHANGESET)
+  const { bump, text } = shippedChangeset()
 
   it('is a @navecss/core minor that says everything the release owes', () => {
-    expect(changesetProblems(text)).toEqual([])
+    expect(changesetProblems(text, bump)).toEqual([])
   })
 
   it('holds no private tracker reference, persona id or dated id', () => {
@@ -258,11 +276,11 @@ describe('AC-layer-order-guard-27 (core): the core changeset', () => {
     expect(row!.split('|', 3)[2]!.trim()).toHaveLength(113)
   })
 
+  it('control: a patch bump reds the row', () => {
+    expect(changesetProblems(text, 'patch')).toContain('a @navecss/core minor')
+  })
+
   it.each([
-    [
-      'a @navecss/core minor',
-      (copy: string) => copy.replace("'@navecss/core': minor", "'@navecss/core': patch"),
-    ],
     [
       'the failure notice, naming the build',
       (copy: string) => copy.replace(/where it\s+passed before/, 'as before'),
@@ -279,6 +297,6 @@ describe('AC-layer-order-guard-27 (core): the core changeset', () => {
     const copy = change(text)
 
     expect(copy).not.toBe(text)
-    expect(changesetProblems(copy)).toContain(name)
+    expect(changesetProblems(copy, bump)).toContain(name)
   })
 })
