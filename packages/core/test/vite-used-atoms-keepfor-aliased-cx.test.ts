@@ -1,7 +1,8 @@
 /**
- * AC-used-atoms-52 row 60 covers: R17 on Vite for a package `keepFor` lists that takes Nave's `cx`
- * through a specifier of its own that resolves to the same file (a subpath import, `#cx`), by
- * `require()`, `createRequire()` or a dynamic import. Used as calls only, the take is the
+ * AC-used-atoms-52 rows 60, 64 and 65 cover: R17 on Vite for a package `keepFor` lists that takes
+ * Nave's `cx` through a specifier of its own that resolves to the same file (a subpath import,
+ * `#cx`), by `require()`, `createRequire()`, a dynamic import, a static import or an `export ...
+ * from`. Used as calls only, the take is the
  * package's own call, which `keepFor` stands in for. Any other use hands `cx` out where the build
  * cannot follow it, and fails the build whatever the application imports, with the line an
  * application module importing through that specifier gets; no `keepFor` entry clears it, and
@@ -106,7 +107,7 @@ describe('AC-used-atoms-52 - row 60: a listed package that hands out cx through 
   it.each(rows)('%s, listed with %s, the app %s, fails', async (_, __, ___, row) => {
     const built = await run(row.app, { '@acme/ui': row.files }, { keepFor: row.keepFor })
 
-    expect(built.error?.split('\n'), built.error).toContain(LINE)
+    expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(LINE)
     expect(built.error).not.toMatch(/keepFor/u)
   })
 
@@ -137,35 +138,181 @@ describe('AC-used-atoms-52 - row 60: a listed package that hands out cx through 
 })
 
 /**
- * A static import, or an `export ... from`, of the package's own specifier is not read yet: the
- * build is green and the atoms the app's calls through it name are missing. These rows record that
- * known gap, and a change that reads the form flips them.
+ * The subpath import that names Nave's `cx` file as `#cx`.
  */
+const CX_IMPORT = { '#cx': '@navecss/core/cx' }
+
+/**
+ * `@acme/ui` as an ES module whose `index.js` holds `text` beside `export { Menu }`, under the
+ * subpath imports `imports`, with more `files` beside it.
+ */
+function acmeStatic(
+  text: string,
+  imports: Record<string, string> = CX_IMPORT,
+  files: Record<string, string> = {},
+): Record<string, string> {
+  return {
+    ...acme(`${text}export { Menu } from './menu.js'\n`, true),
+    'package.json': JSON.stringify({
+      name: '@acme/ui',
+      version: '1.0.0',
+      main: './index.js',
+      type: 'module',
+      imports,
+      dependencies: { '@navecss/core': '*' },
+    }),
+    ...files,
+  }
+}
+
+const TAKES_CX = "import { Menu, cx } from '@acme/ui'\nexport const A = [Menu, cx('block')]\n"
+
 const STATIC_HANDED_OUT = [
+  ["export { cx } from '#cx'", acmeStatic("export { cx } from '#cx'\n"), TAKES_CX, '#cx'],
+  ["export { cx as cn } from '#cx'", acmeStatic("export { cx as cn } from '#cx'\n"), APP, '#cx'],
+  ["export * from '#cx'", acmeStatic("export * from '#cx'\n"), TAKES_CX, '#cx'],
   [
-    'export { cx as cn } from',
-    acme("export { cx as cn } from '#cx'\nexport { Menu } from './menu.js'\n", true),
+    "export * as n from '#cx'",
+    acmeStatic("export * as n from '#cx'\n"),
+    "import { Menu, n } from '@acme/ui'\nexport const A = [Menu, n.cx('block')]\n",
+    '#cx',
   ],
   [
-    'import { cx }, then export const cn = cx',
-    acme(
-      "import { cx } from '#cx'\nexport const cn = cx\nexport { Menu } from './menu.js'\n",
-      true,
-    ),
+    "import { cx } from '#cx', then export const cn = cx",
+    acmeStatic("import { cx } from '#cx'\nexport const cn = cx\n"),
+    APP,
+    '#cx',
+  ],
+  [
+    "import * as m from '#cx', then export const cn = m.cx",
+    acmeStatic("import * as m from '#cx'\nexport const cn = m.cx\n"),
+    APP,
+    '#cx',
+  ],
+  [
+    "export { cx as cn } from '#n/cx' under a pattern",
+    acmeStatic("export { cx as cn } from '#n/cx'\n", { '#n/*': '@navecss/core/*' }),
+    APP,
+    '#n/cx',
   ],
 ] as const
 
-describe('AC-used-atoms-52 - row 60: a static import of the package specifier is a known gap', () => {
-  const rows = STATIC_HANDED_OUT.flatMap(([name, files]) =>
+describe('AC-used-atoms-52 - row 64: a listed package that hands out cx through its own specifier by a static take', () => {
+  const apps = [
+    ['takes the name', undefined],
+    ['takes only Menu', CALLING_APP],
+  ] as const
+  const rows = STATIC_HANDED_OUT.flatMap(([name, files, app, specifier]) =>
+    LISTS.flatMap(([list, keepFor]) =>
+      apps.map(
+        ([taking, only]) =>
+          [name, list, taking, { app: only ?? app, files, keepFor, specifier }] as const,
+      ),
+    ),
+  )
+
+  it.each(rows)('%s, listed with %s, the app %s, is held', async (_, __, ___, row) => {
+    const built = await run(row.app, { '@acme/ui': row.files }, { keepFor: row.keepFor })
+
+    expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(
+      `node_modules/@acme/ui/index.js: imports cx from '${row.specifier}'.`,
+    )
+    expect(built.error).not.toMatch(/keepFor/u)
+  })
+
+  it("export { cx as cn } from '#cx' with cxModules: ['@acme/ui'] added still fails, and no line says the entry clears it", async () => {
+    const built = await run(
+      APP,
+      { '@acme/ui': STATIC_HANDED_OUT[1][1] },
+      {
+        keepFor: KEEP_FLEX,
+        cxModules: ['@acme/ui'],
+      },
+    )
+
+    expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(LINE)
+    expect(built.error).not.toMatch(/keepFor|cxModules/u)
+  })
+
+  it.each(STATIC_HANDED_OUT)('%s is green with atomic: all set', async (_, files, app) => {
+    const built = await run(app, { '@acme/ui': files }, { keepFor: KEEP_FLEX, atomic: 'all' })
+
+    expect(built.error).toBeUndefined()
+    expect(atomLayerAtoms(built.css)).toEqual(expect.arrayContaining(['block', 'flex']))
+  })
+})
+
+const NAMESPACE_USES = [
+  ['passed to a function', 'const wrap = (x) => x\nexport const u = wrap(m)\n'],
+  ['its cx member exported', 'export const cn = m.cx\n'],
+  ['its cx member bound', 'export const cn = m.cx.bind(null)\n'],
+  ['a member by a computed key called', "export const f = (k) => m[k]('flex')\n"],
+] as const
+
+describe('AC-used-atoms-52 - row 65: the controls of row 64', () => {
+  const CALLS_ONLY = [
+    [
+      "import { cx } from '#cx', only called",
+      acmeStatic("import { cx } from '#cx'\nexport const Pill = (v) => cx('flex', v)\n"),
+    ],
+    [
+      "import * as m from '#cx', only called through m.cx",
+      acmeStatic("import * as m from '#cx'\nexport const Pill = (v) => m.cx('flex', v)\n"),
+    ],
+  ] as const
+  const rows = CALLS_ONLY.flatMap(([name, files]) =>
     LISTS.map(([list, keepFor]) => [name, list, { files, keepFor }] as const),
   )
 
-  it.each(rows)('%s, listed with %s, builds green with block missing', async (_, __, row) => {
-    const built = await run(APP, { '@acme/ui': row.files }, { keepFor: row.keepFor })
+  it.each(rows)('%s, listed with %s, is green', async (_, __, row) => {
+    const built = await run(CALLING_APP, { '@acme/ui': row.files }, { keepFor: row.keepFor })
 
     expect(built.error).toBeUndefined()
     expect(built.warnings).toEqual([])
-    expect(atomLayerAtoms(built.css)).toContain('flex')
-    expect(atomLayerAtoms(built.css)).not.toContain('block')
+    expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
   })
+
+  it.each(LISTS)(
+    "the literal export { cx as cn } from '@navecss/core/cx', listed with %s, keeps its cxModules problem",
+    async (_, keepFor) => {
+      const built = await run(
+        APP,
+        { '@acme/ui': acmeStatic("export { cx as cn } from '@navecss/core/cx'\n") },
+        { keepFor },
+      )
+
+      expect(built.error).toContain(
+        'a re-export of cx, which the build follows only from a module listed in cxModules.',
+      )
+      expect(built.error).not.toContain(LINE)
+    },
+  )
+
+  it.each(NAMESPACE_USES)(
+    "import * as m from '#cx', %s, is held whatever the app imports",
+    async (_, use) => {
+      const files = acmeStatic(`import * as m from '#cx'\n${use}`)
+      const built = await run(CALLING_APP, { '@acme/ui': files }, { keepFor: KEEP_FLEX })
+
+      expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(LINE)
+    },
+  )
+
+  it.each(LISTS)(
+    "a '#cx' that names the package's own join function, listed with %s, is green",
+    async (_, keepFor) => {
+      const files = acmeStatic(
+        "export { cx as cn } from '#cx'\n",
+        { '#cx': './join.js' },
+        {
+          'join.js': "export const cx = (...a) => a.join(' ')\n",
+        },
+      )
+      const built = await run(APP, { '@acme/ui': files }, { keepFor })
+
+      expect(built.error).toBeUndefined()
+      expect(built.warnings).toEqual([])
+      expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+    },
+  )
 })

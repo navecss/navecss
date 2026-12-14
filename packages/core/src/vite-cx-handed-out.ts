@@ -2,22 +2,34 @@
  * What a module of a package `keepFor` lists hands out of Nave's `cx` when it takes it through a
  * specifier of its own that resolves to the same file, such as a subpath import (`#cx`). The build
  * judges a take by `@navecss/core/cx` where it reads the module; one by another spelling it can
- * only tell apart once resolved, at the end of the build. Taken by `require()`, `import x =
- * require()`, `createRequire()` or a dynamic import and used as calls only, it is the package's own
- * call, which `keepFor` stands in for. Used any other way, it hands `cx` out where the build cannot
- * follow it, whatever the application imports.
+ * only tell apart once resolved, at the end of the build. Taken by a static `import`, an `export
+ * ... from`, `require()`, `import x = require()`, `createRequire()` or a dynamic import and used as
+ * calls only, it is the package's own call, which `keepFor` stands in for. Used any other way, or
+ * re-exported, it hands `cx` out where the build cannot follow it, whatever the application
+ * imports.
  */
 import type { AstNode } from './vite-ast.ts'
+import type { ScopeAnalysis } from './vite-scope.ts'
 import type { Importer } from './vite-specifiers.ts'
 import type { ModuleHost } from './vite-takes-host.ts'
 
-import { childrenOf, nodeAt, pushAll, staticStringOf } from './vite-ast.ts'
+import { childrenOf, nodeAt, nodesAt, pushAll, staticStringOf } from './vite-ast.ts'
 import { CX_SOURCE } from './vite-collect.ts'
 import { CX_ONLY } from './vite-cx-take-keys.ts'
+import { isImportedCxHandedOut } from './vite-require-handed-out.ts'
 import { requireCallsOf } from './vite-require-takes.ts'
 import { isUsedAsCallsOnly } from './vite-require-uses.ts'
 import { analyze } from './vite-scope.ts'
 import { parseOf } from './vite-takes-host.ts'
+
+/**
+ * The statements that take a module statically: an import, and a re-export from it.
+ */
+const STATIC_TAKES: ReadonlySet<string> = new Set([
+  'ExportAllDeclaration',
+  'ExportNamedDeclaration',
+  'ImportDeclaration',
+])
 
 interface Take {
   readonly node: AstNode
@@ -41,6 +53,27 @@ function dynamicImportsOf(program: AstNode): Take[] {
 }
 
 /**
+ * The declarations of `program` that import from a module or re-export one, with the module's
+ * specifier.
+ */
+function staticTakesOf(program: AstNode): Take[] {
+  return nodesAt(program, 'body').flatMap((node) => {
+    if (!STATIC_TAKES.has(node.type)) return []
+    const specifier = staticStringOf(nodeAt(node, 'source'))
+    return specifier === undefined ? [] : [{ node, specifier }]
+  })
+}
+
+/**
+ * Whether the take is used other than as calls: a static one by the judgement prune makes of the
+ * same take (`isImportedCxHandedOut`), so the two hosts agree on it.
+ */
+function isHandedOut(program: AstNode, analysis: ScopeAnalysis, take: Take): boolean {
+  if (!STATIC_TAKES.has(take.node.type)) return !isUsedAsCallsOnly(analysis, take.node, CX_ONLY)
+  return isImportedCxHandedOut(program, nodeAt(take.node, 'source')!.start)
+}
+
+/**
  * The specifiers other than `@navecss/core/cx` through which `importer` takes Nave's `cx` and uses
  * it other than as calls, each once, in the order written. `isCx` says whether a specifier resolves
  * to the file. None when the module does not parse: the build read it where it was transformed.
@@ -57,9 +90,13 @@ export async function handedOutSpecifiers(
     return []
   }
   const analysis = analyze(program)
-  const takes = [...requireCallsOf(program), ...dynamicImportsOf(program)]
+  const takes = [
+    ...requireCallsOf(program),
+    ...dynamicImportsOf(program),
+    ...staticTakesOf(program),
+  ]
     .filter(({ specifier }) => specifier !== CX_SOURCE)
-    .filter(({ node }) => !isUsedAsCallsOnly(analysis, node, CX_ONLY))
+    .filter((take) => isHandedOut(program, analysis, take))
     .toSorted((a, b) => a.node.start - b.node.start)
   const found = new Set<string>()
   for (const { specifier } of takes) {

@@ -16,6 +16,7 @@ import type { UsedContext } from './vite-used.ts'
 
 import { recordModule } from './vite-collect-module.ts'
 import { isReadable } from './vite-collect-plugin.ts'
+import { createRequireConsumerLines } from './vite-create-require-consumers.ts'
 import { checkCxImporters } from './vite-cx-importers.ts'
 import { applyEdits } from './vite-rewrite-edit.ts'
 import { isUsed } from './vite-used.ts'
@@ -49,7 +50,7 @@ export function workerCollectPlugins(context: UsedContext): () => NaveWorkerPlug
 
     async buildEnd(error) {
       if (error || !isUsed(context) || context.command !== 'build') return
-      await checkCxImporters(this, context)
+      await checkCxImporters(this, context, await createRequireConsumerLines(this, context))
     },
   }
   return () => (context.command === 'build' ? [plugin] : [])
