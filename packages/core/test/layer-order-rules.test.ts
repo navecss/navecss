@@ -21,7 +21,7 @@ import {
   mStatementCounts,
   mStyleOnly,
 } from './helpers/layer-order-rule-mutants.ts'
-import { NAMES, RULE_ROWS, S, sheet } from './helpers/layer-order-rule-rows.ts'
+import { BAD, NAMES, RULE_ROWS, S, sheet } from './helpers/layer-order-rule-rows.ts'
 
 const read = (row: string): LayerOrder => replayLayerOrder(RULE_ROWS[row]!)
 
@@ -194,4 +194,46 @@ describe('AC-layer-order-guard-50: the scratch readers turn the criterion red', 
   it('M-scope-dropped (that statement read as registering nothing) reds rows g and h', () => {
     expect(redRows(mScopeDropped)).toEqual(['g', 'h'])
   })
+})
+
+/**
+ * One stylesheet holding `css`, read.
+ */
+const page = (css: string): LayerOrder => replayLayerOrder([sheet('page.css', css)])
+
+describe('AC-layer-order-guard-50: where a @layer statement registers, read as Chromium, Firefox and WebKit read it', () => {
+  it.each([
+    ['a top-level @scope', `@scope (.a) { @layer overrides; } ${S}`],
+    ['a top-level @starting-style', `@starting-style { @layer overrides; } ${S}`],
+  ])('a statement directly inside %s registers: inverted at overrides', (_rule, css) => {
+    expect(page(css)).toMatchObject({ outcome: 'inverted', layer: 'overrides' })
+  })
+
+  it.each([
+    ['@media', `.a { @media screen { @layer overrides; } } ${S}`],
+    ['@supports', `.a { @supports (display: block) { @layer overrides; } } ${S}`],
+  ])(
+    'a statement inside %s inside a style rule registers nothing: holds, the count all',
+    (_rule, css) => {
+      expect(page(css)).toEqual({ outcome: 'holds', count: 'all', registered: NAMES })
+    },
+  )
+
+  // Like rows j and l, these document the stated cost of reading the contents of a @scope or a
+  // @starting-style as possibly present, for the statement rather than the blocks: the three
+  // engines measured hold each page, and the build still fails. Changing either changes documented
+  // behaviour, so it is never a quiet fix.
+  it.each([
+    ['@scope (.a)', `@scope (.a) { ${S} }`],
+    ['@starting-style', `@starting-style { ${S} }`],
+  ])(
+    'the stated cost: the statement inside %s, then a stylesheet that registers components.consumer first, still fails (inverted at components.consumer in index.css)',
+    (_rule, css) => {
+      expect(replayLayerOrder([sheet('a.css', css), sheet('index.css', BAD)])).toMatchObject({
+        outcome: 'inverted',
+        layer: 'components.consumer',
+        stylesheet: 'index.css',
+      })
+    },
+  )
 })
