@@ -15,6 +15,11 @@ export default defineConfig({
       enabled: true,
       headless: true,
       provider: playwright(),
+      commands: {
+        emulateMedia: async ({ page }, media: 'print' | 'screen') => {
+          await page.emulateMedia({ media })
+        },
+      },
       instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
     },
   },

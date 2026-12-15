@@ -54,6 +54,22 @@ export function viteUnreadable(input: { readonly page: string; readonly url: str
 }
 
 /**
+ * Vite: a page holds a stylesheet ahead of Nave's layers whose HTML the build cannot read as the
+ * browser does: a `<style>` whose `type`, or a `<link>` whose `rel`, `as`, `href`, `type` or
+ * `media`, holds a character reference the reader does not decode; a `<link>` inside `<svg>` or
+ * `<math>` it cannot tell is HTML; or a relative URL of a `<link>`, or of an `@import` in an inline
+ * style, on a page whose `<base href>` it cannot read for either reason. `stylesheet` names it as
+ * the check does: `<style> on line N of <page>`, or the URL as written.
+ */
+export function viteUnreadableMarkup(input: {
+  readonly page: string
+  readonly stylesheet: string
+}): string {
+  const { page, stylesheet } = input
+  return `nave: the layer order on ${page} was not checked: ${stylesheet} comes before Nave's layers are registered, and the build cannot read the page's HTML well enough to tell which layers it declares. It cannot read a <link>'s rel, as, href, type or media, a <style>'s type or the page's <base href> that holds a character reference it does not decode, such as &sol; or &period;. Inside <svg> or <math>, it cannot tell whether a <link> or <base> is HTML once an end tag closes none of the elements open there, or once an <annotation-xml> whose encoding holds such a reference opens. Put Nave's order statement in a <style> as the first element of the page's <head>: the order then holds whatever ${stylesheet} declares, and the build checks the page. Where a character reference is the cause, writing the character itself in its place also lets the build read that HTML. See "Layer order" in the @navecss/core README: ${CORE_LAYER_ORDER}`
+}
+
+/**
  * Vite: a page registers some of Nave's seven layers and not all. `entry` is as in `viteInversion`.
  * A page that registers none of them, or only the two token layers, passes and prints nothing.
  */

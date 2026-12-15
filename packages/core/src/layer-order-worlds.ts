@@ -16,6 +16,11 @@ import { isPlacedBefore, judge, type Verdict } from './layer-order-contract.ts'
 type LayerFound = Extract<Found, { kind: 'layer' }>
 
 /**
+ * Judges the registrations of one world, each new there, in the order they were made.
+ */
+type Judging = (world: readonly Found[]) => Verdict
+
+/**
  * A registration with its position in the page's list and the conditions it needs, as keys.
  */
 interface Registration {
@@ -65,6 +70,7 @@ function registrationsOf(found: readonly Found[]): Registration[] {
 function worldVerdict(
   items: readonly (readonly [Found, number])[],
   isApplied: (item: LayerFound) => boolean,
+  judging: Judging,
 ): Verdict {
   const registered = new Set<string>()
   const at: number[] = []
@@ -78,7 +84,7 @@ function worldVerdict(
     at.push(index)
     world.push(item)
   }
-  const verdict = judge(world)
+  const verdict = judging(world)
   return verdict.pair === undefined
     ? verdict
     : { result: verdict.result, pair: [at[verdict.pair[0]]!, at[verdict.pair[1]]!] }
@@ -86,15 +92,18 @@ function worldVerdict(
 
 /**
  * What the world where every condition holds says of `found`, judged alone: no other world is
- * read, and nothing is reported as some from another.
+ * read, and nothing is reported as some from another. `judging` is the rule that reads one world,
+ * so a scratch reader can differ from the real one in that rule alone.
  */
 export function judgeIn(
   found: readonly Found[],
   isApplied: (item: LayerFound) => boolean,
+  judging: Judging = judge,
 ): LayerOrder {
   return worldVerdict(
     found.map((item, at) => [item, at] as const),
     isApplied,
+    judging,
   ).result
 }
 
@@ -108,6 +117,7 @@ export function judgeIn(
 function worldsOf(
   found: readonly Found[],
   registrations: readonly Registration[],
+  judging: Judging,
 ): (keys: ReadonlySet<string>) => Verdict {
   const unread = found.findIndex((item) => item.kind === 'unreadable')
   const always: (readonly [Found, number])[] = unread === -1 ? [] : [[found[unread]!, unread]]
@@ -129,6 +139,7 @@ function worldsOf(
       verdict = worldVerdict(
         [...always, ...items].toSorted((a, b) => a[1] - b[1]),
         () => true,
+        judging,
       )
       memo.set(name, verdict)
     }
@@ -204,12 +215,12 @@ function hasPartialWorld(
 
 /**
  * The verdict on `found` over every world of its conditions, with the count and the registered
- * names of the world where every condition holds.
+ * names of the world where every condition holds. `judging` is as in `judgeIn`.
  */
-export function judgeEveryWorld(found: readonly Found[]): LayerOrder {
-  const all = judgeIn(found, () => true)
+export function judgeEveryWorld(found: readonly Found[], judging: Judging = judge): LayerOrder {
+  const all = judgeIn(found, () => true, judging)
   const registrations = registrationsOf(found)
-  const worldOf = worldsOf(found, registrations)
+  const worldOf = worldsOf(found, registrations, judging)
   const finish = (result: LayerOrder): LayerOrder => {
     const { partial: _partial, ...rest } = result
     const counted = { ...rest, count: all.count, registered: all.registered }

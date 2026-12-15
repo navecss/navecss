@@ -8,6 +8,7 @@
 import type { LayerOrder, LayerOrderEntry } from '../../src/collect.ts'
 
 import { NAVE_NAMES } from './layer-order-mutants.ts'
+import { offenderOf, POSITIONS } from './layer-order-worlds-order.ts'
 
 /**
  * One `@layer` statement of a generated stylesheet: the names it registers, and the `@media`
@@ -47,28 +48,6 @@ export type Event =
       readonly stylesheet: string
     }
   | { readonly kind: 'unread'; readonly stylesheet: string }
-
-const POSITIONS: Readonly<Record<string, readonly number[]>> = {
-  tokens: [0],
-  'tokens.defaults': [0, 0],
-  'tokens.presets': [0, 1],
-  reset: [1],
-  atomic: [2],
-  components: [3],
-  'components.nave': [3, 0],
-  'components.consumer': [3, 1],
-  overrides: [4],
-}
-
-/**
- * Whether the contract puts `a` before `b`.
- */
-function isBefore(a: string, b: string): boolean {
-  const [x, y] = [POSITIONS[a]!, POSITIONS[b]!]
-  for (let index = 0; index < Math.min(x.length, y.length); index += 1)
-    if (x[index] !== y[index]) return x[index]! < y[index]!
-  return false
-}
 
 /**
  * The events of a case, in document order. A name that is not one of Nave's is left out: it
@@ -181,18 +160,18 @@ function judgeWorld(events: readonly Event[], world: ReadonlySet<string>): World
     Extract<Event, { kind: 'layer' }>,
     number,
   ][]
-  for (const [index, [earlier, at]] of layers.entries()) {
-    const later = layers.slice(index + 1).find(([event]) => isBefore(event.name, earlier.name))
-    if (later === undefined) continue
-    const conditions = earlier.printed.length > 0 ? { conditions: earlier.printed } : {}
+  const pair = offenderOf(layers)
+  if (pair !== undefined) {
+    const offender = events[pair[0]] as Extract<Event, { kind: 'layer' }>
+    const conditions = offender.printed.length > 0 ? { conditions: offender.printed } : {}
     const result = {
       outcome: 'inverted' as const,
       ...counted,
-      layer: earlier.name,
-      stylesheet: earlier.stylesheet,
+      layer: offender.name,
+      stylesheet: offender.stylesheet,
       ...conditions,
     }
-    return { result, pair: [at, later[1]], seven: new Set(registered) }
+    return { result, pair, seven: new Set(registered) }
   }
   const unread = list[blind]?.[0]
   const result: LayerOrder =

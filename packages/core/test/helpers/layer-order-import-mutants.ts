@@ -143,7 +143,7 @@ export const mClosingList: Reader = (entries, options) => {
   const changed: LayerOrderOptions = {
     readImport: (url, stylesheet) => {
       const text = readImport?.(url, stylesheet)
-      return text && { ...text, css: withoutIgnored(text.css) }
+      return text && 'css' in text ? { ...text, css: withoutIgnored(text.css) } : text
     },
   }
   const texts = entries.map((entry) =>

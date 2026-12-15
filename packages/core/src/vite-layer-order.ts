@@ -3,7 +3,8 @@
  * inline styles and stylesheet links in document order, resolves each link to the bundle's CSS
  * asset, to a file of the public directory, or to neither, and runs the layer order reader on
  * them. An inversion fails the build; a stylesheet it cannot read ahead of Nave's layers (another
- * site's, or a path that reaches no file it reads), and a page that registers some of Nave's seven
+ * site's, a path that reaches no file it reads, or one whose page markup it cannot read as the
+ * browser does, each with a text of its own), and a page that registers some of Nave's seven
  * layers but not all (other than exactly the two token layers) in some combination of its
  * conditions, each print one warning. A bundle with no HTML page is read as nothing. Vite writes
  * the stylesheet link of a page's entry last in `<head>`, and folds a source stylesheet the page
@@ -20,7 +21,12 @@ import type { BundleContext, BundleEntry } from './vite-types.ts'
 
 import { replayLayerOrder } from './layer-order.ts'
 import { documentBaseOf, htmlElements, isBaseUnknown, pageStyles } from './vite-html-styles.ts'
-import { viteInversion, viteSomeLayers, viteUnreadable } from './vite-layer-order-messages.ts'
+import {
+  viteInversion,
+  viteSomeLayers,
+  viteUnreadable,
+  viteUnreadableMarkup,
+} from './vite-layer-order-messages.ts'
 import { fromBase, resolve } from './vite-page-urls.ts'
 
 export type { PageSite } from './vite-page-urls.ts'
@@ -63,18 +69,25 @@ export interface Report {
 const inlineName = (page: string, line: number): string => `<style> on line ${line} of ${page}`
 
 /**
+ * The mark the feeder gives a stylesheet it could not read because of the page's markup, which the
+ * reader hands back on its result and never reads: it chooses the text the report prints.
+ */
+const MARKUP = 'markup'
+
+/**
  * The entry the reader takes for one stylesheet of a page.
  */
 function entryOf(style: PageStyle, page: string, texts: Texts, site: PageSite): LayerOrderEntry {
   if ('unreadable' in style) {
     const stylesheet = style.kind === 'style' ? inlineName(page, style.line) : style.href
-    return { stylesheet, unreadable: true }
+    return { stylesheet, unreadable: true, mark: MARKUP }
   }
   const conditions = style.media === undefined ? {} : { conditions: [style.media] }
   if (style.kind === 'style')
     return { stylesheet: inlineName(page, style.line), css: style.css, ...conditions }
   const href = fromBase(style.href, page, site)
-  const read = href === undefined ? undefined : resolve(href, page, texts, site)
+  if (href === undefined) return { stylesheet: style.href, unreadable: true, mark: MARKUP }
+  const read = resolve(href, page, texts, site)
   if (read === undefined) return { stylesheet: style.href, unreadable: true }
   return { ...read, ...conditions, ...(style.absent && { possiblyAbsent: true }) }
 }
@@ -99,8 +112,9 @@ const isInline = (stylesheet: string): boolean => stylesheet.startsWith('<style>
 /**
  * How the reader reads an `@import` in a page's stylesheets: resolved as a link is, from the file
  * the importing stylesheet is. That is the bundle's asset of that name, the page for an inline
- * style (whose URLs resolve from the page's `<base href>`), and otherwise the file of the public
- * directory `resolve` named.
+ * style (whose URLs resolve from the page's `<base href>`, and are marked as markup the build
+ * could not read where it cannot read that base), and otherwise the file of the public directory
+ * `resolve` named.
  */
 export function importsOf(page: string, texts: Texts, site: PageSite): LayerOrderOptions {
   const fileOf = (stylesheet: string): string => {
@@ -111,7 +125,8 @@ export function importsOf(page: string, texts: Texts, site: PageSite): LayerOrde
   return {
     readImport: (url, stylesheet) => {
       const href = isInline(stylesheet) ? fromBase(url, page, site) : url
-      return href === undefined ? undefined : resolve(href, fileOf(stylesheet), texts, site)
+      if (href === undefined) return { mark: MARKUP }
+      return resolve(href, fileOf(stylesheet), texts, site)
     },
   }
 }
@@ -154,7 +169,12 @@ export function reportOf(
         viteInversion({ page, stylesheet, layer, entry: entryOf(page), conditions }),
       )
     } else if (result.outcome === 'cannot-tell') {
-      report.warnings.push(viteUnreadable({ page, url: result.stylesheet }))
+      const { stylesheet, mark } = result
+      report.warnings.push(
+        mark === MARKUP
+          ? viteUnreadableMarkup({ page, stylesheet })
+          : viteUnreadable({ page, url: stylesheet }),
+      )
     } else if (result.partial === true) {
       report.warnings.push(viteSomeLayers({ page, entry: entryOf(page) }))
     }

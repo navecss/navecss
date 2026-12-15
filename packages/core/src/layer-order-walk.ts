@@ -4,20 +4,34 @@
  * registrations are new depends on which conditions hold, and that is judged later. It reads the
  * syntax, never the bytes of the order statement: a minifier that rewrites the statement into
  * blocks changes nothing here. A `@layer` inside `@media`, `@supports` or `@container` registers
- * whenever its condition holds, so it counts, with the condition kept as written; one nested in a
- * style rule or `@scope` counts with no condition of its own. A `@layer` whose prelude the browser
- * drops registers nothing. An `@import` registers at its position. One that follows only
- * `@charset`, `@import` and `@layer` statements, and rules every engine drops by their grammar, is
- * read as present. After any other rule the browser ignores it where it keeps that rule and loads
- * it where it drops it, and which rules an engine keeps differs by engine and version, so such an
- * `@import` is read as possibly present: it needs a condition of its own, never printed, that the
- * browser drops every such rule before it in its stylesheet.
+ * whenever its condition holds, so it counts, with the condition kept as written. The contents of a
+ * style rule, a `@scope` and a `@starting-style` are possibly present, since an engine drops a rule
+ * whose selector it rejects and the floor holds engines that do not know the two at-rules: each
+ * such rule is a condition of its own, never printed. A `@layer` block counts wherever it is
+ * nested. A `@layer` statement inside a style rule, at any depth, registers nothing, because every
+ * engine drops it; under a `@scope` that sits inside a style rule the engines differ, so there it
+ * is possibly present, a condition of its own. A `@layer` whose prelude the browser drops registers
+ * nothing. An `@import` registers at its position. One that follows only `@charset`, `@import` and
+ * `@layer` statements, and rules every engine drops by their grammar, is read as present. After
+ * any other rule the browser ignores it where it keeps that rule and loads it where it drops it,
+ * and which rules an engine keeps differs by engine and version, so such an `@import` is read as
+ * possibly present: it needs a condition of its own, never printed, that the browser drops every
+ * such rule before it in its stylesheet.
  */
-import type { Found, LayerOrderOptions } from './layer-order-types.ts'
+import type { Place, Replay } from './layer-order-place.ts'
+import type { Found, ImportedText, UnreadableText } from './layer-order-types.ts'
 import type { Sheet, Statement } from './vite-css-blocks.ts'
 
-import { isNaveName } from './layer-order-contract.ts'
-import { isBlankToken, layerNames, readImport, textOf } from './layer-order-import.ts'
+import { readImport, textOf } from './layer-order-import.ts'
+import {
+  anonymous,
+  atRuleName,
+  firstToken,
+  keptBy,
+  layerPrelude,
+  register,
+  statementPlace,
+} from './layer-order-place.ts'
 import { readSheet } from './vite-css-blocks.ts'
 
 const CONDITIONAL = new Set(['container', 'media', 'supports'])
@@ -44,96 +58,7 @@ const BLOCK_RULES = new Set([
   'supports',
   'view-transition',
 ])
-const PASSING = new Set(['scope', 'starting-style'])
 const NAVE_PARENTS = new Set(['components', 'tokens'])
-
-/**
- * Where a statement sits: the layer it is nested in, the conditions around it, and the stylesheet.
- */
-interface Place {
-  readonly prefix: readonly string[]
-  readonly conditions: readonly string[]
-  /**
-   * The conditions the text needs that are never printed, as keys: each entry it sits in that the
-   * page may not apply, and the rules before each late `@import` that reaches it.
-   */
-  readonly unprinted: readonly string[]
-  readonly stylesheet: string
-  /**
-   * The stylesheets being read, outermost first, each by the name it was read under, so an
-   * `@import` cycle ends however its URLs are written.
-   */
-  readonly chain: readonly string[]
-}
-
-/**
- * The state of one replay over a page.
- */
-export interface Replay {
-  readonly found: Found[]
-  readonly options: LayerOrderOptions
-  anonymous: number
-  /**
-   * How many conditions for the rules before a late `@import` have been named.
-   */
-  dropped: number
-}
-
-/**
- * Registers the layer `segments` names at `place`: each of its ancestors first, then itself. The
- * deepest of them that is one of Nave's names or their parents is recorded.
- */
-function register(replay: Replay, segments: readonly string[], place: Place): void {
-  let named: string | undefined
-  for (let length = 1; length <= segments.length; length += 1) {
-    const path = segments.slice(0, length).join('.')
-    if (isNaveName(path)) named = path
-  }
-  if (named !== undefined)
-    replay.found.push({
-      kind: 'layer',
-      name: named,
-      stylesheet: place.stylesheet,
-      conditions: place.conditions,
-      unprinted: place.unprinted,
-    })
-}
-
-/**
- * A segment no author can write, for an anonymous layer.
- */
-function anonymous(replay: Replay): string {
-  replay.anonymous += 1
-  return `\0${replay.anonymous}`
-}
-
-/**
- * The first token of `[from, to)` that carries meaning, skipping the `<!--` and `-->` a stylesheet
- * may hold at its top level.
- */
-function firstToken(sheet: Sheet, from: number, to: number): number {
-  let index = from
-  while (index < to) {
-    const token = sheet.tokens[index]!
-    if (!isBlankToken(token) && token.type !== 'CDO-token' && token.type !== 'CDC-token') break
-    index += 1
-  }
-  return index
-}
-
-/**
- * The names a `@layer` rule's prelude lists, or `undefined` when the browser drops the rule: a
- * list it cannot read, or a block that names more than one layer.
- */
-function layerPrelude(sheet: Sheet, statement: Statement): string[][] | undefined {
-  const head = firstToken(sheet, statement.from, statement.to) + 1
-  const end = statement.open ?? statement.to
-  const names = layerNames(
-    sheet.tokens.slice(head, end).filter((t) => t.type !== 'semicolon-token'),
-  )
-  if (names === undefined) return undefined
-  return statement.open !== undefined && names.length > 1 ? undefined : names
-}
 
 /**
  * Reads a `@layer` rule: a statement registers each name, a block registers its one name and its
@@ -143,7 +68,8 @@ function readLayerRule(replay: Replay, sheet: Sheet, statement: Statement, place
   const names = layerPrelude(sheet, statement)
   if (names === undefined) return
   if (statement.open === undefined) {
-    for (const name of names) register(replay, [...place.prefix, ...name], place)
+    const at = statementPlace(replay, place)
+    if (at !== undefined) for (const name of names) register(replay, [...place.prefix, ...name], at)
     return
   }
   const segments = [...place.prefix, ...(names[0] ?? [anonymous(replay)])]
@@ -165,9 +91,9 @@ function readImportRule(replay: Replay, sheet: Sheet, statement: Statement, plac
   const segments = importSegments(replay, place.prefix, rule.layer)
   if (rule.layer !== undefined) register(replay, segments, inner)
   const read = replay.options.readImport?.(rule.url, place.stylesheet)
-  const text = read && place.chain.includes(read.stylesheet) ? undefined : read
+  const text = read && 'css' in read && !place.chain.includes(read.stylesheet) ? read : undefined
   if (text === undefined) {
-    if (canHideNaveNames(segments)) replay.found.push({ kind: 'unreadable', stylesheet: rule.url })
+    if (canHideNaveNames(segments)) replay.found.push(unreadableImport(rule.url, read))
     return
   }
   readText(replay, text.css, {
@@ -176,6 +102,14 @@ function readImportRule(replay: Replay, sheet: Sheet, statement: Statement, plac
     stylesheet: text.stylesheet,
     chain: [...place.chain, text.stylesheet],
   })
+}
+
+/**
+ * The unreadable stylesheet an `@import` of `url` leaves, with the mark the host gave its target.
+ */
+function unreadableImport(url: string, read: ImportedText | UnreadableText | undefined): Found {
+  const mark = read && 'mark' in read ? { mark: read.mark } : {}
+  return { kind: 'unreadable', stylesheet: url, ...mark }
 }
 
 /**
@@ -198,16 +132,6 @@ function importSegments(
  */
 function canHideNaveNames(segments: readonly string[]): boolean {
   return segments.length === 0 || (segments.length === 1 && NAVE_PARENTS.has(segments[0]!))
-}
-
-/**
- * The at-rule name a statement opens with, lowercased, or `undefined` for a style rule.
- */
-function atRuleName(sheet: Sheet, statement: Statement): string | undefined {
-  const token = sheet.tokens[firstToken(sheet, statement.from, statement.to)]
-  return token?.type === 'at-keyword-token'
-    ? (token.structured as { value: string }).value.toLowerCase()
-    : undefined
 }
 
 /**
@@ -244,7 +168,8 @@ function readStatement(
       break
     }
     case undefined: {
-      if (statement.open !== undefined) readBlock(replay, sheet, statement, place)
+      if (statement.open !== undefined)
+        readBlock(replay, sheet, statement, { ...keptBy(replay, place), statements: 'dropped' })
       break
     }
     default: {
@@ -255,7 +180,8 @@ function readStatement(
 
 /**
  * Reads the block of an at-rule other than `@layer`: a conditional one adds its condition, a
- * scoping one adds none, and any other registers nothing.
+ * `@scope` or `@starting-style` one the condition that the engine keeps it, and any other registers
+ * nothing. A `@scope` inside a style rule makes the statements in it possibly present.
  */
 function readGroup(
   replay: Replay,
@@ -263,7 +189,15 @@ function readGroup(
   rule: { readonly name: string; readonly place: Place; readonly statement: Statement },
 ): void {
   const { name, place, statement } = rule
-  if (PASSING.has(name)) readBlock(replay, sheet, statement, place)
+  if (name === 'scope') {
+    const statements = place.statements === 'present' ? 'present' : 'possible'
+    readBlock(replay, sheet, statement, { ...keptBy(replay, place), statements })
+    return
+  }
+  if (name === 'starting-style') {
+    readBlock(replay, sheet, statement, keptBy(replay, place))
+    return
+  }
   if (!CONDITIONAL.has(name)) return
   const head = firstToken(sheet, statement.from, statement.to) + 1
   const prelude = textOf(sheet.tokens.slice(head, statement.open))

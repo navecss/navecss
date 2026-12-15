@@ -8,7 +8,8 @@
  * stylesheet whose text could not be read. `conditions` are those the whole text sits under, such
  * as the `media` value of the link that loads it, each as written. `possiblyAbsent` marks a text
  * the page may not apply where it sits (a `disabled` link, a preload, a link whose `type` is not
- * CSS): a condition of its own, never printed.
+ * CSS): a condition of its own, never printed. `mark` on an unreadable stylesheet is a label the
+ * host gives it, handed back untouched on a result that names it and never read.
  */
 export type LayerOrderEntry =
   | {
@@ -18,6 +19,7 @@ export type LayerOrderEntry =
       readonly stylesheet: string
     }
   | {
+      readonly mark?: string
       readonly stylesheet: string
       readonly unreadable: true
     }
@@ -30,14 +32,26 @@ export interface ImportedText {
   readonly css: string
 }
 
+/**
+ * An `@import` target the host could not read, with a label for the reason that the reader hands
+ * back untouched on a result that names the target, and never reads.
+ */
+export interface UnreadableText {
+  readonly mark: string
+}
+
 export interface LayerOrderOptions {
   /**
    * Reads the target of an `@import` a text holds, given its URL and the name of the stylesheet
    * that holds it. Returns `undefined` for a target the build cannot read, such as another site's
-   * URL, which then counts as an unreadable stylesheet at the `@import`'s position. Without it,
-   * every `@import` target is unreadable.
+   * URL, which then counts as an unreadable stylesheet at the `@import`'s position, or an
+   * `UnreadableText` to give that stylesheet a mark. Without it, every `@import` target is
+   * unreadable.
    */
-  readonly readImport?: (url: string, stylesheet: string) => ImportedText | undefined
+  readonly readImport?: (
+    url: string,
+    stylesheet: string,
+  ) => ImportedText | UnreadableText | undefined
 }
 
 /**
@@ -67,7 +81,7 @@ interface Counted {
  * holds; it is inverted, naming the layer registered earliest out of order, the stylesheet that
  * registered it and, when there are any, the conditions that registration sits under as written,
  * outermost first; or it cannot tell, naming the stylesheet it could not read before all seven
- * names were registered.
+ * names were registered, with the mark its entry carried, if any.
  */
 export type LayerOrder =
   | (Counted & { readonly outcome: 'holds' })
@@ -77,7 +91,11 @@ export type LayerOrder =
       readonly outcome: 'inverted'
       readonly stylesheet: string
     })
-  | (Counted & { readonly outcome: 'cannot-tell'; readonly stylesheet: string })
+  | (Counted & {
+      readonly mark?: string
+      readonly outcome: 'cannot-tell'
+      readonly stylesheet: string
+    })
 
 /**
  * One thing the reader found, in document order: a registration of one of Nave's names or their
@@ -93,4 +111,4 @@ export type Found =
       readonly stylesheet: string
       readonly unprinted: readonly string[]
     }
-  | { readonly kind: 'unreadable'; readonly stylesheet: string }
+  | { readonly kind: 'unreadable'; readonly mark?: string; readonly stylesheet: string }
