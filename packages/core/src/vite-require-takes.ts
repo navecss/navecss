@@ -108,15 +108,46 @@ function requiredBy(node: AstNode, names: RequireNames): string | undefined {
 }
 
 /**
+ * How a module takes another at run time, which decides the file it loads: `imported` is a static
+ * or dynamic `import` or an `export ... from`, which Vite bundles and resolves under the `import`
+ * conditions; `required` is a `require()` call, which Node loads under the `require` ones, and
+ * which a bundler may resolve instead; `created` is a call through `createRequire()`, which Vite
+ * leaves alone and Node alone resolves.
+ */
+export type TakeKind = 'created' | 'imported' | 'required'
+
+/**
+ * A CommonJS require of a module: where it is written, the specifier, and how it takes the module.
+ */
+export interface RequireCall {
+  readonly node: AstNode
+  readonly specifier: string
+  readonly kind: 'created' | 'required'
+}
+
+/**
+ * Whether the call `node` is made through `createRequire()`: by a name bound to its result, or by
+ * the call itself.
+ */
+function isCreatedCall(node: AstNode, created: RequireNames): boolean {
+  const callee = unwrapped(nodeAt(node, 'callee'))
+  if (callee?.type === 'Identifier') return created.requires.has(callee.name as string)
+  return isCreateRequireCall(callee, created.creators)
+}
+
+/**
  * Every CommonJS require of `program` that writes a string, with that string.
  */
-export function requireCallsOf(program: AstNode): { node: AstNode; specifier: string }[] {
+export function requireCallsOf(program: AstNode): RequireCall[] {
   const nodes = nodesIn(program)
   const created = createRequireNamesIn(nodes)
   const names = { ...created, requires: new Set(['require', ...created.requires]) }
   return nodes.flatMap((node) => {
     const specifier = requiredBy(node, names)
-    return specifier === undefined ? [] : [{ node, specifier }]
+    if (specifier === undefined) return []
+    const kind =
+      node.type === 'CallExpression' && isCreatedCall(node, created) ? 'created' : 'required'
+    return [{ node, specifier, kind }]
   })
 }
 

@@ -18,12 +18,13 @@ import type { RenderContext } from './vite-types.ts'
 import type { UsedContext } from './vite-used.ts'
 
 import { CX_SOURCE } from './vite-collect.ts'
+import { createRequireConsumerLines, isStoodInFor } from './vite-create-require-consumers.ts'
 import { filePathOf } from './vite-css-id.ts'
 import { handedOutSpecifiers } from './vite-cx-handed-out.ts'
-import { isDependencyId } from './vite-module-id.ts'
-import { isNaveOwn, moduleLabel, packageNameOf } from './vite-module-kind.ts'
+import { isNaveOwn, moduleLabel } from './vite-module-kind.ts'
 import { compareText } from './vite-problems.ts'
-import { createRequireSpecifiersIn } from './vite-require-takes.ts'
+import { createRequireSpecifiersIn, type TakeKind } from './vite-require-takes.ts'
+import { isRequiredAs } from './vite-required-file.ts'
 import { type Importer, specifiersOf } from './vite-specifiers.ts'
 import { parseOf } from './vite-takes-host.ts'
 
@@ -44,15 +45,6 @@ export function importerIdsOf(ctx: RenderContext, cxId: string): string[] {
 }
 
 /**
- * Whether the module is in a package that `keepFor` stands in for.
- */
-async function isStoodInFor(context: UsedContext, id: string): Promise<boolean> {
-  if (!isDependencyId(id)) return false
-  const pkg = await packageNameOf(filePathOf(id), context.packageNames)
-  return pkg !== undefined && Object.hasOwn(context.options.keepFor, pkg)
-}
-
-/**
  * The importer `id` with its text, unless it is Nave's own or in a package `keepFor` stands in for.
  */
 export async function candidateOf(
@@ -69,7 +61,10 @@ export async function candidateOf(
  * Whether `specifier` resolves to `cxId` from `importer`, asked once for each importer and
  * specifier: a subpath import (`#cx`) resolves through the nearest `package.json`, so the same
  * text can name different files from different importers. A relative specifier is asked too, since
- * it can name the installed file.
+ * it can name the installed file. Vite's resolver rejects a specifier its `import` conditions do
+ * not match (a subpath import mapped under `require` only), and for it the answer is the one
+ * `require()` gives from the importer: the file it loads is `cxId`, or none resolves and it is not
+ * `cx`.
  */
 export async function isResolvingToCx(
   ctx: RenderContext,
@@ -81,15 +76,41 @@ export async function isResolvingToCx(
   const key = `${importer.id}\0${specifier}`
   const answered = known.answers.get(key)
   if (answered !== undefined) return answered
-  const resolved = await ctx.resolve?.(specifier, importer.id)
-  const isCx = resolved?.id === known.cxId
+  let isCx: boolean
+  try {
+    const resolved = await ctx.resolve?.(specifier, importer.id)
+    isCx = resolved?.id === known.cxId
+  } catch {
+    isCx = isRequiredAs(specifier, filePathOf(importer.id), filePathOf(known.cxId))
+  }
   known.answers.set(key, isCx)
   return isCx
 }
 
 /**
+ * Whether a take of `specifier` from `importer` loads Nave's `cx` file, judged by the file the take
+ * loads at run time: Node's `require()` for a `createRequire()` take, which Vite leaves alone;
+ * Node's or Vite's for a `require()` call, which a bundler may resolve in Node's place; Vite's
+ * resolution for an `import`, which Vite bundles. The two resolvers can name different files for
+ * the same specifier (a subpath import mapped under `import` and `require` separately), so the
+ * answer for a take is its own kind's.
+ */
+async function isTakenAsCx(
+  ctx: RenderContext,
+  take: { readonly kind: TakeKind; readonly specifier: string },
+  importer: Importer,
+  known: Known,
+): Promise<boolean> {
+  const { kind, specifier } = take
+  if (kind === 'imported') return isResolvingToCx(ctx, specifier, importer, known)
+  const isRequired = isRequiredAs(specifier, filePathOf(importer.id), filePathOf(known.cxId))
+  if (kind === 'created' || isRequired) return isRequired
+  return isResolvingToCx(ctx, specifier, importer, known)
+}
+
+/**
  * Whether `importer` takes Nave's `cx` through `createRequire()`, by the package's specifier or
- * any other that resolves to the file.
+ * any other that Node's `require()` resolves to the file.
  */
 async function isCreateRequiringCx(
   ctx: RenderContext,
@@ -104,9 +125,8 @@ async function isCreateRequiringCx(
     return false
   }
   for (const specifier of specifiers) {
-    if (specifier === CX_SOURCE || (await isResolvingToCx(ctx, specifier, importer, known))) {
-      return true
-    }
+    const take = { kind: 'created', specifier } as const
+    if (specifier === CX_SOURCE || (await isTakenAsCx(ctx, take, importer, known))) return true
   }
   return false
 }
@@ -173,8 +193,8 @@ async function moduleLineOf(
   const importer = { id, code }
   const label = moduleLabel(context.root, id)
   if (await isStoodInFor(context, id)) {
-    const handedOut = await handedOutSpecifiers(ctx, importer, (specifier) =>
-      isResolvingToCx(ctx, specifier, importer, known),
+    const handedOut = await handedOutSpecifiers(ctx, importer, (take) =>
+      isTakenAsCx(ctx, take, importer, known),
     )
     return handedOut.length > 0 ? lineFor(label, handedOut) : undefined
   }
@@ -183,12 +203,11 @@ async function moduleLineOf(
 }
 
 /**
- * Fails the build when a module imports Nave's `cx` through a specifier the collector did not
- * read, since every call it makes would ship with no rule.
+ * The lines for the modules that import Nave's `cx` through a specifier the collector did not read.
  */
-export async function checkCxImporters(ctx: RenderContext, context: UsedContext): Promise<void> {
+async function cxLinesOf(ctx: RenderContext, context: UsedContext): Promise<string[]> {
   const resolved = await ctx.resolve?.(CX_SOURCE, path.join(context.root, 'index.html'))
-  if (!resolved) return
+  if (!resolved) return []
   const known = { cxId: resolved.id, answers: new Map<string, boolean>() }
   const importers = new Set(importerIdsOf(ctx, resolved.id))
   const lines: string[] = []
@@ -196,13 +215,48 @@ export async function checkCxImporters(ctx: RenderContext, context: UsedContext)
     const line = await moduleLineOf(ctx, context, { id, importers, known })
     if (line) lines.push(line)
   }
-  if (lines.length === 0) return
+  return lines.toSorted(compareText)
+}
+
+/**
+ * The block for the modules that import `cx` unread: how many, each one, and the remedy.
+ */
+function cxBlockOf(lines: readonly string[]): string[] {
+  if (lines.length === 0) return []
   const count = lines.length === 1 ? '1 module imports' : `${lines.length} modules import`
-  ctx.error(
-    [
-      `${count} cx through a specifier the build does not follow, so the atoms its calls name would not ship:`,
-      ...lines.toSorted(compareText),
-      "Import cx from '@navecss/core/cx' directly where it is called.",
-    ].join('\n'),
-  )
+  return [
+    `${count} cx through a specifier the build does not follow, so the atoms its calls name would not ship:`,
+    ...lines,
+    "Import cx from '@navecss/core/cx' directly where it is called.",
+  ]
+}
+
+/**
+ * Fails the build when a module imports Nave's `cx` through a specifier the collector did not
+ * read, since every call it makes would ship with no rule, or takes a module of a package that
+ * uses Nave through `createRequire()` (`required`, the lines `createRequireConsumerLines` gave),
+ * which the build does not read.
+ */
+export async function checkCxImporters(
+  ctx: RenderContext,
+  context: UsedContext,
+  required: readonly string[],
+): Promise<void> {
+  const lines = [...cxBlockOf(await cxLinesOf(ctx, context)), ...required]
+  if (lines.length > 0) ctx.error(lines.join('\n'))
+}
+
+/**
+ * Fails the build on the takes it could not read, at its end: the listed route's `failures`, with
+ * the `createRequire()` take lines as their last paragraph, and else the modules that import `cx`
+ * through a specifier the collector did not read, with those take lines after them.
+ */
+export async function checkUnreadTakes(
+  ctx: RenderContext,
+  context: UsedContext,
+  failures: readonly string[],
+): Promise<void> {
+  const required = await createRequireConsumerLines(ctx, context)
+  if (failures.length > 0) ctx.error([...failures, ...required].join('\n\n'))
+  await checkCxImporters(ctx, context, required)
 }

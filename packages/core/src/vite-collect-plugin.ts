@@ -23,7 +23,7 @@ import { checkBundle } from './vite-bundle.ts'
 import { isMentioningAtoms, recordModule } from './vite-collect-module.ts'
 import { failDevModule, problemsOf } from './vite-collect-problems.ts'
 import { filePathOf, isUnreadStylesheet } from './vite-css-id.ts'
-import { checkCxImporters } from './vite-cx-importers.ts'
+import { checkUnreadTakes } from './vite-cx-importers.ts'
 import { declaredImporterError } from './vite-cx-module-importers.ts'
 import { forgetDeclared } from './vite-cx-modules.ts'
 import { devServing } from './vite-dev.ts'
@@ -251,8 +251,7 @@ export function createCollectPlugin(context: UsedContext): NaveCollectPlugin {
       const graph = graphOf(this)
       const server = serverImportsForClient(this, context, graph)
       const { failures, prepared } = await failuresOf(this, context, server.known)
-      if (failures.length > 0) this.error(failures.join('\n\n'))
-      await checkCxImporters(this, context)
+      await checkUnreadTakes(this, context, failures)
       checkEnvironmentOrder(this, context)
       if (this.environment.config.consumer === 'server') {
         checkServerInvocation(this, context)

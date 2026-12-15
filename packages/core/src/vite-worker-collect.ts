@@ -3,8 +3,9 @@
  * and none of the build's. The code it ships is code the build reads, so the plugin adds this one:
  * it reads each module of that build as a module of the client environment, into the state the
  * build's own plugins share, and reports nothing itself (its problems are reported once, with
- * the rest, when the build ends), except that a worker's import of `cx` through an alias fails
- * its own build, since no later step sees the worker's module graph.
+ * the rest, when the build ends), except that a worker's import of `cx` through an alias, and its
+ * `createRequire()` take of a module of a package that uses Nave, fail its own build, since no
+ * later step sees the worker's module graph.
  */
 import type {
   RenderContext,
@@ -16,6 +17,7 @@ import type { UsedContext } from './vite-used.ts'
 
 import { recordModule } from './vite-collect-module.ts'
 import { isReadable } from './vite-collect-plugin.ts'
+import { createRequireConsumerLines } from './vite-create-require-consumers.ts'
 import { checkCxImporters } from './vite-cx-importers.ts'
 import { applyEdits } from './vite-rewrite-edit.ts'
 import { isUsed } from './vite-used.ts'
@@ -49,7 +51,7 @@ export function workerCollectPlugins(context: UsedContext): () => NaveWorkerPlug
 
     async buildEnd(error) {
       if (error || !isUsed(context) || context.command !== 'build') return
-      await checkCxImporters(this, context)
+      await checkCxImporters(this, context, await createRequireConsumerLines(this, context))
     },
   }
   return () => (context.command === 'build' ? [plugin] : [])
