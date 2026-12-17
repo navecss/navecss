@@ -143,6 +143,92 @@ async function waitForCss(
 }
 
 /**
+ * How many times a server whose port was taken before it bound it starts again on another one.
+ */
+const PORT_TRIES = 5
+
+/**
+ * How long to wait for a starting server to listen or exit, before handing it on as it is.
+ */
+const LISTEN_DEADLINE_MS = 120_000
+
+/**
+ * The line Next.js prints once its server listens, and the error it exits with when the port it was
+ * given is taken.
+ */
+const LISTENING = '- Local:'
+const PORT_TAKEN = 'EADDRINUSE'
+
+interface Started {
+  readonly child: ChildProcess
+  readonly port: number
+  readonly output: () => string
+  readonly exited: Promise<void>
+}
+
+/**
+ * Spawns `next` with `args` and `--port port` in `cwd`, in its own process group, tracked so it
+ * stops with this process.
+ */
+function spawnServer(
+  args: readonly string[],
+  cwd: string,
+  port: number,
+  nextRoot: string | undefined,
+): Started {
+  const child = spawn(process.execPath, nextCommand([...args, '--port', String(port)], nextRoot), {
+    cwd,
+    env: nextEnvironment(),
+    stdio: ['ignore', 'pipe', 'pipe'],
+    // Its own process group, so the server and the workers it starts stop together.
+    detached: true,
+  })
+  // Stopped with this process, whatever ends it.
+  if (child.pid !== undefined) trackGroup(child.pid)
+  let output = ''
+  child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()))
+  child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
+  const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
+  return { child, port, output: () => output, exited }
+}
+
+/**
+ * Waits until the server listens or exits, or until `LISTEN_DEADLINE_MS` has passed.
+ */
+async function settled(started: Started): Promise<void> {
+  const deadline = Date.now() + LISTEN_DEADLINE_MS
+  while (
+    !hasEnded(started.child) &&
+    !started.output().includes(LISTENING) &&
+    Date.now() < deadline
+  ) {
+    await Promise.race([started.exited, pause(50)])
+  }
+}
+
+/**
+ * Starts `next` with `args` on a free port, and again on another one when the port was taken
+ * between picking it and the server binding it: Next.js moves to another port by itself only when
+ * none was given. Any other exit is left for the server's first request to report.
+ */
+async function startOnFreePort(
+  args: readonly string[],
+  cwd: string,
+  nextRoot: string | undefined,
+): Promise<Started> {
+  for (let tries = 1; ; tries += 1) {
+    const started = spawnServer(args, cwd, await freePort(), nextRoot)
+    await settled(started)
+    const isTaken = hasEnded(started.child) && started.output().includes(PORT_TAKEN)
+    if (!isTaken || tries === PORT_TRIES) return started
+    if (started.child.pid !== undefined) {
+      signalGroup(started.child.pid, 'SIGKILL')
+      forgetGroup(started.child.pid)
+    }
+  }
+}
+
+/**
  * Starts `next dev` (or `next start`, for a built app) with `args` in `cwd`, on a free port, with
  * the `next` installed at `nextRoot` or the workspace's.
  */
@@ -152,28 +238,11 @@ export async function startDev(
   options: { readonly command?: 'dev' | 'start'; readonly nextRoot?: string } = {},
 ): Promise<DevServer> {
   const { command = 'dev', nextRoot } = options
-  const port = await freePort()
-  const child = spawn(
-    process.execPath,
-    nextCommand([command, ...args, '--port', String(port)], nextRoot),
-    {
-      cwd,
-      env: nextEnvironment(),
-      stdio: ['ignore', 'pipe', 'pipe'],
-      // Its own process group, so the server and the workers it starts stop together.
-      detached: true,
-    },
-  )
-  // Stopped with this process, whatever ends it.
-  if (child.pid !== undefined) trackGroup(child.pid)
-  let output = ''
-  child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()))
-  child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
-  const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
+  const { child, port, output, exited } = await startOnFreePort([command, ...args], cwd, nextRoot)
   let isStopped = false
   const get = async (route: string): Promise<{ status: number; text: string }> => {
     for (;;) {
-      if (hasEnded(child)) throw new Error(`next dev exited:\n${output}`)
+      if (hasEnded(child)) throw new Error(`next dev exited:\n${output()}`)
       try {
         const response = await fetch(`http://127.0.0.1:${port}${route}`)
         return { status: response.status, text: await response.text() }
@@ -192,7 +261,7 @@ export async function startDev(
     return sheets.map((sheet) => sheet.text).join('\n')
   }
   const untilCss = (route: string, text: string, options?: UntilCssOptions): Promise<void> =>
-    waitForCss({ css, output: () => output, isStopped: () => isStopped }, route, text, options)
+    waitForCss({ css, output, isStopped: () => isStopped }, route, text, options)
   let stopping: Promise<void> | undefined
   const stop = (): Promise<void> => {
     isStopped = true
@@ -200,5 +269,5 @@ export async function startDev(
     stopping ??= stopGroup(child, exited)
     return stopping
   }
-  return { origin: `http://127.0.0.1:${port}`, output: () => output, get, css, untilCss, stop }
+  return { origin: `http://127.0.0.1:${port}`, output, get, css, untilCss, stop }
 }
