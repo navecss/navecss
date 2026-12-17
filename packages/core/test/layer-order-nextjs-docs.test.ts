@@ -41,18 +41,7 @@ import {
   sectionOrEmpty,
   statementAboveImportSentences,
 } from './helpers/layer-order-markdown.ts'
-
-/**
- * The median, over five runs, of how long `run` takes in milliseconds.
- */
-function medianMs(run: () => unknown): number {
-  const times = Array.from({ length: 5 }, () => {
-    const start = performance.now()
-    run()
-    return performance.now() - start
-  })
-  return times.toSorted((first, second) => first - second)[2]!
-}
+import { assertScalesLinearly, cpuMillisecondsPerCall } from './helpers/perf-scaling.ts'
 
 /**
  * How many sentences of `text` suggest writing the order statement above an `@import`.
@@ -60,10 +49,22 @@ function medianMs(run: () => unknown): number {
 const aboveImportCount = (text: string): number => statementAboveImportSentences(text).length
 
 /**
- * The median time, in milliseconds, for `readLine` to read `kilobytes` kilobytes of `unit` repeated.
+ * Asserts that `read` takes time in line with the text: reading about 100 kilobytes of `unit`
+ * repeated costs less than 8 times reading about 25 (see `assertScalesLinearly`: about 4 for a
+ * reader in line with the text, up to 16 for one that rescans the rest of the text from every
+ * repeat). Each size is timed in the process's CPU time, by its fastest run, so the time a busy
+ * machine spends on other work is not counted as the reader's.
  */
-const costOf = (readLine: (line: string) => unknown, line: string, kilobytes: number): number =>
-  medianMs(() => readLine(line.repeat(Math.ceil((kilobytes * 1000) / line.length))))
+const assertReadsLinearly = (read: (text: string) => unknown, unit: string): Promise<unknown> =>
+  assertScalesLinearly(
+    (copies) => {
+      const text = unit.repeat(copies)
+      return cpuMillisecondsPerCall(() => {
+        read(text)
+      })
+    },
+    Math.ceil(25_000 / unit.length),
+  )
 
 const readInline = (text: string): unknown => inlineStatementsIn('scratch.md', text)
 
@@ -409,13 +410,13 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     expect(aboveImportCount('Do not put the order statement above the `@import`.')).toBe(0)
   })
 
-  it('control (f3b): reading cost grows in line with the text on a line with no @import', () => {
-    const text = 'the order statement above the layers entry '
-
-    expect(
-      costOf(statementAboveImportSentences, text, 100) /
-        Math.max(costOf(statementAboveImportSentences, text, 10), 0.5),
-    ).toBeLessThan(30)
+  it('control (f3b): reading cost grows in line with the text on a line with no @import', async () => {
+    await expect(
+      assertReadsLinearly(
+        statementAboveImportSentences,
+        'the order statement above the layers entry ',
+      ),
+    ).resolves.toBeDefined()
   })
 
   it('control (f3): a hundred kilobytes on one line with no @import is read in well under a second', () => {
@@ -579,17 +580,12 @@ describe('AC-layer-order-guard-22: the only inline order statements in the docs 
     ).toEqual([{ file: 'scratch.md', heading: '', isAppRouter: false }])
   })
 
-  it('control: reading an unclosed style tag with an unbalanced quote grows in line with the text', () => {
-    expect(
-      costOf(readInline, '<style data-x="', 100) /
-        Math.max(costOf(readInline, '<style data-x="', 10), 0.5),
-    ).toBeLessThan(30)
+  it('control: reading an unclosed style tag with an unbalanced quote grows in line with the text', async () => {
+    await expect(assertReadsLinearly(readInline, '<style data-x="')).resolves.toBeDefined()
   })
 
-  it('control: reading an unclosed style tag repeated grows in line with the text', () => {
-    expect(
-      costOf(readInline, '<style ', 100) / Math.max(costOf(readInline, '<style ', 10), 0.5),
-    ).toBeLessThan(30)
+  it('control: reading an unclosed style tag repeated grows in line with the text', async () => {
+    await expect(assertReadsLinearly(readInline, '<style ')).resolves.toBeDefined()
   })
 
   it('control: a "# " line inside a fence is not the heading an element sits under', () => {
