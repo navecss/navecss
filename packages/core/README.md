@@ -77,7 +77,8 @@ repeats the same statement, which changes nothing
 
 Keep an `@import` of another site's stylesheet, such as a font provider's, out of
 your CSS. Vite and Next.js can move it above the order statement, whatever line you
-write it on. On Next.js's App Router, load it with a `<link>` in your root layout.
+write it on. On Vite, [Layer order](#layer-order) shows the fix; on Next.js's App Router, load
+it with a `<link>` in your root layout.
 
 Your component CSS goes in `@layer components.consumer`, and a deliberate
 exception goes in `@layer overrides`, which beats every other layer. Left outside
@@ -527,6 +528,61 @@ watch.
 The supported Vite range is measured, not declared: the fixtures run on Vite 8.2.1 and on the
 newest 8.x at the time of each release.
 
+#### Layer order
+
+`vite build` checks [the layer order](#setup) of every HTML page it writes. The plugin reads the
+page's inline styles and stylesheets in the order the page loads them, and if one of them
+registers a layer of Nave's before Nave's layers are registered, the build fails, naming the page,
+the stylesheet and the layer. A layer of your own registered ahead of Nave's is allowed. A `@layer`
+inside `@media` or `@supports`, or in a stylesheet linked with a `media` attribute, counts, because
+the browser registers it whenever the condition holds. The build cannot know which conditions hold
+where the page is viewed, so it counts such a layer even when its condition is false there, and
+can fail a page whose order holds in the browser. The fix below clears that failure too.
+
+To fix it, import `@navecss/core/layers` first in the entry the page loads, before anything that
+brings a stylesheet. If the page links a stylesheet in its own HTML ahead of that entry, put Nave's
+order statement in a `<style>` first in its `<head>` instead. Vite keeps that style ahead of the
+stylesheets it links:
+
+```html
+<head>
+  <style>
+    @layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;
+  </style>
+  <!-- the rest of your head -->
+</head>
+```
+
+The statement is the one `@navecss/core/layers` holds, and the two must stay identical.
+
+Where a page loads a stylesheet the build cannot read before Nave's layers are registered, the
+plugin cannot tell which layers it declares. The build reads the CSS files it writes and the files
+in `public/`, and nothing from another site, so a `<link>` or an `@import` of another site's URL is
+one such stylesheet, and so is a path at which the build finds no file, such as one your server
+answers. It warns, naming the page and the URL, and the build goes on. With the `<style>` above as
+the first element of `<head>`, the order holds whatever that stylesheet declares, and the build
+checks the page again.
+
+The usual case is an `@import` of another site's stylesheet, such as a font provider's, in CSS
+that Vite bundles, and the `<style>` above is what fixes it. Vite moves such an `@import` to the
+top of the stylesheet it bundles, above the order statement and above `@navecss/core/layers`.
+Writing either of them above the `@import` does not help: Vite moves the `@import` back above
+them, or, with Lightning CSS as its CSS transformer, refuses to build. Vite leaves an `@import` in
+a file of `public/` or in a `<style>` of the page where it is, so there the order statement written
+above it works too.
+
+A page that registers some of Nave's layers and not all seven, such as one whose HTML loads only a
+stylesheet of yours in `@layer components.consumer`, gets a warning naming it. If Nave's CSS
+reaches that page later, from a script, the layers already registered stay below the ones it
+adds, and the order inverts. Vite adds a lazily imported module's CSS after the entry's. Importing `@navecss/core/layers` first in the entry, or
+the `<style>` above, makes the order hold and lets the build check the page. A page that registers
+none of Nave's layers passes, and so does one that registers only the two token layers.
+
+Three things are not checked: a build whose HTML pages Vite does not write, because the framework
+writes them and decides their order ([Astro](#astro) is one, with its own recipe); CSS that a
+page's scripts add after it loads, such as a lazily imported module's; and the dev server, which
+writes no bundle.
+
 #### Which atoms the build ships
 
 The Vite plugin also chooses which of Nave's atoms reach your stylesheet. It reads the `cx()` calls
@@ -853,7 +909,9 @@ Astro can place a page's or a component's own style ahead of your layout's style
 `<ClientRouter />` it does so whatever the page imports first. A `@layer` in that style then fixes
 its layer's place before Nave's order statement does, and the order inverts with no error. Astro
 leaves an `is:inline` style where you write it, so this one is the first `@layer` the page sees.
-`astro dev` does not show the inversion a build makes, so check the order in a build. The statement
+`astro dev` does not show the inversion a build makes, so check the order in a build. The plugin's
+layer order check does not read Astro's pages, because Vite's bundle holds none of them, so a build
+with an inverted page still passes. The statement
 is the one `@navecss/core/layers` holds, and the two must stay identical. Write the rules of a
 `<style>` block inside `@layer components.consumer`, as for any CSS of yours: Astro leaves them
 outside every layer otherwise, where they beat all of them.
@@ -1247,7 +1305,7 @@ Consumers of `@navecss/tokens` alone get no guide: it ships only in this package
 | `@navecss/core/standalone`   | The whole stylesheet in one file, with no `@import`, for projects with no bundler                                 |
 | `@navecss/core/postcss`      | PostCSS plugin — `navePlugin()`                                                                                   |
 | `@navecss/core/check`        | The survival check as a function — `check({ source })`                                                            |
-| `@navecss/core/collect`      | Reads which atoms a module uses and trims the atom layer to them, for build tools; not meant for application code |
+| `@navecss/core/collect`      | Reads atom uses and the layer order of a page and trims the atom layer, for build tools; not for application code |
 
 ## Trademark
 

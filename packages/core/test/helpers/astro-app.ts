@@ -34,7 +34,8 @@ export interface Patch {
 }
 
 /**
- * What the probe plugin does: it records every CSS asset of the build, and may append `css` to
+ * What the probe plugin does: it records every CSS asset of the build and each build's bundle
+ * (`astro-probe-bundles.ts` reads it), and may append `css` to
  * the stylesheet that holds the layer in `environment` (when named) and whose name or file name
  * contains `match` (when named).
  */
@@ -103,9 +104,20 @@ const config = existsSync(here('./probe-config.json'))
   ? JSON.parse(readFileSync(here('./probe-config.json'), 'utf8'))
   : {}
 const records = []
+const bundles = []
+const textOf = (entry) =>
+  entry.type === 'chunk' ? entry.code : typeof entry.source === 'string' ? entry.source : Buffer.from(entry.source).toString()
+
+// The bundle each environment's Vite build holds, read in the post-ordered pass ahead of
+// navePlugin(), as the layer order check reads it.
+const bundleProbe = { name: 'fixture-bundle-probe', generateBundle: { order: 'post', handler(_options, bundle) {
+  const files = Object.fromEntries(Object.values(bundle).map((entry) => [entry.fileName, textOf(entry)]))
+  bundles.push({ environment: this.environment?.name, files })
+  writeFileSync(here('./probe-bundles.json'), JSON.stringify(bundles))
+} } }
 
 export function probe() {
-  return {
+  return [bundleProbe, {
     name: 'fixture-probe',
     generateBundle: {
       order: 'pre',
@@ -130,7 +142,7 @@ export function probe() {
         writeFileSync(here('./probe-records.json'), JSON.stringify(records))
       },
     },
-  }
+  }]
 }
 `
 

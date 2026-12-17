@@ -42,6 +42,11 @@ export interface UsedContext {
    */
   logger: LoggerLike | undefined
   state: RootState
+  /**
+   * The base the build writes its URLs under, and its public directory (`''` for none).
+   */
+  base: string
+  publicDir: string
 }
 
 /**
@@ -61,6 +66,8 @@ export function createUsedContext(options: ResolvedUsedOptions, extend: ExtendSo
     isLibrary: false,
     logger: undefined,
     state: stateFor('', {}),
+    base: '/',
+    publicDir: '',
   }
 }
 
@@ -76,6 +83,8 @@ export function configureUsed(context: UsedContext, config: ResolvedConfigLike):
   context.isLibrary = Boolean(config.build?.lib)
   context.logger = config.logger
   context.state = stateFor(config.root, config)
+  context.base = config.base ?? '/'
+  context.publicDir = config.publicDir ?? ''
 }
 
 /**

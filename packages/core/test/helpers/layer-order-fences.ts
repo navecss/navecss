@@ -240,3 +240,41 @@ export function trackedNoErrorSentences(): Record<string, number> {
   ]
   return noErrorSentencesIn(Object.fromEntries(files.map((file) => [file, readTracked(file)])))
 }
+
+export const VITE_HEADING = '#### Layer order'
+
+/**
+ * Whether a fence is the Vite page's `<head>` with the order statement in a `<style>`.
+ */
+const isViteFence = (fence: Fence): boolean =>
+  fence.lang === 'html' &&
+  /<head>[\s\S]*<style>[\s\S]*@layer[\s\S]*<\/style>[\s\S]*<\/head>/.test(fence.body)
+
+/**
+ * The `<head>` fence of the Vite plugin's "Layer order" section. Throws when it has none.
+ */
+export function viteFence(coreReadme: string): Fence {
+  const found = fencesIn(sectionOrEmpty(VITE_HEADING, coreReadme)).find((fence) =>
+    isViteFence(fence),
+  )
+  if (found === undefined) throw new Error(`"${VITE_HEADING}" holds no <head> fence`)
+  return found
+}
+
+/**
+ * The text of the `<style>` in the Vite fence, its line breaks and indentation folded to single
+ * spaces.
+ */
+export function viteStatement(coreReadme: string): string {
+  const style = closedStylesIn(viteFence(coreReadme).body)[0]
+  if (style?.body === undefined) throw new Error('the Vite fence holds no <style>')
+  return style.body.replaceAll(/\s+/g, ' ').trim()
+}
+
+/**
+ * Whether the text of `<head>` in a fence opens with a `<style>`: nothing comes before it.
+ */
+export function isStyleFirstInViteHead(fenceBody: string): boolean {
+  const afterHead = fenceBody.slice(fenceBody.indexOf('<head>') + '<head>'.length).trimStart()
+  return afterHead.startsWith('<style>')
+}

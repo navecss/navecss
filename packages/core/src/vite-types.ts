@@ -12,6 +12,8 @@ export interface LoggerLike {
 export interface ResolvedConfigLike {
   readonly root: string
   readonly command: string
+  readonly base?: string
+  readonly publicDir?: string
   /**
    * The config object the host was handed, which every environment of one invocation shares.
    */
