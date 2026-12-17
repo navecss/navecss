@@ -73,7 +73,7 @@ describe('AC-layer-order-guard-51: a parent places all of its sublayers at its f
     },
   )
 
-  it('row g: the names are those of the world where print holds, the five top-level names then the sublayers the statement adds', () => {
+  it('row g: the names are those of the world where print holds, the three top-level names it registers, then the sublayers the statement adds', () => {
     expect(read('g').registered).toEqual([
       'reset',
       'atomic',
