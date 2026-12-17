@@ -64,8 +64,8 @@ function registrationsOf(found: readonly Found[]): Registration[] {
 }
 
 /**
- * The verdict of the world where `isApplied` says which of `items` apply, its pair given by
- * positions in the page's list. Each item is given with its position there, in the page's order.
+ * The verdict of the world where `isApplied` says which of `items` apply, its offender given by
+ * its position in the page's list. Each item is given with its position there, in the page's order.
  */
 function worldVerdict(
   items: readonly (readonly [Found, number])[],
@@ -85,9 +85,9 @@ function worldVerdict(
     world.push(item)
   }
   const verdict = judging(world)
-  return verdict.pair === undefined
+  return verdict.offender === undefined
     ? verdict
-    : { result: verdict.result, pair: [at[verdict.pair[0]]!, at[verdict.pair[1]]!] }
+    : { result: verdict.result, offender: at[verdict.offender]! }
 }
 
 /**
@@ -147,16 +147,13 @@ function worldsOf(
   }
 }
 
-const isEarlier = (a: readonly [number, number], b: readonly [number, number]): boolean =>
-  a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
-
 /**
- * Of two verdicts, the one that inverts by the earlier pair, `first` on a tie; `undefined` when
- * neither inverts.
+ * Of two verdicts, the one whose offender is earlier, `first` on a tie; `undefined` when neither
+ * inverts.
  */
 function earliestOf(first: Verdict | undefined, next: Verdict | undefined): Verdict | undefined {
-  if (next?.pair === undefined) return first
-  return first === undefined || isEarlier(next.pair, first.pair!) ? next : first
+  if (next?.offender === undefined) return first
+  return first === undefined || next.offender < first.offender! ? next : first
 }
 
 /**
@@ -176,8 +173,8 @@ function inversionWith(
 }
 
 /**
- * The first inverting world among the worlds of each pair that could invert, by the earlier then
- * the later registration of the pair that inverts it; `undefined` when none inverts.
+ * The first inverting world among the worlds of each pair that could invert, by the offender of
+ * the world; `undefined` when none inverts.
  */
 function firstInversion(
   registrations: readonly Registration[],

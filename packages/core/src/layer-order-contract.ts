@@ -9,13 +9,12 @@
 import type { Found, LayerCount, LayerOrder } from './layer-order-types.ts'
 
 /**
- * The verdict of one combination of conditions, with, when it is inverted, the positions in the
- * list judged of the offender and of the earliest later registration that first registers a
- * sibling the contract places before it.
+ * The verdict of one combination of conditions, with, when it is inverted, the position in the
+ * list judged of the offender.
  */
 export interface Verdict {
   readonly result: LayerOrder
-  readonly pair?: readonly [number, number]
+  readonly offender?: number
 }
 
 /**
@@ -75,12 +74,9 @@ const areSiblings = (a: string, b: string): boolean => a !== b && parentOf(a) ==
 type LayerFound = Extract<Found, { kind: 'layer' }>
 
 /**
- * Finds the offender and the first later registration it is judged against, as positions in the
- * list judged; `undefined` when the order holds.
+ * Finds the offender, as its position in the list judged; `undefined` when the order holds.
  */
-export type Inversion = (
-  layers: readonly (readonly [LayerFound, number])[],
-) => readonly [number, number] | undefined
+export type Inversion = (layers: readonly (readonly [LayerFound, number])[]) => number | undefined
 
 /**
  * The names a registration first registers, given those already placed: its parent when that is
@@ -92,12 +88,11 @@ function placedBy(name: string, placed: ReadonlySet<string>): string[] {
 }
 
 /**
- * The positions of the offender, the registration made earliest that first registers a name ahead
- * of a sibling the contract places before it, and of the earliest later registration that first
- * registers such a sibling; `undefined` when the order holds. Each layer is given with its
- * position in the list judged. A top-level name takes its place at its first registration, its own
- * or a sublayer's, and a sublayer at its own, so each registration is read for the names it
- * places, and the siblings among them are compared.
+ * The position of the offender, the registration made earliest that first registers a name ahead
+ * of a sibling the contract places before it; `undefined` when the order holds. Each layer is
+ * given with its position in the list judged. A top-level name takes its place at its first
+ * registration, its own or a sublayer's, and a sublayer at its own, so each registration is read
+ * for the names it places, and the siblings among them are compared.
  */
 const inversionOf: Inversion = (layers) => {
   const placeOf = new Map<string, number>()
@@ -106,28 +101,23 @@ const inversionOf: Inversion = (layers) => {
     for (const name of names) placeOf.set(name, index)
     return names
   })
-  let pair: readonly [number, number] | undefined
-  for (let index = layers.length - 1; index >= 0; index -= 1) {
-    const later = earliestRival(placedAt[index]!, placeOf, index)
-    if (later !== undefined) pair = [layers[index]![1], layers[later]![1]]
-  }
-  return pair
+  const offender = placedAt.findIndex((names, index) => hasRival(names, placeOf, index))
+  return offender === -1 ? undefined : layers[offender]![1]
 }
 
 /**
- * The position of the earliest registration after `index` that first registers a sibling the
- * contract places before one of `names`, which the registration at `index` first registers.
+ * Whether a registration after `index` first registers a sibling the contract places before one
+ * of `names`, which the registration at `index` first registers.
  */
-function earliestRival(
+function hasRival(
   names: readonly string[],
   placeOf: ReadonlyMap<string, number>,
   index: number,
-): number | undefined {
+): boolean {
   const places = [...placeOf].filter(([, at]) => at > index)
-  const rivals = names.flatMap((name) =>
-    places.filter(([other]) => areSiblings(other, name) && isPlacedBefore(other, name)),
+  return names.some((name) =>
+    places.some(([other]) => areSiblings(other, name) && isPlacedBefore(other, name)),
   )
-  return rivals.length === 0 ? undefined : Math.min(...rivals.map(([, at]) => at))
 }
 
 /**
@@ -166,9 +156,9 @@ export function judgeBy(found: readonly Found[], invert: Inversion): Verdict {
   const layers = found
     .slice(0, blind)
     .flatMap((item, at) => (item.kind === 'layer' ? [[item, at] as const] : []))
-  const pair = invert(layers)
-  if (pair) {
-    const { name, stylesheet, conditions } = found[pair[0]] as LayerFound
+  const offender = invert(layers)
+  if (offender !== undefined) {
+    const { name, stylesheet, conditions } = found[offender] as LayerFound
     const result: LayerOrder = {
       outcome: 'inverted',
       ...counted,
@@ -176,7 +166,7 @@ export function judgeBy(found: readonly Found[], invert: Inversion): Verdict {
       stylesheet,
       ...(conditions.length > 0 && { conditions }),
     }
-    return { result, pair }
+    return { result, offender }
   }
   const unread = found[blind]
   if (unread?.kind === 'unreadable')

@@ -100,9 +100,9 @@ export function entriesOfCase(page: Case): LayerOrderEntry[] {
 interface WorldResult {
   readonly result: LayerOrder
   /**
-   * The positions of the offender and of the first later registration placed before it.
+   * The position of the offender in the page's events.
    */
-  readonly pair?: readonly [number, number]
+  readonly offender?: number
   readonly seven: ReadonlySet<string>
 }
 
@@ -160,9 +160,9 @@ function judgeWorld(events: readonly Event[], world: ReadonlySet<string>): World
     Extract<Event, { kind: 'layer' }>,
     number,
   ][]
-  const pair = offenderOf(layers)
-  if (pair !== undefined) {
-    const offender = events[pair[0]] as Extract<Event, { kind: 'layer' }>
+  const at = offenderOf(layers)
+  if (at !== undefined) {
+    const offender = events[at] as Extract<Event, { kind: 'layer' }>
     const conditions = offender.printed.length > 0 ? { conditions: offender.printed } : {}
     const result = {
       outcome: 'inverted' as const,
@@ -171,7 +171,7 @@ function judgeWorld(events: readonly Event[], world: ReadonlySet<string>): World
       stylesheet: offender.stylesheet,
       ...conditions,
     }
-    return { result, pair, seven: new Set(registered) }
+    return { result, offender: at, seven: new Set(registered) }
   }
   const unread = list[blind]?.[0]
   const result: LayerOrder =
@@ -201,12 +201,6 @@ function isPartialSet(seven: ReadonlySet<string>): boolean {
 }
 
 /**
- * Whether pair `a` comes before pair `b`, by the offender then the later registration.
- */
-const isEarlier = (a: readonly [number, number], b: readonly [number, number]): boolean =>
-  a[0] < b[0] || (a[0] === b[0] && a[1] < b[1])
-
-/**
  * What a page reads as, judged over every world of its conditions.
  */
 export function oracle(page: Case): LayerOrder {
@@ -223,7 +217,10 @@ export function oracle(page: Case): LayerOrder {
   if (all.result.outcome === 'inverted') return finish(all.result)
   let first: WorldResult | undefined
   for (const reading of readings)
-    if (reading.pair && (first?.pair === undefined || isEarlier(reading.pair, first.pair)))
+    if (
+      reading.offender !== undefined &&
+      (first?.offender === undefined || reading.offender < first.offender)
+    )
       first = reading
   if (first !== undefined) return finish(first.result)
   const none = readings[0]!

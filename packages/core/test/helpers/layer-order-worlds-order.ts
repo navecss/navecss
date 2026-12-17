@@ -59,26 +59,21 @@ function firstRegistrations(
 }
 
 /**
- * The offender of a world and the registration it is judged against, as positions in the page's
- * events: the earliest registration that first registers a name ahead of a sibling the contract
- * places before it, and the earliest first registration of such a sibling.
+ * The offender of a world, as its position in the page's events: the earliest registration that
+ * first registers a name ahead of a sibling the contract places before it.
  */
 export function offenderOf(
   layers: readonly (readonly [Registration, number])[],
-): readonly [number, number] | undefined {
+): number | undefined {
   const first = firstRegistrations(layers)
-  for (const [, at] of layers) {
-    const rivals = [...first].flatMap(([name, place]) =>
-      place === at
-        ? [...first]
-            .filter(
-              ([other, later]) =>
-                later > at && parentOf(other) === parentOf(name) && isBefore(other, name),
-            )
-            .map(([, later]) => later)
-        : [],
-    )
-    if (rivals.length > 0) return [at, Math.min(...rivals)]
-  }
-  return undefined
+  return layers.find(([, at]) =>
+    [...first].some(
+      ([name, place]) =>
+        place === at &&
+        [...first].some(
+          ([other, later]) =>
+            later > at && parentOf(other) === parentOf(name) && isBefore(other, name),
+        ),
+    ),
+  )?.[1]
 }

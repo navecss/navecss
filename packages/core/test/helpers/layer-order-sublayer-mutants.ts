@@ -15,21 +15,17 @@ type Reader = (entries: readonly LayerOrderEntry[], options?: LayerOrderOptions)
 /**
  * M-own-position: each name judged at the position of its own registration, so a parent's earlier
  * registration places none of its sublayers. The offender is the earliest registration that
- * precedes a name the contract places before it, and the first such later registration.
+ * precedes a name the contract places before it.
  */
 const ownPosition: Inversion = (layers) => {
-  const next = new Map<string, number>()
-  let pair: readonly [number, number] | undefined
+  const next = new Set<string>()
+  let offender: number | undefined
   for (let index = layers.length - 1; index >= 0; index -= 1) {
     const [earlier, at] = layers[index]!
-    let later: number | undefined
-    for (const [name, position] of next)
-      if (isPlacedBefore(name, earlier.name) && (later === undefined || position < later))
-        later = position
-    if (later !== undefined) pair = [at, later]
-    next.set(earlier.name, at)
+    if ([...next].some((name) => isPlacedBefore(name, earlier.name))) offender = at
+    next.add(earlier.name)
   }
-  return pair
+  return offender
 }
 
 /**
@@ -51,26 +47,18 @@ function placedBy(name: string, placed: ReadonlySet<string>): string[] {
 }
 
 /**
- * The earliest later registration that first registers a rival of one of `names`, the names the
- * registration at `index` first registers, and the first of those names it is a rival of.
+ * The first of `names`, the names the registration at `index` first registers, that a later
+ * registration first registers a rival of.
  */
-function rivalOf(
+function rivalledName(
   names: readonly string[],
   placeOf: ReadonlyMap<string, number>,
   rule: { readonly index: number; readonly isCompared: (a: string, b: string) => boolean },
-): { readonly later: number; readonly named: string } | undefined {
+): string | undefined {
   const places = [...placeOf].filter(([, at]) => at > rule.index)
-  const hits = names
-    .map((name) => ({
-      name,
-      rivals: places.filter(
-        ([other]) => rule.isCompared(other, name) && isPlacedBefore(other, name),
-      ),
-    }))
-    .filter(({ rivals }) => rivals.length > 0)
-  if (hits.length === 0) return undefined
-  const later = Math.min(...hits.flatMap(({ rivals }) => rivals.map(([, at]) => at)))
-  return { later, named: hits[0]!.name }
+  return names.find((name) =>
+    places.some(([other]) => rule.isCompared(other, name) && isPlacedBefore(other, name)),
+  )
 }
 
 /**
@@ -88,14 +76,14 @@ function byPlaces(
       for (const name of names) placeOf.set(name, index)
       return names
     })
-    let pair: readonly [number, number] | undefined
+    let offender: number | undefined
     for (let index = layers.length - 1; index >= 0; index -= 1) {
-      const rival = rivalOf(placedAt[index]!, placeOf, { index, isCompared })
-      if (rival === undefined) continue
-      pair = [layers[index]![1], layers[rival.later]![1]]
-      onOffender?.(rival.named)
+      const named = rivalledName(placedAt[index]!, placeOf, { index, isCompared })
+      if (named === undefined) continue
+      offender = layers[index]![1]
+      onOffender?.(named)
     }
-    return pair
+    return offender
   }
 }
 
