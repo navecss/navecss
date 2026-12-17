@@ -17,6 +17,7 @@ export type {
   LayerOrder,
   LayerOrderEntry,
   LayerOrderOptions,
+  UnreadableText,
 } from './layer-order-types.ts'
 export { replayLayerOrder } from './layer-order.ts'
 export type { AstNode } from './vite-ast.ts'

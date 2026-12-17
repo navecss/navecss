@@ -14,6 +14,7 @@ import {
   type LayerOrder,
   type LayerOrderEntry,
   replayLayerOrder,
+  type UnreadableText,
 } from '../src/collect.ts'
 import { layersStatement } from './helpers/astro-readme.ts'
 import { mClosingList } from './helpers/layer-order-import-mutants.ts'
@@ -93,6 +94,11 @@ function withStatement(css: string, reader: ReaderFn = replayLayerOrder): LayerO
 function readLocal(url: string): ImportedText | undefined {
   return url === 'local.css' ? { stylesheet: 'local.css', css: '@layer overrides {}' } : undefined
 }
+
+/**
+ * A host's reader that marks every target it is asked for as one it will not inline.
+ */
+const refuse = (): UnreadableText => ({ mark: 'not inlined' })
 
 describe('AC-layer-order-guard-02: the reader returns data with three outcomes and a count', () => {
   it('(a) bad: inverted, naming components.css and the layer registered earliest out of order', () => {
@@ -394,6 +400,14 @@ describe('AC-layer-order-guard-42: an @import the build did not inline is an unr
     expect(withStatement(rows.a)).toMatchObject({
       outcome: 'cannot-tell',
       stylesheet: 'https://x.test/e.css',
+    })
+  })
+
+  it('a host can type its reader as returning an UnreadableText, whose mark the result carries', () => {
+    expect(replayLayerOrder([sheet('page.css', EXTERNAL)], { readImport: refuse })).toMatchObject({
+      outcome: 'cannot-tell',
+      stylesheet: 'https://x.test/e.css',
+      mark: 'not inlined',
     })
   })
 
