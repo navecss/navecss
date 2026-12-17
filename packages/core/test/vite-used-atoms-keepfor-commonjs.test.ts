@@ -1,7 +1,8 @@
 /**
  * AC-used-atoms-52 covers: R17, as amended for `keepFor` and the takes the build reads by
  * CommonJS. A `require()` of a listed package's `cx` export counts as a take the build cannot read
- * even when the same file also imports another of the module's exports, and a dependency that
+ * even when the same file also imports another of the module's exports (a `createRequire()` take of
+ * it fails on its own line too, the package being one that uses Nave), and a dependency that
  * forwards such an export by `module.exports = require(...)`, `exports.name = require(...).name`,
  * or TypeScript's CommonJS emit of a named re-export or an `export *`, is followed to what takes it, as an `export ... from` forward is (a real `vite build` of a
  * scratch app and dependencies).
@@ -56,13 +57,16 @@ describe('AC-used-atoms-52 - a require() of a cx export beside an import of anot
     },
   )
 
-  it('by createRequire() fails beside the import as a require() does; alone, Vite puts no module it requires in the graph', async () => {
+  it('by createRequire() fails on the take alone, and beside the import as a require() does, then on the take', async () => {
     const alone = await run(CREATE_REQUIRE, packages, { keepFor: KEEP_FLEX })
     const beside = await run(`${MENU}${CREATE_REQUIRE}`, packages, { keepFor: KEEP_FLEX })
-    const required = await run(REQUIRE, packages, { keepFor: KEEP_FLEX })
+    const required = await run(`${MENU}${REQUIRE}`, packages, { keepFor: KEEP_FLEX })
+    const take = "src/App.ts: requires '@acme/ui/cn.js' through createRequire()"
 
-    expect(alone.error).toBeUndefined()
-    expect(linesOf(beside.error)).toEqual(linesOf(required.error))
+    expect(linesOf(alone.error)).toHaveLength(1)
+    expect(alone.error?.startsWith(take), alone.error).toBe(true)
+    expect(beside.error?.startsWith(`${required.error}\n\n`), beside.error).toBe(true)
+    expect(beside.error!.slice(required.error!.length + 2)).toBe(alone.error)
   })
 })
 

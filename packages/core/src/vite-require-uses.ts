@@ -56,7 +56,7 @@ function isCalledWithReceiver(analysis: ScopeAnalysis, member: AstNode): boolean
  * by a key that names an export. A member that is not one of the `cx` exports (`cxNames`) is called
  * with the module as its receiver, and may return it, so such a call is not a call of the module's.
  */
-function isMemberCall(analysis: ScopeAnalysis, node: AstNode, cxNames: CxNames): boolean {
+export function isMemberCall(analysis: ScopeAnalysis, node: AstNode, cxNames: CxNames): boolean {
   const member = analysis.parentOf.get(node)
   if (member?.type !== 'MemberExpression' || nodeAt(member, 'object') !== node) return false
   const key = propertyNameOf(nodeAt(member, 'property'), member.computed === true)

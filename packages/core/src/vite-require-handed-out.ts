@@ -8,7 +8,7 @@ import type { ScopeAnalysis } from './vite-scope.ts'
 import { childrenOf, nodeAt, nodesAt, pushAll, staticStringOf } from './vite-ast.ts'
 import { flowOf } from './vite-cx-flow.ts'
 import { CX_ONLY } from './vite-cx-take-keys.ts'
-import { isUsedAsCallsOnly } from './vite-require-uses.ts'
+import { isMemberCall, isUsedAsCallsOnly } from './vite-require-uses.ts'
 import { analyze } from './vite-scope.ts'
 
 /**
@@ -40,13 +40,15 @@ function importAt(nodes: readonly AstNode[], offset: number): AstNode | undefine
 }
 
 /**
- * Whether the names an import declaration binds are handed out: some use of them is not a call.
+ * Whether the names an import declaration binds are handed out: some use of them is not a call. A
+ * namespace is called through only by calling its `cx` (`m.cx(...)`), as a require's result is.
  */
 function isDeclarationHandedOut(analysis: ScopeAnalysis, declaration: AstNode): boolean {
   const source = staticStringOf(nodeAt(declaration, 'source'))
   return analysis.references
     .filter(({ binding }) => binding?.kind === 'import' && binding.source === source)
-    .some(({ node }) => {
+    .some(({ binding, node }) => {
+      if (binding?.imported === '*') return !isMemberCall(analysis, node, CX_ONLY)
       const flow = flowOf(analysis, node)
       return flow.isUnbound || flow.names.size > 0
     })
@@ -56,13 +58,15 @@ function isDeclarationHandedOut(analysis: ScopeAnalysis, declaration: AstNode): 
  * Whether a module of a dependency hands out the Nave `cx` it imports in a form the build does not
  * bind (a `require()`, a dynamic import, or a specifier other than the package's own), the string
  * naming it starting at `offset`: its result is used for more than calls, or the build cannot find
- * the import. A `cx` that is only called is the package's own call.
+ * the import. A `cx` that is only called is the package's own call, and `export {} from` forwards
+ * nothing.
  */
 export function isImportedCxHandedOut(program: AstNode, offset: number): boolean {
   const analysis = analyze(program)
   const node = importAt(allNodes(program), offset)
   if (!node) return true
   if (node.type === 'ImportDeclaration') return isDeclarationHandedOut(analysis, node)
-  if (node.type === 'ExportNamedDeclaration' || node.type === 'ExportAllDeclaration') return true
+  if (node.type === 'ExportNamedDeclaration') return nodesAt(node, 'specifiers').length > 0
+  if (node.type === 'ExportAllDeclaration') return true
   return !isUsedAsCallsOnly(analysis, node, CX_ONLY)
 }
