@@ -76,11 +76,14 @@ test('the install step still installs the three engines in one command', () => {
 })
 
 /**
- * Runs the step's script with a `pnpm` that exits with the next of `codes` and a `timeout` that
- * records its arguments and runs the command it wraps. Resolves to the script's exit code, how
- * many times the install ran and what `timeout` was given.
+ * Runs the step's script with a `pnpm` that exits with the next of `codes`, a `timeout` that
+ * records its arguments and runs the command it wraps, a `pgrep` that finds a process on its first
+ * `held` calls and none after, and a `sleep` that records how long it was asked to sleep and
+ * returns at once. Resolves to the script's exit code, how many times the install ran, what
+ * `timeout`, `pgrep` and `sleep` were given, and `events`: in order, each install (`run`) and what
+ * each `pgrep` found (`held` or `free`).
  */
-function runScript(codes) {
+function runScript(codes, { held = 0 } = {}) {
   const script = stepScript(lines)
   assert.ok(script !== undefined, 'the step has no run script')
   const directory = mkdtempSync(path.join(tmpdir(), 'playwright-step-'))
@@ -94,6 +97,7 @@ function runScript(codes) {
       'pnpm',
       [
         `echo run >> "${directory}/runs"`,
+        `echo run >> "${directory}/events"`,
         `n=$(wc -l < "${directory}/runs")`,
         `exit "$(sed -n "\${n}p" "${directory}/codes")"`,
       ].join('\n'),
@@ -102,6 +106,17 @@ function runScript(codes) {
       'timeout',
       `echo "$*" >> "${directory}/timeouts"\nwhile [[ "$1" == -* ]]; do shift; done\nshift\nexec "$@"`,
     )
+    bin(
+      'pgrep',
+      [
+        `echo "$*" >> "${directory}/pgrep-args"`,
+        `if (( $(wc -l < "${directory}/pgrep-args") <= ${held} )); then`,
+        `  echo held >> "${directory}/events"; echo 4242; exit 0`,
+        'fi',
+        `echo free >> "${directory}/events"; exit 1`,
+      ].join('\n'),
+    )
+    bin('sleep', `echo "$1" >> "${directory}/sleeps"`)
     const file = path.join(directory, 'step.sh')
     writeFileSync(file, `PATH="${directory}:$PATH"\n${script}`)
     // The runner's shell for a step with no `shell:` key.
@@ -113,7 +128,14 @@ function runScript(codes) {
         return []
       }
     }
-    return { code: result.status, runs: read('runs').length, timeouts: read('timeouts') }
+    return {
+      code: result.status,
+      runs: read('runs').length,
+      timeouts: read('timeouts'),
+      pgrep: read('pgrep-args'),
+      sleeps: read('sleeps').map(Number),
+      events: read('events'),
+    }
   } finally {
     rmSync(directory, { recursive: true, force: true })
   }
@@ -147,16 +169,61 @@ test('each attempt runs under timeout, cut off after five minutes and killed thi
   for (const given of outcome.timeouts) assert.match(given, /^--kill-after=30s 5m pnpm /)
 })
 
-test('the step’s own limit outlasts both attempts and their kill-after grace', () => {
+/**
+ * A `held` no run reaches: `pgrep` finds a process every time it is asked.
+ */
+const ALWAYS = 1_000_000
+
+/**
+ * The seconds the script sleeps between attempts when a package manager never exits.
+ */
+const longestWait = () =>
+  runScript([124, 124], { held: ALWAYS }).sleeps.reduce((sum, seconds) => sum + seconds, 0)
+
+test('the step’s own limit outlasts both attempts, their kill-after grace and the wait between them', () => {
   const given = /timeout --kill-after=(\d+)s (\d+)m /.exec(stepScript(lines) ?? '')
   assert.ok(given, 'no timeout with --kill-after and a limit in minutes')
   const [graceSeconds, attemptMinutes] = [Number(given[1]), Number(given[2])]
+  const waitSeconds = longestWait()
   const minutes = stepTimeout(lines)
   assert.ok(minutes !== undefined, 'the step sets no timeout-minutes')
   assert.ok(
-    minutes * 60 > 2 * (attemptMinutes * 60 + graceSeconds),
-    `the step's ${minutes} minutes cut off the second attempt (2 x (${attemptMinutes} min + ${graceSeconds} s))`,
+    minutes * 60 > 2 * (attemptMinutes * 60 + graceSeconds) + waitSeconds,
+    `the step's ${minutes} minutes cut off the second attempt (2 x (${attemptMinutes} min + ${graceSeconds} s) + ${waitSeconds} s)`,
   )
+})
+
+// An attempt cut off by `timeout` can leave its `apt-get` running: Playwright runs it under `sudo`,
+// which the signal does not bring down with it. That `apt-get` holds dpkg's lock, and the second
+// attempt's own `apt-get` fails on the lock at once (a run on 2026-12-11 failed so, three seconds
+// into its second attempt). So the second attempt first waits for it.
+test('a second attempt starts once the first attempt’s apt-get and dpkg have exited', () => {
+  const outcome = runScript([124, 0], { held: 2 })
+
+  assert.equal(outcome.code, 0)
+  assert.deepEqual(outcome.events, ['run', 'held', 'held', 'free', 'run'])
+})
+
+test('the wait looks for apt-get and dpkg by their exact names, so it never finds itself', () => {
+  const outcome = runScript([124, 0], { held: 1 })
+
+  assert.ok(outcome.pgrep.length > 0, 'the script never looked')
+  for (const given of outcome.pgrep) assert.equal(given, '-x apt-get|dpkg')
+})
+
+test('the wait gives up after three minutes, and the second attempt runs anyway', () => {
+  const outcome = runScript([124, 0], { held: ALWAYS })
+
+  assert.equal(longestWait(), 180)
+  assert.equal(outcome.code, 0)
+  assert.equal(outcome.runs, 2)
+})
+
+test('nothing waits before the first attempt, or after the last', () => {
+  assert.deepEqual(runScript([0], { held: ALWAYS }).events, ['run'])
+  const failed = runScript([124, 124], { held: ALWAYS }).events
+  assert.equal(failed[0], 'run')
+  assert.equal(failed.at(-1), 'run')
 })
 
 test('the step names no shell, so the runner gives it bash -e', () => {

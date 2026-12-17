@@ -230,11 +230,18 @@ jobs:
       # A stalled mirror has held this step to the job's cap, so it has its own limit and tries
       # twice: each attempt is cut off after five minutes, and a download that was cached or
       # finished in time is not repeated. An attempt does not resume: an install that needs more
-      # than five minutes is cut off and started again. (scripts/playwright-install-step.test.mjs)
+      # than five minutes is cut off and started again. A cut-off attempt can leave its `apt-get`
+      # running under `sudo`, holding dpkg's lock, so the second attempt first waits up to three
+      # minutes for `apt-get` and `dpkg` to exit; its own `apt-get` would fail on the lock at once.
+      # The step's limit covers both attempts and that wait.
+      # (scripts/playwright-install-step.test.mjs)
       - name: Install Playwright's browser engines
-        timeout-minutes: 12
+        timeout-minutes: 15
         run: |
           for attempt in 1 2; do
+            if [ "$attempt" = 2 ]; then
+              for _ in $(seq 36); do pgrep -x 'apt-get|dpkg' > /dev/null || break; sleep 5; done
+            fi
             timeout --kill-after=30s 5m pnpm --filter @navecss/core exec playwright install --with-deps chromium firefox webkit && exit 0
             echo "::warning::Playwright's browser install did not finish (attempt $attempt of 2)"
           done
