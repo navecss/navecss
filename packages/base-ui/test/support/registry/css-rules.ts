@@ -112,7 +112,7 @@ const entryOf = (node: Declaration, isPackage: boolean): RuleEntry => {
   return {
     atom: atomOfSelector(selectors[0]),
     atRules,
-    important: node.important,
+    important: node.important === true,
     property: node.prop,
     selectors,
     value: withoutPaddingInParens(collapse(node.value)),

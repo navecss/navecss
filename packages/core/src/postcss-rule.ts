@@ -66,7 +66,9 @@ function toModel(node: ChildNode, table: NodeTable): ModelNode {
     // cleaned value is untouched): a comment between two tokens is part of how they are read.
     const raw = node.raws.value
     const value = raw?.value === node.value ? raw.raw : node.value
-    return { kind: 'decl', ref, prop: node.prop, value, important: node.important }
+    // PostCSS sets `important` only on a declaration that has `!important`, and leaves it unset
+    // otherwise (its type says so from 8.5.34), so the model gets a real boolean either way.
+    return { kind: 'decl', ref, prop: node.prop, value, important: node.important === true }
   }
   if (node.type === 'comment') return { kind: 'comment', ref }
   if (node.type === 'rule') {
