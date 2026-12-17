@@ -6,6 +6,7 @@
  * such rule before it in its stylesheet is dropped, so the `@import`s after one rule load together.
  * The mutants each row names come from `helpers/layer-order-import-mutants.ts`.
  */
+import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
 import type { ImportedText, LayerOrder, LayerOrderEntry } from '../src/collect.ts'
@@ -18,6 +19,7 @@ import {
   mLastRule,
   mLatePresent,
 } from './helpers/layer-order-import-mutants.ts'
+import { mNamesSibling } from './helpers/layer-order-sublayer-mutants.ts'
 
 const S = layersStatement()
 const BAD = `@layer components.consumer { .c {} }\n${S}`
@@ -152,5 +154,16 @@ describe('AC-layer-order-guard-49: an @import after a rule that may end the @imp
 
   it('M-last-rule (only the nearest rule before an @import dropped) reds row g', () => {
     expect(read('g', mLastRule).outcome).toBe('inverted')
+  })
+})
+
+describe('AC-layer-order-guard-51: the scratch reader that names the sibling turns this criterion red', () => {
+  it('M-names-sibling (the result names the sibling, not the layer written) reds rows c and d, which state components.consumer, and no other row', () => {
+    const red = Object.keys(ROWS).filter(
+      (row) => !isDeepStrictEqual(read(row, mNamesSibling), read(row)),
+    )
+
+    expect(red).toEqual(['c', 'd'])
+    for (const row of red) expect(read(row, mNamesSibling)).toMatchObject({ layer: 'components' })
   })
 })

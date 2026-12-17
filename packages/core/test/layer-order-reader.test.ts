@@ -7,6 +7,7 @@
  * result; no assertion looks for the order statement's bytes. The mutants each row names come from
  * `helpers/layer-order-mutants.ts`.
  */
+import { isDeepStrictEqual } from 'node:util'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -30,6 +31,7 @@ import {
   mTransparent,
   NAVE_NAMES,
 } from './helpers/layer-order-mutants.ts'
+import { mNamesSibling } from './helpers/layer-order-sublayer-mutants.ts'
 
 const STATEMENT = layersStatement()
 
@@ -342,6 +344,33 @@ describe('AC-layer-order-guard-07: the count is none, some or all, and a partial
 
   it('a reader that counts the names a page mentions returns "all" for (b), and reds the row', () => {
     expect(pageOf(SOME, mMentions).count).toBe('all')
+  })
+
+  it('M-names-sibling (the result names the sibling, not the layer written) changes the layer named on (d) and the control, and reds neither, because neither row states a layer', () => {
+    const pages = {
+      a: '@layer vendor { .v { color: red } }',
+      b: SOME,
+      c: STATEMENT,
+      d: '@layer tokens.defaults, tokens.presets, reset, components.nave, atomic, components.consumer, overrides;',
+      e: '@layer tokens.defaults { :root { --a: 1 } }\n@layer tokens.presets;',
+      f: '@layer tokens.presets { :root { --b: 1 } }',
+      g: '@layer tokens.defaults { :root { --a: 1 } }',
+      control: `${SOME}\n@layer reset;`,
+    }
+    const changed = Object.entries(pages).filter(
+      ([, css]) => !isDeepStrictEqual(pageOf(css, mNamesSibling), pageOf(css)),
+    )
+
+    expect(changed.map(([row]) => row)).toEqual(['d', 'control'])
+    for (const [, css] of changed) {
+      const { layer: written, ...stated } = pageOf(css) as LayerOrder & { layer: string }
+      const { layer: named, ...mutated } = pageOf(css, mNamesSibling) as LayerOrder & {
+        layer: string
+      }
+      expect(mutated).toEqual(stated)
+      expect(named).toBe('components')
+      expect(written).toMatch(/^components\./)
+    }
   })
 })
 
