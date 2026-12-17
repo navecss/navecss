@@ -763,18 +763,18 @@ atom (below). And a module of the package
 that you list in `cxModules` but that does not re-export Nave's `cx` under that name still fails:
 remove it from `cxModules`.
 
-The other two are takes the build does not read through. Each fails whenever it is part of the
-build, whatever your code takes from the package, because the build cannot tell whether what the
-package hands on is Nave's `cx`, and no `keepFor` or `cxModules` entry clears it. One takes `cx`
+The other two fail on a take the build does not read through. Each fails whenever it is part of
+the build, whatever your code takes from the package, because the build cannot tell whether what
+the package hands on is Nave's `cx`, and no `keepFor` or `cxModules` entry clears it. One takes `cx`
 through a specifier of the package's own that resolves to Nave's file, such as a `#cx` subpath
 import, and hands it on: `export { cx as cn } from '#cx'`, `export * from '#cx'`, or an imported
 `cx` stored, exported or passed on. The fix is to take `cx` from `@navecss/core/cx` itself, which
 the build reads, and the rules above then apply. The other requires a JavaScript file of the
 package's own through `createRequire()` and hands on what it returns (exports it, stores it or
 passes it on), and the build does not read the file `createRequire()` reaches. The fix is to
-`import` that file. Either take used only in calls is the package's own call, which `keepFor`
-stands in for, and builds. Both fixes are the package's, in a release of it or a patched copy;
-until then, ship every atom (below).
+`import` that file. Where the package only calls what either take returns, those are the package's
+own calls, which `keepFor` stands in for, and the build passes. Both fixes are the package's, in a
+release of it or a patched copy; until then, ship every atom (below).
 
 A package inside your own workspace is your code, not a dependency: Vite resolves it by its real
 path, outside `node_modules`, so its calls are reported as yours, in the dev server too, and
