@@ -60,6 +60,19 @@ the same package loads twice under two identities with two copies of its state.
 It would double what every release has to build, pack and check, and it serves
 no consumer that decision 2 does not already serve.
 
+- **Correction (2026-12-17):** one entry point ships a CommonJS file beside
+  its ES module. From `@navecss/core` 0.3.0, `./postcss` carries a `require`
+  condition naming `postcss.cjs`, one line that loads the ES module through
+  `require()` and re-exports its plugin function, with `postcss.d.cts` for its
+  types; the correction under decision 2 says why a PostCSS configuration file
+  needs it. That file is not the CommonJS build this decision rejects: it
+  holds no copy of the plugin, so the package still loads once, under one
+  identity, and a release still builds one module per entry point. It does not
+  reopen this record either, since the toolchain it serves loads the ES module
+  and needed only `require()` to return the function. A CommonJS file for any
+  other entry point, or one that does more than re-export, is decided under
+  Reopening below.
+
 **2. Every JavaScript entry point also loads through `require()` on the
 supported Node version.** Each carries a `default` export condition beside `import`, pointing at
 the same file, in the shape `@navecss/tokens` already uses. `@navecss/core` adopts
