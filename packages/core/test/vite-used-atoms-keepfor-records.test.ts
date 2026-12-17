@@ -19,6 +19,7 @@ import {
   buildEnvironments,
   buildUsed,
   makeUsedApp,
+  pluginWarnings,
 } from './helpers/used-atoms-app.ts'
 import { KEEP_FLEX, takenLine } from './helpers/used-atoms-keepfor.ts'
 import { IMPORT } from './helpers/used-atoms-rows.ts'
@@ -62,13 +63,6 @@ function serverApp(
   const app = makeUsedApp(appFiles({ 'src/App.ts': client, ...files }, ['src/App.ts']), 'copy')
   addPackage(app, '@acme/ui', ui)
   return app
-}
-
-/**
- * What the plugin printed as warnings.
- */
-function pluginWarnings(warnings: readonly string[] | undefined): string[] {
-  return (warnings ?? []).filter((message) => message.includes('[plugin nave'))
 }
 
 describe('AC-used-atoms-53 - what each server build recorded', () => {

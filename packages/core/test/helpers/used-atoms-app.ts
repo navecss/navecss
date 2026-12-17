@@ -7,6 +7,7 @@
 import { cpSync, mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { stripVTControlCharacters } from 'node:util'
 import { createLogger, type InlineConfig, type PluginOption } from 'vite'
 
 import type { NaveViteOptions } from '../../src/vite.ts'
@@ -176,6 +177,16 @@ function usedConfig(
     customLogger: logger,
   }
   return { config, warnings }
+}
+
+/**
+ * The warnings in `warnings` that Nave's plugins printed, without the colour Vite prints a warning
+ * in where colour is on (a terminal, or a CI run).
+ */
+export function pluginWarnings(warnings: readonly string[] | undefined): string[] {
+  return (warnings ?? [])
+    .map((message) => stripVTControlCharacters(message))
+    .filter((message) => message.includes('[plugin nave'))
 }
 
 /**

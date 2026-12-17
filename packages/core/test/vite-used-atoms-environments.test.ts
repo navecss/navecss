@@ -24,6 +24,7 @@ import {
   buildEnvironments,
   buildUsed,
   makeUsedApp,
+  pluginWarnings,
 } from './helpers/used-atoms-app.ts'
 import { appConfig, startDev, VITE_APIS } from './helpers/vite-app.ts'
 
@@ -515,10 +516,6 @@ function staleWarning(app: ScratchApp, lines: readonly string[]): string {
   ].join('\n')
 }
 
-function pluginWarnings(built: { warnings?: readonly string[] }): string[] {
-  return (built.warnings ?? []).filter((message) => message.includes('[plugin nave'))
-}
-
 function editServer(app: ScratchApp, expression: string): void {
   writeFileSync(
     path.join(app.root, 'src/entry-server.ts'),
@@ -564,7 +561,7 @@ describe('AC-used-atoms-14 — two invocations share their sets through cacheDir
       await buildClient(app)
       editServer(app, "cx('block')")
       const alone = await buildServer(app)
-      const warnings = pluginWarnings(alone)
+      const warnings = pluginWarnings(alone.warnings)
 
       expect(alone.error).toBeUndefined()
       expect(warnings).toHaveLength(1)
@@ -582,7 +579,7 @@ describe('AC-used-atoms-14 — two invocations share their sets through cacheDir
       const alone = await buildServer(app)
 
       expect(alone.error).toBeUndefined()
-      expect(pluginWarnings(alone)).toEqual([])
+      expect(pluginWarnings(alone.warnings)).toEqual([])
     } finally {
       app.dispose()
     }
@@ -598,8 +595,8 @@ describe('AC-used-atoms-14 — two invocations share their sets through cacheDir
         expect(first.error, `run ${run} server`).toBeUndefined()
         expect(second.error, `run ${run} client`).toBeUndefined()
         expect(atomLayerAtoms(second.css), `run ${run}`).toContain('grid')
-        expect(pluginWarnings(first), `run ${run} server`).toEqual([])
-        expect(pluginWarnings(second), `run ${run} client`).toEqual([])
+        expect(pluginWarnings(first.warnings), `run ${run} server`).toEqual([])
+        expect(pluginWarnings(second.warnings), `run ${run} client`).toEqual([])
       }
     } finally {
       app.dispose()
@@ -618,7 +615,7 @@ describe('AC-used-atoms-14 — two invocations share their sets through cacheDir
 
         expect(first.error, `run ${run} server`).toBeUndefined()
         expect(second.error, `run ${run} client`).toBeUndefined()
-        warned.push([...pluginWarnings(first), ...pluginWarnings(second)])
+        warned.push([...pluginWarnings(first.warnings), ...pluginWarnings(second.warnings)])
         clientAtoms.push(atomLayerAtoms(second.css))
       }
 
@@ -661,7 +658,7 @@ describe('AC-used-atoms-14 — two invocations share their sets through cacheDir
         expect(next.error).toBeUndefined()
         expect(atomLayerAtoms(next.css)).toEqual(atoms('flex', 'gap', 'grid'))
         expect(last.error).toBeUndefined()
-        expect(pluginWarnings(last)).toEqual([])
+        expect(pluginWarnings(last.warnings)).toEqual([])
       } finally {
         app.dispose()
       }
@@ -787,7 +784,7 @@ describe('AC-used-atoms-14 — two invocations share their sets through cacheDir
       await buildClient(staleApp)
       editServer(staleApp, "cx('block')")
       const stale = await buildServer(staleApp)
-      const [warning] = pluginWarnings(stale)
+      const [warning] = pluginWarnings(stale.warnings)
 
       expect(miss.error).toContain('build the server first')
       expect(warning).toContain('build the server first')
