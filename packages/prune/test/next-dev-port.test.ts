@@ -31,8 +31,9 @@ const spawned = vi.hoisted((): ChildProcess[] => [])
  */
 const afterSpawn = vi.hoisted(() => ({ run: (): void => {} }))
 /**
- * Every signal sent to a process group by the helpers in this row, in order, as a pair of the
- * group's id and the signal.
+ * Every signal the server helpers send to a process group in this row, in order, as a pair of the
+ * group's id and the signal. What `leftovers.ts` sends itself, as a row or a file ends, is not
+ * among them.
  */
 const signalled = vi.hoisted((): [number, string][] => [])
 
@@ -121,7 +122,8 @@ describe('startDev() when the port it picked is taken before the server binds it
     const server = await startDev([], root, { nextRoot: root })
     try {
       await untilTrue(() => hasEnded(spawned[0]!))
-      // The port the first server lost stays taken, so a start on it again could not bind.
+      // The port the first server lost stays taken, so the free port the next start is given is
+      // another one.
       const lost = portOf(spawned[0]!)
       const holder = createServer()
       await new Promise<void>((resolve) => holder.listen(lost, '127.0.0.1', resolve))

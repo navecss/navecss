@@ -71,8 +71,8 @@ interface Started {
    */
   readonly closed: () => Promise<void>
   /**
-   * Stops the server and what it left running. Stopping it again waits for the first stop, so its
-   * process group, whose id may be another process's by then, is signalled once.
+   * Stops the server and what it left running. Stopping it again waits for the first stop and sends
+   * no signal of its own, since the process group's id may be another process's by then.
    */
   readonly stop: () => Promise<void>
 }
