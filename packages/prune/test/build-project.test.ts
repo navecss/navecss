@@ -24,6 +24,7 @@ const STAND_IN = new Set([
   'test/dev-update.test.ts',
   'test/later-route-retry.test.ts',
   'test/leftovers.test.ts',
+  'test/next-dev-port.test.ts',
 ])
 const STARTERS = ['next-app.ts', 'next-dev.ts'].map((name) => path.join(TEST, 'helpers', name))
 

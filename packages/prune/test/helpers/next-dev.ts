@@ -148,15 +148,8 @@ async function waitForCss(
 const PORT_TRIES = 5
 
 /**
- * How long to wait for a starting server to listen or exit, before handing it on as it is.
+ * The error Next.js exits with when the port it was given is taken.
  */
-const LISTEN_DEADLINE_MS = 120_000
-
-/**
- * The line Next.js prints once its server listens, and the error it exits with when the port it was
- * given is taken.
- */
-const LISTENING = '- Local:'
 const PORT_TAKEN = 'EADDRINUSE'
 
 interface Started {
@@ -164,18 +157,23 @@ interface Started {
   readonly port: number
   readonly output: () => string
   readonly exited: Promise<void>
+  /**
+   * Settles once the server's output has all been read, or a second after it exited: a worker it
+   * left holding the pipe cannot hold the wait.
+   */
+  readonly closed: () => Promise<void>
 }
 
 /**
- * Spawns `next` with `args` and `--port port` in `cwd`, in its own process group, tracked so it
- * stops with this process.
+ * Spawns `next` with `args` and `--port` set to a free port in `cwd`, in its own process group,
+ * tracked so it stops with this process.
  */
-function spawnServer(
+async function spawnServer(
   args: readonly string[],
   cwd: string,
-  port: number,
   nextRoot: string | undefined,
-): Started {
+): Promise<Started> {
+  const port = await freePort()
   const child = spawn(process.execPath, nextCommand([...args, '--port', String(port)], nextRoot), {
     cwd,
     env: nextEnvironment(),
@@ -189,48 +187,22 @@ function spawnServer(
   child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()))
   child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
   const exited = new Promise<void>((resolve) => child.once('exit', () => resolve()))
-  return { child, port, output: () => output, exited }
-}
-
-/**
- * Waits until the server listens or exits, or until `LISTEN_DEADLINE_MS` has passed.
- */
-async function settled(started: Started): Promise<void> {
-  const deadline = Date.now() + LISTEN_DEADLINE_MS
-  while (
-    !hasEnded(started.child) &&
-    !started.output().includes(LISTENING) &&
-    Date.now() < deadline
-  ) {
-    await Promise.race([started.exited, pause(50)])
+  const read = new Promise<void>((resolve) => child.once('close', () => resolve()))
+  const closed = async (): Promise<void> => {
+    await exited
+    await Promise.race([read, pause(1000)])
   }
-}
-
-/**
- * Starts `next` with `args` on a free port, and again on another one when the port was taken
- * between picking it and the server binding it: Next.js moves to another port by itself only when
- * none was given. Any other exit is left for the server's first request to report.
- */
-async function startOnFreePort(
-  args: readonly string[],
-  cwd: string,
-  nextRoot: string | undefined,
-): Promise<Started> {
-  for (let tries = 1; ; tries += 1) {
-    const started = spawnServer(args, cwd, await freePort(), nextRoot)
-    await settled(started)
-    const isTaken = hasEnded(started.child) && started.output().includes(PORT_TAKEN)
-    if (!isTaken || tries === PORT_TRIES) return started
-    if (started.child.pid !== undefined) {
-      signalGroup(started.child.pid, 'SIGKILL')
-      forgetGroup(started.child.pid)
-    }
-  }
+  return { child, port, output: () => output, exited, closed }
 }
 
 /**
  * Starts `next dev` (or `next start`, for a built app) with `args` in `cwd`, on a free port, with
  * the `next` installed at `nextRoot` or the workspace's.
+ *
+ * The port is free when it is picked and can be taken before the server binds it. Next.js moves
+ * to another port by itself only when none was given, so a server that exits with EADDRINUSE is
+ * started again on another free port, up to `PORT_TRIES` starts in all, when a request finds it
+ * gone. Any other exit is reported by that request.
  */
 export async function startDev(
   args: readonly string[],
@@ -238,13 +210,29 @@ export async function startDev(
   options: { readonly command?: 'dev' | 'start'; readonly nextRoot?: string } = {},
 ): Promise<DevServer> {
   const { command = 'dev', nextRoot } = options
-  const { child, port, output, exited } = await startOnFreePort([command, ...args], cwd, nextRoot)
+  let current = await spawnServer([command, ...args], cwd, nextRoot)
+  let starts = 1
   let isStopped = false
+  let stopping: Promise<void> | undefined
+  const output = (): string => current.output()
+  // The exit can come before the last of what it printed has been read.
+  const isPortTaken = async (): Promise<boolean> => {
+    if (!hasEnded(current.child) || starts >= PORT_TRIES) return false
+    await current.closed()
+    return current.output().includes(PORT_TAKEN)
+  }
+  const startAgain = async (): Promise<void> => {
+    // The exited server's group is stopped first, so nothing it left holds on.
+    await stopGroup(current.child, current.exited)
+    current = await spawnServer([command, ...args], cwd, nextRoot)
+    starts += 1
+  }
   const get = async (route: string): Promise<{ status: number; text: string }> => {
     for (;;) {
-      if (hasEnded(child)) throw new Error(`next dev exited:\n${output()}`)
+      if (!isStopped && (await isPortTaken())) await startAgain()
+      if (hasEnded(current.child)) throw new Error(`next dev exited:\n${output()}`)
       try {
-        const response = await fetch(`http://127.0.0.1:${port}${route}`)
+        const response = await fetch(`http://127.0.0.1:${current.port}${route}`)
         return { status: response.status, text: await response.text() }
       } catch {
         await pause(250)
@@ -262,12 +250,21 @@ export async function startDev(
   }
   const untilCss = (route: string, text: string, options?: UntilCssOptions): Promise<void> =>
     waitForCss({ css, output, isStopped: () => isStopped }, route, text, options)
-  let stopping: Promise<void> | undefined
   const stop = (): Promise<void> => {
     isStopped = true
     // Once: stopping it again waits for the first stop and signals nothing.
-    stopping ??= stopGroup(child, exited)
+    stopping ??= stopGroup(current.child, current.exited)
     return stopping
   }
-  return { origin: `http://127.0.0.1:${port}`, output, get, css, untilCss, stop }
+  return {
+    // Read when it is used: a server started again listens on another port.
+    get origin() {
+      return `http://127.0.0.1:${current.port}`
+    },
+    output,
+    get,
+    css,
+    untilCss,
+    stop,
+  }
 }
