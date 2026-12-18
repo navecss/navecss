@@ -27,6 +27,7 @@ overrides:
   # its lowest match: 16.2.0, a release with published remote-code-execution and request-forgery
   # advisories that the dependency review fails on. Nothing here runs that release (the fixtures that
   # build against the 16.2.0 floor install their own copy outside this lockfile), so this keeps the
-  # lockfile on a patched release without raising the range consumers see. The floor here is the
-  # release the workspace's own build and dev rows run on, so moving it moves what they measure.
+  # lockfile on a patched release without raising the range consumers see. The workspace's own
+  # build and dev rows run on whichever release the lockfile resolves here, so raising this floor
+  # past it moves what they measure.
   next: '>=16.5.1'
