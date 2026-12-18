@@ -4,11 +4,12 @@
  * therefore has its own `timeout-minutes`, well under the job's, and runs the install twice, each
  * attempt under `timeout`, so a stalled mirror fails fast and the second attempt gets a chance
  * instead of eating the job. Read as plain text, as `workflow-timeouts.test.mjs` does; the step's
- * script is run against stand-ins for `pnpm` and `timeout` to see what it does on each outcome.
+ * script is run against stand-ins for `pnpm`, `timeout`, `pgrep` and `sleep` to see what it does
+ * on each outcome, and one row runs the real `pgrep` with the arguments the step gives it.
  */
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { spawn, spawnSync } from 'node:child_process'
+import { chmodSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -204,11 +205,48 @@ test('a second attempt starts once the first attempt’s apt-get and dpkg have e
   assert.deepEqual(outcome.events, ['run', 'held', 'held', 'free', 'run'])
 })
 
-test('the wait looks for apt-get and dpkg by their exact names, so it never finds itself', () => {
+test('the wait looks for processes named exactly apt-get or dpkg, not names that only contain one', () => {
   const outcome = runScript([124, 0], { held: 1 })
 
   assert.ok(outcome.pgrep.length > 0, 'the script never looked')
   for (const given of outcome.pgrep) assert.equal(given, '-x apt-get|dpkg')
+})
+
+/**
+ * The flags and pattern the step's script gives `pgrep`, as written, or `undefined`.
+ */
+function pgrepArguments(script) {
+  const found = /\bpgrep (-x) '([^']+)'/.exec(script ?? '')
+  return found ? [found[1], found[2]] : undefined
+}
+
+// The stand-in `pgrep` above records what the script gives it. This row runs the real one with
+// those arguments against processes named `apt-get`, `dpkg` and `dpkg-deb` (links to `sleep`, so
+// each process takes the link's name), so a pattern the real `pgrep` reads differently, such as
+// an escaped `\|`, fails here instead of letting the wait find nothing and go straight on.
+test('the real pgrep, given the step’s arguments, finds apt-get and dpkg and not dpkg-deb', () => {
+  const given = pgrepArguments(stepScript(lines))
+  assert.ok(given, 'the step gives pgrep no -x and quoted pattern')
+  const directory = mkdtempSync(path.join(tmpdir(), 'playwright-pgrep-'))
+  const children = []
+  try {
+    const started = {}
+    for (const name of ['apt-get', 'dpkg', 'dpkg-deb']) {
+      const link = path.join(directory, name)
+      symlinkSync('/bin/sleep', link)
+      const child = spawn(link, ['30'], { stdio: 'ignore' })
+      children.push(child)
+      started[name] = String(child.pid)
+    }
+    const found = new Set(spawnSync('pgrep', given, { encoding: 'utf8' }).stdout.split('\n'))
+
+    assert.ok(found.has(started['apt-get']), 'the real pgrep missed apt-get')
+    assert.ok(found.has(started.dpkg), 'the real pgrep missed dpkg')
+    assert.ok(!found.has(started['dpkg-deb']), 'the real pgrep took dpkg-deb for dpkg')
+  } finally {
+    for (const child of children) child.kill('SIGKILL')
+    rmSync(directory, { recursive: true, force: true })
+  }
 })
 
 test('the wait gives up after three minutes, and the second attempt runs anyway', () => {
