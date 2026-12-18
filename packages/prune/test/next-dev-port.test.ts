@@ -5,14 +5,62 @@
  * run a stand-in for `next` that answers the way Next.js does, so each case is certain rather than
  * left to a race.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import type * as ChildProcessModule from 'node:child_process'
+import type { ChildProcess } from 'node:child_process'
+
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as Leftovers from './helpers/leftovers.ts'
 
 import { makeDirectory } from './helpers/leftovers.ts'
+import { hasEnded } from './helpers/next-dev-process.ts'
 import { startDev } from './helpers/next-dev.ts'
 import { pause } from './helpers/next-process.ts'
+
+/**
+ * Every process the helpers started in this row, in order. They are counted here, in this process,
+ * so a count is exact when a row asserts it: a process that has not yet booted has already counted.
+ */
+const spawned = vi.hoisted((): ChildProcess[] => [])
+/**
+ * Runs right after each start, while the call that made it is still under way.
+ */
+const afterSpawn = vi.hoisted(() => ({ run: (): void => {} }))
+/**
+ * Every signal sent to a process group by the helpers in this row, in order, as a pair of the
+ * group's id and the signal.
+ */
+const signalled = vi.hoisted((): [number, string][] => [])
+
+vi.mock('node:child_process', async (importOriginal) => {
+  const original = await importOriginal<typeof ChildProcessModule>()
+  const spawn = ((...args: Parameters<typeof original.spawn>) => {
+    const child = original.spawn(...args)
+    spawned.push(child)
+    afterSpawn.run()
+    return child
+  }) as typeof original.spawn
+  return { ...original, spawn }
+})
+
+vi.mock('./helpers/leftovers.ts', async (importOriginal) => {
+  const original = await importOriginal<typeof Leftovers>()
+  const signalGroup = (pid: number, signal: NodeJS.Signals): void => {
+    signalled.push([pid, signal])
+    original.signalGroup(pid, signal)
+  }
+  return { ...original, signalGroup }
+})
+
+beforeEach(() => {
+  spawned.length = 0
+  signalled.length = 0
+  afterSpawn.run = () => {}
+})
 
 /**
  * A stand-in for `next`'s bin. It counts its starts in a file beside it, and for as many starts as
@@ -54,18 +102,17 @@ function standIn(refusals: number, reason: 'port' | 'other' = 'port'): string {
 }
 
 /**
- * How many times the stand-in at `root` has started.
+ * Waits until `isDone` holds.
  */
-function starts(root: string): number {
-  const file = path.join(root, 'started')
-  return existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0
+async function untilTrue(isDone: () => boolean): Promise<void> {
+  while (!isDone()) await pause(25)
 }
 
 /**
- * Waits until the server has printed `text`.
+ * The port `child` was given with `--port`.
  */
-async function printed(server: { output: () => string }, text: string): Promise<void> {
-  while (!server.output().includes(text)) await pause(25)
+function portOf(child: ChildProcess): number {
+  return Number(child.spawnargs[child.spawnargs.indexOf('--port') + 1])
 }
 
 describe('startDev() when the port it picked is taken before the server binds it', () => {
@@ -73,7 +120,24 @@ describe('startDev() when the port it picked is taken before the server binds it
     const root = standIn(1)
     const server = await startDev([], root, { nextRoot: root })
     try {
-      expect(await server.get('/')).toEqual({ status: 200, text: 'stand-in' })
+      await untilTrue(() => hasEnded(spawned[0]!))
+      // The port the first server lost stays taken, so a start on it again could not bind.
+      const lost = portOf(spawned[0]!)
+      const holder = createServer()
+      await new Promise<void>((resolve) => holder.listen(lost, '127.0.0.1', resolve))
+      try {
+        // Settled whatever the checks below find, so a failed check leaves nothing unhandled.
+        const page = Promise.allSettled([server.get('/')])
+        await untilTrue(() => spawned.length === 2)
+        expect(portOf(spawned[1]!)).not.toBe(lost)
+        expect(await page).toEqual([
+          { status: 'fulfilled', value: { status: 200, text: 'stand-in' } },
+        ])
+        expect(spawned).toHaveLength(2)
+        expect(server.origin).toBe(`http://127.0.0.1:${portOf(spawned[1]!)}`)
+      } finally {
+        holder.close()
+      }
     } finally {
       await server.stop()
     }
@@ -84,6 +148,7 @@ describe('startDev() when the port it picked is taken before the server binds it
     const server = await startDev([], root, { nextRoot: root })
     try {
       expect(await server.get('/')).toEqual({ status: 200, text: 'stand-in' })
+      expect(spawned).toHaveLength(4)
     } finally {
       await server.stop()
     }
@@ -94,7 +159,7 @@ describe('startDev() when the port it picked is taken before the server binds it
     const server = await startDev([], root, { nextRoot: root })
     try {
       await expect(server.get('/')).rejects.toThrow(/next dev exited:[\s\S]*EADDRINUSE/)
-      expect(starts(root)).toBe(5)
+      expect(spawned).toHaveLength(5)
     } finally {
       await server.stop()
     }
@@ -106,12 +171,11 @@ describe('startDev() starting a server again while other calls are under way', (
     const root = standIn(1)
     const server = await startDev([], root, { nextRoot: root })
     try {
-      await printed(server, 'EADDRINUSE')
+      await untilTrue(() => hasEnded(spawned[0]!))
       // Both requests then find the server already gone, at the same moment.
-      await pause(500)
       const pages = await Promise.all([server.get('/'), server.get('/')])
       expect(pages.map((page) => page.text)).toEqual(['stand-in', 'stand-in'])
-      expect(starts(root)).toBe(2)
+      expect(spawned).toHaveLength(2)
     } finally {
       await server.stop()
     }
@@ -120,12 +184,39 @@ describe('startDev() starting a server again while other calls are under way', (
   it('starts nothing once it has been stopped, even when a request was deciding to', async () => {
     const root = standIn(1)
     const server = await startDev([], root, { nextRoot: root })
-    await printed(server, 'EADDRINUSE')
-    await pause(500)
+    await untilTrue(() => hasEnded(spawned[0]!))
     const page = server.get('/')
     await server.stop()
     await expect(page).rejects.toThrow(/next dev exited:[\s\S]*EADDRINUSE/)
-    expect(starts(root)).toBe(1)
+    expect(spawned).toHaveLength(1)
+  })
+
+  it('stops the server a start under way starts, when the stop comes while it starts', async () => {
+    const root = standIn(1)
+    const server = await startDev([], root, { nextRoot: root })
+    await untilTrue(() => hasEnded(spawned[0]!))
+    let stopped: Promise<void> | undefined
+    afterSpawn.run = () => {
+      stopped = server.stop()
+    }
+    const page = Promise.allSettled([server.get('/')])
+    await untilTrue(() => stopped !== undefined)
+    await stopped
+    await page
+    expect(spawned).toHaveLength(2)
+    expect(hasEnded(spawned[1]!)).toBe(true)
+  })
+
+  it('kills each process group once, when a stop interrupts a start', async () => {
+    const root = standIn(1)
+    const server = await startDev([], root, { nextRoot: root })
+    await untilTrue(() => hasEnded(spawned[0]!))
+    const page = server.get('/')
+    await server.stop()
+    await expect(page).rejects.toThrow(/next dev exited:/)
+    const kills = signalled.filter(([, signal]) => signal === 'SIGKILL').map(([pid]) => pid)
+    expect(kills).toEqual([...new Set(kills)])
+    expect(kills).toEqual(spawned.map((child) => child.pid))
   })
 })
 
@@ -145,6 +236,7 @@ describe('control: a server that fails to start for another reason', () => {
     const server = await startDev([], root, { nextRoot: root })
     try {
       expect(await server.get('/')).toEqual({ status: 200, text: 'stand-in' })
+      expect(spawned).toHaveLength(1)
     } finally {
       await server.stop()
     }

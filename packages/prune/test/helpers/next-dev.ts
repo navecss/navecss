@@ -28,7 +28,8 @@ export interface DevServer {
    */
   readonly origin: string
   /**
-   * What the server printed so far.
+   * What the server printed so far. After a start on another port, that is what the server started
+   * last printed.
    */
   readonly output: () => string
   /**

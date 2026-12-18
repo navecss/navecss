@@ -50,7 +50,8 @@ async function stopGroup(child: ChildProcess, exited: Promise<void>): Promise<vo
 }
 
 /**
- * How many times a server whose port was taken before it bound it starts again on another one.
+ * How many starts a server gets in all, the first included, when each one finds its port taken
+ * before it binds it.
  */
 const PORT_TRIES = 5
 
@@ -69,6 +70,11 @@ interface Started {
    * left holding the pipe cannot hold the wait.
    */
   readonly closed: () => Promise<void>
+  /**
+   * Stops the server and what it left running. Stopping it again waits for the first stop, so its
+   * process group, whose id may be another process's by then, is signalled once.
+   */
+  readonly stop: () => Promise<void>
 }
 
 /**
@@ -99,7 +105,9 @@ async function spawnServer(
     await exited
     await Promise.race([read, pause(1000)])
   }
-  return { child, port, output: () => output, exited, closed }
+  let stopping: Promise<void> | undefined
+  const stop = (): Promise<void> => (stopping ??= stopGroup(child, exited))
+  return { child, port, output: () => output, exited, closed, stop }
 }
 
 interface Running {
@@ -141,7 +149,7 @@ export async function runOnFreePort(
   const startAgainIfPortTaken = async (): Promise<void> => {
     if (!(await isPortTaken())) return
     // The exited server's group is stopped first, so nothing it left holds on.
-    await stopGroup(current.child, current.exited)
+    await current.stop()
     // A stop that came in meanwhile leaves the server stopped.
     if (isStopped) return
     current = await spawnServer(args, cwd, nextRoot)
@@ -160,7 +168,7 @@ export async function runOnFreePort(
     stopping ??= (async () => {
       // A start under way finishes first, so the server it starts is the one stopped.
       await restarting
-      await stopGroup(current.child, current.exited)
+      await current.stop()
     })()
     return stopping
   }

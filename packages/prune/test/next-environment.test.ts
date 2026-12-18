@@ -31,9 +31,10 @@ describe('the environment next runs with in the real-build rows', () => {
   })
 
   // Next.js 16.4 asks `@vercel/detect-agent` whether an AI agent started it, and when one did and
-  // the installed version has a known advisory, it ends a successful `next build` or `next dev`
-  // with a SecurityFatalError and exit 1. CI sets none of these, so a run from an agent's shell
-  // would red every real-build row that CI passes.
+  // the installed version has a known advisory, it ends a successful `next build` with a
+  // SecurityFatalError and exit 1, and stops `next dev` with it once its advisory check returns.
+  // CI sets none of these, so a run from an agent's shell would red every real-build row that CI
+  // passes.
   it.each([
     'AI_AGENT',
     'ANTIGRAVITY_AGENT',

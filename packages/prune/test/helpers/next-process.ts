@@ -34,9 +34,10 @@ export function nextCommand(
 
 /**
  * The variables `@vercel/detect-agent`, which Next.js carries, reads to decide that an AI agent
- * started it. From 16.4, a `next build` or `next dev` that one started on a version with a known
- * advisory ends with a SecurityFatalError and exit 1, after a successful build. CI sets none of
- * them, so leaving one in place would fail a row from an agent's shell that CI passes.
+ * started it. From 16.4, when one did and the installed version has a known advisory, `next build`
+ * ends a successful build with a SecurityFatalError and exit 1, and `next dev` exits 1 with it once
+ * the advisory check it runs beside the server returns. CI sets none of them, so leaving one in
+ * place would fail a row from an agent's shell that CI passes.
  */
 const AGENT_MARKERS = [
   'AI_AGENT',
