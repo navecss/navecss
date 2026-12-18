@@ -60,18 +60,23 @@ the same package loads twice under two identities with two copies of its state.
 It would double what every release has to build, pack and check, and it serves
 no consumer that decision 2 does not already serve.
 
-- **Correction (2026-12-17):** one entry point ships a CommonJS file beside
-  its ES module. From `@navecss/core` 0.3.0, `./postcss` carries a `require`
-  condition naming `postcss.cjs`, one line that loads the ES module through
-  `require()` and re-exports its plugin function, with `postcss.d.cts` for its
-  types; the correction under decision 2 says why a PostCSS configuration file
-  needs it. That file is not the CommonJS build this decision rejects: it
-  holds no copy of the plugin, so the package still loads once, under one
-  identity, and a release still builds one module per entry point. It does not
-  reopen this record either, since the toolchain it serves loads the ES module
-  and needed only `require()` to return the function. A CommonJS file for any
-  other entry point, or one that does more than re-export, is decided under
-  Reopening below.
+- **Correction (2026-12-19):** three entry points ship a CommonJS file beside
+  their ES module, each a single line that loads that ES module through
+  `require()` and re-exports from it. From `@navecss/core` 0.3.0, `./postcss`
+  carries a `require` condition naming `postcss.cjs`, which re-exports the
+  plugin function, with `postcss.d.cts` for its types; the correction under
+  decision 2 says why a PostCSS configuration file needs it. From
+  `@navecss/prune` 0.6.0, both of that package's entry points do the same:
+  `./postcss` names `cjs/postcss.cjs`, which re-exports the plugin function,
+  and `.` names `cjs/index.cjs`, which re-exports the whole module, each with
+  a `.d.cts` file beside it for its types. None of them is the CommonJS build
+  this decision rejects. None holds a copy of the code, so each package still
+  loads once, under one identity, and a release still builds one ES module per
+  entry point: core's build copies its file into `dist` as written, and prune
+  publishes its `cjs` folder as written. Nor do they reopen this record: each
+  works only because `require()` can load an ES module, and Reopening is for a
+  toolchain that cannot. A CommonJS file that holds code of its own, rather
+  than re-exporting the ES module, is decided under Reopening below.
 
 **2. Every JavaScript entry point also loads through `require()` on the
 supported Node version.** Each carries a `default` export condition beside `import`, pointing at
@@ -90,6 +95,14 @@ changes no file), so it is a minor release under 0.x.
   `./lightningcss`, `./check`, `./collect`). From 0.7.0 all six remaining
   entry points (`./cx`, `./atoms` and those four) carry `default` beside
   `import`, as this decision states.
+
+- **Correction (2026-12-19):** `@navecss/prune`, from 0.6.0, takes the route
+  of `@navecss/core`'s `./postcss` for both of its entry points, `.` and
+  `./postcss`. Each carries `import` and `require` conditions, and `require`
+  names the one-line CommonJS file the correction under decision 1 describes,
+  where this decision's shape has a `default` condition beside `import` naming
+  the same file. A `require()` of either reaches the ES module through that
+  file.
 
 **3. No top-level `await` in a published entry point's module graph.** Decision
 2 depends on it, so it is checked by a test that installs each packed package
