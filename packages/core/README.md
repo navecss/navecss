@@ -766,14 +766,18 @@ remove it from `cxModules`.
 The other two fail on a take the build does not read through. Each fails whenever it is part of
 the build, whatever your code takes from the package, because the build cannot tell whether what
 the package hands on is Nave's `cx`, and no `keepFor` or `cxModules` entry clears it. One takes `cx`
-through a specifier of the package's own that resolves to Nave's file, such as a `#cx` subpath
-import, and hands it on: `export { cx as cn } from '#cx'`, `export * from '#cx'`, or an imported
-`cx` stored, exported or passed on. The fix is to take `cx` from `@navecss/core/cx` itself, which
-the build reads, and the rules above then apply. The other requires a JavaScript file of the
-package's own through `createRequire()` and hands on what it returns (exports it, stores it or
-passes it on), and the build does not read the file `createRequire()` reaches. The fix is to
-`import` that file. Where the package only calls what either take returns, those are the package's
-own calls, which `keepFor` stands in for, and the build passes. Both fixes are the package's, in a
+through any specifier other than `@navecss/core/cx` that resolves to Nave's file, such as a `#cx`
+subpath import or an alias, and hands it on: `export { cx as cn } from '#cx'`,
+`export * from '#cx'`, or the `cx` it takes stored, exported or passed on. The fix is to take `cx`
+from `@navecss/core/cx` itself, which the build reads, and the rules above then apply. The other
+requires a JavaScript file of the package's own through `createRequire()` and hands on what it
+returns (exports it, stores it or passes it on), and the build does not read the file
+`createRequire()` reaches. The fix is to `import` that file, and the rules above then apply. Where
+the package only calls `cx` on what either take returns (`m.cx(...)`), or calls functions it takes
+out of it by name (`const { cn } = ...`, then `cn(...)`), those are the package's own calls, which
+`keepFor` stands in for, and the build passes. Calling what a take returns itself, even through a
+name (`const cn = ...`, then `cn(...)`), or calling a member other than `cx` on it (`m.cn(...)`,
+which gets the module as `this`), counts as handing it on. Both fixes are the package's, in a
 release of it or a patched copy; until then, ship every atom (below).
 
 A package inside your own workspace is your code, not a dependency: Vite resolves it by its real
@@ -791,9 +795,11 @@ it, or when its `package.json` lists `@navecss/core`, or another package that us
 `dependencies`, `peerDependencies` or `optionalDependencies`; Nave's own `@navecss/` packages do
 not count. A file outside `node_modules`, such as one of yours or a workspace package's, belongs to
 the nearest `package.json` above it that has a name, or else to your project's own, and your
-project's own package always uses Nave. A take of a `.json` or `.node` file, of a Node built-in or
-of a package that does not use Nave still builds, as does `require.resolve()`. The report names
-each module and the specifiers it requires that way, after the build's other problems. Import the
+project's own package always uses Nave. A `package.json` with no name on the way up that lists a
+package in one of those three fields is judged the same way, and the take fails when it uses Nave,
+whatever the file's package is. A take of a `.json` or `.node` file, of a Node built-in or of a
+package that does not use Nave still builds, as does `require.resolve()`. The report names each
+module and the specifiers it requires that way, after the build's other problems. Import the
 specifier instead, so the build reads what it names; where the requiring module is not yours to
 change, or the specifier does not load through `import`, ship every atom (below).
 
