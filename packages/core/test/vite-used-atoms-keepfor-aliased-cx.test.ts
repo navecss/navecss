@@ -309,6 +309,7 @@ const NAMESPACE_USES = [
   ['its cx member exported', 'export const cn = m.cx\n', 'cn'],
   ['its cx member bound', 'export const cn = m.cx.bind(null)\n', 'cn'],
   ['a member by a computed key called', "export const f = (k) => m[k]('flex')\n", 'f'],
+  ['a member other than cx called on it', "export const f = (v) => m.cn('flex', v)\n", 'f'],
 ] as const
 
 describe('AC-used-atoms-52 - row 65: the controls of row 64', () => {
