@@ -64,8 +64,8 @@ no consumer that decision 2 does not already serve.
   their ES module, each a single line that loads that ES module through
   `require()` and re-exports from it. From `@navecss/core` 0.3.0, `./postcss`
   carries a `require` condition naming `postcss.cjs`, which re-exports the
-  plugin function, with `postcss.d.cts` for its types; the correction under
-  decision 2 says why a PostCSS configuration file needs it. From
+  plugin function, with `postcss.d.cts` for its types; decision 2's
+  2026-12-10 correction says why a PostCSS configuration file needs it. From
   `@navecss/prune` 0.6.0, both of that package's entry points do the same:
   `./postcss` names `cjs/postcss.cjs`, which re-exports the plugin function,
   and `.` names `cjs/index.cjs`, which re-exports the whole module, each with
