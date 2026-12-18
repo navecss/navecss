@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { atomLayerAtoms, atoms } from './helpers/used-atoms-app.ts'
+import { atomLayerAtoms, atoms, type Built } from './helpers/used-atoms-app.ts'
 import { KEEP_FLEX, KEEP_NONE, runScenario } from './helpers/used-atoms-keepfor.ts'
 import { IMPORT } from './helpers/used-atoms-rows.ts'
 
@@ -202,6 +202,60 @@ describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of its
     expect(built.error).toBeUndefined()
     expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
   })
+})
+
+describe('AC-used-atoms-52 - row 60: which calls of a listed package’s own createRequire() take build', () => {
+  const MENU_ONLY = "import { Menu } from '@acme/ui'\nexport const A = [Menu]\n"
+  const TAKE = "createRequire(import.meta.url)('./cx-wrap.cjs')"
+
+  function ownTake(index: string, keepFor: typeof KEEP_FLEX | typeof KEEP_NONE): Promise<Built> {
+    return runScenario({
+      app: {},
+      code: MENU_ONLY,
+      options: { keepFor },
+      packages: {
+        '@acme/ui': acme(`${CREATE_REQUIRE}${index}`, { '#cx': '@navecss/core/cx' }, WRAPPER),
+      },
+    })
+  }
+
+  it.each([
+    ['calling the result directly', `export const Own = () => ${TAKE}('flex')\n`],
+    [
+      'binding the result to a name and calling it',
+      `const cn = ${TAKE}\nexport const Own = () => cn('flex')\n`,
+    ],
+    [
+      'calling a member other than cx on the result',
+      `export const Own = () => ${TAKE}.cn('flex')\n`,
+    ],
+    [
+      'calling a member other than cx on the result bound to a name',
+      `const m = ${TAKE}\nexport const Own = () => m.cn('flex')\n`,
+    ],
+  ] as const)(
+    'a file of its own taken by its path and used by %s fails naming the module and the specifier',
+    async (_, index) => {
+      const built = await ownTake(index, KEEP_FLEX)
+
+      expect((built.error ?? 'green, no error').split('\n'), built.error).toContain(
+        ownFileLine('./cx-wrap.cjs'),
+      )
+    },
+  )
+
+  it.each(LISTS)(
+    'a file taken by its path with a non-cx export taken out by name and called builds green, listed with %s',
+    async (_, keepFor) => {
+      const built = await ownTake(
+        `const { cn } = ${TAKE}\nexport const Own = () => cn('flex')\n`,
+        keepFor,
+      )
+
+      expect(built.error).toBeUndefined()
+      expect(atomLayerAtoms(built.css)).toEqual(atoms('flex'))
+    },
+  )
 })
 
 describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of a dependency installed inside it', () => {
