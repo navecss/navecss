@@ -8,7 +8,8 @@
  * `import x = require()`; the modules are parsed, never matched as text, since a message may name
  * the specifier in a string. Second, it declares in `dependencies`, `peerDependencies` or
  * `optionalDependencies` no package outside the scope that uses Nave, which the walk would never
- * reach through it. Either one would let a take build green with atoms missing. A `@navecss/`
+ * reach through it; every package it so declares must be installed here, or the second check
+ * would pass it unjudged. Either one would let a take build green with atoms missing. A `@navecss/`
  * package published from outside this repository is outside the scan.
  */
 import {
@@ -192,6 +193,24 @@ async function naveUsersDeclaredIn(packages: string): Promise<Declared[]> {
 }
 
 /**
+ * Every package outside the `@navecss/` scope that a package of the scope in `packages`, other than
+ * core, declares in `dependencies`, `peerDependencies` or `optionalDependencies` and that is not
+ * installed where the build would look for it. Such a package cannot be judged, so the scan of
+ * declared Nave users would pass it unread.
+ */
+async function uninstalledDeclaredIn(packages: string): Promise<Declared[]> {
+  const found: Declared[] = []
+  for (const { name: by, directory } of scopePackages(packages)) {
+    const judge = judgeOf({}, directory)
+    for (const name of outsideNamesOf(directory)) {
+      if ((await installedDirectoryOf(judge, name, directory)) === undefined)
+        found.push({ by, name })
+    }
+  }
+  return found
+}
+
+/**
  * Runs `use` on a scratch packages directory holding `files`, then removes it.
  */
 function withPackages<Result>(
@@ -223,7 +242,7 @@ async function withPackagesAsync<Result>(
   }
 }
 
-describe('no @navecss/ package but core takes @navecss/core/cx', () => {
+describe('no @navecss/ package but core takes @navecss/core/cx or declares a package that uses Nave', () => {
   it('control: the scan finds the scope’s packages in this repository, without core, each with modules to read', () => {
     const found = scopePackages(PACKAGES)
 
@@ -363,5 +382,22 @@ describe('no @navecss/ package but core takes @navecss/core/cx', () => {
 
   it('no @navecss/ package other than core declares a package outside the scope that uses Nave', async () => {
     expect(await naveUsersDeclaredIn(PACKAGES)).toEqual([])
+  })
+  it('control: a package a scope package declares that is not installed is listed, and an installed one is not', async () => {
+    const missing = await withPackagesAsync(
+      {
+        'widget/package.json': manifest('@navecss/widget', ['dist'], {
+          peerDependencies: { '@acme/missing': '1.0.0', '@acme/plain': '1.0.0' },
+        }),
+        'widget/node_modules/@acme/plain/package.json': manifest('@acme/plain'),
+      },
+      uninstalledDeclaredIn,
+    )
+
+    expect(missing).toEqual([{ by: '@navecss/widget', name: '@acme/missing' }])
+  })
+
+  it('every package outside the scope that an @navecss/ package other than core declares is installed, so it is judged', async () => {
+    expect(await uninstalledDeclaredIn(PACKAGES)).toEqual([])
   })
 })
