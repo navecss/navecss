@@ -227,18 +227,22 @@ function pgrepArguments(script) {
 test('the real pgrep, given the step’s arguments, finds apt-get and dpkg and not dpkg-deb', () => {
   const given = pgrepArguments(stepScript(lines))
   assert.ok(given, 'the step gives pgrep no -x and quoted pattern')
+  const sleeper = spawnSync('sh', ['-c', 'command -v sleep'], { encoding: 'utf8' }).stdout.trim()
+  assert.ok(sleeper, 'no sleep on PATH to start the named processes with')
   const directory = mkdtempSync(path.join(tmpdir(), 'playwright-pgrep-'))
   const children = []
   try {
     const started = {}
     for (const name of ['apt-get', 'dpkg', 'dpkg-deb']) {
       const link = path.join(directory, name)
-      symlinkSync('/bin/sleep', link)
+      symlinkSync(sleeper, link)
       const child = spawn(link, ['30'], { stdio: 'ignore' })
       children.push(child)
       started[name] = String(child.pid)
     }
-    const found = new Set(spawnSync('pgrep', given, { encoding: 'utf8' }).stdout.split('\n'))
+    const result = spawnSync('pgrep', given, { encoding: 'utf8' })
+    assert.equal(result.error, undefined, 'no pgrep on PATH to run')
+    const found = new Set(result.stdout.split('\n'))
 
     assert.ok(found.has(started['apt-get']), 'the real pgrep missed apt-get')
     assert.ok(found.has(started.dpkg), 'the real pgrep missed dpkg')
