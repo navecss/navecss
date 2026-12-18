@@ -5,13 +5,14 @@
  * run a stand-in for `next` that answers the way Next.js does, so each case is certain rather than
  * left to a race.
  */
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { makeDirectory } from './helpers/leftovers.ts'
 import { startDev } from './helpers/next-dev.ts'
+import { pause } from './helpers/next-process.ts'
 
 /**
  * A stand-in for `next`'s bin. It counts its starts in a file beside it, and for as many starts as
@@ -52,6 +53,21 @@ function standIn(refusals: number, reason: 'port' | 'other' = 'port'): string {
   return root
 }
 
+/**
+ * How many times the stand-in at `root` has started.
+ */
+function starts(root: string): number {
+  const file = path.join(root, 'started')
+  return existsSync(file) ? Number(readFileSync(file, 'utf8')) : 0
+}
+
+/**
+ * Waits until the server has printed `text`.
+ */
+async function printed(server: { output: () => string }, text: string): Promise<void> {
+  while (!server.output().includes(text)) await pause(25)
+}
+
 describe('startDev() when the port it picked is taken before the server binds it', () => {
   it('starts the server again on another port', async () => {
     const root = standIn(1)
@@ -78,9 +94,38 @@ describe('startDev() when the port it picked is taken before the server binds it
     const server = await startDev([], root, { nextRoot: root })
     try {
       await expect(server.get('/')).rejects.toThrow(/next dev exited:[\s\S]*EADDRINUSE/)
+      expect(starts(root)).toBe(5)
     } finally {
       await server.stop()
     }
+  })
+})
+
+describe('startDev() starting a server again while other calls are under way', () => {
+  it('starts one server, not one per request, when two requests find the port taken', async () => {
+    const root = standIn(1)
+    const server = await startDev([], root, { nextRoot: root })
+    try {
+      await printed(server, 'EADDRINUSE')
+      // Both requests then find the server already gone, at the same moment.
+      await pause(500)
+      const pages = await Promise.all([server.get('/'), server.get('/')])
+      expect(pages.map((page) => page.text)).toEqual(['stand-in', 'stand-in'])
+      expect(starts(root)).toBe(2)
+    } finally {
+      await server.stop()
+    }
+  })
+
+  it('starts nothing once it has been stopped, even when a request was deciding to', async () => {
+    const root = standIn(1)
+    const server = await startDev([], root, { nextRoot: root })
+    await printed(server, 'EADDRINUSE')
+    await pause(500)
+    const page = server.get('/')
+    await server.stop()
+    await expect(page).rejects.toThrow(/next dev exited:[\s\S]*EADDRINUSE/)
+    expect(starts(root)).toBe(1)
   })
 })
 
