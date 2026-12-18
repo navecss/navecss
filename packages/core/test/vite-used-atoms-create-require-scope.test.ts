@@ -1,14 +1,15 @@
 /**
  * The check of a `createRequire()` take does not judge a package of the `@navecss/` scope: it is
  * Nave's own, so it never counts as using Nave and the walk does not enter it
- * (`src/vite-consumer-packages.ts`). That is sound only while no `@navecss/` package other than
- * core calls `cx` at page time, since a take of such a package's module would otherwise build green
- * with its atoms missing. This file checks that premise on every `@navecss/` package in
- * `packages/`, read from the manifests so a package added later is covered with no edit: no module
- * it publishes takes `@navecss/core/cx`, by import, re-export, dynamic import, `require()`, a
- * `createRequire()` take or TypeScript's `import x = require()`. The modules are parsed, never
- * matched as text, since a message may name the specifier in a string. A `@navecss/` package
- * published from outside this repository is outside the scan.
+ * (`src/vite-consumer-packages.ts`). That is sound only while two things hold of every `@navecss/`
+ * package in `packages/` other than core, read from the manifests so a package added later is
+ * covered with no edit. First, no module it publishes takes `@navecss/core/cx`, by import,
+ * re-export, dynamic import, `require()`, a `createRequire()` take or TypeScript's
+ * `import x = require()`; the modules are parsed, never matched as text, since a message may name
+ * the specifier in a string. Second, it declares in `dependencies`, `peerDependencies` or
+ * `optionalDependencies` no package outside the scope that uses Nave, which the walk would never
+ * reach through it. Either one would let a take build green with atoms missing. A `@navecss/`
+ * package published from outside this repository is outside the scan.
  */
 import {
   existsSync,
@@ -29,6 +30,7 @@ import { describe, expect, it } from 'vitest'
 import type { AstNode } from '../src/vite-ast.ts'
 
 import { CX_SOURCE } from '../src/vite-collect.ts'
+import { installedDirectoryOf, isUsingNave, judgeOf } from '../src/vite-consumer-packages.ts'
 import { requireSpecifiersIn } from '../src/vite-require-takes.ts'
 import { specifiersIn } from '../src/vite-specifiers.ts'
 
@@ -140,8 +142,54 @@ function writeTree(root: string, files: Readonly<Record<string, string>>): void 
   }
 }
 
-const manifest = (name: string, files: readonly string[] = ['dist']): string =>
-  JSON.stringify({ name, version: '1.0.0', files })
+const manifest = (
+  name: string,
+  files: readonly string[] = ['dist'],
+  fields: Readonly<Record<string, Readonly<Record<string, string>>>> = {},
+): string => JSON.stringify({ name, version: '1.0.0', files, ...fields })
+
+/**
+ * A package declared in a consumer field of a package of the `@navecss/` scope, and that package.
+ */
+interface Declared {
+  readonly by: string
+  readonly name: string
+}
+
+const CONSUMER_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'] as const
+
+/**
+ * The names outside the `@navecss/` scope that `directory`'s manifest declares in `dependencies`,
+ * `peerDependencies` and `optionalDependencies`.
+ */
+function outsideNamesOf(directory: string): string[] {
+  const manifestOf = JSON.parse(
+    readFileSync(path.join(directory, 'package.json'), 'utf8'),
+  ) as Record<string, unknown>
+  return CONSUMER_FIELDS.flatMap((field) => {
+    const entries = manifestOf[field]
+    return typeof entries === 'object' && entries !== null ? Object.keys(entries) : []
+  }).filter((name) => !name.startsWith('@navecss/'))
+}
+
+/**
+ * Every package outside the `@navecss/` scope that uses Nave and that a package of the scope in
+ * `packages`, other than core, declares in `dependencies`, `peerDependencies` or
+ * `optionalDependencies`. Each is found from the declaring package's directory and judged by the
+ * build's own check, so what this lists is what the build would call a Nave user.
+ */
+async function naveUsersDeclaredIn(packages: string): Promise<Declared[]> {
+  const found: Declared[] = []
+  for (const { name: by, directory } of scopePackages(packages)) {
+    const judge = judgeOf({}, directory)
+    for (const name of outsideNamesOf(directory)) {
+      const installed = await installedDirectoryOf(judge, name, directory)
+      if (installed !== undefined && (await isUsingNave(judge, { name, directory: installed })))
+        found.push({ by, name })
+    }
+  }
+  return found
+}
 
 /**
  * Runs `use` on a scratch packages directory holding `files`, then removes it.
@@ -154,6 +202,22 @@ function withPackages<Result>(
   try {
     writeTree(packages, files)
     return use(packages)
+  } finally {
+    rmSync(packages, { recursive: true, force: true })
+  }
+}
+
+/**
+ * Runs `use` on a scratch packages directory holding `files`, waits for it, then removes it.
+ */
+async function withPackagesAsync<Result>(
+  files: Readonly<Record<string, string>>,
+  use: (packages: string) => Promise<Result>,
+): Promise<Result> {
+  const packages = mkdtempSync(path.join(tmpdir(), 'nave-scope-'))
+  try {
+    writeTree(packages, files)
+    return await use(packages)
   } finally {
     rmSync(packages, { recursive: true, force: true })
   }
@@ -229,5 +293,75 @@ describe('no @navecss/ package but core takes @navecss/core/cx', () => {
 
   it('no module an @navecss/ package other than core publishes takes @navecss/core/cx', () => {
     expect(cxTakesIn(PACKAGES)).toEqual([])
+  })
+
+  it('control: a package a scope package declares that uses Nave, directly or through another, is found', async () => {
+    const users = await withPackagesAsync(
+      {
+        'peer/package.json': manifest('@navecss/peer', ['dist'], {
+          peerDependencies: { '@acme/nave-ui': '1.0.0' },
+        }),
+        'peer/node_modules/@acme/nave-ui/package.json': manifest('@acme/nave-ui', ['dist'], {
+          peerDependencies: { [CORE]: '1.0.0' },
+        }),
+        'dep/package.json': manifest('@navecss/dep', ['dist'], {
+          dependencies: { '@acme/nave-ui': '1.0.0' },
+        }),
+        'dep/node_modules/@acme/nave-ui/package.json': manifest('@acme/nave-ui', ['dist'], {
+          peerDependencies: { [CORE]: '1.0.0' },
+        }),
+        'optional/package.json': manifest('@navecss/optional', ['dist'], {
+          optionalDependencies: { '@acme/nave-ui': '1.0.0' },
+        }),
+        'optional/node_modules/@acme/nave-ui/package.json': manifest('@acme/nave-ui', ['dist'], {
+          peerDependencies: { [CORE]: '1.0.0' },
+        }),
+        'transitive/package.json': manifest('@navecss/transitive', ['dist'], {
+          dependencies: { '@acme/wrapper': '1.0.0' },
+        }),
+        'transitive/node_modules/@acme/wrapper/package.json': manifest('@acme/wrapper', ['dist'], {
+          dependencies: { '@acme/nave-ui': '1.0.0' },
+        }),
+        'transitive/node_modules/@acme/nave-ui/package.json': manifest('@acme/nave-ui', ['dist'], {
+          peerDependencies: { [CORE]: '1.0.0' },
+        }),
+      },
+      naveUsersDeclaredIn,
+    )
+
+    expect(users.toSorted((a, b) => a.by.localeCompare(b.by))).toEqual([
+      { by: '@navecss/dep', name: '@acme/nave-ui' },
+      { by: '@navecss/optional', name: '@acme/nave-ui' },
+      { by: '@navecss/peer', name: '@acme/nave-ui' },
+      { by: '@navecss/transitive', name: '@acme/wrapper' },
+    ])
+  })
+
+  it('control: a declared package that does not use Nave, an @navecss/ one, a development dependency and a package outside the scope are not found', async () => {
+    const naveUi = manifest('@acme/nave-ui', ['dist'], { peerDependencies: { [CORE]: '1.0.0' } })
+    const users = await withPackagesAsync(
+      {
+        'widget/package.json': manifest('@navecss/widget', ['dist'], {
+          dependencies: { '@acme/plain': '1.0.0', '@navecss/tokens': '1.0.0' },
+          devDependencies: { '@acme/nave-ui': '1.0.0' },
+        }),
+        'widget/node_modules/@acme/plain/package.json': manifest('@acme/plain'),
+        'widget/node_modules/@navecss/tokens/package.json': manifest('@navecss/tokens', ['dist'], {
+          peerDependencies: { [CORE]: '1.0.0' },
+        }),
+        'widget/node_modules/@acme/nave-ui/package.json': naveUi,
+        'other/package.json': manifest('@acme/other', ['dist'], {
+          dependencies: { '@acme/nave-ui': '1.0.0' },
+        }),
+        'other/node_modules/@acme/nave-ui/package.json': naveUi,
+      },
+      naveUsersDeclaredIn,
+    )
+
+    expect(users).toEqual([])
+  })
+
+  it('no @navecss/ package other than core declares a package outside the scope that uses Nave', async () => {
+    expect(await naveUsersDeclaredIn(PACKAGES)).toEqual([])
   })
 })
