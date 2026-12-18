@@ -1,5 +1,5 @@
 /**
- * The used-atoms tests read the plugin's warnings through one helper. Vite prints a plugin's
+ * The used-atoms tests read the plugin's warnings through one helper. Vite prints a plugin's build
  * warning in yellow wherever colour is on (a terminal, or a CI run, where `CI` is set), so the
  * helper reads each warning without its colour: a row that compares a whole message then holds on
  * CI as it does on a machine where colour is off.

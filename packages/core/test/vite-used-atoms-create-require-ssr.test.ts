@@ -8,7 +8,6 @@
  * `createRequire` imported under another name is read as `createRequire` is, and one assigned to
  * another name is the one form pinned as not read.
  */
-import { stripVTControlCharacters } from 'node:util'
 import { parseAst } from 'vite'
 import { describe, expect, it } from 'vitest'
 
@@ -22,6 +21,7 @@ import {
   atomLayerAtoms,
   buildEnvironments,
   makeUsedApp,
+  pluginWarnings,
 } from './helpers/used-atoms-app.ts'
 import { IMPORT } from './helpers/used-atoms-rows.ts'
 
@@ -84,15 +84,6 @@ async function build(
   } finally {
     app.dispose()
   }
-}
-
-/**
- * What the plugin printed as warnings, without the colour Vite adds where the terminal shows it.
- */
-function pluginWarnings(warnings: readonly string[]): string[] {
-  return warnings
-    .map((message) => stripVTControlCharacters(message))
-    .filter((message) => message.includes('[plugin nave'))
 }
 
 const NO_EXTERNAL = { ssr: { noExternal: ['@other/ui'] } }
