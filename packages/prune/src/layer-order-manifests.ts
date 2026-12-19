@@ -9,7 +9,8 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import vm from 'node:vm'
+
+import { readManifests } from './layer-order-manifest-data.ts'
 
 const MANIFEST_SUFFIX = '_client-reference-manifest.js'
 
@@ -65,17 +66,14 @@ function manifestFiles(directory: string): string[] {
 
 /**
  * The manifests a file sets, keyed by the page's path such as `/shop/page`, or none when the file
- * cannot be run. It runs in a context of its own, with no module system, as Next.js's own server
- * runs it.
+ * cannot be read. The file is read as data and never run.
  */
 function manifestsIn(file: string): Record<string, unknown> {
-  const context: { __RSC_MANIFEST?: Record<string, unknown> } = {}
   try {
-    vm.runInNewContext(readFileSync(file, 'utf8'), context, { timeout: 1000 })
+    return readManifests(readFileSync(file, 'utf8'))
   } catch {
     return {}
   }
-  return context.__RSC_MANIFEST ?? {}
 }
 
 /**
@@ -104,7 +102,8 @@ function appDirectoryOf(dir: string): string {
  * The entry a manifest key names, project-relative with `/` separators, or `undefined` for a key
  * outside the App Router directory (Next.js's own `not-found` and `global-error`, the project
  * itself). A Turbopack key is relative to a directory holding the project, so each of the
- * project's ancestors is tried, nearest first.
+ * project's ancestors is tried, farthest first: a far one lands inside the app directory only when
+ * the key spells the whole path, while a near one can land there by the project's own path.
  */
 function entryOf(key: string, dir: string, appDirectory: string): string | undefined {
   const absoluteApp = path.join(dir, appDirectory)
@@ -115,10 +114,13 @@ function entryOf(key: string, dir: string, appDirectory: string): string | undef
   }
   if (!key.startsWith('[project]/')) return path.isAbsolute(key) ? inside(key) : undefined
   const below = key.slice('[project]/'.length)
-  for (let root = dir; ; root = path.dirname(root)) {
+  const roots = [dir]
+  while (path.dirname(roots.at(-1)!) !== roots.at(-1)) roots.push(path.dirname(roots.at(-1)!))
+  for (const root of roots.toReversed()) {
     const entry = inside(path.join(root, below))
-    if (entry !== undefined || root === path.dirname(root)) return entry
+    if (entry !== undefined) return entry
   }
+  return undefined
 }
 
 /**

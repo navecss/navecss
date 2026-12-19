@@ -56,9 +56,9 @@ export interface HookConfig {
    */
   readonly pageExtensions?: readonly string[]
   /**
-   * Whether the config sets `experimental.inlineCss`. Next.js then writes each stylesheet into the
-   * page, so the lists the layer order check reads no longer say what the browser sees, and the
-   * check does not run.
+   * Whether the config sets `experimental.inlineCss`. Next.js then writes the CSS into the page
+   * inside `<style>` instead of linking it. The layer order check is built for linked stylesheets,
+   * and the option is experimental, so the check does not run.
    */
   readonly isInlineCss?: boolean
 }

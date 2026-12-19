@@ -3,13 +3,14 @@
  * lists for its root layout, its nested layouts and its page, in that order, are replayed by
  * core's layer order reader. A route whose layers are out of Nave's order stops the build, but
  * only when the list was read whole; a route the check cannot vouch for is named in a warning, one
- * warning per reason listing the routes. A build whose CSS holds Nave's atoms and where no route
- * registers all seven of Nave's layers gets one warning that the lists could not be read.
+ * warning per reason listing the routes. A build whose CSS holds Nave's atoms and where no App
+ * Router route registers all seven of Nave's layers gets one warning, which names the app whose
+ * Nave CSS only the Pages Router loads and otherwise says the lists could not be read.
  */
 import type { LayerOrder, LayerOrderEntry } from '@navecss/core/collect'
 
 import { replayLayerOrder } from '@navecss/core/collect'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 
@@ -54,17 +55,32 @@ type Verdict =
   | { readonly kind: 'stop'; readonly message: string }
 
 /**
- * The stylesheets of the route's chain, in order, each once, as the reader's entries: a file the
- * build directory does not hold is an unreadable stylesheet.
+ * The reader's entries by file, so a stylesheet that many routes list is read once per check.
  */
-function entriesOf(route: RouteManifest, built: string): LayerOrderEntry[] {
-  const files = [...new Set(route.chain.flatMap((entry) => entry.files))]
-  return files.map((file) => {
-    const absolute = path.join(built, file)
-    return existsSync(absolute)
+type Reads = Map<string, LayerOrderEntry>
+
+/**
+ * The reader's entry for one listed file: a path that is not a file in the build directory (absent,
+ * or a directory) is an unreadable stylesheet.
+ */
+function entryOfFile(file: string, built: string, reads: Reads): LayerOrderEntry {
+  const known = reads.get(file)
+  if (known !== undefined) return known
+  const absolute = path.join(built, file)
+  const entry: LayerOrderEntry =
+    statSync(absolute, { throwIfNoEntry: false })?.isFile() === true
       ? { stylesheet: file, css: readFileSync(absolute, 'utf8') }
       : { stylesheet: file, unreadable: true, mark: MISSING }
-  })
+  reads.set(file, entry)
+  return entry
+}
+
+/**
+ * The stylesheets of the route's chain, in order, each once, as the reader's entries.
+ */
+function entriesOf(route: RouteManifest, built: string, reads: Reads): LayerOrderEntry[] {
+  const files = [...new Set(route.chain.flatMap((entry) => entry.files))]
+  return files.map((file) => entryOfFile(file, built, reads))
 }
 
 /**
@@ -94,12 +110,12 @@ function cannotTell(result: Extract<LayerOrder, { outcome: 'cannot-tell' }>): Ve
 /**
  * What the check says of one route.
  */
-function verdictOf(route: RouteManifest, dir: string, built: string): Verdict {
+function verdictOf(route: RouteManifest, dir: string, built: string, reads: Reads): Verdict {
   if (route.others.length > 0) {
     const entries = route.others.map((entry: ManifestEntry) => entry.entry)
     return { kind: 'listed', reason: 'other', label: entries.join(', ') }
   }
-  const result = replayLayerOrder(entriesOf(route, built), {
+  const result = replayLayerOrder(entriesOf(route, built, reads), {
     readImport: (url) => ({ mark: SCHEME.test(url) ? EXTERNAL : MISSING }),
   })
   if (result.outcome === 'cannot-tell') return cannotTell(result)
@@ -121,8 +137,8 @@ function verdictOf(route: RouteManifest, dir: string, built: string): Verdict {
 /**
  * Whether a route registers all seven of Nave's layers where every condition holds.
  */
-function isRegisteringAll(route: RouteManifest, built: string): boolean {
-  return replayLayerOrder(entriesOf(route, built)).count === 'all'
+function isRegisteringAll(route: RouteManifest, built: string, reads: Reads): boolean {
+  return replayLayerOrder(entriesOf(route, built, reads)).count === 'all'
 }
 
 /**
@@ -180,12 +196,18 @@ function warningsOf(
 export function checkLayerOrder(dir: string, distDir: string): LayerOrderCheck {
   const built = path.join(dir, distDir)
   const routes = routeManifests(dir, distDir)
-  const verdicts = routes.map((route) => ({ route, verdict: verdictOf(route, dir, built) }))
-  const stops = named(
-    verdicts.flatMap(({ route, verdict }) =>
-      verdict.kind === 'stop' ? [{ isBuiltIn: route.isBuiltIn, message: verdict.message }] : [],
+  const reads: Reads = new Map()
+  const verdicts = routes.map((route) => ({ route, verdict: verdictOf(route, dir, built, reads) }))
+  // A parallel-route slot reads as the route it is a slot of, so it can repeat that route's stop.
+  const stops = [
+    ...new Set(
+      named(
+        verdicts.flatMap(({ route, verdict }) =>
+          verdict.kind === 'stop' ? [{ isBuiltIn: route.isBuiltIn, message: verdict.message }] : [],
+        ),
+      ).map((item) => item.message),
     ),
-  ).map((item) => item.message)
+  ]
   const listed = verdicts.flatMap(({ route, verdict }) =>
     verdict.kind === 'listed' && !route.isBuiltIn ? [{ route: route.route, ...verdict }] : [],
   )
@@ -195,7 +217,7 @@ export function checkLayerOrder(dir: string, distDir: string): LayerOrderCheck {
   // counts as one, since that is a sign they changed.
   const isUnread =
     hasOwnManifest(dir, distDir) &&
-    routes.every((route) => !isRegisteringAll(route, built)) &&
+    routes.every((route) => !isRegisteringAll(route, built, reads)) &&
     hasAtomRules(builtStylesheets(dir, distDir))
   if (isUnread) warnings.push(nextUnreadableVersion(nextVersion(dir)))
   return { stops, warnings }

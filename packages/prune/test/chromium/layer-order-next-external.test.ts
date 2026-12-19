@@ -21,14 +21,14 @@ import type { ExternalFixture, ExternalSheet } from '../helpers/layer-order-next
 import type { Cell } from '../helpers/next-cells.ts'
 
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
-import { oracleOf } from '../helpers/layer-order-next-apps-builds.ts'
+import { displayAt, oracleOf } from '../helpers/layer-order-next-apps-browser.ts'
 import {
   externalFiles,
   serveExternal,
   sixRouteFiles,
 } from '../helpers/layer-order-next-apps-external.ts'
 import { textsOf } from '../helpers/layer-order-next-apps-readers.ts'
-import { checkLines, displayAt, linkedSheets, WITH_NAVE } from '../helpers/layer-order-next-apps.ts'
+import { checkLines, linkedSheets, WITH_NAVE } from '../helpers/layer-order-next-apps.ts'
 import { measure, recipeOf } from '../helpers/layer-order-recipe.ts'
 import { CORE_ROOT, createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'

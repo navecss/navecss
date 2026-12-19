@@ -6,16 +6,15 @@
  * Two probes tell the verdict, as in the recipe rows: `#probe-o` is `display: block` in
  * `@layer overrides` and `#probe-c` in `@layer components.consumer`, both also wearing the atom
  * `nave-hidden`. Both `block` is HOLDS, both `none` is INVERTED. Not a test file and registers no
- * tests.
+ * tests. It reads nothing from a browser, so the rows of `test/build` may import it; the browser
+ * half is in `layer-order-next-apps-browser.ts`.
  */
 import { existsSync, mkdirSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 
-import type { Verdict } from './layer-order-probes.ts'
 import type { NextApp } from './next-app.ts'
 
-import { computed, withPage } from './chromium.ts'
-import { CX, nestedFiles, verdictOf } from './layer-order-probes.ts'
+import { CX, nestedFiles } from './layer-order-probes.ts'
 import { PACKAGE_ROOT } from './next-process.ts'
 
 export type { Verdict } from './layer-order-probes.ts'
@@ -44,10 +43,12 @@ export type Fixture =
   | 'other'
   | 'pagecss'
   | 'prec'
+  | 'statement'
   | 'tokensfirst'
 
 /**
- * The fixtures of AC-layer-order-guard-14, in its order.
+ * The fixtures of AC-layer-order-guard-14, in its order, and `statement`, whose first stylesheet
+ * restates the order with the literal statement.
  */
 export const FIXTURES: readonly Fixture[] = [
   'bad',
@@ -55,6 +56,7 @@ export const FIXTURES: readonly Fixture[] = [
   'prec',
   'good',
   'jsfirst',
+  'statement',
   'tokensfirst',
   'coreonly',
   'pagecss',
@@ -159,6 +161,11 @@ const FIXTURE_FILES: Record<Fixture, () => Record<string, string>> = {
     'app/page.jsx': `import './page.css'\n${CX}\n\nexport default function Page() {\n  return <main>${PROBE_O}${PROBE_C}</main>\n}\n`,
   }),
   prec: () => withLayout(AFTER_NAVE, PRECEDENCE_STYLE),
+  // The header, which comes first in the layout, opens with the statement itself.
+  statement: () => ({
+    ...withLayout(AFTER_NAVE),
+    'app/header.css': `${STATEMENT}\n${PROBE_CSS}`,
+  }),
   tokensfirst: () =>
     withLayout(["import '@navecss/tokens/css'", HEADER_IMPORT, "import './app.css'"]),
 }
@@ -236,38 +243,4 @@ export function linkedSheets(html: string): string[] {
     names.push(href.slice('/_next/'.length).split('?', 1)[0]!)
   }
   return names
-}
-
-/**
- * What a page function reads of the browser's globals, for the probes' `display`.
- */
-export async function displayAt(
-  origin: string,
-  fixture: Fixture,
-  route = probesOf(fixture).route,
-): Promise<{ consumer: string; overrides: string }> {
-  const probes = probesOf(fixture)
-  return withPage(async (page) => {
-    await page.goto(`${origin}${route}`)
-    return {
-      overrides: await computed(page, probes.overrides, 'display'),
-      consumer: await computed(page, probes.consumer, 'display'),
-    }
-  })
-}
-
-/**
- * The verdict of a pair of probe values, failing with both values and `where` when it is neither.
- */
-export function verdictOrThrow(
-  display: { consumer: string; overrides: string },
-  where: string,
-): Verdict {
-  const verdict = verdictOf(display)
-  if (verdict === undefined) {
-    throw new Error(
-      `${where}: the probes are neither held nor inverted: overrides computes "${display.overrides}", consumer computes "${display.consumer}"`,
-    )
-  }
-  return verdict
 }

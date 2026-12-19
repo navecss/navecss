@@ -124,9 +124,10 @@ const EXCLUSION_FACTS: readonly Fact[] = [
         section,
         '`experimental.inlinecss`',
         'the check does not run and prints nothing',
-        'writes each stylesheet into the page as a `<style>`',
+        'built for the stylesheets next.js links',
+        'marks experimental',
       ),
-    drop: '- `experimental.inlineCss`. With it set, the check does not run and prints nothing: Next.js then\n  writes each stylesheet into the page as a `<style>`, so the files the build reads no longer give\n  the order the browser sees.\n',
+    drop: '- `experimental.inlineCss`. With it set, the check does not run and prints nothing: the check is\n  built for the stylesheets Next.js links, and with this option, which Next.js marks experimental,\n  Next.js writes their CSS into the page inside `<style>` instead of linking them.\n',
   },
   {
     name: '`next dev`, with the reason',
@@ -208,16 +209,17 @@ const CHECK_FACTS: readonly Fact[] = [
     drop: "Next.js lists a route's stylesheets in files it writes for its own use, not in a documented API,\nso the build stops only on what it could read whole: ",
   },
   {
-    name: 'a route that registers none of Nave’s layers, or only the two token layers, passes and prints nothing',
+    name: 'a route whose stylesheets all exist, import nothing from another site and come from its layouts or page, and register none of Nave’s layers, or only the two token layers, passes and prints nothing',
     isPresent: (section) =>
       hasBlock(
         section,
-        'registers none of them',
+        'a route whose stylesheets all exist',
+        'come from its layouts or its page, and register none of',
         'uses no nave css',
         'it passes, and nothing is printed',
-        'only the two token layers',
+        'meet the same terms and register only the two token layers',
       ),
-    drop: 'A route that registers none of them, one with no stylesheet included, uses\nno Nave CSS: it passes, and nothing is printed. So does a route that registers only the two token\nlayers. ',
+    drop: "A route whose stylesheets all exist,\nimport nothing from another site and come from its layouts or its page, and register none of\nNave's layers, one with no stylesheet included, uses no Nave CSS: it passes, and nothing is\nprinted. So does a route whose stylesheets meet the same terms and register only the two token\nlayers. ",
   },
   {
     name: 'any other route warns, one warning per reason that lists the routes',
@@ -240,6 +242,18 @@ const CHECK_FACTS: readonly Fact[] = [
     drop: '- A stylesheet from a `template`, a `loading`, `error` or `not-found` boundary or a parallel-route\n  slot, because where Next.js links that stylesheet was not measured. A boundary that brings no\n  stylesheet changes nothing.\n',
   },
   {
+    name: 'a template, boundary or slot at the app’s root puts every route under that reason, and the build stops on none',
+    isPresent: (section) =>
+      hasBlock(
+        section,
+        "at the app's root",
+        'is part of every route',
+        'puts every route here',
+        'the build stops on none',
+      ),
+    drop: "A template, boundary or slot at the app's root, such as `app/error`\n  or `app/template`, is part of every route, so a stylesheet it brings puts every route here, and\n  the build stops on none.",
+  },
+  {
     name: 'the reason: an @import of another site’s stylesheet ahead of Nave’s layers, with the <link> fix',
     isPresent: (section) =>
       hasBlock(
@@ -248,13 +262,35 @@ const CHECK_FACTS: readonly Fact[] = [
         'cannot read which layers that stylesheet declares',
         '`<link>` in the root',
       ),
-    drop: "- An `@import` of another site's stylesheet ahead of Nave's layers, because the build cannot read\n  which layers that stylesheet declares. The warning says to load it with a `<link>` in the root\n  layout instead.\n",
+    drop: "- An `@import` of another site's stylesheet ahead of Nave's layers, because the build cannot read\n  which layers that stylesheet declares. ",
   },
   {
-    name: 'if no route registers all seven while the build holds Nave’s atoms, it warns once that the order could not be read for this version',
+    name: 'a route that uses no Nave CSS and imports another site’s stylesheet is named under that reason',
     isPresent: (section) =>
-      hasBlock(section, 'no route registers all seven', 'warns once', 'this version of next.js'),
-    drop: "If no route registers all seven while the build's CSS holds Nave's atoms, it warns once that the\norder could not be read for this version of Next.js.",
+      hasBlock(
+        section,
+        'a route that uses no nave css and imports one this way is named too',
+        'cannot tell that it registers none',
+      ),
+    drop: 'A route that uses no Nave CSS and imports one this way is\n  named too, since the build cannot tell that it registers none. ',
+  },
+  {
+    name: 'if no App Router route registers all seven while the build holds Nave’s atoms, it warns once: expected when only the Pages Router loads Nave’s CSS, otherwise the order could not be read for this version',
+    isPresent: (section) =>
+      hasBlock(
+        section,
+        'no app router route registers all seven',
+        'warns once',
+        "only the pages router loads nave's css",
+        'otherwise the order could not be read for this version of next.js',
+      ),
+    drop: "If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.\nThat is expected, with nothing to report, when only the Pages Router loads Nave's CSS and the App\nRouter routes use none of it; otherwise the order could not be read for this version of Next.js. ",
+  },
+  {
+    name: 'a build with no App Router route of its own prints nothing',
+    isPresent: (section) =>
+      hasBlock(section, 'a build with no app router route of its own prints nothing'),
+    drop: 'A\nbuild with no App Router route of its own prints nothing.',
   },
   {
     name: 'a measured-on sentence for Next.js, Turbopack and webpack',

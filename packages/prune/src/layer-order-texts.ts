@@ -61,13 +61,14 @@ export function nextOtherEntry(routes: readonly string[]): string {
 }
 
 /**
- * Next, one warning per reason: a stylesheet ahead of Nave's layers holds an `@import` of another
- * site's URL. Each route is listed with the URL, such as
+ * Next, one warning per reason: a stylesheet read before all seven of Nave's layers are registered
+ * holds an `@import` of another site's URL. A route that may register none of them is listed too,
+ * since that is known only on a whole reading. Each route is listed with the URL, such as
  * `/shop (https://fonts.example.com/inter.css)`. The remedy is a `<link>` in the layout, never the
  * inline statement, which fails on the App Router.
  */
 export function nextExternalImport(routes: readonly string[]): string {
-  return `withNave(): the layer order was not checked on ${routesOf(routes)}. Each imports a stylesheet from another site with an @import ahead of Nave's layers, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel="stylesheet" href="..."> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See "Layer order on Next.js" in the @navecss/core README: ${NEXT_RECIPE}`
+  return `withNave(): the layer order was not checked on ${routesOf(routes)}. Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel="stylesheet" href="..."> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See "Layer order on Next.js" in the @navecss/core README: ${NEXT_RECIPE}`
 }
 
 /**
@@ -76,13 +77,14 @@ export function nextExternalImport(routes: readonly string[]): string {
  * `/shop (static/chunks/a1b2.css)`.
  */
 export function nextMissingFile(routes: readonly string[], dist: string): string {
-  return `withNave(): the layer order was not checked on ${routesOf(routes)}. Next.js lists a stylesheet for each that is not in ${dist}, ahead of Nave's layers, so the build cannot read the order past it. ${NOT_DOCUMENTED} Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+  return `withNave(): the layer order was not checked on ${routesOf(routes)}. Next.js lists a stylesheet for each that is not in ${dist}, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. ${NOT_DOCUMENTED} Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 }
 
 /**
- * Next, once per build: no route registers all seven while the build's CSS holds Nave's atoms.
- * `version` is the Next.js version the build ran.
+ * Next, once per build: no App Router route registers all seven while the build's CSS holds Nave's
+ * atoms. That is expected when only the Pages Router loads Nave's CSS, and otherwise a sign that
+ * the App Router's lists changed. `version` is the Next.js version the build ran.
  */
 export function nextUnreadableVersion(version: string): string {
-  return `withNave(): the layer order could not be read for Next.js ${version}: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as Next.js lists them, register all seven of Nave's layers, so no route's order was checked. Next.js does not document these lists, and a release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+  return `withNave(): this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers, so the order was checked on no App Router route. If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report. Otherwise, the layer order could not be read for Next.js ${version}: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 }

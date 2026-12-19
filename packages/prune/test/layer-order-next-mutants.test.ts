@@ -10,6 +10,8 @@ import type { KeyShape, RouteSpec } from './helpers/layer-order-next.ts'
 import type { Project } from './helpers/project.ts'
 import type { Mutations, Variant } from './layer-order-next-variant.ts'
 
+import { nextInversion as realNextInversion } from '../src/layer-order-texts.ts'
+import { remedyProblems } from './helpers/layer-order-next-remedy.ts'
 import {
   BOUNDARY_FILE,
   CONSUMER_FILE,
@@ -40,6 +42,8 @@ const ONE_PROBLEM = 'Nave stopped the build: 1 problem, listed above.'
 const EXTERNAL_FILE = 'static/chunks/external.css'
 const EXTERNAL_TEXT = `@import url('${FONTS_URL}');\n@layer overrides {\n  .x {\n    color: red;\n  }\n}\n`
 
+const PLAIN_EXTERNAL_TEXT = `@import url('${FONTS_URL}');\n.m {\n  color: red;\n}\n`
+
 const CANNOT_TELL_ENTRY = "if (result.outcome === 'cannot-tell') return cannotTell(result)"
 const PASS = "return { kind: 'pass' }"
 const WARNINGS = 'const warnings = warningsOf(listed, distDir)'
@@ -67,7 +71,7 @@ const MUTANTS: Readonly<Record<string, Mutations>> = {
     'layer-order': [
       [
         CANNOT_TELL_ENTRY,
-        `const lost = entriesOf(route, built).find((entry) => 'unreadable' in entry)
+        `const lost = entriesOf(route, built, reads).find((entry) => 'unreadable' in entry)
   if (lost !== undefined) return { kind: 'listed', reason: 'missing', label: lost.stylesheet }
   ${CANNOT_TELL_ENTRY}`,
       ],
@@ -113,6 +117,14 @@ const MUTANTS: Readonly<Record<string, Mutations>> = {
     ],
   },
   'F-silent': { 'layer-order': [[BUILD_LEVEL, 'void isUnread']] },
+  'M-wrong-remedy': {
+    'layer-order-texts': [
+      [
+        'An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it.',
+        "Put an inline <style> holding that statement in the root layout's <head>.",
+      ],
+    ],
+  },
 }
 
 const variants = new Map<string, Variant>()
@@ -212,6 +224,14 @@ describe('AC-layer-order-guard-15: the scratch feeders', () => {
 
         expect(isWarningOnly(await runReal(shape, routes, { sheets }))).toBe(true)
         expect(isStopped(await runMutant('F-partial', shape, routes, { sheets }))).toBe(true)
+      })
+
+      it('AC-layer-order-guard-15: it silences row m, where the real check warns that the external @import hides what the route registers', async () => {
+        const routes = [good(), routeListing('shop', [EXTERNAL_FILE])]
+        const sheets = { [EXTERNAL_FILE]: PLAIN_EXTERNAL_TEXT }
+
+        expect(isWarningOnly(await runReal(shape, routes, { sheets }))).toBe(true)
+        expect(await runMutant('F-partial', shape, routes, { sheets })).toEqual(SILENT)
       })
 
       it('AC-layer-order-guard-15: control, it still fails row a, so the change reaches only the withheld rows', async () => {
@@ -330,6 +350,30 @@ describe('AC-layer-order-guard-15: the scratch feeders', () => {
         )
       })
     })
+  })
+})
+
+describe('AC-layer-order-guard-14: M-wrong-remedy (a message that offers the inline <style>)', () => {
+  const input = {
+    conditions: [],
+    layer: 'overrides',
+    layout: 'app/layout',
+    route: '/',
+    stylesheet: OVERRIDES_FILE,
+  }
+
+  it('AC-layer-order-guard-14: the real message gives the remedy the row asks for', () => {
+    expect(remedyProblems(realNextInversion(input))).toEqual([])
+  })
+
+  it('AC-layer-order-guard-14: the variant that offers the <style> reds the row, naming what is wrong', () => {
+    const message = variants.get('M-wrong-remedy')!.nextInversion(input)
+
+    expect(message).toContain("route / are out of Nave's order")
+    expect(remedyProblems(message)).toEqual([
+      'it does not say an inline <style> does not fix the order',
+      'it offers an inline <style> as the fix',
+    ])
   })
 })
 

@@ -14,6 +14,7 @@ import type { Project } from './project.ts'
 import { checkBuild } from '../../src/hook.ts'
 import { hookMetadata, writeBuildCss } from './build-output.ts'
 import { linesOf, listen } from './hook-run.ts'
+import { entryCssFiles, manifestText } from './layer-order-next-lists.ts'
 import { makeProject, pageCalling } from './plugin-fixtures.ts'
 import { runAtomic } from './plugin-run.ts'
 
@@ -67,6 +68,11 @@ export interface RouteSpec {
  */
 export interface BuildSpec {
   /**
+   * The project's path below the scratch directory, such as `apps/web`; the directory's own name
+   * when absent. Turbopack's keys spell it out.
+   */
+  readonly directory?: string
+  /**
    * What Next's built-in `global-error` lists, outside `app/`: nothing when absent.
    */
   readonly builtInFiles?: readonly string[]
@@ -104,105 +110,6 @@ export function goodRoute(dir = 'ok'): RouteSpec {
 export function withEntry(route: RouteSpec, name: string, files: readonly string[]): RouteSpec {
   const key = route.dir === '' ? name : `${route.dir}/${name}`
   return { ...route, entries: { ...route.entries, [key]: files } }
-}
-
-/**
- * The route's entries in chain order: the root layout, each nested layout, the page.
- */
-function chainOf(route: RouteSpec): string[] {
-  const segments = route.dir.split('/').filter(Boolean)
-  const layouts = [
-    'layout',
-    ...segments.map((_, index) => `${segments.slice(0, index + 1).join('/')}/layout`),
-  ]
-  const page = route.dir === '' ? 'page' : `${route.dir}/page`
-  return [...layouts, page]
-}
-
-/**
- * The files without repeats, in first-seen order.
- */
-function unique(files: readonly string[]): string[] {
-  return [...new Set(files)]
-}
-
-/**
- * The files as the manifest lists them.
- */
-function listOf(files: readonly string[]): { inlined: false; path: string }[] {
-  return files.map((file) => ({ path: file, inlined: false }))
-}
-
-/**
- * The key Next.js gives an entry in the bundler's shape.
- */
-function keyOf(project: Project, shape: KeyShape, entry: string): string {
-  return shape === 'webpack'
-    ? path.join(project.dir, entry)
-    : `[project]/${path.basename(project.dir)}/${entry}`
-}
-
-type Listed = Record<string, { inlined: false; path: string }[]>
-
-/**
- * What webpack lists besides the built-in: the project directory, the route's own entries with
- * their own files, and, below `/`, the `/` page.
- */
-function webpackLists(project: Project, build: BuildSpec, route: RouteSpec): Listed {
-  const listed: Listed = { [`${project.dir}/`]: [] }
-  for (const [entry, files] of Object.entries(route.entries)) {
-    listed[keyOf(project, 'webpack', `app/${entry}`)] = listOf(files)
-  }
-  if (route.dir !== '') {
-    const home = build.routes.find((other) => other.dir === '')
-    listed[keyOf(project, 'webpack', 'app/page')] = listOf(home?.entries.page ?? [])
-  }
-  return listed
-}
-
-/**
- * The manifest of one route: the lists the bundler writes for it, as measured on a real build.
- * Turbopack lists only the route's own entries, each cumulative; webpack lists the route's own
- * entries, each with its own files, and, below `/`, the `/` page.
- */
-function entryCssFiles(project: Project, build: BuildSpec, route: RouteSpec): Listed {
-  const listed: Listed = {}
-  const builtIn = keyOf(
-    project,
-    build.shape,
-    'node_modules/next/dist/client/components/builtin/global-error',
-  )
-  listed[builtIn] = listOf(build.builtInFiles ?? [])
-  if (build.shape === 'webpack') return { ...listed, ...webpackLists(project, build, route) }
-  const chain = chainOf(route)
-  const layouts = chain.filter((entry) => entry.endsWith('layout'))
-  let seen: string[] = []
-  for (const entry of chain) {
-    seen = unique([...seen, ...(route.entries[entry] ?? [])])
-    listed[keyOf(project, 'turbopack', `app/${entry}`)] = listOf(seen)
-  }
-  const above = unique(layouts.flatMap((entry) => route.entries[entry] ?? []))
-  for (const [entry, files] of Object.entries(route.entries)) {
-    if (chain.includes(entry)) continue
-    listed[keyOf(project, 'turbopack', `app/${entry}`)] = listOf(unique([...above, ...files]))
-  }
-  return listed
-}
-
-/**
- * The text of one route's manifest file, as the bundler writes it.
- */
-function manifestText(route: RouteSpec, entryCSSFiles: unknown, shape: KeyShape): string {
-  const key = route.dir === '' ? '/page' : `/${route.dir}/page`
-  const assign = [
-    'globalThis.__RSC_MANIFEST = globalThis.__RSC_MANIFEST || {};',
-    `globalThis.__RSC_MANIFEST[${JSON.stringify(key)}] = ${JSON.stringify({
-      moduleLoading: { prefix: '/_next/' },
-      clientModules: {},
-      entryCSSFiles,
-    })}`,
-  ].join('\n')
-  return shape === 'turbopack' ? `(() => {\nconst s = ["a"];\n${assign}\n})()\n` : `${assign}\n`
 }
 
 /**
@@ -244,7 +151,7 @@ export function writeManifest(
  * as the build's CSS, the stylesheets of `SHEETS` and the manifest of each route.
  */
 export async function nextBuild(build: BuildSpec): Promise<Project> {
-  const project = makeProject({ 'app/page.tsx': pageCalling("'flex'") })
+  const project = makeProject({ 'app/page.tsx': pageCalling("'flex'") }, build.directory)
   const result = await runAtomic(project, [], { options: OPTIONS })
   writeBuildCss(project, result.css)
   const sheets = Object.entries({ ...SHEETS, ...build.sheets })

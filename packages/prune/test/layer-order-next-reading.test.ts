@@ -41,6 +41,7 @@ registerIsolation()
 const ONE_PROBLEM = 'Nave stopped the build: 1 problem, listed above.'
 const EXTERNAL_FILE = 'static/chunks/external.css'
 const EXTERNAL_TEXT = `@import url('${FONTS_URL}');\n@layer overrides {\n  .x {\n    color: red;\n  }\n}\n`
+const PLAIN_EXTERNAL_TEXT = `@import url('${FONTS_URL}');\n.m {\n  color: red;\n}\n`
 const GOOD_FIRST_FILE = 'static/chunks/good-first.css'
 const GOOD_FIRST_TEXT =
   '@layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;\n'
@@ -211,6 +212,33 @@ describe('AC-layer-order-guard-15: the whole-reading condition', () => {
       expect(expectStopped(printed, '/shop', 'overrides', OVERRIDES_FILE)).toContain(
         'the first import of app/layout',
       )
+    })
+
+    it('AC-layer-order-guard-15: row d, a route with no Nave CSS whose loading boundary lists a stylesheet is listed once under the other-entry reason and never stops the build', async () => {
+      const route = withEntry(routeListing('shop', [PLAIN_FILE]), 'loading', [BOUNDARY_FILE])
+      const printed = await run(shape, [good(), route])
+
+      const warning = expectWarned(printed)
+      expect(warning).toContain(`1 App Router route: /shop (app/shop/loading)`)
+      expectOnlyFix(warning, 'other')
+    })
+
+    it('AC-layer-order-guard-15: row m, a route whose only stylesheet opens with an external @import and registers none of the seven warns once with the external reason and never fails', async () => {
+      const printed = await run(shape, [good(), routeListing('shop', [EXTERNAL_FILE])], () => {}, {
+        [EXTERNAL_FILE]: PLAIN_EXTERNAL_TEXT,
+      })
+
+      const warning = expectWarned(printed)
+      expect(warning).toContain(`1 App Router route: /shop (${FONTS_URL})`)
+      expectOnlyFix(warning, 'external')
+    })
+
+    it('AC-layer-order-guard-15: row m control, the same route without the @import passes and prints nothing', async () => {
+      const printed = await run(shape, [good(), routeListing('shop', [EXTERNAL_FILE])], () => {}, {
+        [EXTERNAL_FILE]: PLAIN_EXTERNAL_TEXT.replace(`@import url('${FONTS_URL}');\n`, ''),
+      })
+
+      expect(printed).toEqual(SILENT)
     })
 
     it.each([
@@ -597,7 +625,7 @@ describe('AC-layer-order-guard-16: a route reads its own chain, in layout order'
       }
     })
 
-    it('AC-layer-order-guard-16: good passes and nested fails the build', async () => {
+    it('AC-layer-order-guard-16: on synthetic manifests, good passes and nested fails the build (its root layout imports overrides first; the real nested app builds green, AC-layer-order-guard-14)', async () => {
       const { good, nested } = chainRoutes()
       const printed = await run(shape, [nested, good])
 

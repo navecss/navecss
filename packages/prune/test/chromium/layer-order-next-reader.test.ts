@@ -15,7 +15,7 @@ import type { Cell } from '../helpers/next-cells.ts'
 
 import { routeManifests } from '../../src/layer-order-manifests.ts'
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
-import { oracleOf } from '../helpers/layer-order-next-apps-builds.ts'
+import { oracleOf } from '../helpers/layer-order-next-apps-browser.ts'
 import {
   chainFiles,
   mBytes,
@@ -172,7 +172,7 @@ describe.skipIf(SKIP !== undefined)(
   () => {
     for (const cell of cells()) {
       it(
-        `AC-layer-order-guard-20: ${cell.name}: the verdict and the offender agree on each pair, and on Turbopack the byte reader disagrees on at least one`,
+        `AC-layer-order-guard-20: ${cell.name}: the verdict and the offender agree on each pair, and the byte reader disagrees on at least one`,
         async () => {
           let isByteReaderRed = false
           let isRewritten = false
@@ -196,15 +196,12 @@ describe.skipIf(SKIP !== undefined)(
             expect(after.layer, `${fixture} on ${cell.name}`).toBe(before.layer)
           }
           console.info(`AC-layer-order-guard-20 ${cell.name}:\n${rows.join('\n')}`)
-          if (cell.bundler === 'turbopack') {
-            // The pair is real only if switching the minifier off changed the bytes.
-            expect(isRewritten, 'turbopackMinify: false changes the built CSS').toBe(true)
-            expect(isByteReaderRed, 'M-bytes disagrees on at least one pair').toBe(true)
-          } else {
-            console.info(
-              `AC-layer-order-guard-20 ${cell.name}: optimization.minimize = false ${isRewritten ? 'changed' : 'did not change'} the built CSS; M-bytes ${isByteReaderRed ? 'disagrees' : 'does not disagree'} on a pair`,
-            )
-          }
+          // The pair is real only if switching the minifier off changed the bytes, on both bundlers.
+          expect(
+            isRewritten,
+            `${cell.bundler}: turning the minifier off changes the built CSS`,
+          ).toBe(true)
+          expect(isByteReaderRed, 'M-bytes disagrees on at least one pair').toBe(true)
         },
         TIMEOUT,
       )

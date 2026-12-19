@@ -88,21 +88,28 @@ layout clears that too.
 
 Next.js lists a route's stylesheets in files it writes for its own use, not in a documented API,
 so the build stops only on what it could read whole: every stylesheet ahead of the inversion
-exists and imports nothing from another site, every stylesheet comes from the route's layouts or its page, and the route registers all
-seven of Nave's layers. A route that registers none of them, one with no stylesheet included, uses
-no Nave CSS: it passes, and nothing is printed. So does a route that registers only the two token
-layers. For any other route the build warns, in one warning
-per reason that lists the routes, and goes on. Two of these reasons are worth knowing:
+exists and imports nothing from another site, every stylesheet comes from the route's layouts or
+its page, and the route registers all seven of Nave's layers. A route whose stylesheets all exist,
+import nothing from another site and come from its layouts or its page, and register none of
+Nave's layers, one with no stylesheet included, uses no Nave CSS: it passes, and nothing is
+printed. So does a route whose stylesheets meet the same terms and register only the two token
+layers. For any other route the build warns, in one warning per reason that lists the routes, and
+goes on. Two of these reasons are worth knowing:
 
 - A stylesheet from a `template`, a `loading`, `error` or `not-found` boundary or a parallel-route
   slot, because where Next.js links that stylesheet was not measured. A boundary that brings no
-  stylesheet changes nothing.
+  stylesheet changes nothing. A template, boundary or slot at the app's root, such as `app/error`
+  or `app/template`, is part of every route, so a stylesheet it brings puts every route here, and
+  the build stops on none.
 - An `@import` of another site's stylesheet ahead of Nave's layers, because the build cannot read
-  which layers that stylesheet declares. The warning says to load it with a `<link>` in the root
-  layout instead.
+  which layers that stylesheet declares. A route that uses no Nave CSS and imports one this way is
+  named too, since the build cannot tell that it registers none. The warning says to load it with
+  a `<link>` in the root layout instead.
 
-If no route registers all seven while the build's CSS holds Nave's atoms, it warns once that the
-order could not be read for this version of Next.js.
+If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.
+That is expected, with nothing to report, when only the Pages Router loads Nave's CSS and the App
+Router routes use none of it; otherwise the order could not be read for this version of Next.js. A
+build with no App Router route of its own prints nothing.
 
 What it does not check:
 
@@ -111,9 +118,9 @@ What it does not check:
 - CSS that reaches a page after it loads, on client-side navigation or through `next/dynamic`. The
   build reads each route as it loads on its own, and where Next.js puts that later CSS was not
   measured.
-- `experimental.inlineCss`. With it set, the check does not run and prints nothing: Next.js then
-  writes each stylesheet into the page as a `<style>`, so the files the build reads no longer give
-  the order the browser sees.
+- `experimental.inlineCss`. With it set, the check does not run and prints nothing: the check is
+  built for the stylesheets Next.js links, and with this option, which Next.js marks experimental,
+  Next.js writes their CSS into the page inside `<style>` instead of linking them.
 - `next dev`, where there is no build hook.
 
 This was measured on Next.js 16.2.0 and 16.5.1, on Turbopack and on webpack.

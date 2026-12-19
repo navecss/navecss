@@ -230,3 +230,26 @@ export function isStartingNext(
         isStartingNext(reached, targets, scope, seen),
     )
 }
+
+/**
+ * Whether `file` is, or reaches through relative imports that lie under `within`, one of
+ * `targets`. A computed load is not followed.
+ */
+export function isReaching(
+  file: string,
+  targets: readonly string[],
+  within: string,
+  seen = new Set<string>(),
+): boolean {
+  if (targets.includes(file)) return true
+  if (seen.has(file) || !EXTENSIONS.includes(path.extname(file))) return false
+  seen.add(file)
+  return referencesOf(file)
+    .specifiers.map((specifier) => resolveRelative(file, specifier))
+    .some(
+      (reached) =>
+        reached !== undefined &&
+        !path.relative(within, reached).startsWith('..') &&
+        isReaching(reached, targets, within, seen),
+    )
+}

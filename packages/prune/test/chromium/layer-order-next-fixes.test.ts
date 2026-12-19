@@ -11,15 +11,14 @@ import type { NextApp } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
+import { displayAt, verdictOrThrow } from '../helpers/layer-order-next-apps-browser.ts'
 import {
   checkLines,
   CORE_POSTCSS,
-  displayAt,
   hasCheckOutput,
   HEADER_FILES,
   layoutOf,
   PLAIN_CONFIG,
-  verdictOrThrow,
 } from '../helpers/layer-order-next-apps.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'

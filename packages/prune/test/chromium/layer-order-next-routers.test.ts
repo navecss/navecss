@@ -11,16 +11,15 @@ import type { Cell } from '../helpers/next-cells.ts'
 
 import { checkLayerOrder } from '../../src/layer-order.ts'
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
+import { displayAt, verdictOrThrow } from '../helpers/layer-order-next-apps-browser.ts'
 import {
   checkLines,
   CORE_POSTCSS,
-  displayAt,
   hasCheckOutput,
   PLAIN_CONFIG,
   PROBE_CSS,
   SETUP_CSS,
   STATEMENT,
-  verdictOrThrow,
   writeFixture,
 } from '../helpers/layer-order-next-apps.ts'
 import { CX } from '../helpers/layer-order-probes.ts'

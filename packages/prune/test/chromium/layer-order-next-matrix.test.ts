@@ -18,7 +18,8 @@ import type { Mutations } from '../layer-order-next-variant.ts'
 
 import { checkLayerOrder } from '../../src/layer-order.ts'
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
-import { guardedBuild, oracleOf } from '../helpers/layer-order-next-apps-builds.ts'
+import { oracleOf } from '../helpers/layer-order-next-apps-browser.ts'
+import { guardedBuild } from '../helpers/layer-order-next-apps-builds.ts'
 import {
   manifestPaths,
   readManifestFile,
@@ -34,6 +35,7 @@ import {
   PLAIN_CONFIG,
   writeFixture,
 } from '../helpers/layer-order-next-apps.ts'
+import { remedyProblems } from '../helpers/layer-order-next-remedy.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { NEXT_ROOT } from '../helpers/next-process.ts'
@@ -138,10 +140,7 @@ describe.skipIf(SKIP !== undefined)(
               )
               // The remedy: the root layout's path, the restating @import, and the inline style
               // that does not fix it.
-              expect(line).toContain('app/layout')
-              expect(line).toContain("@import url('@navecss/core/layers');")
-              expect(line).toMatch(/inline <style> does not fix/u)
-              expect(line).not.toMatch(/put .*<style>/iu)
+              expect(remedyProblems(line!), line).toEqual([])
 
               const oracle = await oracleOf(cell, fixture)
               expect(
@@ -194,16 +193,21 @@ describe.skipIf(SKIP !== undefined)(
               const app = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
               try {
                 const marker = path.join(app.top, 'recorder-ran')
+                // The config reads where to write from a file at run time: no path is spliced
+                // into its source.
                 app.write({
+                  'recorder-marker.json': JSON.stringify({ marker }),
                   'next.config.mjs': [
-                    "import { writeFileSync } from 'node:fs'",
+                    "import { readFileSync, writeFileSync } from 'node:fs'",
                     "import { withNave } from '@navecss/prune'",
+                    '',
+                    "const { marker } = JSON.parse(readFileSync(new URL('./recorder-marker.json', import.meta.url), 'utf8'))",
                     '',
                     'const withRecorder = (config) => ({',
                     '  ...config,',
                     '  compiler: {',
                     '    ...config.compiler,',
-                    `    runAfterProductionCompile: () => writeFileSync(${JSON.stringify(marker)}, 'ran'),`,
+                    "    runAfterProductionCompile: () => writeFileSync(marker, 'ran'),",
                     '  },',
                     '})',
                     '',

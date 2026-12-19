@@ -7,12 +7,12 @@
 import { replayLayerOrder } from '@navecss/core/collect'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import vm from 'node:vm'
 
 import type { RouteManifest } from '../../src/layer-order-manifests.ts'
 import type { Verdict } from './layer-order-probes.ts'
 import type { NextApp } from './next-app.ts'
 
+import { readManifests } from '../../src/layer-order-manifest-data.ts'
 import { STATEMENT } from './layer-order-next-apps.ts'
 
 /**
@@ -77,23 +77,32 @@ export function mChunk(texts: readonly { css: string }[]): Verdict {
 }
 
 /**
- * Runs a manifest file in a context of its own and returns what it set.
+ * What the check reads of a manifest file: each page's `entryCSSFiles`, read as data as the check
+ * reads it.
  */
 export function readManifestFile(
   file: string,
 ): Record<string, { entryCSSFiles?: Record<string, unknown> }> {
-  const context: { __RSC_MANIFEST?: Record<string, { entryCSSFiles?: Record<string, unknown> }> } =
-    {}
-  vm.runInNewContext(readFileSync(file, 'utf8'), context)
-  return context.__RSC_MANIFEST ?? {}
+  return readManifests(readFileSync(file, 'utf8')) as Record<
+    string,
+    { entryCSSFiles?: Record<string, unknown> }
+  >
 }
 
 /**
- * Writes a manifest file that sets `manifests`, the shape Next.js's own file has.
+ * Writes a manifest file that sets `manifests`, the shape webpack's own file has: the registry
+ * made sure of, then one assignment per page.
  */
 export function writeManifestFile(file: string, manifests: Record<string, unknown>): void {
   mkdirSync(path.dirname(file), { recursive: true })
-  writeFileSync(file, `globalThis.__RSC_MANIFEST = ${JSON.stringify(manifests)}\n`)
+  const sets = Object.entries(manifests).map(
+    ([page, manifest]) =>
+      `globalThis.__RSC_MANIFEST[${JSON.stringify(page)}]=${JSON.stringify(manifest)};`,
+  )
+  writeFileSync(
+    file,
+    ['globalThis.__RSC_MANIFEST=(globalThis.__RSC_MANIFEST||{});', ...sets].join(''),
+  )
 }
 
 /**

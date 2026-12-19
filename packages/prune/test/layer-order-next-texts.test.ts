@@ -185,6 +185,32 @@ describe('AC-layer-order-guard-32: nextUnreadableVersion', () => {
   })
 })
 
+describe('AC-layer-order-guard-28: the Pages-Router-only case, in the build-level text', () => {
+  it('AC-layer-order-guard-28: nextUnreadableVersion names the app whose Nave CSS only the Pages Router loads as expected, before the version', () => {
+    const printed = nextUnreadableVersion(VERSION)
+
+    expect(printed).toContain(
+      "If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report.",
+    )
+    expect(printed.indexOf('Pages Router')).toBeLessThan(printed.indexOf(VERSION))
+    expect(printed).not.toMatch(/^withNave\(\): the layer order could not be read/u)
+  })
+})
+
+describe('AC-layer-order-guard-15: nextExternalImport and nextMissingFile say Nave’s layers only of a route that uses them', () => {
+  it('AC-layer-order-guard-15: nextExternalImport says Nave’s layers only of a route that uses them', () => {
+    expect(nextExternalImport(ONE)).toContain(
+      "ahead of Nave's layers, if the route uses them at all,",
+    )
+  })
+
+  it('AC-layer-order-guard-15: nextMissingFile says Nave’s layers only of a route that uses them', () => {
+    expect(nextMissingFile(ONE, DIST)).toContain(
+      "ahead of Nave's layers if the route uses them at all,",
+    )
+  })
+})
+
 describe('AC-layer-order-guard-40: the condition clause, in the Next message', () => {
   it.each([
     ['a', ['(min-width: 600px)']],

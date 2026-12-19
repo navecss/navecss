@@ -19,7 +19,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import config from '../vitest.config.ts'
-import { isStartingNext } from './support/test-references.ts'
+import { isReaching, isStartingNext } from './support/test-references.ts'
 
 const PACKAGE = path.resolve(import.meta.dirname, '..')
 const TEST = path.join(PACKAGE, 'test')
@@ -56,6 +56,42 @@ const projects = (config.test?.projects ?? []) as {
 }[]
 const project = (name: string): (typeof projects)[number] =>
   projects.find((candidate) => candidate.test.name === name)!
+
+describe('the rows of test/build need no browser', () => {
+  const chromium = path.join(TEST, 'helpers/chromium.ts')
+  const buildFiles = testFilesUnder(path.join(TEST, 'build'))
+
+  it('are found, and a file that imports the browser helper is found reaching it (control)', () => {
+    expect(buildFiles.length).toBeGreaterThan(20)
+    const planted = mkdtempSync(path.join(tmpdir(), 'prune-reach-'))
+    try {
+      const inside = realpathSync(planted)
+      mkdirSync(path.join(inside, 'helpers'))
+      writeFileSync(path.join(inside, 'helpers/chromium.ts'), 'export const HAS = 1\n')
+      writeFileSync(path.join(inside, 'helpers/mid.ts'), "export { HAS } from './chromium.ts'\n")
+      writeFileSync(
+        path.join(inside, 'a.test.ts'),
+        "import { HAS } from './helpers/mid.ts'\nvoid HAS\n",
+      )
+      const target = path.join(inside, 'helpers/chromium.ts')
+
+      expect(isReaching(path.join(inside, 'a.test.ts'), [target], inside)).toBe(true)
+      expect(
+        isReaching(path.join(inside, 'helpers/mid.ts'), [path.join(inside, 'x.ts')], inside),
+      ).toBe(false)
+    } finally {
+      rmSync(planted, { recursive: true, force: true })
+    }
+  })
+
+  it('reach no module that imports Chromium, so a runner without it collects them', () => {
+    const reaching = buildFiles.filter((file) =>
+      isReaching(path.join(PACKAGE, file), [chromium], TEST),
+    )
+
+    expect(reaching).toEqual([])
+  })
+})
 
 describe('the rows that start Next.js', () => {
   const starting = testFilesUnder(TEST).filter(
