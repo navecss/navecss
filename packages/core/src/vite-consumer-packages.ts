@@ -4,7 +4,10 @@
  * declares `@navecss/core` in `dependencies`, `peerDependencies` or `optionalDependencies`, or when
  * it declares there a package that uses Nave, each dependency found from the declaring package's
  * own directory, the real one behind a link, where a package manager lays them. A package of the
- * `@navecss/` scope is Nave's own, so it never counts and the walk does not enter it. A file
+ * `@navecss/` scope is Nave's own, so it never counts and the walk does not enter it; that holds
+ * only while `test/vite-used-atoms-create-require-scope.test.ts` is green, which fails when an
+ * `@navecss/` package other than core publishes a module that takes `@navecss/core/cx`, or declares
+ * a package outside the scope that uses Nave. A file
  * outside `node_modules` belongs to the nearest `package.json` above it that names itself, or to
  * the root package's, and every manifest with no name on the way up that declares a consumer field
  * is judged too. The build's own root package always uses Nave, whatever field declares core,
