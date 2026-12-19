@@ -12,4 +12,4 @@ accepts a `null` source too.
 At run time, when a stylesheet's source map leads a `@nave` problem to a source it lists as
 `null`, the message now names the stylesheet Vite passed, at its position there, with the line
 `(position in <file> as processed; the source map names no file for it)`. Before, it named the file
-`null`.
+`null`, or `null` under the map's `sourceRoot` when the map had one.
