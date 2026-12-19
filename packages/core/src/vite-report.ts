@@ -37,7 +37,7 @@ export interface ReportInput {
 interface Located extends LocatedText {
   readonly file: string
   /**
-  Why the position is the processed text's own, when it is: no incoming map, one that does not cover this line, or one that leads to a source it lists as `null` (no file to name). `undefined` when the position was mapped back.
+  Why the position is the processed text's own, when it is: no incoming map, one that does not cover this line, or one that leads to a source it lists as `null` or does not list (no file to name). `undefined` when the position was mapped back.
    */
   readonly processedBecause: string | undefined
 }
@@ -53,7 +53,7 @@ function withSourceRoot(source: string, sourceRoot: string | undefined): string 
 
 /**
  * Why a position could not be mapped back: Vite supplied no map, its map does not reach the
- * position, or it reaches it in a source the map lists as `null`, which names no file.
+ * position, or it reaches it in a source the map lists as `null` or does not list, which names no file.
  */
 function unmappedReason(
   incoming: IncomingMap | undefined,

@@ -233,7 +233,7 @@ export function decodeIncomingMap(map: SourceMap): IncomingMap {
       const candidate = findCandidate(segments, position)
       if (!candidate) return
       return {
-        source: sources[candidate.sourceIndex]!,
+        source: sources[candidate.sourceIndex] ?? null, // eslint-disable-line unicorn/no-null -- null: the map names no file
         sourceIndex: candidate.sourceIndex,
         line: candidate.sourceLine + 1,
         column: candidate.sourceColumn,
