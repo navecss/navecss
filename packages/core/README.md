@@ -903,9 +903,9 @@ List every atom your components can apply at run time, `focusRing`, `srOnly`, `s
 
 Astro builds with Vite, so the Vite plugin is the route there too. Add it under `vite` in your
 Astro config, which is where Astro takes Vite plugins. Astro sets Vite's `build.target` itself
-(`'esnext'` on Astro 7.4.0, which keeps Nave's colours), so the plugin sets no `build.cssTarget`
-there. A CSS target of your own goes under `vite` as well, as `vite.build.cssTarget`: Astro's own
-`build` has no `cssTarget`, and drops one written there without an error.
+(`'esnext'`, which keeps Nave's colours), so the plugin sets no `build.cssTarget` there. A CSS
+target of your own goes under `vite` as well, as `vite.build.cssTarget`: Astro's own `build` has no
+`cssTarget`, and drops one written there without an error.
 
 ```js
 // astro.config.mjs
@@ -967,13 +967,13 @@ before Astro inlined it, so no file of that name is in `dist`. In an `.astro` fi
 `@nave` error counts from the start of the `<style>` block that holds it, not from the top of the
 file, and its column can differ from your file's, because Astro rewrites the block's whitespace.
 
-In `astro dev`, the first paint holds the stylesheet as Vite's own CSS step left it, every atom and
-every `@nave` unexpanded, until the page's scripts load; after that the dev server serves what the
-build would, as far as it has read. The build is unaffected. As on any Vite project, run your
-checks, keyboard, screen-reader and automated accessibility checks included, against a production
-build as well as in dev: `astro build`, then `astro preview` or however you serve production.
+In `astro dev`, the first paint holds the stylesheet with every atom in it and `@nave` already
+expanded, until the page's scripts load; after that the dev server serves what the build would, as
+far as it has read. The build is unaffected. As on any Vite project, run your checks, keyboard,
+screen-reader and automated accessibility checks included, against a production build as well as in
+dev: `astro build`, then `astro preview` or however you serve production.
 
-A fixture measures this on Astro 7.4.0, with Vite 8.3.5 underneath: `@nave` expanded in `.css`
+A fixture measures this on Astro 7.5.2, with Vite 8.4.4 underneath: `@nave` expanded in `.css`
 files and in `<style>` and `<style is:global>` blocks, and `cx()` read in frontmatter, in templates
 and in React islands, in `astro build` for a static site and for `output: 'server'`, and in
 `astro dev`. Islands in Vue, Svelte or Solid were not measured.

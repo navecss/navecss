@@ -245,12 +245,12 @@ describe('AC-astro-36 — the Astro subsection’s pinned paragraphs and sentenc
     )
   })
 
-  it('holds the 484-byte astro dev paragraph as it was cleared', () => {
+  it('holds the 463-byte astro dev paragraph as it was cleared', () => {
     const paragraph = astroParagraph(DEV_PARAGRAPH)
 
-    expect(Buffer.byteLength(paragraph)).toBe(484)
+    expect(Buffer.byteLength(paragraph)).toBe(463)
     expect(sha16(paragraph), 'the cleared copy changed: do not recompute this digest').toBe(
-      'ef08582ef38f725b',
+      '7591b8be2099ddb1',
     )
   })
 
@@ -281,7 +281,7 @@ describe('AC-astro-36 — the Astro subsection’s pinned paragraphs and sentenc
     )
     // R6: the first paint in `astro dev`.
     expect(text).toContain(
-      "In `astro dev`, the first paint holds the stylesheet as Vite's own CSS step left it, every atom and every `@nave` unexpanded, until the page's scripts load; after that the dev server serves what the build would, as far as it has read.",
+      "In `astro dev`, the first paint holds the stylesheet with every atom in it and `@nave` already expanded, until the page's scripts load; after that the dev server serves what the build would, as far as it has read.",
     )
   })
 
@@ -339,11 +339,32 @@ describe('AC-astro-41 — the changeset for @navecss/core', () => {
     expect(frontMatter?.trim() ?? PENDING_FRONT_MATTER).toBe(PENDING_FRONT_MATTER)
   })
 
-  it('names the Astro and Vite versions the README names', () => {
-    const { astro, vite } = fixtureVersions()
-    const { text } = astroReleaseNote()
+  /**
+   * The versions the released entry names: those measured when it shipped. A CHANGELOG entry is
+   * history, so a later Astro or Vite bump moves the README and leaves this entry as it was.
+   */
+  const RELEASED_VERSIONS = 'Astro 7.4.0, Vite 8.3.5'
 
-    expect(text).toContain(`Astro ${astro}, Vite ${vite}`)
+  it('keeps the released entry at the versions it shipped with', () => {
+    expect(astroReleaseNote().text).toContain(RELEASED_VERSIONS)
+  })
+
+  const NAMED_PAIR = /Astro (\d+\.\d+\.\d+), with Vite (\d+\.\d+\.\d+)/
+
+  it('holds every pending changeset that names an Astro and Vite pair to the lockfile', () => {
+    const { astro, vite } = fixtureVersions()
+    const pending = readdirSync(path.join(REPO_ROOT, '.changeset'))
+      .filter((file) => file.endsWith('.md') && file !== 'README.md')
+      .map((file) => flat(readFileSync(path.join(REPO_ROOT, '.changeset', file), 'utf8')))
+      .filter((text) => NAMED_PAIR.test(text))
+
+    for (const text of pending) expect(text).toContain(`Astro ${astro}, with Vite ${vite}`)
+    // Control: the pattern reads a pair, and a stale pair is not the lockfile's.
+    expect(NAMED_PAIR.exec('Astro 7.4.0, with Vite 8.3.5 underneath')?.slice(1)).toEqual([
+      '7.4.0',
+      '8.3.5',
+    ])
+    expect('Astro 7.4.0, with Vite 8.3.5').not.toContain(`Astro ${astro}, with Vite ${vite}`)
   })
 
   it('leaves no interim "tried by hand" changeset pending', () => {

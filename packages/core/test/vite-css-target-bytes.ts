@@ -21,7 +21,7 @@ export const A1_LIGHTNING_TAIL =
   'any directive that did survive. A warning about any other unknown at-rule is still printed.'
 
 export const A1_ASTRO =
-  "Astro builds with Vite, so the Vite plugin is the route there too. Add it under `vite` in your\nAstro config, which is where Astro takes Vite plugins. Astro sets Vite's `build.target` itself\n(`'esnext'` on Astro 7.4.0, which keeps Nave's colours), so the plugin sets no `build.cssTarget`\nthere. A CSS target of your own goes under `vite` as well, as `vite.build.cssTarget`: Astro's own\n`build` has no `cssTarget`, and drops one written there without an error."
+  "Astro builds with Vite, so the Vite plugin is the route there too. Add it under `vite` in your\nAstro config, which is where Astro takes Vite plugins. Astro sets Vite's `build.target` itself\n(`'esnext'`, which keeps Nave's colours), so the plugin sets no `build.cssTarget` there. A CSS\ntarget of your own goes under `vite` as well, as `vite.build.cssTarget`: Astro's own `build` has no\n`cssTarget`, and drops one written there without an error."
 
 export const A2_CLOSING =
   'On Next.js, webpack or another pipeline that runs PostCSS plugins, pass the same\n`extend` to `navePlugin` from `@navecss/core/postcss`, in your PostCSS config\n([PostCSS plugin setup](./README.md#postcss-plugin-setup)).'

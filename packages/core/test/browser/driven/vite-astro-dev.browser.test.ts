@@ -2,8 +2,8 @@
 /* eslint-disable unicorn/isolated-functions -- the callbacks of page.evaluate run in the browser, where the DOM globals exist */
 /**
  * AC-astro-20 and AC-astro-22: `astro dev` serves what `astro build` would emit once the page's
- * scripts have loaded, and the README's dev residual is true: the first paint holds the stylesheet
- * as Vite's CSS step left it.
+ * scripts have loaded, and the README's dev residual is true: the first paint holds every atom,
+ * and `@nave` is already expanded in a `.css` file and in an `.astro` file's `<style>` block alike.
  */
 import type { Browser, Page } from 'playwright'
 
@@ -16,6 +16,7 @@ import type { AstroApp, AstroAppSettings, Patch } from '../../helpers/astro-app.
 import { makeAstroApp } from '../../helpers/astro-app.ts'
 import { hasAttribute, isPresent, readSettled } from '../../helpers/astro-browser.ts'
 import { ALL_ATOMS, BROWSER_KEEP, eSet, setOfCss } from '../../helpers/astro-checks.ts'
+import { layout } from '../../helpers/astro-files.ts'
 import { serveDev } from '../../helpers/astro-serve.ts'
 import { launchChromium, until } from '../../helpers/vite-browser.ts'
 
@@ -140,29 +141,57 @@ describe('AC-astro-34 — the dev server does not phone home', () => {
   )
 })
 
-describe('AC-astro-22 — the README’s dev residual is true: the first paint holds every atom and @nave unexpanded', () => {
+/**
+ * The layout with a `<style>` block of its own that holds a `@nave`, so the first paint is read for
+ * an `.astro` file's style as well as for `app.css`.
+ */
+const LAYOUT_WITH_STYLE = `${layout()}
+<style>
+  .qa {
+    @nave flexCol;
+  }
+</style>
+`
+
+/**
+ * The text of every `<style>` in `html` whose dev id matches `id`.
+ */
+function stylesIn(html: string, id: RegExp): string {
+  return html
+    .matchAll(/<style([^>]*)>([\s\S]*?)<\/style>/g)
+    .filter((match) => id.test(/data-vite-dev-id="([^"]*)"/.exec(match[1]!)?.[1] ?? ''))
+    .map((match) => match[2]!)
+    .toArray()
+    .join('\n')
+}
+
+describe('AC-astro-22: the README’s dev residual is true, the first paint holds every atom with @nave expanded until the scripts load', () => {
   it(
-    'holds @nave breakWord and every atom before any script runs, and neither after',
+    'holds every atom with @nave expanded in app.css and in the layout’s style before any script runs, and E after',
     async () => {
-      const dev = await serve({ options: BROWSER_KEEP })
+      const dev = await serve({
+        files: { 'src/layouts/Layout.astro': LAYOUT_WITH_STYLE },
+        options: BROWSER_KEEP,
+      })
       const about = await load(dev.url, '/about')
       await about.close()
       const response = await fetch(`${dev.url}/`)
       const html = await response.text()
-      const first = html
-        .matchAll(
-          /<style[^>]*data-vite-dev-id="[^"]*src\/styles\/app\.css"[^>]*>([\s\S]*?)<\/style>/g,
-        )
-        .map((match) => match[1]!)
-        .toArray()
-        .join('\n')
-      expect(first).toContain('@nave breakWord')
+
+      // In dev, app.css keeps core's header comments, which mention the directive by name, so the
+      // checks on it name the one `@nave` the stylesheet holds. The layout's block has no comment.
+      const first = stylesIn(html, /src\/styles\/app\.css$/)
+      expect(first).not.toContain('@nave breakWord')
+      expect(first).toMatch(/\.card\s*\{[^}]*overflow-wrap:\s*break-word/)
       expect(setOfCss(first)).toEqual(ALL_ATOMS)
+
+      const block = stylesIn(html, /src\/layouts\/Layout\.astro\?astro.*type=style/)
+      expect(block).toMatch(/\.qa[^{]*\{[^}]*flex-direction:\s*column/)
+      expect(block).not.toContain('@nave')
 
       const page = await load(dev.url, '/')
       await page.waitForTimeout(500)
       const after = await stylesheetOf(page)
-      // The dev stylesheet keeps its comments, which mention the directive; the one in the page does not.
       expect(after).not.toContain('@nave breakWord')
       expect(after).toMatch(/\.card\s*\{[^}]*overflow-wrap:\s*break-word/)
       expect(setOfCss(after)).toEqual(eSet())

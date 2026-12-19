@@ -488,7 +488,7 @@ describe('AC-used-atoms-36 — the cleared copy is the cleared copy', () => {
    */
   const ASTRO_UNITS = [
     { digest: '874ea5b01d748086', opening: 'The build chooses which atoms ship' },
-    { digest: 'ef08582ef38f725b', opening: 'In `astro dev`, the first paint' },
+    { digest: '7591b8be2099ddb1', opening: 'In `astro dev`, the first paint' },
   ] as const
 
   const clearedUnits = (): string[] => [
