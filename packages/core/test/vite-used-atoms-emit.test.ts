@@ -31,6 +31,7 @@ import {
   buildUsed,
   type Built,
   makeUsedApp,
+  pluginWarnings,
   tamperCss,
 } from './helpers/used-atoms-app.ts'
 import { type Transformer, VITE_APIS, type ViteApi } from './helpers/vite-app.ts'
@@ -77,12 +78,6 @@ const outside = (built: Built): string[] =>
  */
 const page = (head = ''): string =>
   `<!doctype html><html><head>${head}</head><body><script type="module" src="/src/main.ts"></script></body></html>`
-
-/**
- * The warnings in `built` that name the plugin.
- */
-const pluginWarnings = (built: { warnings?: readonly string[] }): string[] =>
-  (built.warnings ?? []).filter((message) => message.includes('[plugin nave'))
 
 /**
  * The sentence the plugin prints for a stylesheet imported as text.
@@ -452,7 +447,7 @@ ${IMPORT}const c = cx('flex')
       try {
         const used = await buildUsed(app, { api, transformer })
         const all = await buildUsed(app, { api, transformer, options: { atomic: 'all' } })
-        const warnings = pluginWarnings(used)
+        const warnings = pluginWarnings(used.warnings)
 
         expect(used.error).toBeUndefined()
         expect(warnings).toHaveLength(1)
@@ -462,7 +457,7 @@ ${IMPORT}const c = cx('flex')
         expect(atomLayerAtoms(stringsIn(used.js)).length).toBe(Object.keys(atomClassMap).length)
         expect(atomLayerAtoms(used.css)).toEqual(['flex'])
         expect(warnings.join('\n')).not.toContain('src/app.css')
-        expect(pluginWarnings(all)).toEqual([])
+        expect(pluginWarnings(all.warnings)).toEqual([])
       } finally {
         app.dispose()
       }
@@ -474,7 +469,7 @@ ${IMPORT}const c = cx('flex')
         const built = await buildUsed(app, { api, transformer })
 
         expect(built.error).toBeUndefined()
-        expect(pluginWarnings(built)).toEqual([])
+        expect(pluginWarnings(built.warnings)).toEqual([])
       } finally {
         app.dispose()
       }
@@ -490,10 +485,10 @@ ${IMPORT}const c = cx('flex')
         const plain = await buildUsed(without, { api, transformer })
 
         expect(used.error).toBeUndefined()
-        expect(pluginWarnings(used)).toHaveLength(1)
-        expect(pluginWarnings(used)[0]).toContain(textWarning('src/raw.css', '?raw'))
-        expect(pluginWarnings(all)).toEqual([])
-        expect(pluginWarnings(plain)).toEqual([])
+        expect(pluginWarnings(used.warnings)).toHaveLength(1)
+        expect(pluginWarnings(used.warnings)[0]).toContain(textWarning('src/raw.css', '?raw'))
+        expect(pluginWarnings(all.warnings)).toEqual([])
+        expect(pluginWarnings(plain.warnings)).toEqual([])
       } finally {
         withLayer.dispose()
         without.dispose()
@@ -509,8 +504,10 @@ ${IMPORT}const c = cx('flex')
         const built = await buildUsed(app, { api, transformer })
         const file = path.relative(app.root, path.join(CORE_ROOT, 'dist/atomic.css'))
 
-        expect(pluginWarnings(built)).toHaveLength(1)
-        expect(pluginWarnings(built)[0]).toContain(textWarning(file.replaceAll('\\', '/'), '?raw'))
+        expect(pluginWarnings(built.warnings)).toHaveLength(1)
+        expect(pluginWarnings(built.warnings)[0]).toContain(
+          textWarning(file.replaceAll('\\', '/'), '?raw'),
+        )
       } finally {
         app.dispose()
       }
@@ -521,7 +518,7 @@ ${IMPORT}const c = cx('flex')
       try {
         const used = await buildUsed(plain, { api, transformer })
 
-        expect(pluginWarnings(used)).toEqual([])
+        expect(pluginWarnings(used.warnings)).toEqual([])
         expect(used.warnings).toEqual([])
       } finally {
         plain.dispose()

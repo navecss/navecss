@@ -21,6 +21,7 @@ import {
   buildEnvironments,
   buildUsed,
   makeUsedApp,
+  pluginWarnings,
 } from './helpers/used-atoms-app.ts'
 import { KEEP_FLEX, takenLine } from './helpers/used-atoms-keepfor.ts'
 import { IMPORT } from './helpers/used-atoms-rows.ts'
@@ -63,13 +64,6 @@ function serverApp(input: {
   )
   addPackage(app, '@acme/ui', input.ui)
   return app
-}
-
-/**
- * What the plugin printed as warnings.
- */
-function pluginWarnings(warnings: readonly string[]): string[] {
-  return warnings.filter((message) => message.includes('[plugin nave'))
 }
 
 describe('AC-used-atoms-53 - a take a server environment makes from a listed package it leaves external', () => {
