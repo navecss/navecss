@@ -42,7 +42,9 @@
       // imports `@astrojs/react` and `@astrojs/node` and whose islands import `react`: names that
       // live in the text of generated files, which knip's static import analysis never reads. The
       // packages are real, resolved by the project's own `node_modules` lookup up to this one.
-      "ignoreDependencies": ["@astrojs/node", "@astrojs/react", "react", "react-dom"],
+      // `vite-8-4` is the same case: the `Plugin[]` type row in `vite-used-atoms-surface.test.ts`
+      // writes a consumer file that imports it, to check the plugin's types against Vite 8.4.
+      "ignoreDependencies": ["@astrojs/node", "@astrojs/react", "react", "react-dom", "vite-8-4"],
     },
     "packages/base-ui": {
       // The published-floor rows read the release installed under `navecss-tokens-floor` by its
