@@ -345,12 +345,26 @@ describe('AC-astro-41 — the changeset for @navecss/core', () => {
    */
   const RELEASED_VERSIONS = 'Astro 7.4.0, Vite 8.3.5'
 
-  it('names the Astro and Vite versions the README names while pending, and keeps the ones it shipped with once released', () => {
-    const { astro, vite } = fixtureVersions()
-    const { text } = astroReleaseNote()
-    const expected = existsSync(CHANGESET_PATH) ? `Astro ${astro}, Vite ${vite}` : RELEASED_VERSIONS
+  it('keeps the released entry at the versions it shipped with', () => {
+    expect(astroReleaseNote().text).toContain(RELEASED_VERSIONS)
+  })
 
-    expect(text).toContain(expected)
+  const NAMED_PAIR = /Astro (\d+\.\d+\.\d+), with Vite (\d+\.\d+\.\d+)/
+
+  it('holds every pending changeset that names an Astro and Vite pair to the lockfile', () => {
+    const { astro, vite } = fixtureVersions()
+    const pending = readdirSync(path.join(REPO_ROOT, '.changeset'))
+      .filter((file) => file.endsWith('.md') && file !== 'README.md')
+      .map((file) => flat(readFileSync(path.join(REPO_ROOT, '.changeset', file), 'utf8')))
+      .filter((text) => NAMED_PAIR.test(text))
+
+    for (const text of pending) expect(text).toContain(`Astro ${astro}, with Vite ${vite}`)
+    // Control: the pattern reads a pair, and a stale pair is not the lockfile's.
+    expect(NAMED_PAIR.exec('Astro 7.4.0, with Vite 8.3.5 underneath')?.slice(1)).toEqual([
+      '7.4.0',
+      '8.3.5',
+    ])
+    expect('Astro 7.4.0, with Vite 8.3.5').not.toContain(`Astro ${astro}, with Vite ${vite}`)
   })
 
   it('leaves no interim "tried by hand" changeset pending', () => {

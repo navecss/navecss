@@ -2,9 +2,8 @@
 /* eslint-disable unicorn/isolated-functions -- the callbacks of page.evaluate run in the browser, where the DOM globals exist */
 /**
  * AC-astro-20 and AC-astro-22: `astro dev` serves what `astro build` would emit once the page's
- * scripts have loaded, and the README's dev residual is true: the first paint holds the stylesheet
- * with every atom in it and `@nave` already expanded, in a `.css` file and in an `.astro` file's
- * `<style>` block alike.
+ * scripts have loaded, and the README's dev residual is true: the first paint holds every atom,
+ * and `@nave` is already expanded in a `.css` file and in an `.astro` file's `<style>` block alike.
  */
 import type { Browser, Page } from 'playwright'
 

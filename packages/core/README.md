@@ -903,9 +903,9 @@ List every atom your components can apply at run time, `focusRing`, `srOnly`, `s
 
 Astro builds with Vite, so the Vite plugin is the route there too. Add it under `vite` in your
 Astro config, which is where Astro takes Vite plugins. Astro sets Vite's `build.target` itself
-(`'esnext'` on Astro 7.4.0, which keeps Nave's colours), so the plugin sets no `build.cssTarget`
-there. A CSS target of your own goes under `vite` as well, as `vite.build.cssTarget`: Astro's own
-`build` has no `cssTarget`, and drops one written there without an error.
+(`'esnext'`, which keeps Nave's colours), so the plugin sets no `build.cssTarget` there. A CSS
+target of your own goes under `vite` as well, as `vite.build.cssTarget`: Astro's own `build` has no
+`cssTarget`, and drops one written there without an error.
 
 ```js
 // astro.config.mjs
