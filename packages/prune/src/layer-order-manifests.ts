@@ -86,9 +86,7 @@ function filesOf(list: unknown): string[] {
   if (!Array.isArray(list)) return []
   return list.map((item: unknown) => {
     const file = typeof item === 'string' ? item : (item as { path?: unknown } | null)?.path
-    return typeof file === 'string'
-      ? file
-      : `(an item with no path: ${JSON.stringify(item)})`
+    return typeof file === 'string' ? file : `(an item with no path: ${JSON.stringify(item)})`
   })
 }
 
