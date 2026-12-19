@@ -29,6 +29,12 @@ const STAND_IN = new Set([
 const STARTERS = ['next-app.ts', 'next-dev.ts'].map((name) => path.join(TEST, 'helpers', name))
 
 /**
+ * Modules whose one computed load is a copy of this package's own `src` modules, written with a
+ * change for a scratch variant of the check: it reaches no helper that starts Next.js.
+ */
+const KNOWN_LOADS = [path.join(TEST, 'layer-order-next-variant.ts')]
+
+/**
  * The test files under `directory`, as paths relative to the package.
  */
 function testFilesUnder(directory: string): string[] {
@@ -48,7 +54,7 @@ describe('the rows that start Next.js', () => {
     (file) =>
       !file.startsWith('test/chromium/') &&
       !STAND_IN.has(file) &&
-      isStartingNext(path.join(PACKAGE, file), STARTERS, TEST),
+      isStartingNext(path.join(PACKAGE, file), STARTERS, { within: TEST, knownLoads: KNOWN_LOADS }),
   )
 
   it('are found (control: the monorepo rows reach the helpers)', () => {
@@ -65,15 +71,21 @@ describe('the rows that start Next.js', () => {
     expect(project('node').test.exclude).toContain('test/build/**')
   })
 
+  it('leave out a known load only where it is named (control: the scratch variant loader computes its load)', () => {
+    const [loader] = KNOWN_LOADS
+    expect(isStartingNext(loader!, STARTERS, { within: TEST })).toBe(true)
+    expect(isStartingNext(loader!, STARTERS, { within: TEST, knownLoads: KNOWN_LOADS })).toBe(false)
+  })
+
   it('reach the helpers only from test/build or test/chromium (the check sees a file that does not: control)', () => {
     const plain = path.join(TEST, 'readme.test.ts')
-    expect(isStartingNext(plain, STARTERS, TEST)).toBe(false)
+    expect(isStartingNext(plain, STARTERS, { within: TEST })).toBe(false)
   })
 
   describe('are found in a planted file outside test/build', () => {
     let planted = ''
     const isStartingPlanted = (file: string, targets: readonly string[]): boolean =>
-      isStartingNext(file, targets, planted)
+      isStartingNext(file, targets, { within: planted })
     beforeEach(() => {
       const made = mkdtempSync(path.join(tmpdir(), 'prune-planted-'))
       planted = realpathSync(made)

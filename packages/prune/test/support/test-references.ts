@@ -196,26 +196,37 @@ function resolveRelative(from: string, specifier: string): string | undefined {
 }
 
 /**
+ * Where `isStartingNext` looks: the directory whose modules it follows, and the modules whose
+ * computed loads are known to lead elsewhere (their relative imports are still followed).
+ */
+export interface Scope {
+  readonly knownLoads?: readonly string[]
+  readonly within: string
+}
+
+/**
  * Whether `file` starts Next.js: it, or a module it reaches through relative imports that lie
- * under `within`, is one of `targets`, uses `nextCommand`, or loads a module by a path it computes.
+ * under `scope.within`, is one of `targets`, uses `nextCommand`, or loads a module by a path it
+ * computes, unless it is one of `scope.knownLoads`.
  */
 export function isStartingNext(
   file: string,
   targets: readonly string[],
-  within: string,
+  scope: Scope,
   seen = new Set<string>(),
 ): boolean {
   if (targets.includes(file)) return true
   if (seen.has(file) || !EXTENSIONS.includes(path.extname(file))) return false
   seen.add(file)
   const { hasComputedLoad, isUsingNextCommand, specifiers } = referencesOf(file)
-  if (hasComputedLoad || isUsingNextCommand) return true
+  if (isUsingNextCommand || (hasComputedLoad && scope.knownLoads?.includes(file) !== true))
+    return true
   return specifiers
     .map((specifier) => resolveRelative(file, specifier))
     .some(
       (reached) =>
         reached !== undefined &&
-        !path.relative(within, reached).startsWith('..') &&
-        isStartingNext(reached, targets, within, seen),
+        !path.relative(scope.within, reached).startsWith('..') &&
+        isStartingNext(reached, targets, scope, seen),
     )
 }
