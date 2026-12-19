@@ -431,7 +431,7 @@ describe('AC-layer-order-guard-21: the Next.js recipe lives once, in core’s RE
     const unlinked = problemsWith('coreReadme', (text) =>
       swapOnce(
         text,
-        "Keep Nave's layer order as [Layer order on Next.js](#layer-order-on-nextjs) says.\n\n",
+        "Keep Nave's layer order as [Layer order on Next.js](#layer-order-on-nextjs) says. ",
         '',
       ),
     )

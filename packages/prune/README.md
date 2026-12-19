@@ -58,7 +58,7 @@ export default withNave(nextConfig, {
 })
 ```
 
-Every `next build` prints `Running next.config.js provided runAfterProductionCompile ...`, even when your config is a `.ts` file. That is Next.js announcing the hook `withNave()` installs: it checks the build's CSS against the atoms the plugin read, and it prints the report and stops the build when they disagree.
+Every `next build` prints `Running next.config.js provided runAfterProductionCompile ...`, even when your config is a `.ts` file. That is Next.js announcing the hook `withNave()` installs: it checks the build's CSS against the atoms the plugin read, and checks the order in which each App Router route registers Nave's layers ([Layer order](#layer-order)), and it prints the report and stops the build when either is wrong.
 
 To use `withNave()` with another wrapper, make it the outermost one: `export default withNave(withMDX(nextConfig))`. It keeps the `compiler.define` entries, the `compiler.runAfterProductionCompile` hook and the `webpack` function the other wrapper set, and runs theirs. Their hook runs only after `withNave()` has checked the build's CSS and the check has passed: when the check stops the build, a hook that uploads source maps or creates a release never runs. Your config can be an object or a function that returns one, and an async function works too. `withNave()` adds `@navecss/core` to `transpilePackages`, and adds `turbopack: {}` when it adds a `webpack` function and your config has no `turbopack` key, since Next.js refuses a Turbopack build in that case.
 
@@ -75,6 +75,48 @@ Load a stylesheet from another site, such as a font provider's, with a `<link>` 
 layout, never with an `@import` in your CSS: Next.js can move that `@import` above Nave's layers.
 [Layer order on Next.js](https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs)
 has the recipe for the App Router and the Pages Router.
+
+`next build` checks the order. For each App Router route, `withNave()` reads the stylesheets
+Next.js links for it, in the order it links them: the root layout's, then each nested layout's,
+then the page's. If one of them registers a layer of Nave's before Nave's layers are registered,
+the build stops, naming the route, the stylesheet and the layer. A layer of your own registered
+ahead of Nave's is allowed. A `@layer` inside `@media` or `@supports` counts, because the browser
+registers it whenever the condition holds. The build cannot know which conditions hold where the
+page is viewed, so it counts such a layer even when its condition is false there, and can stop a
+build whose order holds in the browser. Making `@navecss/core/layers` the first import of the root
+layout clears that too.
+
+Next.js lists a route's stylesheets in files it writes for its own use, not in a documented API,
+so the build stops only on what it could read whole: every stylesheet ahead of the inversion
+exists and imports nothing from another site, every stylesheet comes from the route's layouts or its page, and the route registers all
+seven of Nave's layers. A route that registers none of them, one with no stylesheet included, uses
+no Nave CSS: it passes, and nothing is printed. So does a route that registers only the two token
+layers. For any other route the build warns, in one warning
+per reason that lists the routes, and goes on. Two of these reasons are worth knowing:
+
+- A stylesheet from a `template`, a `loading`, `error` or `not-found` boundary or a parallel-route
+  slot, because where Next.js links that stylesheet was not measured. A boundary that brings no
+  stylesheet changes nothing.
+- An `@import` of another site's stylesheet ahead of Nave's layers, because the build cannot read
+  which layers that stylesheet declares. The warning says to load it with a `<link>` in the root
+  layout instead.
+
+If no route registers all seven while the build's CSS holds Nave's atoms, it warns once that the
+order could not be read for this version of Next.js.
+
+What it does not check:
+
+- The Pages Router. Its recipe is an inline statement in `pages/_document`, which the build does
+  not see, so a check would stop a build whose order is right.
+- CSS that reaches a page after it loads, on client-side navigation or through `next/dynamic`. The
+  build reads each route as it loads on its own, and where Next.js puts that later CSS was not
+  measured.
+- `experimental.inlineCss`. With it set, the check does not run and prints nothing: Next.js then
+  writes each stylesheet into the page as a `<style>`, so the files the build reads no longer give
+  the order the browser sees.
+- `next dev`, where there is no build hook.
+
+This was measured on Next.js 16.2.0 and 16.5.1, on Turbopack and on webpack.
 
 ## Which atoms the build ships
 

@@ -80,6 +80,11 @@ your CSS. Vite and Next.js can move it above the order statement, whatever line 
 write it on. On Vite, [Layer order](#layer-order) shows the fix; on Next.js's App Router, load
 it with a `<link>` in your root layout.
 
+Two builds check the order and fail on a page that breaks it: `vite build` with
+[the Vite plugin](#layer-order), on the pages Vite writes, and `next build` with
+[`withNave()`](https://github.com/navecss/navecss/tree/main/packages/prune#layer-order) on the
+App Router. Nothing else checks it.
+
 Your component CSS goes in `@layer components.consumer`, and a deliberate
 exception goes in `@layer overrides`, which beats every other layer. Left outside
 any layer, your CSS would beat all of them, `overrides` included.
@@ -183,6 +188,14 @@ export default function Document() {
 ```
 
 The statement is the one `@navecss/core/layers` holds, and the two must stay identical.
+
+`next build` with
+[`withNave()`](https://github.com/navecss/navecss/tree/main/packages/prune#layer-order) checks
+the order of each App Router route it can read and stops on a route that breaks it; its README
+says what it does not check, `experimental.inlineCss` included. The PostCSS plugin does not check
+the order.
+
+This was measured on Next.js 16.2.0 and 16.5.1, on Turbopack and on webpack.
 
 ---
 
@@ -1012,7 +1025,8 @@ To ship only the atoms the build can read a use for, use
 [`@navecss/prune`](https://github.com/navecss/navecss/tree/main/packages/prune#readme) in place of
 this plugin. The setup below keeps every atom.
 
-Keep Nave's layer order as [Layer order on Next.js](#layer-order-on-nextjs) says.
+Keep Nave's layer order as [Layer order on Next.js](#layer-order-on-nextjs) says. This plugin does
+not check it; `withNave()` from `@navecss/prune` does.
 
 Next.js reads a PostCSS plugin by its package name, so give it the name as a key and do not
 call `navePlugin()`:
