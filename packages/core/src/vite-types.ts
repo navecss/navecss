@@ -158,7 +158,7 @@ export interface PluginLog {
 }
 
 export interface IncomingSourceMap {
-  readonly sources: readonly string[]
+  readonly sources: readonly (string | null)[]
   readonly sourceRoot?: string | undefined
   readonly sourcesContent?: readonly (string | null)[] | undefined
   readonly names?: readonly string[] | undefined

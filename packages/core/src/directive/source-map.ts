@@ -55,7 +55,7 @@ export interface Position {
 
 export interface SourceMap {
   readonly version: 3
-  readonly sources: readonly string[]
+  readonly sources: readonly (string | null)[]
   readonly sourceRoot?: string
   readonly sourcesContent?: readonly (string | null)[]
   readonly names: readonly string[]
@@ -170,12 +170,12 @@ interface DecodedSegment {
 }
 
 export interface IncomingMap {
-  readonly sources: readonly string[]
+  readonly sources: readonly (string | null)[]
   readonly sourceRoot: string | undefined
   readonly sourcesContent: readonly (string | null)[] | undefined
   originalPositionFor(
     position: Position,
-  ): { column: number; line: number; source: string; sourceIndex: number } | undefined
+  ): { column: number; line: number; source: string | null; sourceIndex: number } | undefined
 }
 
 /**

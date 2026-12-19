@@ -162,6 +162,21 @@ describe('a diagnostic’s position through the source map', () => {
       '(position in /proj/compiled.css as processed; the source map does not cover it)',
     )
   })
+
+  it('names the processed file when the map leads to a source it lists as null', async () => {
+    const run = await runHook({
+      code: CSS,
+      id: '/proj/compiled.css',
+      // eslint-disable-next-line unicorn/no-null -- the source map format writes an unnamed source as null
+      incomingMap: { sources: [null], mappings: 'AAAA;AACA;AACA' },
+    })
+
+    expect(run.error!.loc!.file).toBe('/proj/compiled.css')
+    expect(run.error!.message).toContain('/proj/compiled.css:3:9: ')
+    expect(run.error!.message).toContain(
+      '(position in /proj/compiled.css as processed; the source map names no file for it)',
+    )
+  })
 })
 
 /**
