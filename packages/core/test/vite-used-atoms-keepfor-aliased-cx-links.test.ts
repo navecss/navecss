@@ -207,6 +207,9 @@ describe('AC-used-atoms-52 - row 60: a listed package’s createRequire() of its
 describe('AC-used-atoms-52 - row 60: which calls of a listed package’s own createRequire() take build', () => {
   const MENU_ONLY = "import { Menu } from '@acme/ui'\nexport const A = [Menu]\n"
   const TAKE = "createRequire(import.meta.url)('./cx-wrap.cjs')"
+  const WRAPPER_WITH_CN = {
+    'cx-wrap.cjs': "const { cx } = require('@navecss/core/cx')\nmodule.exports = { cx, cn: cx }\n",
+  }
 
   function ownTake(index: string, keepFor: typeof KEEP_FLEX | typeof KEEP_NONE): Promise<Built> {
     return runScenario({
@@ -214,7 +217,11 @@ describe('AC-used-atoms-52 - row 60: which calls of a listed package’s own cre
       code: MENU_ONLY,
       options: { keepFor },
       packages: {
-        '@acme/ui': acme(`${CREATE_REQUIRE}${index}`, { '#cx': '@navecss/core/cx' }, WRAPPER),
+        '@acme/ui': acme(
+          `${CREATE_REQUIRE}${index}`,
+          { '#cx': '@navecss/core/cx' },
+          WRAPPER_WITH_CN,
+        ),
       },
     })
   }
