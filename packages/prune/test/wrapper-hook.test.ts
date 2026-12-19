@@ -229,6 +229,8 @@ describe('AC-nextjs-used-atoms-23: control, withNave() inside another wrapper: t
 })
 
 describe('AC-nextjs-used-atoms-23: a config without a hook of its own still checks the project', () => {
+  saveHandoff()
+
   const SHAPES: readonly Row[] = [
     { name: 'object', build: () => withNave({}, OPTIONS) },
     { name: 'function', build: () => withNave(() => ({}), OPTIONS) },
@@ -327,6 +329,8 @@ const COVERED: readonly Setting[] = [
 ]
 
 describe('AC-nextjs-used-atoms-23: the check reads the transpile settings of the config given to withNave()', () => {
+  saveHandoff()
+
   it.each(NOT_COVERED)(
     'AC-nextjs-used-atoms-23: a Pages Router package that calls cx.dynamic() fails with $name',
     async ({ build }) => {
@@ -354,6 +358,8 @@ describe('AC-nextjs-used-atoms-23: the check reads the transpile settings of the
 })
 
 describe("AC-nextjs-used-atoms-23: the hook's options digest is the one the plugin recorded", () => {
+  saveHandoff()
+
   const RECORDED: NaveOptions = { keep: ['grid'] }
 
   it('AC-nextjs-used-atoms-23: the same options object gives no stale failure', async () => {
