@@ -15,6 +15,7 @@ import type { Cell } from './next-cells.ts'
 
 import { fencesOf, headingsOf, sectionOf } from '../support/readme.ts'
 import { computed, withPage } from './chromium.ts'
+import { CORE_POSTCSS, PLAIN_CONFIG } from './layer-order-next-apps.ts'
 import { CX, measureNested, nestedFiles, verdictOf } from './layer-order-probes.ts'
 import { CORE_ROOT, createNextApp } from './next-app.ts'
 import { nextRootOf } from './next-cells.ts'
@@ -240,7 +241,10 @@ function sheetsOf(html: string): string[] {
 
 /**
  * Builds the fixture on the cell, serves it with `next start`, loads `/` in Chromium and reads the
- * two probes' computed `display`. Fails, naming both values, when they are neither both `block`
+ * two probes' computed `display`. The build uses no `withNave()` and core's own PostCSS plugin
+ * (which keeps every atom and leaves the layer order as it is): `withNave()` stops a build whose
+ * App Router route is inverted, and these rows need the browser's verdict on exactly those builds,
+ * the inverted controls included. Fails, naming both values, when they are neither both `block`
  * nor both `none`. The app is removed whatever happens.
  */
 export async function measure(
@@ -248,8 +252,9 @@ export async function measure(
   fixture: Fixture,
   recipe: Recipe = recipeOf(),
 ): Promise<Measurement> {
-  const app: NextApp = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
+  const app: NextApp = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
   try {
+    app.write({ 'postcss.config.mjs': CORE_POSTCSS })
     if (fixture.startsWith('document')) app.delete('app')
     app.write(FILES[fixture](recipe))
     const build = await app.next(['build', ...cell.flags])
