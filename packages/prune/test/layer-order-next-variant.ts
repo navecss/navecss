@@ -8,8 +8,9 @@ import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import type { HookConfig } from '../src/hook.ts'
-import type { NaveOptions } from '../src/options.ts'
+import type * as Hook from '../src/hook.ts'
+import type * as Texts from '../src/layer-order-texts.ts'
+import type * as LayerOrder from '../src/layer-order.ts'
 
 const SRC = path.resolve(import.meta.dirname, '../src')
 const PACKAGE_DIRECTORY = path.resolve(import.meta.dirname, '..')
@@ -25,23 +26,14 @@ export type Mutation = readonly [find: string, replacement: string]
 
 export type Mutations = Partial<Record<Copied, readonly Mutation[]>>
 
+/**
+ * The functions a variant exports, typed from the source modules it copies, so a change of their
+ * signatures fails type-checking here too.
+ */
 export interface Variant {
-  readonly checkBuild: (
-    metadata: { readonly distDir: string; readonly projectDir: string },
-    options: NaveOptions,
-    config?: HookConfig,
-  ) => Promise<void>
-  readonly checkLayerOrder: (
-    dir: string,
-    distDir: string,
-  ) => { readonly stops: readonly string[]; readonly warnings: readonly string[] }
-  readonly nextInversion: (input: {
-    readonly conditions: readonly string[]
-    readonly layer: string
-    readonly layout: string
-    readonly route: string
-    readonly stylesheet: string
-  }) => string
+  readonly checkBuild: typeof Hook.checkBuild
+  readonly checkLayerOrder: typeof LayerOrder.checkLayerOrder
+  readonly nextInversion: typeof Texts.nextInversion
 }
 
 const written: string[] = []

@@ -4,7 +4,8 @@
  * whole), the warnings grouped by reason, and what the check reads of a route (its own chain, never
  * another route's entries or the keys outside `app/`).
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import type { Printed } from './helpers/hook-run.ts'
@@ -451,6 +452,43 @@ describe('AC-layer-order-guard-15: key shapes the check cannot place', () => {
         expect(printed.warnings[0]).not.toContain('/shop')
       },
     )
+  })
+})
+
+describe('AC-layer-order-guard-15: a manifest the check reads only in part', () => {
+  describe.each(SHAPES)('%s keys', (shape) => {
+    it('AC-layer-order-guard-15: an item with no path is an unreadable entry, so the route is listed and the build is not stopped', async () => {
+      const route = routeListing('shop', [OVERRIDES_FILE, LAYERS_FILE])
+      const spec: BuildSpec = { shape, routes: [route] }
+      const project = await nextBuild(spec)
+      const file = path.join(project.dir, '.next/server/app/shop/page_client-reference-manifest.js')
+      const text = readFileSync(file, 'utf8')
+      const changed = text.replace(`"path":"${OVERRIDES_FILE}"`, () => `"href":"${OVERRIDES_FILE}"`)
+      expect(changed, 'the manifest names the stylesheet by path').not.toBe(text)
+      writeFileSync(file, changed)
+      const printed = await runOrderCheck(project)
+
+      expect(printed.error).toBeUndefined()
+      expect(printed.errors).toEqual([])
+      expect(printed.warnings).toHaveLength(1)
+      expect(printed.warnings[0]).toContain('/shop')
+    })
+
+    it('AC-layer-order-guard-28: a manifest that cannot be run still gives the build-level warning', async () => {
+      const route = goodRoute('one')
+      const spec: BuildSpec = { shape, routes: [route], version: '16.4.1' }
+      const project = await nextBuild(spec)
+      writeBuildFile(
+        project,
+        'server/app/one/page_client-reference-manifest.js',
+        'not a script (\n',
+      )
+      const printed = await runOrderCheck(project)
+
+      expect(printed.errors).toEqual([])
+      expect(printed.warnings).toHaveLength(1)
+      expect(printed.warnings[0]).toContain('the layer order could not be read for Next.js 16.4.1')
+    })
   })
 })
 

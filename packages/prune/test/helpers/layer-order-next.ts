@@ -88,7 +88,7 @@ export const NEXT_VERSION = '16.2.0'
  * A route at `dir` whose page lists `files` and whose layouts list nothing.
  */
 export function routeListing(dir: string, files: readonly string[]): RouteSpec {
-  return { dir, entries: { [`${dir}/page`]: files } }
+  return { dir, entries: { [dir === '' ? 'page' : `${dir}/page`]: files } }
 }
 
 /**
@@ -102,7 +102,8 @@ export function goodRoute(dir = 'ok'): RouteSpec {
  * The route with one more entry, named relative to its page's directory (`loading`, `@modal/page`).
  */
 export function withEntry(route: RouteSpec, name: string, files: readonly string[]): RouteSpec {
-  return { ...route, entries: { ...route.entries, [`${route.dir}/${name}`]: files } }
+  const key = route.dir === '' ? name : `${route.dir}/${name}`
+  return { ...route, entries: { ...route.entries, [key]: files } }
 }
 
 /**

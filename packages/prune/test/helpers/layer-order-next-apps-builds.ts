@@ -43,7 +43,7 @@ export interface Oracle {
   readonly chainEntries: readonly string[]
   readonly display: { consumer: string; overrides: string }
   /**
-   * The same check run on a copy whose manifests were doctored to list no entries.
+   * The same check run on this build after its manifests were rewritten to list no entries.
    */
   readonly doctored: LayerOrderCheck
   /**

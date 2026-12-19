@@ -1,8 +1,9 @@
 /**
  * The check `next build` runs after compiling: it reads what the PostCSS plugin recorded and the
  * CSS the build wrote, and stops the build, after printing why once, when the atoms the build
- * ships are not the atoms its code uses. The reason is printed here and the throw is one short
- * line, because `next build` prints a thrown hook error twice.
+ * ships are not the atoms its code uses, or when an App Router route's layers are out of Nave's
+ * order. The reason is printed here and the throw is one short line, because `next build` prints a
+ * thrown hook error twice.
  */
 import path from 'node:path'
 

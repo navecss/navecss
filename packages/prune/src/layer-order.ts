@@ -15,7 +15,7 @@ import path from 'node:path'
 
 import type { ManifestEntry, RouteManifest } from './layer-order-manifests.ts'
 
-import { routeManifests } from './layer-order-manifests.ts'
+import { hasOwnManifest, routeManifests } from './layer-order-manifests.ts'
 import {
   nextExternalImport,
   nextInversion,
@@ -191,9 +191,10 @@ export function checkLayerOrder(dir: string, distDir: string): LayerOrderCheck {
   )
   const warnings = warningsOf(listed, distDir)
   // A build with no App Router route of the project's, a Pages Router app included, has no list
-  // to read, so it gives no sign that the lists changed.
+  // to read, so it gives no sign that the lists changed. A manifest that could not be run still
+  // counts as one, since that is a sign they changed.
   const isUnread =
-    routes.some((route) => !route.isBuiltIn) &&
+    hasOwnManifest(dir, distDir) &&
     routes.every((route) => !isRegisteringAll(route, built)) &&
     hasAtomRules(builtStylesheets(dir, distDir))
   if (isUnread) warnings.push(nextUnreadableVersion(nextVersion(dir)))

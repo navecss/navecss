@@ -488,6 +488,9 @@ describe('AC-layer-order-guard-23 (prune README): the hook paragraph names both 
 
   it('is there, once, and names each check', () => {
     const paragraph = paragraphOf(readme)
+    const opening =
+      'Every `next build` prints `Running next.config.js provided runAfterProductionCompile'
+    expect(readme.split(/\n\s*\n/).filter((block) => block.startsWith(opening))).toHaveLength(1)
 
     expect(paragraph).not.toBe('')
     expect(problemsOf(facts, paragraph)).toEqual([])

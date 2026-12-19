@@ -5,7 +5,15 @@
  * `test` beside the other suites and slow them past their timeouts, so it has to be under
  * `test/build/`.
  */
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -73,6 +81,8 @@ describe('the rows that start Next.js', () => {
 
   it('leave out a known load only where it is named (control: the scratch variant loader computes its load)', () => {
     const [loader] = KNOWN_LOADS
+    // The exemption covers the file, so the file may hold only the one load it was named for.
+    expect(readFileSync(loader!, 'utf8').match(/\b(?:import|require)\(/gu)).toHaveLength(1)
     expect(isStartingNext(loader!, STARTERS, { within: TEST })).toBe(true)
     expect(isStartingNext(loader!, STARTERS, { within: TEST, knownLoads: KNOWN_LOADS })).toBe(false)
   })

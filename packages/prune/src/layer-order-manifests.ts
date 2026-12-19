@@ -79,13 +79,16 @@ function manifestsIn(file: string): Record<string, unknown> {
 }
 
 /**
- * The files an entry lists, relative to the build directory.
+ * The files an entry lists, relative to the build directory. An item with no path this reads is
+ * kept as a name the build directory does not hold, so the list is not read as whole.
  */
 function filesOf(list: unknown): string[] {
   if (!Array.isArray(list)) return []
-  return list.flatMap((item: unknown) => {
+  return list.map((item: unknown) => {
     const file = typeof item === 'string' ? item : (item as { path?: unknown } | null)?.path
-    return typeof file === 'string' ? [file] : []
+    return typeof file === 'string'
+      ? file
+      : `(an item with no path: ${JSON.stringify(item)})`
   })
 }
 
@@ -180,6 +183,17 @@ function routeFrom(
     .filter((entry) => entry.files.length > 0)
   const route = routeOf(pageSegments)
   return { route, isBuiltIn: pageSegments[0]?.startsWith('_') === true, chain, others }
+}
+
+/**
+ * Whether the build wrote a manifest for a route of the project's own, one Next.js did not make
+ * itself, whether or not the manifest could be read.
+ * @param dir The project directory.
+ * @param distDir The build directory, relative to the project.
+ */
+export function hasOwnManifest(dir: string, distDir: string): boolean {
+  const app = path.join(dir, distDir, 'server/app')
+  return manifestFiles(app).some((file) => !path.relative(app, file).startsWith('_'))
 }
 
 /**

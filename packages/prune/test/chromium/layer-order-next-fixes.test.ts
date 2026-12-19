@@ -322,6 +322,7 @@ describe.skipIf(SKIP !== undefined)(
             cell,
             shopFiles({ isFixed: true, layout, module: LOADING_CSS }),
             true,
+            '/shop',
           )
           expect(fixed.code, fixed.output).toBe(0)
           expect(hasCheckOutput(fixed.output), fixed.output).toBe(false)

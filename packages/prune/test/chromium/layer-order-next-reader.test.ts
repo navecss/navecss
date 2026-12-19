@@ -156,7 +156,11 @@ async function builtTexts(
       (found) => found.route === probesOf(fixture).route,
     )
     if (route === undefined) throw new Error(`${fixture} on ${cell.name}: no manifest of the route`)
-    const files = chainFiles(route).filter((file) => existsSync(path.join(app.dir, '.next', file)))
+    const files = chainFiles(route)
+    const missing = files.filter((file) => !existsSync(path.join(app.dir, '.next', file)))
+    if (missing.length > 0) {
+      throw new Error(`${fixture} on ${cell.name}: the build does not hold ${missing.join(', ')}`)
+    }
     return textsOf(app, files)
   } finally {
     await app.remove()
@@ -168,7 +172,7 @@ describe.skipIf(SKIP !== undefined)(
   () => {
     for (const cell of cells()) {
       it(
-        `AC-layer-order-guard-20: ${cell.name}: the verdict and the offender agree on each pair, and the byte reader disagrees on at least one`,
+        `AC-layer-order-guard-20: ${cell.name}: the verdict and the offender agree on each pair, and on Turbopack the byte reader disagrees on at least one`,
         async () => {
           let isByteReaderRed = false
           let isRewritten = false
