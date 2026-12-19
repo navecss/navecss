@@ -53,6 +53,7 @@ const OUTPUTS: [string, AstroAppSettings][] = [
   ['server, a prerendered page', { server: true, prerendered: true }],
 ]
 const IMPORT = "import { cx } from '@navecss/core/cx'\n"
+const WITH_SOURCE_MAPS = 'build: { sourcemap: true }'
 
 /**
  * `line:column` of the first `needle` in `source`, 1-based, as the report prints a position.
@@ -112,10 +113,14 @@ describe('AC-astro-03 — an unreadable cx() call in an .astro file, or read lat
       expect(atFrontmatter.column).toBeGreaterThanOrEqual(1)
       expect(atFrontmatter.column).toBeLessThanOrEqual(frontmatter!.column)
 
+      // The island is built with source maps on: from Vite 8.4 its TypeScript and JSX transform
+      // writes a map only when the build asks for one, and a position is printed only where the
+      // map leads back to the file as written.
       const about = BASE_FILES['src/pages/about.astro']!
       const second = await built({
         ...settings,
         options: BROWSER_KEEP,
+        vite: WITH_SOURCE_MAPS,
         files: {
           'src/components/OnlyBad.tsx': ONLY_BAD,
           'src/pages/about.astro': aboutWithOnlyBad(about),
@@ -132,6 +137,7 @@ describe('AC-astro-03 — an unreadable cx() call in an .astro file, or read lat
       const fixed = await built({
         ...settings,
         options: BROWSER_KEEP,
+        vite: WITH_SOURCE_MAPS,
         files: {
           'src/pages/bad.astro': BAD.replace('cx(tone)', "cx('flex')").replace(
             'cx(Astro.props.tone)',
