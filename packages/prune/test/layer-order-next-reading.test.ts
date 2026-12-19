@@ -471,7 +471,10 @@ describe('AC-layer-order-guard-15: a manifest the check reads only in part', () 
       expect(printed.error).toBeUndefined()
       expect(printed.errors).toEqual([])
       expect(printed.warnings).toHaveLength(1)
-      expect(printed.warnings[0]).toContain('/shop')
+      expect(printed.warnings[0]).toContain(
+        'the layer order was not checked on 1 App Router route: /shop ((an item with no path: ',
+      )
+      expect(printed.warnings[0]).toContain('Next.js lists a stylesheet for each that is not in')
     })
 
     it('AC-layer-order-guard-28: a manifest that cannot be run still gives the build-level warning', async () => {
