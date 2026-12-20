@@ -1,9 +1,9 @@
 /* eslint-disable unicorn/no-null -- a child process reports a missing exit code or signal as null */
 /**
  * What counts as a build the layer order check stopped: exit code 1 on every cell, and on
- * Turbopack with Next.js 16.2.0 also the abort Next.js dies by now and then after it printed the
- * stop. Every other signal, code and cell is not a stop, and a predicate that took any signal is
- * caught.
+ * Turbopack with Next.js 16.2.0 also any other end once Next.js printed the build error with Nave's
+ * stop in it, since it ends that build in its own teardown, by a signal or a code. A run with no
+ * Nave line, no build error, exit code 0, or any other end on another cell is not a stop.
  */
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -43,38 +43,61 @@ type Predicate = (run: Ended, cell: CellOf) => boolean
  */
 const REJECTED: readonly (readonly [string, Ended, CellOf])[] = [
   [
-    'SIGABRT with no line of Nave',
+    'a signal with no line of Nave',
     exited(null, 'SIGABRT', '> Build error occurred\n'),
     TURBOPACK_FLOOR,
   ],
   [
-    'SIGABRT before the build error was printed',
+    'a signal before the build error was printed',
     exited(null, 'SIGABRT', '⨯ Nave stopped the build: 1 problem, listed above.\n'),
     TURBOPACK_FLOOR,
   ],
-  ['SIGKILL', exited(null, 'SIGKILL'), TURBOPACK_FLOOR],
-  ['SIGSEGV', exited(null, 'SIGSEGV'), TURBOPACK_FLOOR],
   ['SIGABRT on webpack', exited(null, 'SIGABRT'), WEBPACK_FLOOR],
+  ['SIGSEGV on webpack', exited(null, 'SIGSEGV'), WEBPACK_FLOOR],
+  ['exit code 134 on webpack', exited(134, null), WEBPACK_FLOOR],
   ['SIGABRT on the newest Next.js', exited(null, 'SIGABRT'), TURBOPACK_NEWEST],
+  ['exit code 2 on the newest Next.js', exited(2, null), TURBOPACK_NEWEST],
   ['exit code 0', exited(0, null), TURBOPACK_FLOOR],
-  ['exit code 2', exited(2, null), TURBOPACK_FLOOR],
-  ['exit code 134 (the abort as a shell reports it)', exited(134, null), TURBOPACK_FLOOR],
+  [
+    'exit code 2 with no build error',
+    exited(2, null, 'Nave stopped the build: x\n'),
+    TURBOPACK_FLOOR,
+  ],
 ]
 
 /**
- * The predicate's source with every signal taken, as a scratch copy, to run the rows against.
+ * The ends that count on Turbopack with Next.js 16.2.0 once both lines are in the output.
  */
-async function anySignalVariant(): Promise<Predicate> {
+const ACCEPTED: readonly (readonly [string, Ended])[] = [
+  ['SIGABRT', exited(null, 'SIGABRT')],
+  ['SIGKILL', exited(null, 'SIGKILL')],
+  ['SIGSEGV', exited(null, 'SIGSEGV')],
+  ['exit code 134', exited(134, null)],
+  ['exit code 2', exited(2, null)],
+]
+
+/**
+ * The predicate's source with one change, as a scratch copy, to run the rows against.
+ */
+async function variant(find: string, replacement: string): Promise<Predicate> {
   const file = path.join(import.meta.dirname, 'helpers/next-stop.ts')
   const text = readFileSync(file, 'utf8')
-  const find = "run.signal === 'SIGABRT' &&"
-  if (text.split(find).length !== 2)
-    throw new Error('the predicate no longer holds its signal test')
+  if (text.split(find).length !== 2) throw new Error(`the predicate holds no single ${find}`)
   const directory = makeDirectory(PACKAGE_ROOT, '.nave-stop-mutant-')
   const copy = path.join(directory, 'next-stop.ts')
-  writeFileSync(copy, text.replace(find, 'run.signal !== null &&'))
+  writeFileSync(
+    copy,
+    text.replace(find, () => replacement),
+  )
   const loaded = (await import(/* @vite-ignore */ copy)) as { isStopBuild: Predicate }
   return loaded.isStopBuild
+}
+
+/**
+ * The titles of the controls the predicate gets wrong.
+ */
+function caughtBy(isStop: Predicate): string[] {
+  return REJECTED.filter(([, run, cell]) => isStop(run, cell)).map(([name]) => name)
 }
 
 describe('a build the layer order check stops', () => {
@@ -84,19 +107,24 @@ describe('a build the layer order check stops', () => {
     }
   })
 
-  it('is the abort after the stop on Turbopack with Next.js 16.2.0, and the output names it', () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-    try {
-      expect(isStopBuild(exited(null, 'SIGABRT'), TURBOPACK_FLOOR)).toBe(true)
-      expect(warn).toHaveBeenCalledTimes(1)
-      expect(String(warn.mock.calls[0]?.[0])).toContain('SIGABRT')
-      expect(String(warn.mock.calls[0]?.[0])).toContain('turbopack, 16.2.0')
-    } finally {
-      warn.mockRestore()
-    }
-  })
+  it.each(ACCEPTED)(
+    'is %s after the stop on Turbopack with Next.js 16.2.0, and the output names it',
+    (name, run) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      try {
+        expect(isStopBuild(run, TURBOPACK_FLOOR)).toBe(true)
+        expect(warn).toHaveBeenCalledTimes(1)
+        const line = String(warn.mock.calls[0]?.[0])
+        expect(line).toContain(name === 'SIGABRT' ? 'SIGABRT' : name.replace('exit code ', 'exit '))
+        expect(line).toContain('turbopack, 16.2.0')
+        expect(line).toContain('not exit 1')
+      } finally {
+        warn.mockRestore()
+      }
+    },
+  )
 
-  it('does not name the abort on a build that exited 1', () => {
+  it('does not name an end on a build that exited 1', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     try {
       expect(isStopBuild(exited(1, null), TURBOPACK_FLOOR)).toBe(true)
@@ -110,11 +138,15 @@ describe('a build the layer order check stops', () => {
     expect(isStopBuild(run, cell)).toBe(false)
   })
 
-  it('M-any-signal: a predicate that takes any signal is caught by the SIGKILL control', async () => {
-    const mutant = await anySignalVariant()
-    const caught = REJECTED.filter(([, run, cell]) => mutant(run, cell)).map(([name]) => name)
+  it('M-any-cell: a predicate with no cell restriction is caught by the webpack control', async () => {
+    const mutant = await variant('!isEndingCell(cell) ||', '')
 
-    expect(caught).toContain('SIGKILL')
-    expect(caught).toContain('SIGSEGV')
+    expect(caughtBy(mutant)).toContain('SIGABRT on webpack')
+  })
+
+  it('M-no-build-error: a predicate that does not need the build error is caught by its control', async () => {
+    const mutant = await variant('run.output.includes(BUILD_ERROR) &&', '')
+
+    expect(caughtBy(mutant)).toContain('a signal before the build error was printed')
   })
 })

@@ -25,7 +25,7 @@ import {
 import { CX } from '../helpers/layer-order-probes.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
-import { isStopBuild } from '../helpers/next-stop.ts'
+import { endedBy, isStopBuild } from '../helpers/next-stop.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -99,7 +99,7 @@ describe.skipIf(SKIP !== undefined)(
         async () => {
           const guarded = await build(cell, undefined, prepareMixed)
           try {
-            expect(isStopBuild(guarded, cell), guarded.output).toBe(true)
+            expect(isStopBuild(guarded, cell), `${endedBy(guarded)}\n${guarded.output}`).toBe(true)
             const lines = checkLines(guarded.output)
             expect(lines, guarded.output).toHaveLength(1)
             expect(lines[0]).toContain('the layers on route / are out of')
