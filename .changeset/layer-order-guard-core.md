@@ -18,6 +18,6 @@ that registers some of Nave's seven layers and not all gets a warning too, unles
 only the two token layers. A build whose HTML pages Vite
 does not write, such as Astro's, is not checked, and neither is the dev server.
 
-`@navecss/core/collect` exports `replayLayerOrder()`, the reader this check
-uses: it takes a page's stylesheets, in order, and says whether they register Nave's layers in
+`@navecss/core/collect` exports `replayLayerOrder()`, the reader this check and `@navecss/prune`'s
+use: it takes a page's stylesheets, in order, and says whether they register Nave's layers in
 order. The subpath is not meant for application code.

@@ -1,0 +1,24 @@
+{
+  "[project]/packages/prune/.nave-next-app/apps/web/app/layout": [
+    {
+      "path": "static/chunks/0_u.msh3wiifb.css",
+      "inlined": false
+    }
+  ],
+  "[project]/packages/prune/.nave-next-floor-16.2.0/node_modules/next/dist/client/components/builtin/global-error": [
+    {
+      "path": "static/chunks/0_u.msh3wiifb.css",
+      "inlined": false
+    }
+  ],
+  "[project]/packages/prune/.nave-next-app/apps/web/app/nested/layout": [
+    {
+      "path": "static/chunks/0_u.msh3wiifb.css",
+      "inlined": false
+    },
+    {
+      "path": "static/chunks/10tiqjl4stv2o.css",
+      "inlined": false
+    }
+  ]
+}

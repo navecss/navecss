@@ -17,10 +17,11 @@ import { createProject } from './project.ts'
 const projects: Project[] = []
 
 /**
- * Creates a scratch project that the registered cleanup removes.
+ * Creates a scratch project that the registered cleanup removes. With `name`, the project is the
+ * directory of that path inside the scratch directory.
  */
-export function makeProject(files: Record<string, string> = {}): Project {
-  const project = createProject(files)
+export function makeProject(files: Record<string, string> = {}, name?: string): Project {
+  const project = createProject(files, name)
   projects.push(project)
   return project
 }

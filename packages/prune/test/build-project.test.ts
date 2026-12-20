@@ -5,13 +5,21 @@
  * `test` beside the other suites and slow them past their timeouts, so it has to be under
  * `test/build/`.
  */
-import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import config from '../vitest.config.ts'
-import { isStartingNext } from './support/test-references.ts'
+import { isReaching, isStartingNext } from './support/test-references.ts'
 
 const PACKAGE = path.resolve(import.meta.dirname, '..')
 const TEST = path.join(PACKAGE, 'test')
@@ -29,6 +37,15 @@ const STAND_IN = new Set([
 const STARTERS = ['next-app.ts', 'next-dev.ts'].map((name) => path.join(TEST, 'helpers', name))
 
 /**
+ * Modules whose one computed load is a copy of one of this package's own modules, written with a
+ * change for a scratch variant: it reaches no helper that starts Next.js.
+ */
+const KNOWN_LOADS = [
+  path.join(TEST, 'layer-order-next-variant.ts'),
+  path.join(TEST, 'next-stop.test.ts'),
+]
+
+/**
  * The test files under `directory`, as paths relative to the package.
  */
 function testFilesUnder(directory: string): string[] {
@@ -43,12 +60,48 @@ const projects = (config.test?.projects ?? []) as {
 const project = (name: string): (typeof projects)[number] =>
   projects.find((candidate) => candidate.test.name === name)!
 
+describe('the rows of test/build need no browser', () => {
+  const chromium = path.join(TEST, 'helpers/chromium.ts')
+  const buildFiles = testFilesUnder(path.join(TEST, 'build'))
+
+  it('are found, and a file that imports the browser helper is found reaching it (control)', () => {
+    expect(buildFiles.length).toBeGreaterThan(20)
+    const planted = mkdtempSync(path.join(tmpdir(), 'prune-reach-'))
+    try {
+      const inside = realpathSync(planted)
+      mkdirSync(path.join(inside, 'helpers'))
+      writeFileSync(path.join(inside, 'helpers/chromium.ts'), 'export const HAS = 1\n')
+      writeFileSync(path.join(inside, 'helpers/mid.ts'), "export { HAS } from './chromium.ts'\n")
+      writeFileSync(
+        path.join(inside, 'a.test.ts'),
+        "import { HAS } from './helpers/mid.ts'\nvoid HAS\n",
+      )
+      const target = path.join(inside, 'helpers/chromium.ts')
+
+      expect(isReaching(path.join(inside, 'a.test.ts'), [target], inside)).toBe(true)
+      expect(
+        isReaching(path.join(inside, 'helpers/mid.ts'), [path.join(inside, 'x.ts')], inside),
+      ).toBe(false)
+    } finally {
+      rmSync(planted, { recursive: true, force: true })
+    }
+  })
+
+  it('reach no module that imports Chromium, so a runner without it collects them', () => {
+    const reaching = buildFiles.filter((file) =>
+      isReaching(path.join(PACKAGE, file), [chromium], TEST),
+    )
+
+    expect(reaching).toEqual([])
+  })
+})
+
 describe('the rows that start Next.js', () => {
   const starting = testFilesUnder(TEST).filter(
     (file) =>
       !file.startsWith('test/chromium/') &&
       !STAND_IN.has(file) &&
-      isStartingNext(path.join(PACKAGE, file), STARTERS, TEST),
+      isStartingNext(path.join(PACKAGE, file), STARTERS, { within: TEST, knownLoads: KNOWN_LOADS }),
   )
 
   it('are found (control: the monorepo rows reach the helpers)', () => {
@@ -65,15 +118,23 @@ describe('the rows that start Next.js', () => {
     expect(project('node').test.exclude).toContain('test/build/**')
   })
 
+  it('leave out a known load only where it is named (control: the scratch variant loader computes its load)', () => {
+    const [loader] = KNOWN_LOADS
+    // The exemption covers the file, so the file may hold only the one load it was named for.
+    expect(readFileSync(loader!, 'utf8').match(/\b(?:import|require)\(/gu)).toHaveLength(1)
+    expect(isStartingNext(loader!, STARTERS, { within: TEST })).toBe(true)
+    expect(isStartingNext(loader!, STARTERS, { within: TEST, knownLoads: KNOWN_LOADS })).toBe(false)
+  })
+
   it('reach the helpers only from test/build or test/chromium (the check sees a file that does not: control)', () => {
     const plain = path.join(TEST, 'readme.test.ts')
-    expect(isStartingNext(plain, STARTERS, TEST)).toBe(false)
+    expect(isStartingNext(plain, STARTERS, { within: TEST })).toBe(false)
   })
 
   describe('are found in a planted file outside test/build', () => {
     let planted = ''
     const isStartingPlanted = (file: string, targets: readonly string[]): boolean =>
-      isStartingNext(file, targets, planted)
+      isStartingNext(file, targets, { within: planted })
     beforeEach(() => {
       const made = mkdtempSync(path.join(tmpdir(), 'prune-planted-'))
       planted = realpathSync(made)

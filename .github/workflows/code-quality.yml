@@ -25,9 +25,11 @@ name: code-quality
 # recent run was about 27 minutes (the Node 22.18 leg), before prune's real builds moved to their
 # own job, so 60 is about twice that with room for a cold cache, and a row's own budget (up to
 # 900 s) can still end inside the job. `test:build` gets 45 (its builds run one after another, and
-# the whole of prune's suite took 28 minutes on a loaded runner). `test:browser` gets 30: one hung
-# browser row's own budget (up to twenty minutes for one Astro row) has to be able to end before
-# its job does, so that it fails naming the row; several hung rows can still outlast the job.
+# the whole of prune's suite took 28 minutes on a loaded runner). `test:browser` gets 60: it runs
+# core's browser files (about 17 minutes) and prune's real Next.js builds read in Chromium, four
+# cells of builds on top of them, so 60 leaves room for both on a cold cache; one hung browser
+# row's own budget (up to twenty minutes for one Astro row) still ends inside the job, so that it
+# fails naming the row, and several hung rows can still outlast it.
 # `scripts-test` gets 20 so that a slowed-down pattern fails on its own scaling assertion rather
 # than on the timeout. Every other job gets 10.
 
@@ -201,7 +203,7 @@ jobs:
     # 1.64.1 downloads needs libicu 74 (Ubuntu 24.04) and will not start without it. Move this
     # when Playwright ships a WebKit for the newer image.
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

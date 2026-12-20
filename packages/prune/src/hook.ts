@@ -1,14 +1,17 @@
 /**
  * The check `next build` runs after compiling: it reads what the PostCSS plugin recorded and the
  * CSS the build wrote, and stops the build, after printing why once, when the atoms the build
- * ships are not the atoms its code uses. The reason is printed here and the throw is one short
- * line, because `next build` prints a thrown hook error twice.
+ * ships are not the atoms its code uses, or when an App Router route's layers are out of Nave's
+ * order. The reason is printed here and the throw is one short line, because `next build` prints a
+ * thrown hook error twice.
  */
 import path from 'node:path'
 
+import type { LayerOrderCheck } from './layer-order.ts'
 import type { NaveOptions } from './options.ts'
 import type { PruneRecord } from './record.ts'
 
+import { checkLayerOrder } from './layer-order.ts'
 import { builtStylesheets, hasAtomRules, mismatchOf } from './output-check.ts'
 import { readRecord } from './record.ts'
 import { reportOf } from './report.ts'
@@ -52,6 +55,12 @@ export interface HookConfig {
    * The config's `pageExtensions`, absent when it sets none.
    */
   readonly pageExtensions?: readonly string[]
+  /**
+   * Whether the config sets `experimental.inlineCss`. Next.js then writes the CSS into the page
+   * inside `<style>` instead of linking it. The layer order check is built for linked stylesheets,
+   * and the option is experimental, so the check does not run.
+   */
+  readonly isInlineCss?: boolean
 }
 
 /**
@@ -126,12 +135,16 @@ function warnOfNoUse(record: PruneRecord): void {
 /**
  * Prints the other warnings the record asks for.
  */
-function warn(record: PruneRecord): void {
+function warn(record: PruneRecord, orderWarnings: readonly string[]): void {
   // eslint-disable-next-line no-console -- warnings go to the terminal running the build
   if (record.markdown.length > 0) console.warn(markdownWarning(record.markdown))
   for (const warning of record.directiveWarnings) {
     // eslint-disable-next-line no-console -- warnings go to the terminal running the build
     console.warn(directiveLine(warning))
+  }
+  for (const warning of orderWarnings) {
+    // eslint-disable-next-line no-console -- warnings go to the terminal running the build
+    console.warn(warning)
   }
 }
 
@@ -139,9 +152,14 @@ function warn(record: PruneRecord): void {
  * Prints the warnings, then the messages that stop the build. The warning that the build read no
  * use comes first, and only when nothing stops the build.
  */
-function conclude(record: PruneRecord, messages: readonly string[], count: number): void {
+function conclude(
+  record: PruneRecord,
+  messages: readonly string[],
+  count: number,
+  orderWarnings: readonly string[],
+): void {
   if (messages.length === 0) warnOfNoUse(record)
-  warn(record)
+  warn(record, orderWarnings)
   if (messages.length > 0) stop(messages, count)
 }
 
@@ -152,6 +170,13 @@ function builtDistDir(metadata: HookMetadata): string {
   return path.isAbsolute(metadata.distDir)
     ? path.relative(metadata.projectDir, metadata.distDir)
     : metadata.distDir
+}
+
+/**
+ * The layer order check's messages, or none when the config sets `experimental.inlineCss`.
+ */
+function orderCheckOf(dir: string, distDir: string, config: HookConfig): LayerOrderCheck {
+  return config.isInlineCss === true ? { stops: [], warnings: [] } : checkLayerOrder(dir, distDir)
 }
 
 /**
@@ -185,7 +210,13 @@ export async function checkBuild(
   if (setup !== undefined) stop([setup])
   const report = reportOf(record, options, dir)
   const unbundled = unbundledPackages(record, config).map((name) => pagesNotBundled(name))
-  const messages = [...(report ? [report.text] : []), ...unbundled]
-  conclude(record, messages, (report?.count ?? 0) + unbundled.length)
+  const order = orderCheckOf(dir, distDir, config)
+  const messages = [...(report ? [report.text] : []), ...unbundled, ...order.stops]
+  conclude(
+    record,
+    messages,
+    (report?.count ?? 0) + unbundled.length + order.stops.length,
+    order.warnings,
+  )
   await Promise.resolve()
 }

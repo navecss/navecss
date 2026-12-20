@@ -30,6 +30,7 @@ interface ConfigShape {
     runAfterProductionCompile?: (metadata: HookMetadata) => Promise<void> | void
   }
   distDir?: string
+  experimental?: Record<string, unknown> & { inlineCss?: boolean }
   outputFileTracingRoot?: string
   pageExtensions?: string[]
   transpilePackages?: string[]
@@ -117,6 +118,7 @@ function wrapConfig(
           transpilePackages,
           bundlePagesRouterDependencies: config.bundlePagesRouterDependencies,
           recordDistDir: distDirOf(config),
+          isInlineCss: config.experimental?.inlineCss === true,
           ...(config.pageExtensions !== undefined && { pageExtensions: config.pageExtensions }),
         })
         await own?.(metadata)

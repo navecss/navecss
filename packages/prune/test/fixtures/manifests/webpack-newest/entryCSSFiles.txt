@@ -1,0 +1,17 @@
+{
+  "/repo/packages/prune/.nave-next-app/apps/web/": [],
+  "/repo/packages/prune/.nave-next-app/apps/web/app/layout": [
+    {
+      "inlined": false,
+      "path": "static/css/9f66fa30a7356899.css"
+    }
+  ],
+  "/repo/packages/prune/.nave-next-app/apps/web/app/page": [],
+  "/repo/packages/prune/.nave-next-app/apps/web/app/nested/layout": [
+    {
+      "inlined": false,
+      "path": "static/css/14a467a6eda57648.css"
+    }
+  ],
+  "/repo/packages/prune/.nave-next-app/apps/web/app/nested/page": []
+}
