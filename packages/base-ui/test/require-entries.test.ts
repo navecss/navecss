@@ -41,7 +41,9 @@ const scratch = { dir: '' }
 interface Manifest {
   readonly exports: unknown
   readonly dependencies?: Record<string, string>
+  readonly optionalDependencies?: Record<string, string>
   readonly peerDependencies?: Record<string, string>
+  readonly peerDependenciesMeta?: Record<string, { readonly optional?: boolean }>
 }
 
 interface Loaded {
@@ -72,7 +74,15 @@ function runTool(command: string, args: string[], cwd?: string): string {
 function tarballFilename(raw: string): string {
   const parsed: unknown = JSON.parse(raw)
   const entries: unknown[] = Array.isArray(parsed) ? parsed : Object.values(parsed as object)
-  return (entries[0] as { filename: string }).filename
+  const entry = entries[0]
+  if (entry === null || typeof entry !== 'object') {
+    throw new Error('npm pack --json produced no tarball entry')
+  }
+  const filename = (entry as { filename?: unknown }).filename
+  if (typeof filename !== 'string') {
+    throw new TypeError('npm pack --json produced a tarball entry with no filename')
+  }
+  return filename
 }
 
 function readManifest(directory: string): Manifest {
@@ -95,9 +105,25 @@ function link(dependency: string, from: string): void {
 }
 
 /**
+ * Whether the manifest marks `dependency` optional: an `optionalDependencies` entry, or a peer
+ * whose `peerDependenciesMeta` says so.
+ */
+function isOptional(manifest: Manifest, dependency: string): boolean {
+  return (
+    manifest.optionalDependencies?.[dependency] !== undefined ||
+    manifest.peerDependenciesMeta?.[dependency]?.optional === true
+  )
+}
+
+function isInstalledIn(directory: string, dependency: string): boolean {
+  return existsSync(path.join(directory, 'node_modules', dependency))
+}
+
+/**
  * Packs the workspace package `name` and unpacks it at `node_modules/@navecss/<name>` in the
  * scratch project, then installs what its packed manifest depends on and peers on: an `@navecss`
- * package the same way, anything else by a link. A copy, not a symlink: Node resolves a module
+ * package the same way, anything else by a link. An optional dependency or peer is linked when the
+ * workspace package has it installed and skipped when it does not; a required one must be there. A copy, not a symlink: Node resolves a module
  * from its real path, and an entry reaches the packages it imports from beside it in
  * `node_modules`.
  */
@@ -114,10 +140,12 @@ function install(name: string): void {
   } finally {
     rmSync(packDestination, { recursive: true, force: true })
   }
-  const { dependencies, peerDependencies } = readManifest(target)
-  const names = Object.keys({ ...dependencies, ...peerDependencies })
+  const manifest = readManifest(target)
+  const { dependencies, optionalDependencies, peerDependencies } = manifest
+  const names = Object.keys({ ...dependencies, ...optionalDependencies, ...peerDependencies })
   for (const dependency of names) {
     if (dependency.startsWith('@navecss/')) install(dependency.slice('@navecss/'.length))
+    else if (isOptional(manifest, dependency) && !isInstalledIn(source, dependency)) continue
     else link(dependency, source)
   }
 }
@@ -177,7 +205,7 @@ beforeAll(() => {
     JSON.stringify({ name: 'consumer', private: true }),
   )
   install(NAME)
-}, 120_000)
+}, 240_000)
 
 afterAll(() => {
   rmSync(scratch.dir, { recursive: true, force: true })

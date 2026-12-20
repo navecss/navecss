@@ -43,7 +43,9 @@ const scratch = { dir: '' }
 interface Manifest {
   readonly exports: unknown
   readonly dependencies?: Record<string, string>
+  readonly optionalDependencies?: Record<string, string>
   readonly peerDependencies?: Record<string, string>
+  readonly peerDependenciesMeta?: Record<string, { readonly optional?: boolean }>
 }
 
 interface Loaded {
@@ -74,7 +76,15 @@ function runTool(command: string, args: string[], cwd?: string): string {
 function tarballFilename(raw: string): string {
   const parsed: unknown = JSON.parse(raw)
   const entries: unknown[] = Array.isArray(parsed) ? parsed : Object.values(parsed as object)
-  return (entries[0] as { filename: string }).filename
+  const entry = entries[0]
+  if (entry === null || typeof entry !== 'object') {
+    throw new Error('npm pack --json produced no tarball entry')
+  }
+  const filename = (entry as { filename?: unknown }).filename
+  if (typeof filename !== 'string') {
+    throw new TypeError('npm pack --json produced a tarball entry with no filename')
+  }
+  return filename
 }
 
 function readManifest(directory: string): Manifest {
@@ -97,9 +107,25 @@ function link(dependency: string, from: string): void {
 }
 
 /**
+ * Whether the manifest marks `dependency` optional: an `optionalDependencies` entry, or a peer
+ * whose `peerDependenciesMeta` says so.
+ */
+function isOptional(manifest: Manifest, dependency: string): boolean {
+  return (
+    manifest.optionalDependencies?.[dependency] !== undefined ||
+    manifest.peerDependenciesMeta?.[dependency]?.optional === true
+  )
+}
+
+function isInstalledIn(directory: string, dependency: string): boolean {
+  return existsSync(path.join(directory, 'node_modules', dependency))
+}
+
+/**
  * Packs the workspace package `name` and unpacks it at `node_modules/@navecss/<name>` in the
  * scratch project, then installs what its packed manifest depends on and peers on: an `@navecss`
- * package the same way, anything else by a link. A copy, not a symlink: Node resolves a module
+ * package the same way, anything else by a link. An optional dependency or peer is linked when the
+ * workspace package has it installed and skipped when it does not; a required one must be there. A copy, not a symlink: Node resolves a module
  * from its real path, and an entry reaches the packages it imports from beside it in
  * `node_modules`.
  */
@@ -116,10 +142,12 @@ function install(name: string): void {
   } finally {
     rmSync(packDestination, { recursive: true, force: true })
   }
-  const { dependencies, peerDependencies } = readManifest(target)
-  const names = Object.keys({ ...dependencies, ...peerDependencies })
+  const manifest = readManifest(target)
+  const { dependencies, optionalDependencies, peerDependencies } = manifest
+  const names = Object.keys({ ...dependencies, ...optionalDependencies, ...peerDependencies })
   for (const dependency of names) {
     if (dependency.startsWith('@navecss/')) install(dependency.slice('@navecss/'.length))
+    else if (isOptional(manifest, dependency) && !isInstalledIn(source, dependency)) continue
     else link(dependency, source)
   }
 }
@@ -172,6 +200,45 @@ function requireEach(specifiers: readonly string[]): Loaded[] {
   return JSON.parse(output) as Loaded[]
 }
 
+interface SharedWithImport {
+  readonly isFunction: boolean
+  readonly same: boolean
+}
+
+/**
+ * In one child `node` process, compares what `require()` gives for `.` and `./postcss` with what
+ * `import()` gives for the same export: `withNave` on `.`, and `prunePlugin` on `./postcss`, where
+ * `require()` returns the function itself. Both loaders share the one ES module instance, so the
+ * values are identical. `isFunction` reads the `require()` result, so two missing values never
+ * pass as equal.
+ */
+function requireSharesImport(): { prunePlugin: SharedWithImport; withNave: SharedWithImport } {
+  const script = `
+    (async () => {
+      const index = require('@navecss/prune')
+      const indexModule = await import('@navecss/prune')
+      const postcss = require('@navecss/prune/postcss')
+      const postcssModule = await import('@navecss/prune/postcss')
+      process.stdout.write(JSON.stringify({
+        withNave: {
+          isFunction: typeof index.withNave === 'function',
+          same: index.withNave === indexModule.withNave,
+        },
+        prunePlugin: {
+          isFunction: typeof postcss === 'function',
+          same: postcss === postcssModule.prunePlugin,
+        },
+      }))
+    })()
+  `
+  const output = execFileSync(process.execPath, ['--input-type=commonjs', '-e', script], {
+    cwd: scratch.dir,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  return JSON.parse(output) as ReturnType<typeof requireSharesImport>
+}
+
 beforeAll(() => {
   scratch.dir = mkdtempSync(path.join(tmpdir(), 'nave-prune-require-entries-'))
   writeFileSync(
@@ -179,7 +246,7 @@ beforeAll(() => {
     JSON.stringify({ name: 'consumer', private: true }),
   )
   install(NAME)
-}, 120_000)
+}, 240_000)
 
 afterAll(() => {
   rmSync(scratch.dir, { recursive: true, force: true })
@@ -198,9 +265,10 @@ describe('every JavaScript entry of the packed @navecss/prune', () => {
     expect(failed).toEqual([])
   })
 
-  it('gives the plugin function for ./postcss, which a PostCSS configuration file calls', () => {
-    const [loaded] = requireEach([specifierOf('./postcss')])
-
-    expect(loaded?.type).toBe('function')
+  it('gives the same functions as import() for . and ./postcss', () => {
+    expect(requireSharesImport()).toEqual({
+      withNave: { isFunction: true, same: true },
+      prunePlugin: { isFunction: true, same: true },
+    })
   })
 })
