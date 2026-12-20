@@ -102,10 +102,13 @@ function concatenated(left: unknown, right: unknown): string {
 }
 
 /**
- * The value of `list[index]`, where `list` is an array and `index` a number.
+ * The value of `list[index]`, where `list` is an array and `index` an integer inside it. Any other
+ * index would read nothing, so the file is refused.
  */
 function indexed(list: unknown, index: unknown): unknown {
-  return typeof index === 'number' && Array.isArray(list) ? (list as unknown[])[index] : refuse()
+  if (!Array.isArray(list) || !Number.isSafeInteger(index)) return refuse()
+  const at = index as number
+  return at >= 0 && at < list.length ? (list as unknown[])[at] : refuse()
 }
 
 /**

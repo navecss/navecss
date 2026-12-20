@@ -2,9 +2,9 @@
 
 One real `page_client-reference-manifest.js` for each cell the layer order check runs on: Turbopack
 and webpack, each on Next.js 16.2.0 (the floor) and on the newest Next.js 16 this repository pins
-(16.5.1). Each is the manifest of a nested route (`/nested`: a root layout, a nested layout and a
-page, each importing a stylesheet) from a real `next build`, saved as `<cell>/page_client-reference-manifest.js.txt`
-so that no linter or formatter touches the bytes.
+(16.5.1). Each is the manifest of a nested route (`/nested`: a root layout and a nested layout, each
+importing a stylesheet, and a page that imports none) from a real `next build`, saved as
+`<cell>/page_client-reference-manifest.js.txt` so that no linter or formatter touches the bytes.
 
 Two things were changed after the build: the checkout's absolute path became `/repo`, and the
 scratch app directory's name became `.nave-next-app`. Nothing else was.

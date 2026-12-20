@@ -54,6 +54,7 @@ function isAfterStop(run: Ended): boolean {
  * a green run shows what it came through.
  */
 export function isStopBuild(run: Ended, cell: CellOf): boolean {
+  if (!run.output.includes(NAVE_STOP)) return false
   if (run.code === 1) return true
   if (run.code === 0 || !isEndingCell(cell) || !isAfterStop(run)) return false
   // eslint-disable-next-line no-console -- the output of a run that came through the end is where it is named

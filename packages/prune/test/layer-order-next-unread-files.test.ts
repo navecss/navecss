@@ -91,6 +91,8 @@ const REFUSED: readonly (readonly [string, Change])[] = [
   ['a mutated const', (text) => withStatement(text, 'const kept = ["a"]; kept[0] = "b";')],
   ['a negative index', valued(`const names = [${FIRST_PATH}];`, 'names[-1]')],
   ['a string index', valued(`const names = [${FIRST_PATH}];`, 'names["0"]')],
+  ['an index past the end', valued(`const names = [${FIRST_PATH}];`, 'names[1]')],
+  ['a fractional index', valued(`const names = [${FIRST_PATH}];`, 'names[0.5]')],
   ['a + of numbers', replaced(FIRST_PATH, '1 + 2')],
   ['a var constant', valued('var base = "static/chunks/";', 'base + "overrides.css"')],
   ['a regular expression', replaced(FIRST_PATH, '/overrides/')],

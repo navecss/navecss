@@ -6,7 +6,7 @@
  */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { readManifests } from '../src/layer-order-manifest-data.ts'
 
@@ -86,19 +86,39 @@ function chained(levels: number): string {
 }
 
 describe('AC-layer-order-guard-28: the reader resolves each constant once', () => {
-  it('reads a chain of constants that name each other twice in the time one pass takes', () => {
-    const start = performance.now()
-    const manifests = readManifests(chained(24))
-    const took = performance.now() - start
+  it('resolves each constant of a chain that names the one before it twice exactly once', () => {
+    const levels = 24
+    const resolved: string[] = []
+    // eslint-disable-next-line @typescript-eslint/unbound-method -- called back with the map as `this` below
+    const set = Map.prototype.set
+    const spy = vi.spyOn(Map.prototype, 'set').mockImplementation(function (
+      this: Map<unknown, unknown>,
+      key: unknown,
+      value: unknown,
+    ) {
+      const isNode = typeof (value as { type?: unknown } | null)?.type === 'string'
+      if (!isNode && typeof key === 'string' && /^c\d+$/u.test(key)) resolved.push(key)
+      return set.call(this, key, value)
+    })
+    try {
+      const manifests = readManifests(chained(levels))
 
-    expect(
-      Array.isArray(
-        (manifests?.['/page'] as { entryCSSFiles: Record<string, unknown> })?.entryCSSFiles[
-          '/x/app/page'
-        ],
+      expect(
+        Array.isArray(
+          (manifests?.['/page'] as { entryCSSFiles: Record<string, unknown> })?.entryCSSFiles[
+            '/x/app/page'
+          ],
+        ),
+      ).toBe(true)
+    } finally {
+      spy.mockRestore()
+    }
+
+    expect(resolved.toSorted((a, b) => a.localeCompare(b))).toEqual(
+      Array.from({ length: levels }, (_, index) => `c${index}`).toSorted((a, b) =>
+        a.localeCompare(b),
       ),
-    ).toBe(true)
-    expect(took, `${took} ms`).toBeLessThan(250)
+    )
   })
 
   it('control: a chain deeper than the reader follows is refused, not read', () => {

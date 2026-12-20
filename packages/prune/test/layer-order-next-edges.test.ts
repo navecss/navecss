@@ -13,6 +13,7 @@ import type { KeyShape, RouteSpec } from './helpers/layer-order-next.ts'
 import type { Project } from './helpers/project.ts'
 
 import {
+  CONSUMER_FILE,
   goodRoute,
   LAYERS_FILE,
   nextBuild,
@@ -224,6 +225,24 @@ describe.skipIf(process.getuid?.() === 0)(
     })
   },
 )
+
+describe('AC-layer-order-guard-14: a route is listed once under its reason', () => {
+  describe.each(SHAPES)('%s keys', (shape) => {
+    it('a parallel-route slot that shares its page’s route is counted once', async () => {
+      const some = [OVERRIDES_FILE, CONSUMER_FILE]
+      const routes: RouteSpec[] = [
+        goodRoute('ok'),
+        routeListing('', some),
+        routeListing('@modal', some),
+      ]
+      const printed = await runOrderCheck(await nextBuild({ shape, routes }))
+
+      expect(printed.error).toBeUndefined()
+      expect(printed.warnings).toHaveLength(1)
+      expect(printed.warnings[0]).toContain('on 1 App Router route: /.')
+    })
+  })
+})
 
 describe('AC-layer-order-guard-14: one inverted route is one stop', () => {
   describe.each(SHAPES)('%s keys', (shape) => {

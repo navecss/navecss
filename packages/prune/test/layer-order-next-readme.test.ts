@@ -127,6 +127,7 @@ const EXCLUSION_FACTS: readonly Fact[] = [
         'the check does not run and prints nothing',
         'built for the stylesheets next.js links',
         'marks experimental',
+        'instead of linking them',
       ),
     drop: '- `experimental.inlineCss`. With it set, the check does not run and prints nothing: the check is\n  built for the stylesheets Next.js links, and with this option, which Next.js marks experimental,\n  Next.js writes their CSS into the page inside `<style>` instead of linking them.\n',
   },

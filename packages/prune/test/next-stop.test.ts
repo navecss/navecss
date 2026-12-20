@@ -57,6 +57,13 @@ const REJECTED: readonly (readonly [string, Ended, CellOf])[] = [
   ['exit code 134 on webpack', exited(134, null), WEBPACK_FLOOR],
   ['SIGABRT on the newest Next.js', exited(null, 'SIGABRT'), TURBOPACK_NEWEST],
   ['exit code 2 on the newest Next.js', exited(2, null), TURBOPACK_NEWEST],
+  ['exit code 1 with no line of Nave on Turbopack 16.2.0', exited(1, null, 'x\n'), TURBOPACK_FLOOR],
+  ['exit code 1 with no line of Nave on webpack', exited(1, null, 'x\n'), WEBPACK_FLOOR],
+  [
+    'exit code 1 with no line of Nave on the newest Next.js',
+    exited(1, null, 'x\n'),
+    TURBOPACK_NEWEST,
+  ],
   ['exit code 0', exited(0, null), TURBOPACK_FLOOR],
   [
     'exit code 2 with no build error',
@@ -148,5 +155,18 @@ describe('a build the layer order check stops', () => {
     const mutant = await variant('run.output.includes(BUILD_ERROR) &&', '')
 
     expect(caughtBy(mutant)).toContain('a signal before the build error was printed')
+  })
+
+  it('M-exit-one: a predicate that takes exit 1 with no line of Nave is caught by its controls', async () => {
+    const mutant = await variant(
+      'if (!run.output.includes(NAVE_STOP)) return false',
+      'if (run.code !== 1 && !run.output.includes(NAVE_STOP)) return false',
+    )
+
+    expect(caughtBy(mutant)).toEqual([
+      'exit code 1 with no line of Nave on Turbopack 16.2.0',
+      'exit code 1 with no line of Nave on webpack',
+      'exit code 1 with no line of Nave on the newest Next.js',
+    ])
   })
 })

@@ -4,8 +4,8 @@
  * core's layer order reader. A route whose layers are out of Nave's order stops the build, but
  * only when the list was read whole; a route the check cannot vouch for is named in a warning, one
  * warning per reason listing the routes. A build whose CSS holds Nave's atoms and where no App
- * Router route registers all seven of Nave's layers gets one warning, which names the app whose
- * Nave CSS only the Pages Router loads and otherwise says the lists could not be read.
+ * Router route registers all seven of Nave's layers gets one warning, which says this is expected
+ * when only the Pages Router loads Nave's CSS, and otherwise that the lists could not be read.
  */
 import type { LayerOrder, LayerOrderEntry } from '@navecss/core/collect'
 
@@ -192,6 +192,7 @@ function warningsOf(
     listed
       .filter((item) => item.reason === reason)
       .map((item) => (isLabelled ? `${item.route} (${item.label})` : item.route))
+      .filter((route, index, all) => all.indexOf(route) === index)
   const warnings: string[] = []
   const some = routesOf('some', false)
   if (some.length > 0) warnings.push(nextSomeLayers(some))

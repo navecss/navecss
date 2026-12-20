@@ -205,43 +205,16 @@ export interface Scope {
 }
 
 /**
- * Whether `file` starts Next.js: it, or a module it reaches through relative imports that lie
- * under `scope.within`, is one of `targets`, uses `nextCommand`, or loads a module by a path it
- * computes, unless it is one of `scope.knownLoads`.
+ * Whether `file` is a target, or reaches one through relative imports that lie under `within`.
+ * `isTarget` is the test of one file, read before its imports are followed.
  */
-export function isStartingNext(
+function isReached(
   file: string,
-  targets: readonly string[],
-  scope: Scope,
-  seen = new Set<string>(),
-): boolean {
-  if (targets.includes(file)) return true
-  if (seen.has(file) || !EXTENSIONS.includes(path.extname(file))) return false
-  seen.add(file)
-  const { hasComputedLoad, isUsingNextCommand, specifiers } = referencesOf(file)
-  if (isUsingNextCommand || (hasComputedLoad && scope.knownLoads?.includes(file) !== true))
-    return true
-  return specifiers
-    .map((specifier) => resolveRelative(file, specifier))
-    .some(
-      (reached) =>
-        reached !== undefined &&
-        !path.relative(scope.within, reached).startsWith('..') &&
-        isStartingNext(reached, targets, scope, seen),
-    )
-}
-
-/**
- * Whether `file` is, or reaches through relative imports that lie under `within`, one of
- * `targets`. A computed load is not followed.
- */
-export function isReaching(
-  file: string,
-  targets: readonly string[],
   within: string,
+  isTarget: (file: string) => boolean,
   seen = new Set<string>(),
 ): boolean {
-  if (targets.includes(file)) return true
+  if (isTarget(file)) return true
   if (seen.has(file) || !EXTENSIONS.includes(path.extname(file))) return false
   seen.add(file)
   return referencesOf(file)
@@ -250,6 +223,28 @@ export function isReaching(
       (reached) =>
         reached !== undefined &&
         !path.relative(within, reached).startsWith('..') &&
-        isReaching(reached, targets, within, seen),
+        isReached(reached, within, isTarget, seen),
     )
+}
+
+/**
+ * Whether `file` starts Next.js: it, or a module it reaches through relative imports that lie
+ * under `scope.within`, is one of `targets`, uses `nextCommand`, or loads a module by a path it
+ * computes, unless it is one of `scope.knownLoads`.
+ */
+export function isStartingNext(file: string, targets: readonly string[], scope: Scope): boolean {
+  return isReached(file, scope.within, (one) => {
+    if (targets.includes(one)) return true
+    if (!EXTENSIONS.includes(path.extname(one))) return false
+    const { hasComputedLoad, isUsingNextCommand } = referencesOf(one)
+    return isUsingNextCommand || (hasComputedLoad && scope.knownLoads?.includes(one) !== true)
+  })
+}
+
+/**
+ * Whether `file` is, or reaches through relative imports that lie under `within`, one of
+ * `targets`. A computed load is not followed.
+ */
+export function isReaching(file: string, targets: readonly string[], within: string): boolean {
+  return isReached(file, within, (one) => targets.includes(one))
 }
