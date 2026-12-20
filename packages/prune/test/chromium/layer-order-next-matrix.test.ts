@@ -39,6 +39,7 @@ import { remedyProblems } from '../helpers/layer-order-next-remedy.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { NEXT_ROOT } from '../helpers/next-process.ts'
+import { isStopBuild } from '../helpers/next-stop.ts'
 import { loadVariant, removeVariants } from '../layer-order-next-variant.ts'
 
 const TIMEOUT = 900_000
@@ -128,7 +129,7 @@ describe.skipIf(SKIP !== undefined)(
             `AC-layer-order-guard-14: ${fixture} fails the build, and the browser and the check agree it is inverted`,
             async () => {
               const run = await guardedBuild(cell, fixture)
-              expect(run.code, run.output).toBe(1)
+              expect(isStopBuild(run, cell), run.output).toBe(true)
               const [line] = checkLines(run.output)
               expect(line, run.output).toBeDefined()
               expect(checkLines(run.output)).toHaveLength(1)
@@ -179,7 +180,7 @@ describe.skipIf(SKIP !== undefined)(
           'AC-layer-order-guard-14: a root layout in a route group is named app/(shop)/layout',
           async () => {
             const run = await guardedBuild(cell, 'group')
-            expect(run.code, run.output).toBe(1)
+            expect(isStopBuild(run, cell), run.output).toBe(true)
             const [line] = checkLines(run.output)
             expect(line, run.output).toContain('the first import of app/(shop)/layout.')
           },
@@ -217,7 +218,10 @@ describe.skipIf(SKIP !== undefined)(
                 })
                 writeFixture(app, fixture)
                 const run = await app.next(['build', ...cell.flags])
-                expect(run.code, run.output).toBe(fixture === 'bad' ? 1 : 0)
+                expect(
+                  fixture === 'bad' ? isStopBuild(run, cell) : run.code === 0,
+                  run.output,
+                ).toBe(true)
                 // The marker is the control: the recorder does run on the build that passes.
                 expect(existsSync(marker), run.output).toBe(fixture === 'good')
               } finally {

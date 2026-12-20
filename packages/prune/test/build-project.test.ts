@@ -37,10 +37,13 @@ const STAND_IN = new Set([
 const STARTERS = ['next-app.ts', 'next-dev.ts'].map((name) => path.join(TEST, 'helpers', name))
 
 /**
- * Modules whose one computed load is a copy of this package's own `src` modules, written with a
- * change for a scratch variant of the check: it reaches no helper that starts Next.js.
+ * Modules whose one computed load is a copy of one of this package's own modules, written with a
+ * change for a scratch variant: it reaches no helper that starts Next.js.
  */
-const KNOWN_LOADS = [path.join(TEST, 'layer-order-next-variant.ts')]
+const KNOWN_LOADS = [
+  path.join(TEST, 'layer-order-next-variant.ts'),
+  path.join(TEST, 'next-stop.test.ts'),
+]
 
 /**
  * The test files under `directory`, as paths relative to the package.

@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import type { NextApp } from '../helpers/next-app.ts'
+import type { NextApp, Run } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 
 import { checkLayerOrder } from '../../src/layer-order.ts'
@@ -25,6 +25,7 @@ import {
 import { CX } from '../helpers/layer-order-probes.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { isStopBuild } from '../helpers/next-stop.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -82,11 +83,11 @@ async function build(
   cell: Cell,
   config: string | undefined,
   prepare: (app: NextApp) => void,
-): Promise<{ app: NextApp; code: number | null; output: string }> {
+): Promise<Run & { app: NextApp }> {
   const app = createNextApp(config, { nextRoot: await nextRootOf(cell) })
   prepare(app)
   const run = await app.next(['build', ...cell.flags])
-  return { app, code: run.code, output: run.output }
+  return { ...run, app }
 }
 
 describe.skipIf(SKIP !== undefined)(
@@ -98,7 +99,7 @@ describe.skipIf(SKIP !== undefined)(
         async () => {
           const guarded = await build(cell, undefined, prepareMixed)
           try {
-            expect(guarded.code, guarded.output).toBe(1)
+            expect(isStopBuild(guarded, cell), guarded.output).toBe(true)
             const lines = checkLines(guarded.output)
             expect(lines, guarded.output).toHaveLength(1)
             expect(lines[0]).toContain('the layers on route / are out of')

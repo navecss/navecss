@@ -4,7 +4,7 @@
  * that names a route twice, and a project whose own path below Turbopack's root spells the app
  * directory's name.
  */
-import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -21,6 +21,7 @@ import {
   routeListing,
   runOrderCheck,
   SHAPES,
+  writeBuildFile,
 } from './helpers/layer-order-next.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 
@@ -53,7 +54,8 @@ function filesUnder(directory: string, extensions: readonly string[]): string[] 
  */
 function asStringItem(file: string, item: string): void {
   const text = readFileSync(file, 'utf8')
-  const changed = text.replace(`{"path":"${item}","inlined":false}`, () => `"${item}"`)
+  const written = JSON.stringify(item).slice(1, -1)
+  const changed = text.replace(`{"path":"${written}","inlined":false}`, () => `"${written}"`)
   if (changed === text) throw new Error(`${file} lists no item with the path "${item}"`)
   writeFileSync(file, changed)
 }
@@ -121,9 +123,10 @@ describe('AC-layer-order-guard-28: the check runs no code from a manifest', () =
 
       expect(printed.error).toBeUndefined()
       expect(printed.errors).toEqual([])
-      expect(printed.warnings).toHaveLength(1)
-      expect(printed.warnings[0]).toMatch(BUILD_LEVEL)
-      expect(printed.warnings[0]).not.toContain('/shop')
+      expect(printed.warnings).toHaveLength(2)
+      expect(printed.warnings[0]).toContain('server/app/shop/page_client-reference-manifest.js')
+      expect(printed.warnings[1]).toMatch(BUILD_LEVEL)
+      expect(printed.warnings[1]).not.toContain('/shop')
     })
 
     it('control: the same manifest with the value as a literal is read, and the inverted route stops the build', async () => {
@@ -170,6 +173,10 @@ describe('AC-layer-order-guard-15: a listed path that is not a file is an unread
       ['an empty string', '', 'string'],
       ['a dot as a string', '.', 'string'],
       ['a directory as a string', 'static/css', 'string'],
+      ['a NUL byte', 'static/a\u{0}b.css', 'object'],
+      ['a name over 255 bytes', `static/${'x'.repeat(300)}.css`, 'object'],
+      ['a NUL byte as a string', 'static/a\u{0}b.css', 'string'],
+      ['a name over 255 bytes as a string', `static/${'x'.repeat(300)}.css`, 'string'],
     ])(
       'AC-layer-order-guard-15: %s ahead of a real stylesheet warns once and neither throws nor stops the build (%s)',
       async (_name, item, form) => {
@@ -189,6 +196,34 @@ describe('AC-layer-order-guard-15: a listed path that is not a file is an unread
     )
   })
 })
+
+describe.skipIf(process.getuid?.() === 0)(
+  'AC-layer-order-guard-15: a listed path the process may not open is an unreadable entry',
+  () => {
+    describe.each(SHAPES)('%s keys', (shape) => {
+      it('AC-layer-order-guard-15: a stylesheet in a directory it may not search ahead of a real one warns once and neither throws nor stops the build', async () => {
+        const item = 'locked/a.css'
+        const spec = { shape, routes: [routeListing('shop', [item, LAYERS_FILE])] }
+        const project = await nextBuild(spec)
+        writeBuildFile(project, item, '.a {\n  color: red;\n}\n')
+        const locked = path.join(project.dir, '.next/locked')
+        chmodSync(locked, 0o000)
+        try {
+          const printed = await runOrderCheck(project)
+
+          expect(printed.error).toBeUndefined()
+          expect(printed.errors).toEqual([])
+          expect(printed.warnings).toHaveLength(1)
+          expect(printed.warnings[0]).toMatch(NOT_CHECKED)
+          expect(printed.warnings[0]).toContain(`1 App Router route: /shop (${item})`)
+          expect(printed.warnings[0]).toContain('not in .next')
+        } finally {
+          chmodSync(locked, 0o755)
+        }
+      })
+    })
+  },
+)
 
 describe('AC-layer-order-guard-14: one inverted route is one stop', () => {
   describe.each(SHAPES)('%s keys', (shape) => {

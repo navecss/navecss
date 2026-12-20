@@ -11,6 +11,7 @@ import {
   nextMissingFile,
   nextOtherEntry,
   nextSomeLayers,
+  nextUnreadableManifest,
   nextUnreadableVersion,
 } from '../src/layer-order-texts.ts'
 import { loadVariant, removeVariants } from './layer-order-next-variant.ts'
@@ -311,5 +312,41 @@ describe('AC-layer-order-guard-40: M-always and M-never on the Next message', ()
         conditions: [],
       }),
     ).toBe(inversion('app/layout', []))
+  })
+})
+
+describe('AC-layer-order-guard-32: the warning of the manifest files the build could not read', () => {
+  const FILE = 'server/app/shop/page_client-reference-manifest.js'
+  const OTHER = 'server/app/ok/page_client-reference-manifest.js'
+
+  it('prints exactly the text for one file', () => {
+    expect(nextUnreadableManifest([FILE], '.next', '16.5.1')).toBe(
+      `withNave(): the layer order was not checked on the App Router routes in 1 file under .next that the build could not read: ${FILE}. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Report it to @navecss/prune with this output: this build ran Next.js 16.5.1. Nothing checks the order on those routes: keep @navecss/core/layers the first import of each root layout. See "Layer order" in the @navecss/prune README: ${README_PRUNE}`,
+    )
+  })
+
+  it('lists every file once, with the plural noun and the directory', () => {
+    const text = nextUnreadableManifest([FILE, OTHER], DIST, VERSION)
+
+    expect(text).toContain(
+      `in 2 files under ${DIST} that the build could not read: ${FILE}, ${OTHER}.`,
+    )
+    expect(text.split(FILE)).toHaveLength(2)
+    expect(text.split(VERSION)).toHaveLength(2)
+    expect(text).not.toMatch(/undefined|\$\{/u)
+  })
+
+  it('never says to run the build again, to restate the layers or to add an inline <style>', () => {
+    const text = nextUnreadableManifest([FILE], DIST, VERSION)
+
+    expect(text).not.toMatch(/again|rebuild|next build|inline|<style>/iu)
+    expect(text).not.toContain("@import url('@navecss/core/layers')")
+    expect(text).toContain('Report it to @navecss/prune')
+  })
+
+  it('opens as the per-reason warnings do, so the build-level text rows still match it', () => {
+    expect(nextUnreadableManifest([FILE], DIST, VERSION)).toMatch(
+      /^withNave\(\): the layer order was not checked on /u,
+    )
   })
 })

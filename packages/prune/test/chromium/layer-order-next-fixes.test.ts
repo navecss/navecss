@@ -7,7 +7,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import type { NextApp } from '../helpers/next-app.ts'
+import type { NextApp, Run } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
@@ -22,6 +22,7 @@ import {
 } from '../helpers/layer-order-next-apps.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { isStopBuild } from '../helpers/next-stop.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -114,7 +115,7 @@ async function buildWith(
   files: Record<string, string>,
   isServed: boolean,
   route = '/',
-): Promise<{ code: number | null; output: string; verdict?: 'holds' | 'inverted' }> {
+): Promise<Run & { verdict?: 'holds' | 'inverted' }> {
   const app = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
   try {
     // A file may stand where the app has its own layout and page: those go first.
@@ -173,7 +174,7 @@ describe.skipIf(SKIP !== undefined)(
           `AC-layer-order-guard-40: ${cell.name}: row ${row.name} (${row.title}): the message ${row.conditions.length > 0 ? 'holds the condition clause' : 'holds no condition clause'}, and the layers import first clears it`,
           async () => {
             const built = await buildWith(cell, offenderFiles(row.css, false), false)
-            expect(built.code, built.output).toBe(1)
+            expect(isStopBuild(built, cell), built.output).toBe(true)
             const [line] = checkLines(built.output)
             expect(line, built.output).toBeDefined()
             expect(line).toContain('@layer overrides is registered in')
@@ -212,7 +213,7 @@ describe.skipIf(SKIP !== undefined)(
           // build fails and the browser, which never registers the layers, holds.
           const never = `@media (min-width: 99999px) {\n${BODY}}\n`
           const built = await buildWith(cell, offenderFiles(never, false), false)
-          expect(built.code, built.output).toBe(1)
+          expect(isStopBuild(built, cell), built.output).toBe(true)
           expect(squeezed(checkLines(built.output)[0] ?? '')).toContain('min-width:99999px')
           const held = await browserOf(cell, offenderFiles(never, false))
           expect(verdictOrThrow(held, `the false condition on ${cell.name}`)).toBe('holds')
@@ -351,7 +352,7 @@ describe.skipIf(SKIP !== undefined)(
             ]),
           }
           const fixed = await buildWith(cell, files, false)
-          expect(fixed.code, fixed.output).toBe(1)
+          expect(isStopBuild(fixed, cell), fixed.output).toBe(true)
           expect(checkLines(fixed.output)[0]).toContain('@layer overrides is registered in')
           const display = await browserOf(cell, files)
           // The overrides probe sits in the layer the module registered first, so it loses.

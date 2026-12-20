@@ -184,7 +184,7 @@ describe('AC-layer-order-guard-28: F-silent and F-routes red the row', () => {
   it('AC-layer-order-guard-28: F-silent (no build-level warning) prints nothing on the doctored build', async () => {
     const mutant = await loadVariant({
       'layer-order': [
-        ['if (isUnread) warnings.push(nextUnreadableVersion(nextVersion(dir)))', 'void isUnread'],
+        ['if (isUnread) warnings.push(nextUnreadableVersion(version))', 'void isUnread'],
       ],
     })
     const project = await doctor({ shape: 'turbopack', routes: [goodRoute('one')] }, 'emptied')
@@ -197,8 +197,8 @@ describe('AC-layer-order-guard-28: F-silent and F-routes red the row', () => {
     const mutant = await loadVariant({
       'layer-order': [
         [
-          'if (isUnread) warnings.push(nextUnreadableVersion(nextVersion(dir)))',
-          "if (isUnread) warnings.push(`${nextUnreadableVersion(nextVersion(dir))} Routes: ${routes.map((route) => route.route).join(', ')}`)",
+          'if (isUnread) warnings.push(nextUnreadableVersion(version))',
+          "if (isUnread) warnings.push(`${nextUnreadableVersion(version)} Routes: ${routes.map((route) => route.route).join(', ')}`)",
         ],
       ],
     })

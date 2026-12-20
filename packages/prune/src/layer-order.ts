@@ -16,13 +16,14 @@ import path from 'node:path'
 
 import type { ManifestEntry, RouteManifest } from './layer-order-manifests.ts'
 
-import { hasOwnManifest, routeManifests } from './layer-order-manifests.ts'
+import { hasOwnManifest, readManifestFiles } from './layer-order-manifests.ts'
 import {
   nextExternalImport,
   nextInversion,
   nextMissingFile,
   nextOtherEntry,
   nextSomeLayers,
+  nextUnreadableManifest,
   nextUnreadableVersion,
 } from './layer-order-texts.ts'
 import { builtStylesheets, hasAtomRules } from './output-check.ts'
@@ -60,17 +61,32 @@ type Verdict =
 type Reads = Map<string, LayerOrderEntry>
 
 /**
- * The reader's entry for one listed file: a path that is not a file in the build directory (absent,
- * or a directory) is an unreadable stylesheet.
+ * The text of the file at `absolute`, or `undefined` when it is not a file the process can read: a
+ * path that is absent, a directory, a name the system refuses (a NUL byte, one too long) or a
+ * file it may not open.
+ */
+function textOf(absolute: string): string | undefined {
+  try {
+    return statSync(absolute, { throwIfNoEntry: false })?.isFile() === true
+      ? readFileSync(absolute, 'utf8')
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * The reader's entry for one listed file: a path that is not a readable file in the build
+ * directory is an unreadable stylesheet.
  */
 function entryOfFile(file: string, built: string, reads: Reads): LayerOrderEntry {
   const known = reads.get(file)
   if (known !== undefined) return known
-  const absolute = path.join(built, file)
+  const css = textOf(path.join(built, file))
   const entry: LayerOrderEntry =
-    statSync(absolute, { throwIfNoEntry: false })?.isFile() === true
-      ? { stylesheet: file, css: readFileSync(absolute, 'utf8') }
-      : { stylesheet: file, unreadable: true, mark: MISSING }
+    css === undefined
+      ? { stylesheet: file, unreadable: true, mark: MISSING }
+      : { stylesheet: file, css }
   reads.set(file, entry)
   return entry
 }
@@ -195,7 +211,7 @@ function warningsOf(
  */
 export function checkLayerOrder(dir: string, distDir: string): LayerOrderCheck {
   const built = path.join(dir, distDir)
-  const routes = routeManifests(dir, distDir)
+  const { routes, unread } = readManifestFiles(dir, distDir)
   const reads: Reads = new Map()
   const verdicts = routes.map((route) => ({ route, verdict: verdictOf(route, dir, built, reads) }))
   // A parallel-route slot reads as the route it is a slot of, so it can repeat that route's stop.
@@ -212,6 +228,10 @@ export function checkLayerOrder(dir: string, distDir: string): LayerOrderCheck {
     verdict.kind === 'listed' && !route.isBuiltIn ? [{ route: route.route, ...verdict }] : [],
   )
   const warnings = warningsOf(listed, distDir)
+  const version = nextVersion(dir)
+  // A manifest file of the project's own that could not be read gives no route to check, so it is
+  // named whether or not another route registers all seven.
+  if (unread.length > 0) warnings.push(nextUnreadableManifest(unread, distDir, version))
   // A build with no App Router route of the project's, a Pages Router app included, has no list
   // to read, so it gives no sign that the lists changed. A manifest that could not be run still
   // counts as one, since that is a sign they changed.
@@ -219,6 +239,6 @@ export function checkLayerOrder(dir: string, distDir: string): LayerOrderCheck {
     hasOwnManifest(dir, distDir) &&
     routes.every((route) => !isRegisteringAll(route, built, reads)) &&
     hasAtomRules(builtStylesheets(dir, distDir))
-  if (isUnread) warnings.push(nextUnreadableVersion(nextVersion(dir)))
+  if (isUnread) warnings.push(nextUnreadableVersion(version))
   return { stops, warnings }
 }

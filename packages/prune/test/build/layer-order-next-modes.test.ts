@@ -15,6 +15,7 @@ import {
 } from '../helpers/layer-order-next-apps.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { isStopBuild } from '../helpers/next-stop.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -56,7 +57,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
         async () => {
           // The control: the fixture reaches the case.
           const without = await guardedBuild(cell, 'bad')
-          expect(without.code, without.output).toBe(1)
+          expect(isStopBuild(without, cell), without.output).toBe(true)
 
           const app = createNextApp(INLINE_CSS_CONFIG, { nextRoot: await nextRootOf(cell) })
           try {
@@ -142,7 +143,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
           }
           // The control: the same app with withNave() fails.
           const guarded = await guardedBuild(cell, 'bad')
-          expect(guarded.code, guarded.output).toBe(1)
+          expect(isStopBuild(guarded, cell), guarded.output).toBe(true)
         },
         TIMEOUT,
       )

@@ -83,10 +83,9 @@ export function mChunk(texts: readonly { css: string }[]): Verdict {
 export function readManifestFile(
   file: string,
 ): Record<string, { entryCSSFiles?: Record<string, unknown> }> {
-  return readManifests(readFileSync(file, 'utf8')) as Record<
-    string,
-    { entryCSSFiles?: Record<string, unknown> }
-  >
+  const manifests = readManifests(readFileSync(file, 'utf8'))
+  if (manifests === undefined) throw new Error(`the check cannot read ${file} as data`)
+  return manifests as Record<string, { entryCSSFiles?: Record<string, unknown> }>
 }
 
 /**

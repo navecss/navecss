@@ -65,14 +65,16 @@ function manifestFiles(directory: string): string[] {
 }
 
 /**
- * The manifests a file sets, keyed by the page's path such as `/shop/page`, or none when the file
- * cannot be read. The file is read as data and never run.
+ * The manifests a file sets, keyed by the page's path such as `/shop/page`. The file is read as
+ * data and never run. A file that cannot be read, because it cannot be opened or because its shape
+ * is not one the reader takes, gives `undefined`, so the caller can report it by name instead of
+ * dropping its routes without a word.
  */
-function manifestsIn(file: string): Record<string, unknown> {
+function manifestsIn(file: string): Record<string, unknown> | undefined {
   try {
     return readManifests(readFileSync(file, 'utf8'))
   } catch {
-    return {}
+    return undefined
   }
 }
 
@@ -186,6 +188,14 @@ function routeFrom(
 }
 
 /**
+ * Whether a manifest file is one of the project's own routes, not one Next.js made itself: its
+ * path below `server/app` does not start with `_`.
+ */
+function isOwnFile(app: string, file: string): boolean {
+  return !path.relative(app, file).startsWith('_')
+}
+
+/**
  * Whether the build wrote a manifest for a route of the project's own, one Next.js did not make
  * itself, whether or not the manifest could be read.
  * @param dir The project directory.
@@ -193,7 +203,42 @@ function routeFrom(
  */
 export function hasOwnManifest(dir: string, distDir: string): boolean {
   const app = path.join(dir, distDir, 'server/app')
-  return manifestFiles(app).some((file) => !path.relative(app, file).startsWith('_'))
+  return manifestFiles(app).some((file) => isOwnFile(app, file))
+}
+
+/**
+ * What the build's manifest files gave: every route they describe, and the manifest files of the
+ * project's own that could not be read as data, for any reason, by their path below the build
+ * directory.
+ */
+export interface ManifestReading {
+  readonly routes: RouteManifest[]
+  readonly unread: string[]
+}
+
+/**
+ * Reads every manifest file the build wrote, each once.
+ * @param dir The project directory.
+ * @param distDir The build directory, relative to the project.
+ */
+export function readManifestFiles(dir: string, distDir: string): ManifestReading {
+  const appDirectory = appDirectoryOf(dir)
+  const app = path.join(dir, distDir, 'server/app')
+  const reading: ManifestReading = { routes: [], unread: [] }
+  for (const file of manifestFiles(app)) {
+    const manifests = manifestsIn(file)
+    if (manifests === undefined) {
+      if (isOwnFile(app, file)) {
+        reading.unread.push(path.relative(path.join(dir, distDir), file).split(path.sep).join('/'))
+      }
+      continue
+    }
+    for (const [key, manifest] of Object.entries(manifests)) {
+      const route = routeFrom(key, manifest, { dir, appDirectory })
+      if (route !== undefined) reading.routes.push(route)
+    }
+  }
+  return reading
 }
 
 /**
@@ -202,15 +247,5 @@ export function hasOwnManifest(dir: string, distDir: string): boolean {
  * @param distDir The build directory, relative to the project.
  */
 export function routeManifests(dir: string, distDir: string): RouteManifest[] {
-  const appDirectory = appDirectoryOf(dir)
-  const routes: RouteManifest[] = []
-  const files = manifestFiles(path.join(dir, distDir, 'server/app'))
-  for (const file of files) {
-    const manifests = Object.entries(manifestsIn(file))
-    for (const [key, manifest] of manifests) {
-      const route = routeFrom(key, manifest, { dir, appDirectory })
-      if (route !== undefined) routes.push(route)
-    }
-  }
-  return routes
+  return readManifestFiles(dir, distDir).routes
 }

@@ -47,12 +47,12 @@ const PLAIN_EXTERNAL_TEXT = `@import url('${FONTS_URL}');\n.m {\n  color: red;\n
 const CANNOT_TELL_ENTRY = "if (result.outcome === 'cannot-tell') return cannotTell(result)"
 const PASS = "return { kind: 'pass' }"
 const WARNINGS = 'const warnings = warningsOf(listed, distDir)'
-const BUILD_LEVEL = 'if (isUnread) warnings.push(nextUnreadableVersion(nextVersion(dir)))'
+const BUILD_LEVEL = 'if (isUnread) warnings.push(nextUnreadableVersion(version))'
 const CHAIN = 'const chain = chainNames.map((entry) => ({ entry, files: listed.get(entry) ?? [] }))'
 
 const F_PARTIAL: Mutations = {
   'layer-order': [
-    [': { stylesheet: file, unreadable: true, mark: MISSING }', ": { stylesheet: file, css: '' }"],
+    ['? { stylesheet: file, unreadable: true, mark: MISSING }', "? { stylesheet: file, css: '' }"],
     [
       'readImport: (url) => ({ mark: SCHEME.test(url) ? EXTERNAL : MISSING }),',
       "readImport: () => ({ stylesheet: 'imported.css', css: '' }),",
@@ -375,6 +375,15 @@ describe('AC-layer-order-guard-14: M-wrong-remedy (a message that offers the inl
       'it offers an inline <style> as the fix',
     ])
   })
+
+  it.each(['Put', 'Add', 'Use', 'Place', 'Insert', 'Write'])(
+    'AC-layer-order-guard-14: a message that keeps the true sentence and then says "%s" an inline <style> is still wrong',
+    (verb) => {
+      const message = `${realNextInversion(input)} ${verb} an inline <style> holding that statement in the root layout's <head>.`
+
+      expect(remedyProblems(message)).toEqual(['it offers an inline <style> as the fix'])
+    },
+  )
 })
 
 /**

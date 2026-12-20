@@ -16,6 +16,7 @@ import {
   nextMissingFile,
   nextOtherEntry,
   nextSomeLayers,
+  nextUnreadableManifest,
   nextUnreadableVersion,
 } from '../src/layer-order-texts.ts'
 import {
@@ -273,6 +274,18 @@ const CHECK_FACTS: readonly Fact[] = [
         'cannot tell that it registers none',
       ),
     drop: 'A route that uses no Nave CSS and imports one this way is\n  named too, since the build cannot tell that it registers none. ',
+  },
+  {
+    name: 'a file in which Next.js lists routes’ stylesheets that the build cannot read: none of its routes is checked whatever CSS they use, one warning names each file and asks for a report with the Next.js version',
+    isPresent: (section) =>
+      hasBlock(
+        section,
+        "cannot read one of the files in which next.js lists routes' stylesheets",
+        'checks none of the routes in that file, whatever css they use',
+        'warns once, naming each such file',
+        'report it with your next.js version',
+      ),
+    drop: "If the build cannot read one of the files in which Next.js lists routes' stylesheets, it checks\nnone of the routes in that file, whatever CSS they use, and warns once, naming each such file and\nasking you to report it with your Next.js version.",
   },
   {
     name: 'if no App Router route registers all seven while the build holds Nave’s atoms, it warns once: expected when only the Pages Router loads Nave’s CSS, otherwise the order could not be read for this version',
@@ -579,6 +592,11 @@ function nextTexts(): string[] {
     nextOtherEntry(ROUTES_ONE),
     nextExternalImport(ROUTES_THREE),
     nextMissingFile(ROUTES_ONE, '.next'),
+    nextUnreadableManifest(
+      ['server/app/shop/page_client-reference-manifest.js'],
+      '.next',
+      '16.0.0',
+    ),
     nextUnreadableVersion('16.0.0'),
   ]
 }

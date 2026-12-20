@@ -106,6 +106,10 @@ const WRAPPED_CONFIG = [
 export interface Run {
   readonly code: number | null
   /**
+   * The signal that ended the process, when a signal did; `code` is then `null`.
+   */
+  readonly signal: NodeJS.Signals | null
+  /**
    * stdout and stderr together.
    */
   readonly output: string
@@ -184,7 +188,7 @@ function runNext(args: readonly string[], cwd: string, nextRoot: string): Promis
     child.stdout.on('data', (chunk: Buffer) => (output += chunk.toString()))
     child.stderr.on('data', (chunk: Buffer) => (output += chunk.toString()))
     child.once('error', reject)
-    child.once('close', (code) => resolve({ code, output }))
+    child.once('close', (code, signal) => resolve({ code, signal, output }))
   })
 }
 

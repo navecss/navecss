@@ -106,6 +106,10 @@ goes on. Two of these reasons are worth knowing:
   named too, since the build cannot tell that it registers none. The warning says to load it with
   a `<link>` in the root layout instead.
 
+If the build cannot read one of the files in which Next.js lists routes' stylesheets, it checks
+none of the routes in that file, whatever CSS they use, and warns once, naming each such file and
+asking you to report it with your Next.js version.
+
 If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.
 That is expected, with nothing to report, when only the Pages Router loads Nave's CSS and the App
 Router routes use none of it; otherwise the order could not be read for this version of Next.js. A

@@ -15,7 +15,13 @@ import type * as LayerOrder from '../src/layer-order.ts'
 const SRC = path.resolve(import.meta.dirname, '../src')
 const PACKAGE_DIRECTORY = path.resolve(import.meta.dirname, '..')
 
-const COPIED = ['hook', 'layer-order', 'layer-order-manifests', 'layer-order-texts'] as const
+const COPIED = [
+  'hook',
+  'layer-order',
+  'layer-order-manifest-data',
+  'layer-order-manifests',
+  'layer-order-texts',
+] as const
 
 export type Copied = (typeof COPIED)[number]
 
@@ -56,7 +62,7 @@ function mutated(name: string, text: string, mutations: readonly Mutation[]): st
 }
 
 /**
- * Writes scratch copies of the check's four source files into a scratch directory, with the
+ * Writes scratch copies of the check's five source files into a scratch directory, with the
  * replacements applied and the imports among them pointed at the copies and the rest at `src/`,
  * and returns what the copies export. `removeVariants()` deletes them.
  */

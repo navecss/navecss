@@ -17,6 +17,7 @@ import {
 } from '../helpers/layer-order-next-apps.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { isStopBuild } from '../helpers/next-stop.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -99,7 +100,7 @@ describe.skipIf(SKIP !== undefined)(
             app.write({ 'app/about/page.jsx': PAGE })
             const run = await app.next(['build', ...cell.flags])
 
-            expect(run.code, run.output).toBe(1)
+            expect(isStopBuild(run, cell), run.output).toBe(true)
             const lines = checkLines(run.output)
             expect(lines, run.output).toHaveLength(2)
             expect(lines.some((line) => line.includes('the layers on route / are out of'))).toBe(

@@ -6,6 +6,11 @@
  */
 
 /**
+ * A verb that offers something, then an inline `<style>` in the same sentence.
+ */
+const OFFERS_STYLE = /\b(?:add|insert|place|put|use|write)\b[^.]*<style>/iu
+
+/**
  * What is wrong with the remedy a stop message gives.
  */
 export function remedyProblems(message: string): string[] {
@@ -17,6 +22,6 @@ export function remedyProblems(message: string): string[] {
   if (!message.includes('inline <style> does not fix')) {
     problems.push('it does not say an inline <style> does not fix the order')
   }
-  if (/put .*<style>/iu.test(message)) problems.push('it offers an inline <style> as the fix')
+  if (OFFERS_STYLE.test(message)) problems.push('it offers an inline <style> as the fix')
   return problems
 }

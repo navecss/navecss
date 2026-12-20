@@ -81,6 +81,24 @@ export function nextMissingFile(routes: readonly string[], dist: string): string
 }
 
 /**
+ * Next, once per build: files that list the stylesheets of the project's own App Router routes,
+ * which the build could not read, whatever the reason (a shape the reader does not take, a file it
+ * could not open). Each is listed by its path under the build directory, such as
+ * `server/app/shop/page_client-reference-manifest.js`, since the routes it holds are known only by
+ * reading it. `version` is the Next.js version the build ran. The text never says to run the build
+ * again, since the same Next.js writes the same shape on the next build, and never offers the
+ * inline statement.
+ */
+export function nextUnreadableManifest(
+  files: readonly string[],
+  dist: string,
+  version: string,
+): string {
+  const count = `${files.length} ${files.length === 1 ? 'file' : 'files'}`
+  return `withNave(): the layer order was not checked on the App Router routes in ${count} under ${dist} that the build could not read: ${files.join(', ')}. ${NOT_DOCUMENTED} Report it to @navecss/prune with this output: this build ran Next.js ${version}. Nothing checks the order on those routes: keep @navecss/core/layers the first import of each root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+}
+
+/**
  * Next, once per build: no App Router route registers all seven while the build's CSS holds Nave's
  * atoms. That is expected when only the Pages Router loads Nave's CSS, and otherwise a sign that
  * the App Router's lists changed. `version` is the Next.js version the build ran.
