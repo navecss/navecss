@@ -857,7 +857,7 @@ describe('AC-layer-order-guard-27 (core): the core changeset names the reader’
   })
 
   it('control: a last paragraph that does not name @navecss/prune reds the row', () => {
-    const copy = text.replace("this check and `@navecss/prune`'s\nuse", 'this check uses')
+    const copy = text.replace(loose("this check and `@navecss/prune`'s use"), 'this check uses')
 
     expect(copy).not.toBe(text)
     expect(lastParagraph(copy)).not.toContain('@navecss/prune')
