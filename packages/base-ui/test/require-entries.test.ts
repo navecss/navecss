@@ -73,7 +73,7 @@ function runTool(command: string, args: string[], cwd?: string): string {
  */
 function tarballFilename(raw: string): string {
   const parsed: unknown = JSON.parse(raw)
-  const entries: unknown[] = Array.isArray(parsed) ? parsed : Object.values(parsed as object)
+  const entries: unknown[] = Array.isArray(parsed) ? parsed : Object.values(parsed ?? {})
   const entry = entries[0]
   if (entry === null || typeof entry !== 'object') {
     throw new Error('npm pack --json produced no tarball entry')
@@ -122,10 +122,10 @@ function isInstalledIn(directory: string, dependency: string): boolean {
 /**
  * Packs the workspace package `name` and unpacks it at `node_modules/@navecss/<name>` in the
  * scratch project, then installs what its packed manifest depends on and peers on: an `@navecss`
- * package the same way, anything else by a link. An optional dependency or peer is linked when the
- * workspace package has it installed and skipped when it does not; a required one must be there. A copy, not a symlink: Node resolves a module
- * from its real path, and an entry reaches the packages it imports from beside it in
- * `node_modules`.
+ * package the same way, always, and anything else by a link. A non-`@navecss` dependency or peer
+ * marked optional is linked when the workspace package has it installed and skipped when it does
+ * not; a required one must be there. A copy, not a symlink: Node resolves a module from its real
+ * path, and an entry reaches the packages it imports from beside it in `node_modules`.
  */
 function install(name: string): void {
   const target = installedDirectory(name)
