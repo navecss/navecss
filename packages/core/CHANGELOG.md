@@ -1,5 +1,138 @@
 # @navecss/core
 
+## 0.7.0
+
+### Minor Changes
+
+- 9ec184b: Some Vite builds that passed before this release now fail, when the plugin ships only the atoms it reads a use for (the default, `atomic: 'used'`). Each failure is a take the build cannot read through, so a Nave class named through it could ship with no rule while the build passed: a `createRequire()` of a JavaScript module of a package that uses Nave, a file of your own project included; and, in a package listed in `keepFor`, a `createRequire()` of one of its own JavaScript files whose result it hands on, or a take of `cx` through a specifier of its own that it hands on. The fix is to `import` the specifier instead where the code is yours to change; otherwise set `atomic: 'all'` in `navePlugin()` to ship every atom.
+
+  The Vite plugin now fails the build on a `createRequire()` of a JavaScript module of a package that uses Nave, such as `createRequire(import.meta.url)('@acme/ui/cn.js')`, in any module of the build outside Nave's own packages and outside a package listed in `keepFor`. Vite leaves a module required that way out of the module graph, so the plugin never read it, and a class any `cx()` call in it renders had no rule. The plugin judges the package by its name and its `package.json`, not by what the required module does, so a required module that hands out no `cx` fails the same way.
+
+  A package uses Nave when `keepFor` lists it, when its `package.json` declares `@navecss/core` in `dependencies`, `peerDependencies` or `optionalDependencies`, or when it declares there another package that uses Nave, whether or not it re-exports anything from it. Nave's own `@navecss/` packages do not count (a `createRequire()` of `@navecss/core/cx` itself is judged as a `require()` of it).
+
+  A required file outside `node_modules`, such as one of your own files or a workspace package's, belongs to the nearest `package.json` above it that has a name, or to your project's own (the nearest `package.json` at or above Vite's `root`) if none comes before it. Your project's own package always uses Nave, since its build runs the plugin, and any other is judged by the rule above. A `package.json` with no name on the way up that declares a package in one of those three fields is judged by the same rule, and the take fails when it uses Nave, whatever the file's package is. One with no name that declares none, such as a `{"type": "module"}` in a `dist` folder, is passed over.
+
+  A module of a package listed in `keepFor` that requires a JavaScript file of its own package through `createRequire()` and hands on what it returns (exports it, stores it or passes it on) fails the build too, whatever your code takes from the package. `keepFor` stands in for the package's own calls, those in the files it requires included, but the build does not read the file `createRequire()` reaches, so it cannot tell whether the value handed on is Nave's `cx`; if it is, a call your code makes through it names classes that ship with no rule. No `keepFor` or `cxModules` entry clears it. The file is the package's own when the one Node's `require()` loads from the requiring module lies inside the package's installed directory, links followed, and not inside a `node_modules` folder within it, where a dependency of the package is installed. A take whose result is used only in calls, or one of a `.json` or `.node` file, still builds. A listed package's `createRequire()` of a module of another package is not part of this check.
+
+  Each failure names the module and each specifier it requires that way, and says to `import` the specifier instead, so the build reads what it names; where the requiring module is one you cannot change, such as a dependency's, or the specifier does not load through `import`, it says to ship every atom with `atomic: 'all'`. These lines are part of the same error as the build's other end-of-build problems, after them.
+
+  A required file is JavaScript unless it ends in `.json` or `.node`, as for Node's `require()`. A `createRequire()` of a Node built-in, of a `.json` or `.node` file (such as a `package.json`), or of a package that does not use Nave still builds, even a CommonJS one whose `exports` has only a `require` entry, as does `require.resolve()`. A `createRequire` imported under another name is read the same way.
+
+  A package listed in `keepFor` that takes `cx` through a specifier of its own that resolves to Nave's file, such as a `#cx` subpath import, by a static `import` or `export ... from`, and hands it on (`export { cx as cn } from '#cx'`, `export * from '#cx'`, `export * as n from '#cx'`, or an imported `cx` or namespace stored, exported, bound or passed on), now fails the build whatever your code takes from the package, with the message a `require()` of it gets. Before, it built green with the atoms of your calls through it missing. No `keepFor` or `cxModules` entry clears it; `atomic: 'all'` builds it. Used as calls only, including `m.cx(...)` and `m?.cx(...)` through a namespace import, it is the package's own call, as before. A `createRequire()` take of such a specifier is judged by the file Node's `require()` loads for it, a `require()` take by that file or the one Vite resolves, and an `import` by the one Vite resolves: a `#cx` that `require()` maps to Nave's `cx` is a take of it by `createRequire()` and `require()` whatever it maps for `import`, and one that maps `require` to another file is no take of it by `createRequire()`.
+
+- ca93911: Every JavaScript entry point of `@navecss/core` now also loads through `require()` on Node 22.18 or later. `@navecss/core/cx`, `@navecss/core/atoms`, `@navecss/core/vite`, `@navecss/core/lightningcss`, `@navecss/core/check` and `@navecss/core/collect` each gained a `default` export condition beside `import`, naming the same file. Before, a `require()` of any of them failed with `ERR_PACKAGE_PATH_NOT_EXPORTED`, so a CommonJS file, or a tool that loads its configuration through a CommonJS loader, could not use them. `import` is unchanged, and there is still no CommonJS build: `require()` returns the ES module itself. `@navecss/core/postcss` already loaded through `require()` and is unchanged. The README's requirements now say this, with the TypeScript settings that type-check a `require()` of an entry point.
+
+  The Vite plugin reads the new route too. A module of a package listed in `keepFor` that requires `@navecss/core/cx` and only calls it is the package's own call, as before. One that hands the required `cx` on (re-exports it, as the CommonJS TypeScript writes for `export { cx as cn } from '@navecss/core/cx'` does, stores it or passes it on) now fails the build whatever your code takes from the package, and no `keepFor` entry clears it: the build cannot tell whether a call of yours goes through it. Before this release such a package could not be built at all, because the `require()` did not resolve; `atomic: 'all'` now builds it. The same holds when the package takes `cx` through a specifier of its own that resolves to Nave's file, such as a `#cx` subpath import, by `require()`, `createRequire()` or a dynamic import: used as calls only it is the package's own call, and handed on it fails the build. A dynamic import handed on this way built green with the atom missing before this release too.
+
+  Because `@navecss/core/cx` now loads through `require()`, a module that takes `cx` through Node's `createRequire()` (`createRequire(import.meta.url)('@navecss/core/cx')`) now runs, where before it failed at the require. Vite leaves a module required that way out of the module graph, so the plugin did not see those calls, and the classes they render had no rule: server-rendered markup carried them with nothing in the stylesheet. The plugin now reads such a take from the module that makes it, in the client and in a server build. Outside a package listed in `keepFor` (where the rule above applies), it fails the build with the same message a plain `require()` of `cx` gets: import `cx` from `@navecss/core/cx` where it is called. A `createRequire` imported under another name (`import { createRequire as load } from 'node:module'`) is read the same way. A `createRequire()` result under a TypeScript assertion (`as`, `satisfies` or `!`), or a require function asserted where it is called (`(r as NodeRequire)('@navecss/core/cx')`), is read the same way. Other renamings are still not read, such as one assigned to another name (`const r = createRequire; r(import.meta.url)(...)`).
+
+- 5c036aa: `vite build` now fails on a page whose stylesheets register Nave's layers out of order, where it
+  passed before. For each HTML page the build writes, `navePlugin()` from `@navecss/core/vite` reads
+  the page's inline styles and stylesheets in the order the page loads them and replays the layers
+  they register. If one of them registers a layer of Nave's before Nave's layers are registered,
+  which inverts the order your CSS is written against, the build fails and names the page, the
+  stylesheet and the layer. To fix it, import `@navecss/core/layers` first in your entry, before
+  anything that brings a stylesheet. A layer of your own registered ahead of Nave's is still allowed.
+  A `@layer` inside `@media` or `@supports` counts even where its condition is false, so a page that
+  registers one there ahead of Nave's fails too; the same fix clears it. Where a page loads a
+  stylesheet from another site's URL before Nave's layers are registered, by a `<link>` or by an
+  `@import` in its CSS, the plugin cannot read it, so it warns, naming the page and the URL, and the
+  build goes on: Nave's order statement in a `<style>` first in the page's `<head>` fixes it. A page
+  that registers some of Nave's seven layers and not all gets a warning too, unless it registers
+  only the two token layers. A build whose HTML pages Vite
+  does not write, such as Astro's, is not checked, and neither is the dev server.
+
+  `@navecss/core/collect` exports `replayLayerOrder()`, the reader this check and `@navecss/prune`'s
+  use: it takes a page's stylesheets, in order, and says whether they register Nave's layers in
+  order. The subpath is not meant for application code.
+
+- 1fd80f8: `navePlugin()` from `@navecss/core/vite` now sets Vite's `build.cssTarget` to Nave's browser floor,
+  Chrome and Edge 125, Firefox 128 and Safari 18, when your config sets neither `build.cssTarget` nor
+  `build.target`. Under `css.transformer: 'lightningcss'` it also sets `css.lightningcss.targets` to
+  the floor when your config sets none, since `build.cssTarget` alone still rewrites `light-dark()`
+  under that transformer. A project that runs the plugin needs neither line in its config, and a line
+  already there keeps working.
+
+  Vite's own default targets older browsers, so for a project that set neither key the build now
+  writes all of its CSS for the floor, your own included:
+
+  - `light-dark()` is kept, in Nave's colours and in yours. The build used to rewrite every one into
+    an emulation that a `color-scheme` set from script, or on part of the page, does not switch.
+  - CSS nesting is kept, where the build used to flatten it.
+  - `-webkit-backdrop-filter` and `-webkit-mask-image` are no longer added beside `backdrop-filter`
+    and `mask-image`, and ones you wrote are removed, since the floor does not need them.
+  - Under `'lightningcss'`, Lightning CSS no longer lowers nesting before `@nave` is expanded, so the
+    directive behaves as it does under the default transformer. In
+    `.a { &:hover { color: red; } display: grid; @nave block; }`, `block` now wins where `grid` did.
+    A rule written after a directive, such as `&:focus { outline: none }` after `focusRing`, now gets
+    the order warning. And the error for a directive in a group rule nested in a style rule names the
+    `& { @nave ...; }` workaround again.
+
+  A `build.cssTarget` or `build.target` you set yourself is used as you wrote it, and so is a
+  `css.lightningcss.targets` of your own. Vite uses `build.target` for CSS when `build.cssTarget` is
+  unset, so a project that sets only `build.target`, for its JavaScript, keeps the CSS that target
+  gives: `'es2020'` still rewrites `light-dark()` and flattens nesting. Set `build.cssTarget` beside
+  it, to the floor or above, to keep Nave's colours.
+
+  To keep the CSS your build wrote before, set `build: { target: 'baseline-widely-available' }`, which
+  is Vite's own default and changes nothing for your JavaScript. Under `'lightningcss'`, also set
+  `css.lightningcss.targets` to the targets Vite used by default:
+
+  ```ts
+  // vite.config.ts
+  export default defineConfig({
+    plugins: [navePlugin()],
+    build: { target: 'baseline-widely-available' },
+    css: {
+      transformer: 'lightningcss',
+      lightningcss: {
+        targets: {
+          chrome: 111 << 16,
+          edge: 111 << 16,
+          firefox: 114 << 16,
+          safari: (16 << 16) | (4 << 8),
+          ios_saf: (16 << 16) | (4 << 8),
+        },
+      },
+    },
+  })
+  ```
+
+  `vite build` now prints a warning when a CSS target is below the floor, these two included. The
+  plugin has no option to turn it off, since Nave's colours need the floor whatever the build targets.
+  Vite's `logLevel: 'error'` hides it, along with every other warning.
+
+### Patch Changes
+
+- f793d44: The README's Astro section now names the versions its fixture measures: Astro 7.5.2, with Vite
+  8.4.4 underneath, where it named Astro 7.4.0 and Vite 8.3.5.
+
+  - In `astro dev`, the first paint holds every atom, with `@nave` already expanded, until the page's
+    scripts load; after that the dev server serves what the build would, as far as it has read.
+
+- 19d837d: The `@navecss/core/no-tokens` header now says to set `color-scheme` in a token layer you write
+  yourself, to the schemes its values support. That entry imports no token layer, so nothing else
+  sets it.
+- 57c1610: The PostCSS plugin now reads a declaration's `!important` flag as `true` or `false`. PostCSS
+  leaves the flag unset on a declaration without `!important`, and its types say so from 8.5.34.
+  Building `@navecss/core` from source against that version failed its typecheck; published versions
+  are unaffected, and nothing changes in what the plugin emits.
+- 4e389b2: `navePlugin()`'s return assigns to Vite's `Plugin[]` again on Vite 8.4. Vite 8.4 types the
+  `sources` of a transform's combined source map as `(string | null)[]`, as the source map format
+  allows, and the plugin's own type for that map said `readonly string[]`, so
+  `const plugins: Plugin[] = navePlugin()` failed to type-check with TS2322. Passing it straight to
+  `defineConfig({ plugins: [navePlugin()] })` type-checked and still does. The plugin's type now
+  accepts a `null` source too.
+
+  At run time, when a stylesheet's source map leads a `@nave` problem to a source it lists as
+  `null`, the message now names the stylesheet Vite passed, at its position there, with the line
+  `(position in <file> as processed; the source map names no file for it)`. Before, it named the file
+  `null` (`<sourceRoot>/null` when the map had a `sourceRoot`). A mapping that points past the end of
+  the map's `sources` list is now reported the same way; before, it named the file `undefined`
+  (`<sourceRoot>/undefined` when the map had a `sourceRoot`).
+
+- @navecss/tokens@0.7.0
+
 ## 0.6.0
 
 ### Minor Changes
