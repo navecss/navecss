@@ -11,7 +11,11 @@
  * - Turbopack on 16.5.1: one arrow function called at once, which declares constants
  *   (string prefixes, an array of file names built with `+`, arrays of those) and ends with
  *   `(globalThis.__RSC_MANIFEST ??= {})["/page"] = m;`, where `m` is a literal that names the
- *   constants by `name` and `array[index]`.
+ *   constants by `name` and `array[index]`. Turbopack on 16.5.0 and 16.5.1 writes a long list
+ *   of file names as a call, `r(start, length)`, and such a call can sit in the array that
+ *   `entryCSSFiles` names an element of. Where the array is a literal and the index an integer
+ *   literal, only that element is read, so a call in another element does not make the file
+ *   unreadable.
  *
  * Only the value of `entryCSSFiles` is read. The values of the manifest's other properties are
  * passed over unread, so a call in the module maps (Turbopack writes some) does not make the file
@@ -138,10 +142,34 @@ function plain(node: Extract<Expression, { type: 'Literal' }>): unknown {
 }
 
 /**
- * The value of `object[property]`.
+ * The elements of the array literal a node is, written in place or as a constant of the script,
+ * when each element is an expression. Anything else gives `undefined`.
  */
-function member(node: Extract<Expression, { type: 'MemberExpression' }>, next: Next): unknown {
-  return node.computed ? indexed(next(node.object), next(node.property)) : refuse()
+function elementsOf(node: Expression, scope: Scope): readonly Expression[] | undefined {
+  const literal = node.type === 'Identifier' ? scope.constants.get(node.name) : node
+  if (literal?.type !== 'ArrayExpression') return undefined
+  const { elements } = literal
+  return elements.every((element) => element !== null && element.type !== 'SpreadElement')
+    ? elements
+    : undefined
+}
+
+/**
+ * The value of `object[property]`. Where `object` is an array literal and `property` an integer
+ * literal, only the element it names is read, so what the other elements hold does not matter.
+ */
+function member(
+  node: Extract<Expression, { type: 'MemberExpression' }>,
+  scope: Scope,
+  next: Next,
+): unknown {
+  if (!node.computed) return refuse()
+  const elements = elementsOf(node.object, scope)
+  const index = node.property.type === 'Literal' ? node.property.value : undefined
+  if (elements === undefined || !Number.isSafeInteger(index)) {
+    return indexed(next(node.object), next(node.property))
+  }
+  return next(indexed(elements, index) as Expression)
 }
 
 /**
@@ -166,7 +194,7 @@ function valueOf(node: Expression, scope: Scope, depth = 0): unknown {
       return plain(node)
     }
     case 'MemberExpression': {
-      return member(node, next)
+      return member(node, scope, next)
     }
     case 'ObjectExpression': {
       return Object.fromEntries(pairsOf(node.properties).map(([key, value]) => [key, next(value)]))

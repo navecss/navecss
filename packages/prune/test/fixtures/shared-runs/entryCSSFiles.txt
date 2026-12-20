@@ -1,0 +1,38 @@
+{
+  "[project]/app/layout": [
+    {
+      "path": "static/chunks/3-677620qnrau.css",
+      "inlined": false
+    }
+  ],
+  "[project]/node_modules/.pnpm/next@16.5.1_@types+node@26.6.12_react-dom@19.2.0_react@19.2.0__react@19.2.0/node_modules/next/dist/client/components/builtin/global-error": [
+    {
+      "path": "static/chunks/3-677620qnrau.css",
+      "inlined": false
+    }
+  ],
+  "[project]/app/[locale]/layout": [
+    {
+      "path": "static/chunks/3-677620qnrau.css",
+      "inlined": false
+    },
+    {
+      "path": "static/chunks/1-q4dqwi-q9bu.css",
+      "inlined": false
+    }
+  ],
+  "[project]/app/[locale]/shop/[id]/page": [
+    {
+      "path": "static/chunks/3-677620qnrau.css",
+      "inlined": false
+    },
+    {
+      "path": "static/chunks/1-q4dqwi-q9bu.css",
+      "inlined": false
+    },
+    {
+      "path": "static/chunks/1bvra1bb5ozi2.css",
+      "inlined": false
+    }
+  ]
+}
