@@ -33,7 +33,9 @@ export interface DevServer {
    */
   readonly output: () => string
   /**
-   * Requests `route` and returns the response's text, waiting until the server answers.
+   * Requests `route` and returns the response's text, waiting until the server answers. It asks
+   * only once the server has printed the address line naming its port, so a page another process
+   * serves on that port is never taken for the server's own.
    */
   readonly get: (route: string) => Promise<{ readonly status: number; readonly text: string }>
   /**
@@ -72,6 +74,15 @@ export async function before<Value>(
 }
 
 /**
+ * Whether `output` holds the address line Next.js prints once it listens (`- Local:` and a URL)
+ * naming `port`. Until it does, whatever answers on the port is another process: one that took the
+ * port after it was picked and before the server bound it.
+ */
+function hasNamedPort(output: string, port: number): boolean {
+  return new RegExp(String.raw`- Local:\s+\S+:${port}(?!\d)`, 'u').test(output)
+}
+
+/**
  * Requests `route` until the CSS it links holds `text`: the body of `DevServer.untilCss`.
  */
 async function waitForCss(
@@ -106,7 +117,9 @@ async function waitForCss(
  * The port is free when it is picked and can be taken before the server binds it. Next.js moves
  * to another port by itself only when none was given, so a server that exits with EADDRINUSE is
  * started again on another free port when a request finds it gone. Any other exit is reported by
- * that request.
+ * that request. A process that takes the port and answers on it is never taken for the server: a
+ * request waits for the server's own address line naming the port. The wait is in the request and
+ * not here, so a stand-in for `next` that never prints that line can still be started and stopped.
  */
 export async function startDev(
   args: readonly string[],
@@ -119,14 +132,17 @@ export async function startDev(
   const get = async (route: string): Promise<{ status: number; text: string }> => {
     for (;;) {
       if (!server.isStopped()) await server.startAgain()
-      const { child, port } = server.current()
+      const { child, port, output: printed } = server.current()
       if (hasEnded(child)) throw new Error(`next dev exited:\n${output()}`)
-      try {
-        const response = await fetch(`http://127.0.0.1:${port}${route}`)
-        return { status: response.status, text: await response.text() }
-      } catch {
-        await pause(250)
+      if (hasNamedPort(printed(), port)) {
+        try {
+          const response = await fetch(`http://127.0.0.1:${port}${route}`)
+          return { status: response.status, text: await response.text() }
+        } catch {
+          // Not answering yet, or not any more: the next turn finds out which.
+        }
       }
+      await pause(250)
     }
   }
   const css = async (route: string): Promise<string> => {

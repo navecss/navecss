@@ -77,7 +77,8 @@ const WAIT_FOR_PIDS = String.raw`while (!/PIDS \d+ \d+/u.test(server.output())) 
 /**
  * The stand-in `next`, a fixed script: it starts the helper beside it, as `next dev` does with its
  * workers, and once the helper has taken up SIGTERM it prints both process ids, then listens on
- * `--port`. The ids come first because a row reads them from the output once the page answers,
+ * `--port` and prints the address line Next.js prints once it listens, which `startDev` waits for
+ * before it sends a request. The ids come first because a row reads them from the output once the page answers,
  * and the output comes through a pipe: printed after the listen, the line could still be on its
  * way when the answer arrives. The rows also wait for the line (`WAIT_FOR_PIDS`) rather than rely
  * on that order alone. What it needs to know, it reads from `settings.json` beside it.
@@ -96,7 +97,9 @@ const FAKE_NEXT_SOURCE = [
   ')',
   "helper.stdout.once('data', () => {",
   '  console.log(`PIDS ${process.pid} ${helper.pid}`)',
-  "  http.createServer((_, res) => res.end('ok')).listen(port, '127.0.0.1')",
+  "  http.createServer((_, res) => res.end('ok')).listen(port, '127.0.0.1', () => {",
+  "    console.log('   - Local:        http://localhost:' + port)",
+  '  })',
   '})',
   '',
 ].join('\n')

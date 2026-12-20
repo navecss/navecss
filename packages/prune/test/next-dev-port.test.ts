@@ -9,6 +9,7 @@ import type * as ChildProcessModule from 'node:child_process'
 import type { ChildProcess } from 'node:child_process'
 
 import { mkdirSync, writeFileSync } from 'node:fs'
+import { createServer as createHttpServer } from 'node:http'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
@@ -66,8 +67,9 @@ beforeEach(() => {
 /**
  * A stand-in for `next`'s bin. It counts its starts in a file beside it, and for as many starts as
  * that directory's `refusals` file says it exits the way Next.js does when its port is taken (or,
- * with `other` in `reason`, the way it does for any other failure). Then it serves one line of text
- * on its port and prints the address line Next.js prints once it listens.
+ * with `other` in `reason`, the way it does for any other failure; with `slow-port`, it exits as for
+ * a taken port a second after it started, as a real server still booting does). Then it serves one
+ * line of text on its port and prints the address line Next.js prints once it listens.
  */
 const STAND_IN = `const fs = require('node:fs')
 const http = require('node:http')
@@ -79,21 +81,24 @@ const count = fs.existsSync(started) ? Number(fs.readFileSync(started, 'utf8')) 
 fs.writeFileSync(started, String(count))
 const refusals = Number(fs.readFileSync(path.join(here, 'refusals'), 'utf8'))
 const reason = fs.readFileSync(path.join(here, 'reason'), 'utf8')
-if (count <= refusals) {
+const refuse = () => {
   console.error(' ⨯ Failed to start server')
   if (reason === 'other') console.error('Error: something else went wrong')
   else console.error('Error: listen EADDRINUSE: address already in use :::' + port)
   process.exit(1)
 }
-http.createServer((request, response) => response.end('stand-in')).listen(port, () => {
-  console.log('   - Local:        http://localhost:' + port)
-})
+if (count > refusals) {
+  http.createServer((request, response) => response.end('stand-in')).listen(port, () => {
+    console.log('   - Local:        http://localhost:' + port)
+  })
+} else if (reason === 'slow-port') setTimeout(refuse, 1000)
+else refuse()
 `
 
 /**
  * A directory holding the stand-in `next`, refusing to start `refusals` times for `reason`.
  */
-function standIn(refusals: number, reason: 'port' | 'other' = 'port'): string {
+function standIn(refusals: number, reason: 'port' | 'other' | 'slow-port' = 'port'): string {
   const root = makeDirectory(tmpdir(), 'nave-next-stand-in-')
   mkdirSync(path.join(root, 'dist/bin'), { recursive: true })
   writeFileSync(path.join(root, 'dist/bin/next'), STAND_IN)
@@ -142,6 +147,23 @@ describe('startDev() when the port it picked is taken before the server binds it
       }
     } finally {
       await server.stop()
+    }
+  })
+
+  it('never answers with what another process serves on the port it lost', async () => {
+    const root = standIn(1, 'slow-port')
+    const server = await startDev([], root, { nextRoot: root })
+    // Another process takes the port while the server is still starting, and answers on it.
+    const foreign = createHttpServer((_request, response) => response.end('foreign'))
+    await new Promise<void>((resolve) =>
+      foreign.listen(Number(new URL(server.origin).port), '127.0.0.1', resolve),
+    )
+    try {
+      expect(await server.get('/')).toEqual({ status: 200, text: 'stand-in' })
+      expect(spawned).toHaveLength(2)
+    } finally {
+      await server.stop()
+      foreign.close()
     }
   })
 
