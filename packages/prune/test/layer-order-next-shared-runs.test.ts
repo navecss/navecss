@@ -85,8 +85,8 @@ describe('the reader reads one element of a shared array that holds a call', () 
     ])
   })
 
-  // Each level names the one before it twice, so a reader that reads an element again for every
-  // reference does 2^22 reads on this chain.
+  // The deepest chain the depth limit lets through, each level naming the one before it twice,
+  // reads. That an element is read once, not once per reference, is pinned by the row above.
   it('reads a deep chain in which each level names the one before it twice', () => {
     const levels = Array.from(
       { length: 22 },
