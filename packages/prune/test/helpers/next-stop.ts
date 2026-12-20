@@ -48,10 +48,10 @@ function isAfterStop(run: Ended): boolean {
 }
 
 /**
- * Whether the build ended as one Nave stops: exit code 1, or on Turbopack with Next.js 16.2.0 any
- * other end but exit 0 that came after the build error was printed with Nave's message in it,
- * since Next.js ends that build in its own teardown. Such an end is named in the test output, so
- * a green run shows what it came through.
+ * Whether the build ended as one Nave stops: Nave's stop is in the output, and the build ended by
+ * exit code 1, or on Turbopack with Next.js 16.2.0 by any other end but exit 0 that came after the
+ * build error was printed, since Next.js ends that build in its own teardown. Such an end is named
+ * in the test output, so a green run shows what it came through.
  */
 export function isStopBuild(run: Ended, cell: CellOf): boolean {
   if (!run.output.includes(NAVE_STOP)) return false

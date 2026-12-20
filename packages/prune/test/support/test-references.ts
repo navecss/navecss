@@ -214,9 +214,10 @@ function isReached(
   isTarget: (file: string) => boolean,
   seen = new Set<string>(),
 ): boolean {
-  if (isTarget(file)) return true
-  if (seen.has(file) || !EXTENSIONS.includes(path.extname(file))) return false
+  if (seen.has(file)) return false
   seen.add(file)
+  if (isTarget(file)) return true
+  if (!EXTENSIONS.includes(path.extname(file))) return false
   return referencesOf(file)
     .specifiers.map((specifier) => resolveRelative(file, specifier))
     .some(
