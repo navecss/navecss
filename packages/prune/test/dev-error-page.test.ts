@@ -1,11 +1,12 @@
 import { spawnSync } from 'node:child_process'
 /**
  * The dev row's first load: a page that answers 500 ends the attempt at once, with the server's
- * output, instead of the wait for a stylesheet an error page cannot link. The row runs again,
- * once and from a fresh app, when the server printed one of the two errors Next.js raises on
- * finding one of its manifests empty (`Unexpected end of JSON input` and `Manifest file is empty`,
- * seen on 16.2.0 with webpack) and after nothing else. The page here is a stand-in whose answers
- * each attempt scripts.
+ * output, instead of the wait for a stylesheet an error page cannot link. When the server printed
+ * one of the two errors Next.js raises on finding one of its manifests empty (`Unexpected end of
+ * JSON input` and `Manifest file is empty`, seen on 16.2.0 and 16.4.1 with webpack), the page is
+ * loaded again first, up to three loads in all, since the manifest is whole again a moment later.
+ * When every load hit it, the row runs again, once and from a fresh app; after any other 500 it
+ * does not. The page here is a stand-in whose answers each attempt scripts.
  */
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -31,22 +32,121 @@ interface Attempt {
  * What `openPage` throws for an answer, or `undefined` when it does not throw.
  */
 async function failureOf({ status, printed }: Attempt): Promise<string | undefined> {
-  // The server prints while it answers the request: nothing before it.
-  let isAnswered = false
+  // The server prints while it answers each request: nothing before the first.
+  let log = ''
   const page = {
     goto: () => {
-      isAnswered = true
+      log += printed
       return Promise.resolve({ status: () => status })
     },
   }
   try {
     // The stand-in holds what the row reads of a page.
-    await openPage(page as never, URL, () => (isAnswered ? printed : ''))
+    await openPage(page as never, URL, () => log)
   } catch (error) {
     return (error as Error).message
   }
   return undefined
 }
+
+/**
+ * Opens the page against a stand-in that gives `answers` in turn, the last one again once they run
+ * out, printing each one's text while it answers. Resolves to what `openPage` threw, if it did,
+ * and how many times the page was loaded.
+ */
+async function loadsOf(
+  answers: readonly Attempt[],
+): Promise<{ readonly failure: string | undefined; readonly loads: number }> {
+  let log = ''
+  let loads = 0
+  const page = {
+    goto: () => {
+      const answer = answers[Math.min(loads, answers.length - 1)]!
+      loads += 1
+      log += `${answer.printed}\n`
+      return Promise.resolve({ status: () => answer.status })
+    },
+  }
+  try {
+    // The stand-in holds what the row reads of a page.
+    await openPage(page as never, URL, () => log)
+  } catch (error) {
+    return { failure: (error as Error).message, loads }
+  }
+  return { failure: undefined, loads }
+}
+
+describe('loading the page again after Next.js found a manifest empty', () => {
+  it('AC-nextjs-used-atoms-05: loads the page again after a 500 that followed the truncated JSON read, and lets the next answer through', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { failure, loads } = await loadsOf([
+      { status: 500, printed: JSON_READ },
+      { status: 200, printed: 'GET / 200 in 80ms' },
+    ])
+    const notes = warn.mock.calls.map((call) => String(call[0]))
+    warn.mockRestore()
+
+    expect(failure).toBeUndefined()
+    expect(loads).toBe(2)
+    expect(notes).toEqual([
+      `${URL} answered 500 after Next.js found one of its manifests empty ("Unexpected end of JSON input"), and was loaded again`,
+    ])
+  })
+
+  it('AC-nextjs-used-atoms-05: does the same after the empty manifest read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const { failure, loads } = await loadsOf([
+      { status: 500, printed: MANIFEST_EMPTY },
+      { status: 500, printed: JSON_READ },
+      { status: 200, printed: '' },
+    ])
+    warn.mockRestore()
+
+    expect(failure).toBeUndefined()
+    expect(loads).toBe(3)
+  })
+
+  it('AC-nextjs-used-atoms-05: ends after three loads that each answered 500 after the read, naming it so the row runs again', async () => {
+    const { failure, loads } = await loadsOf([{ status: 500, printed: JSON_READ }])
+
+    expect(loads).toBe(3)
+    expect(failure).toContain(
+      `${URL} answered 500 and Next.js printed "Unexpected end of JSON input"`,
+    )
+    expect(RETRY_ON_MANIFEST_READ.condition.test(failure ?? '')).toBe(true)
+  })
+
+  it('AC-nextjs-used-atoms-05: does not load again after a 500 for any other reason', async () => {
+    const { failure, loads } = await loadsOf([
+      { status: 500, printed: 'Error: something else' },
+      { status: 200, printed: '' },
+    ])
+
+    expect(loads).toBe(1)
+    expect(failure).toContain(`${URL} answered 500,`)
+  })
+
+  it('AC-nextjs-used-atoms-05: does not load again after a 503 that followed the read', async () => {
+    const { failure, loads } = await loadsOf([
+      { status: 503, printed: JSON_READ },
+      { status: 200, printed: '' },
+    ])
+
+    expect(loads).toBe(1)
+    expect(failure).toContain(`${URL} answered 503`)
+  })
+
+  it('AC-nextjs-used-atoms-05: names only the read printed during the last load, not one an earlier load printed', async () => {
+    const { failure, loads } = await loadsOf([
+      { status: 500, printed: JSON_READ },
+      { status: 500, printed: 'Error: something else' },
+    ])
+
+    expect(loads).toBe(2)
+    expect(failure).toContain(`${URL} answered 500,`)
+    expect(RETRY_ON_MANIFEST_READ.condition.test(failure ?? '')).toBe(false)
+  })
+})
 
 describe('the first load of the dev row', () => {
   it('AC-nextjs-used-atoms-05: ends at once on a 500, naming the address and the server output', async () => {
@@ -183,9 +283,9 @@ describe('the retry of the dev row', () => {
         `  appendFileSync(process.env.ATTEMPTS_LOG, 'x')`,
         `  const attempt = readFileSync(process.env.ATTEMPTS_LOG, 'utf8').length - 1`,
         `  const step = JSON.parse(readFileSync(process.env.ATTEMPTS_SCRIPT, 'utf8'))[attempt]`,
-        '  let isAnswered = false',
-        '  const page = { goto: async () => { isAnswered = true; return { status: () => step.status } } }',
-        `  await openPage(page, ${JSON.stringify(URL)}, () => (isAnswered ? step.printed : ''))`,
+        "  let log = ''",
+        '  const page = { goto: async () => { log += step.printed; return { status: () => step.status } } }',
+        `  await openPage(page, ${JSON.stringify(URL)}, () => log)`,
         '})',
         '',
       ].join('\n'),
