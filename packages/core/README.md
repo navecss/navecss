@@ -1135,9 +1135,12 @@ navePlugin({
 Under `'error'`, every problem this option covers in one stylesheet is reported
 in one error, positioned at the first: its message, then
 `N more in this stylesheet:` and one `line:column:` line for each of the
-others. The report covers one stylesheet, so a bundler that stops at the first
-failing file reports one file per build. Under `'warn'`, each problem is a
-warning of its own.
+others. When an earlier tool's source map puts the problems in more than one
+file, or does not map them all the same way, each of the others names its file
+as well (`file:line:column:`), and a line whose position is in the stylesheet
+as Nave received it is followed by one that says so and why. The report covers
+one stylesheet, so a bundler that stops at the first failing file reports one
+file per build. Under `'warn'`, each problem is a warning of its own.
 The [order warning](#order-inside-a-rule) is not one of these problems: it is printed as a
 warning whatever `onUnknown` says. On Turbopack, Next 16's default bundler, which shows no
 PostCSS warning, the PostCSS plugin prints each problem under `'warn'` and each order warning
