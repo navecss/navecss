@@ -6,10 +6,11 @@ in it was changed after the build.
 
 Turbopack on Next.js 16.5 writes a list of file names used more than once into a shared array `l`,
 and the manifest names it as `l[index]`. A list of plain file names whose indices in `s` run in
-order is written as a call, `r(start, length, ...)`, when that is at least 16 bytes shorter than
-the array literal, and `r` is declared once at the top of the file. A small app writes no such
-call; this one does, so its `l` holds `r(2,3,8,2)` beside the stylesheet list `entryCSSFiles`
-names as `l[5]`. Next.js 16.5.0 writes the same shape for the same app.
+order is written as a call, `r(start, length, ...)`, when that is at least 16 bytes shorter than the
+array literal, and `r` is declared once at the top of the file. A small app writes no such call;
+this one does, so its `l` holds `r(2,3,8,2)` beside the stylesheet list `entryCSSFiles` names as
+`l[5]`. Next.js 16.5.0 writes the same shape for the same app: the code that writes it,
+`crates/next-core/src/next_manifests/chunk_tables.rs`, is the same in 16.5.0 and 16.5.1.
 
 The app that produced it: a root layout that imports a stylesheet and seven client components,
 each importing a different package from npm; a `[locale]` layout that imports a stylesheet and a

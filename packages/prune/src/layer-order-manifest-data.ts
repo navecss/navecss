@@ -12,10 +12,10 @@
  *   (string prefixes, an array of file names built with `+`, arrays of those) and ends with
  *   `(globalThis.__RSC_MANIFEST ??= {})["/page"] = m;`, where `m` is a literal that names the
  *   constants by `name` and `array[index]`. Turbopack on 16.5.0 and 16.5.1 writes a long list
- *   of file names as a call, `r(start, length)`, and such a call can sit in the array that
- *   `entryCSSFiles` names an element of. Where the array is a literal and the index an integer
- *   literal, only that element is read, so a call in another element does not make the file
- *   unreadable.
+ *   of file names as a call, `r(start, length, ...)` (the code in Next.js that writes it is the
+ *   same in both), and such a call can sit in the array that `entryCSSFiles` names an element of.
+ *   Where the array is a literal and the index an integer literal, only that element is read, so
+ *   a call in another element does not make the file unreadable.
  *
  * Only the value of `entryCSSFiles` is read. The values of the manifest's other properties are
  * passed over unread, so a call in the module maps (Turbopack writes some) does not make the file
@@ -48,12 +48,13 @@ const MOST_NAMES_DEEP = 50
 class Unreadable extends Error {}
 
 /**
- * The constants of the script by name, and what each resolved to, so a constant that many others
- * name is resolved once.
+ * The constants of the script by name, what each resolved to, and each array element read by
+ * index, so a constant or element that many others name is read once.
  */
 interface Scope {
   readonly constants: ReadonlyMap<string, Expression>
   readonly resolved: Map<string, unknown>
+  readonly read: Map<Expression, unknown>
 }
 
 /**
@@ -169,7 +170,11 @@ function member(
   if (elements === undefined || !Number.isSafeInteger(index)) {
     return indexed(next(node.object), next(node.property))
   }
-  return next(indexed(elements, index) as Expression)
+  const element = indexed(elements, index) as Expression
+  if (scope.read.has(element)) return scope.read.get(element)
+  const value = next(element)
+  scope.read.set(element, value)
+  return value
 }
 
 /**
@@ -238,7 +243,7 @@ function constantsOf(statements: readonly Statement[]): Scope {
     if (statement.type !== 'VariableDeclaration' || statement.kind !== 'const') continue
     for (const declarator of statement.declarations) declare(constants, declarator)
   }
-  return { constants, resolved: new Map() }
+  return { constants, resolved: new Map(), read: new Map() }
 }
 
 /**

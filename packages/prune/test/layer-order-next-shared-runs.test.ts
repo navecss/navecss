@@ -60,6 +60,48 @@ describe('the reader reads one element of a shared array that holds a call', () 
     ).toEqual([expect.stringMatching(/\.js$/u), expect.stringMatching(/\.js$/u)])
   })
 
+  it('reads an element of an array written in place', () => {
+    const manifests = readManifests(naming('[r(0,1),s[1]][1]'))
+
+    expect(
+      (manifests?.[PAGE] as { entryCSSFiles: Record<string, unknown> }).entryCSSFiles[
+        '[project]/app/layout'
+      ],
+    ).toBe('/_next/static/chunks/1dvxboz1jm4n1.js')
+  })
+
+  it('reads an element once however often it is named', () => {
+    const text = naming('l2[0]').replace(
+      SHARED,
+      () => `const l1 = [[s[0]]];\nconst l2 = [[l1[0], l1[0]]];\n${SHARED}`,
+    )
+    const value = (readManifests(text)?.[PAGE] as { entryCSSFiles: Record<string, unknown[]> })
+      .entryCSSFiles['[project]/app/layout']!
+
+    expect(value[0]).toBe(value[1])
+    expect(value).toEqual([
+      ['/_next/static/chunks/08aey24c_b8xc.js'],
+      ['/_next/static/chunks/08aey24c_b8xc.js'],
+    ])
+  })
+
+  // Each level names the one before it twice, so a reader that reads an element again for every
+  // reference does 2^22 reads on this chain.
+  it('reads a deep chain in which each level names the one before it twice', () => {
+    const levels = Array.from(
+      { length: 22 },
+      (_, i) => `const a${i + 1} = [[a${i}[0], a${i}[0]]];\n`,
+    )
+    const text = naming('a22[0]').replace(
+      SHARED,
+      () => `const a0 = [[s[0]]];\n${levels.join('')}${SHARED}`,
+    )
+    const value = (readManifests(text)?.[PAGE] as { entryCSSFiles: Record<string, unknown> })
+      .entryCSSFiles['[project]/app/layout']
+
+    expect(value).toBeDefined()
+  })
+
   it('control: a different stylesheet in the element reads differently', () => {
     const manifests = readManifests(
       changed('[{"path":s[10],"inlined":false}]', '[{"path":s[11],"inlined":false}]'),
@@ -78,6 +120,7 @@ describe('the reader still refuses what it cannot vouch for beside a call in the
     ['an index below the array', SHARED, 'l[-1]'],
     ['an index past the end of the array', SHARED, 'l[7]'],
     ['an element that is itself the call', SHARED, 'l[4]'],
+    ['a property read by name, not by index', `const k = 5;\n${SHARED}`, 's.k'],
   ])('%s', (_, declarations, entry) => {
     const text = naming(entry).replace(SHARED, () => declarations)
 
