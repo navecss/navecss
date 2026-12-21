@@ -1,4 +1,3 @@
-/* eslint-disable unicorn/consistent-function-scoping -- table-driven checks that read better whole */
 /**
  * Under `uncheckedLayerOrder: 'error'` a route handler's manifest file counts for nothing: Next.js
  * lists no page's stylesheets in it, so a build ends as it would had it not been written. The
@@ -9,8 +8,6 @@
 import { mkdirSync, renameSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-
-import type { Project } from './helpers/project.ts'
 
 import {
   NEXT_INLINE_CSS_STOP,

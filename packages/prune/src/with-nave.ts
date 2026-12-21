@@ -148,7 +148,11 @@ function wrapConfig(
  */
 export function withNave<Config extends object>(config: Config, options: NaveOptions = {}): Config {
   assertNaveOptions(options)
-  const { uncheckedLayerOrder = 'warn', ...handed } = options
+  const { uncheckedLayerOrder = 'warn' } = options
+  // Copied only to leave the key out: a copy holds an object's own keys and drops inherited ones.
+  const handed = Object.hasOwn(options, 'uncheckedLayerOrder')
+    ? (({ uncheckedLayerOrder: _, ...rest }) => rest)(options)
+    : options
   const wrap = (resolved: ConfigShape, phase: string | undefined): ConfigShape =>
     wrapConfig(resolved, handed, phase, uncheckedLayerOrder)
   if (typeof config !== 'function') return wrap(config, undefined) as Config

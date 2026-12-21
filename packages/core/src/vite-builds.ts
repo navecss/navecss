@@ -14,6 +14,7 @@ import type { RenderContext, ResolvedConfigLike, TransformContext } from './vite
 import type { NaveWorkerPlugin } from './vite-worker-collect.ts'
 import type { NavePlugins, NaveVitePlugin } from './vite.ts'
 
+import { forgetOutputs } from './vite-bundle.ts'
 import { createFloorHooks } from './vite-floor.ts'
 
 export interface Assembled {
@@ -57,6 +58,26 @@ function htmlPageOf(id: string): string | undefined {
 }
 
 /**
+ * The two hooks that count an environment's outputs, handed to the pair for the build they run
+ * for.
+ */
+function forwardedOutputHooks(
+  pickers: Pickers,
+): Pick<NaveVitePlugin, 'renderStart' | 'writeBundle'> {
+  return {
+    renderStart() {
+      pickers.forHook(this).nave.renderStart.call(this)
+    },
+    writeBundle: {
+      order: 'post',
+      handler() {
+        pickers.forHook(this).nave.writeBundle.handler.call(this)
+      },
+    },
+  }
+}
+
+/**
  * The first plugin object, handing each hook to the pair for the build it runs for. A pair is
  * made when Vite resolves a config for a root it has not seen.
  */
@@ -94,9 +115,7 @@ function firstHalf(
     closeBundle() {
       pickers.latest().nave.closeBundle.call(this)
     },
-    renderError() {
-      pickers.latest().nave.renderError.call(this)
-    },
+    ...forwardedOutputHooks(pickers),
     buildApp: {
       order: 'post',
       handler(builder) {
@@ -116,8 +135,8 @@ function firstHalf(
     },
     generateBundle: {
       order: 'post',
-      handler(options, bundle) {
-        pickers.forHook(this).nave.generateBundle.handler.call(this, options, bundle)
+      handler(options, bundle, isWrite) {
+        pickers.forHook(this).nave.generateBundle.handler.call(this, options, bundle, isWrite)
       },
     },
   }
@@ -145,6 +164,7 @@ function secondHalf(pickers: Pickers): NaveCollectPlugin & NaveFloorHooks {
       },
     },
     buildStart() {
+      forgetOutputs((this as Hosted).environment)
       return pickers.forHook(this).collect.buildStart.call(this)
     },
     buildEnd(error) {

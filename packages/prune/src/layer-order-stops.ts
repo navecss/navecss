@@ -83,7 +83,7 @@ export function nextUnreadableManifestStop(
  * that version.
  */
 export function nextUnreadableVersionStop(version: string): string {
-  return `withNave(): ${STOPS} the order was checked on no App Router route: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers. If the build also stopped on App Router files it could not read, start there: the routes in them were not read at all. If only your Pages Router loads Nave's CSS, and no App Router route does, import @navecss/core/layers first in each App Router root layout: every App Router route then registers all seven, and the build checks them. Otherwise, the layer order could not be read for Next.js ${version}: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, builds on it stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+  return `withNave(): ${STOPS} the order was checked on no App Router route: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers. If the build also stopped on App Router files it could not read, start there: the routes in them were not read at all. If only your Pages Router loads Nave's CSS, and no App Router route does, import @navecss/core/layers first in each App Router root layout: every App Router page then registers all seven, and this stop no longer applies. Otherwise, the layer order could not be read for Next.js ${version}: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, builds on it stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 }
 
 /**
@@ -93,9 +93,10 @@ export function nextUnreadableVersionStop(version: string): string {
 export const NEXT_INLINE_CSS_STOP = `withNave(): ${STOPS} the layer order was not checked on any App Router route: this config sets experimental.inlineCss, and with it the check does not run. The check is built for the stylesheets the App Router links, and with this option, which Next.js marks experimental, Next.js writes their CSS into the page inside <style> instead of linking them. Remove experimental.inlineCss, or set uncheckedLayerOrder: 'warn', under which the check does not run and prints nothing. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 
 /**
- * Next, under `uncheckedLayerOrder: 'error'`, once per build: the
- * project's App Router directory holds a `page` file and the build wrote no file of the project's
- * own that lists App Router routes' stylesheets. Without that option this prints nothing.
+ * Next, under `uncheckedLayerOrder: 'error'`, once per build: the project's App Router directory
+ * holds a `page` file, and the build wrote none of the project's own files that list a page's
+ * stylesheets. A route handler's file is not one of them. Without that option this text is not
+ * printed.
  */
 export function nextNoManifestStop(version: string): string {
   return `withNave(): ${STOPS} the layer order was not checked on any App Router route: your App Router has pages, and the build wrote none of the files in which Next.js lists their stylesheets where this package looks for them. ${CHECKS_WHOLE} Report it to @navecss/prune with this output: this build ran Next.js ${version}. Until a release of @navecss/prune finds those files, builds on Next.js ${version} stop here; uncheckedLayerOrder: 'warn' lets them pass, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`

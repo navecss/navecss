@@ -814,12 +814,7 @@ describe('AC-layer-order-strict-21: a client environment that wrote no HTML page
 
   it('AC-layer-order-strict-21: S-skip-no-html (nothing fails) reds the library-shaped record', async () => {
     const skipping = await loadVariant({
-      'vite-bundle': [
-        [
-          "if (context.uncheckedLayerOrder !== 'error' || environment.config.consumer !== 'client') return",
-          'return',
-        ],
-      ],
+      'vite-bundle': [['else ctx.error({ message })', 'else return']],
     })
 
     expect(outputs(OPT_IN, [NONE], skipping)[1]).toEqual(SILENT)
@@ -829,8 +824,8 @@ describe('AC-layer-order-strict-21: a client environment that wrote no HTML page
     const server = await loadVariant({
       'vite-bundle': [
         [
-          "if (context.uncheckedLayerOrder !== 'error' || environment.config.consumer !== 'client') return",
-          "if (context.uncheckedLayerOrder !== 'error') return",
+          "if (pages.finished < pages.started || environment.config.consumer !== 'client') return",
+          'if (pages.finished < pages.started) return',
         ],
       ],
     })

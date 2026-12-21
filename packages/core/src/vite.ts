@@ -38,9 +38,15 @@ import type {
   TransformContext,
   TransformResultLike,
 } from './vite-types.ts'
+import type { UsedContext } from './vite-used.ts'
 
 import { type Assembled, shareAcrossBuilds } from './vite-builds.ts'
-import { checkBundle, checkClosedEnvironment, noteFailedOutput } from './vite-bundle.ts'
+import {
+  checkBundle,
+  checkClosedEnvironment,
+  noteFinishedOutput,
+  noteStartedOutput,
+} from './vite-bundle.ts'
 import { createCollectPlugin } from './vite-collect-plugin.ts'
 import { usedConfig, usedEnvironmentConfig } from './vite-config-hooks.ts'
 import { captureStylesheets } from './vite-css-capture.ts'
@@ -104,7 +110,11 @@ export interface NaveVitePlugin {
     readonly environment?: object
     error(error: { message: string }): never
   }): void
-  renderError(this: { readonly environment?: object }): void
+  renderStart(this: { readonly environment?: object }): void
+  readonly writeBundle: {
+    handler(this: { readonly environment?: object }): void
+    readonly order: 'post'
+  }
   readonly buildApp: {
     handler(this: { warn(message: string): void }, builder: BuilderLike): Promise<void>
     readonly order: 'post'
@@ -120,7 +130,12 @@ export interface NaveVitePlugin {
   ): Promise<never[] | undefined> | never[] | undefined
   renderChunk(this: RenderContext, code: string, chunk: RenderedChunk): Promise<undefined>
   readonly generateBundle: {
-    handler(this: BundleContext, options: unknown, bundle: Record<string, BundleEntry>): void
+    handler(
+      this: BundleContext,
+      options: unknown,
+      bundle: Record<string, BundleEntry>,
+      isWrite?: boolean,
+    ): void
     readonly order: 'post'
   }
 }
@@ -129,6 +144,25 @@ export interface NaveVitePlugin {
  * What `navePlugin()` returns: the same two plugin objects whatever the options.
  */
 export type NavePlugins = [NaveVitePlugin, NaveCollectPlugin & NaveFloorHooks]
+
+/**
+ * The two hooks that count an environment's outputs, for the entry whose context is `context`. An
+ * output counts as finished after every `writeBundle` that is not itself post-ordered, so one that
+ * another plugin fails is not counted.
+ */
+function outputHooks(context: UsedContext): Pick<NaveVitePlugin, 'renderStart' | 'writeBundle'> {
+  return {
+    renderStart() {
+      noteStartedOutput(this.environment, context)
+    },
+    writeBundle: {
+      order: 'post',
+      handler() {
+        noteFinishedOutput(this.environment)
+      },
+    },
+  }
+}
 
 /**
  * The pair of plugin halves for one build, which share a context of their own. `extend` is the
@@ -164,12 +198,10 @@ function assemble(options: NaveViteOptions, extend: ExtendSource): Assembled {
 
     closeBundle() {
       server.closeBundle.call(this)
-      checkClosedEnvironment(this, context)
+      checkClosedEnvironment(this)
     },
 
-    renderError() {
-      noteFailedOutput(this.environment)
-    },
+    ...outputHooks(context),
 
     async transform(code, id) {
       const expanded = await stylesheets.transform(this, code, id)
@@ -197,8 +229,10 @@ function assemble(options: NaveViteOptions, extend: ExtendSource): Assembled {
 
     generateBundle: {
       order: 'post',
-      handler(options, bundle) {
+      handler(options, bundle, isWrite) {
         checkBundle(this, context, { bundle, options, pass: 'post' })
+        // Without a write there is no `writeBundle`, so the output is finished here.
+        if (isWrite === false) noteFinishedOutput(this.environment)
       },
     },
   }

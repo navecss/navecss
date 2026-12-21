@@ -121,9 +121,9 @@ describe.skipIf(SKIP_REASON !== undefined)(
               expect(run.code, both(run)).toBe(0)
               expect(ownManifestNames(app)).toEqual(['api/route_client-reference-manifest.js'])
               // Under the default the build still warns, though the app has no App Router page.
-              const warned = shape === 'default' && inner === '{}'
+              const isWarned = shape === 'default' && inner === '{}'
               expect(textLinesOf(run), both(run)).toEqual(
-                warned ? [nextUnreadableVersion(versionOf(app))] : [],
+                isWarned ? [nextUnreadableVersion(versionOf(app))] : [],
               )
             } finally {
               await app.remove()

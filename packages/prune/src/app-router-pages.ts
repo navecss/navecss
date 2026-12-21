@@ -31,7 +31,8 @@ export function hasAppRouterPage(dir: string, pageExtensions?: readonly string[]
     return false
   }
   return entries.some((entry) => {
-    if (!entry.isFile() || !names.has(entry.name)) return false
+    // Next.js routes a page file that is a symlink, as it does any other.
+    if (!(entry.isFile() || entry.isSymbolicLink()) || !names.has(entry.name)) return false
     const folders = path.relative(app, entry.parentPath).split(path.sep)
     return folders.every((folder) => !folder.startsWith('_'))
   })

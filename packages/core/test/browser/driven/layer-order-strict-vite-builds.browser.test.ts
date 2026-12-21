@@ -24,8 +24,8 @@ import {
   orderLinesOf,
   runCli,
   runCliSequence,
-  watchCli,
 } from '../../helpers/layer-order-strict-vite-cli.ts'
+import { watchCli } from '../../helpers/layer-order-strict-vite-watch.ts'
 import * as pages from '../../helpers/layer-order-vite-pages.ts'
 import {
   bad,

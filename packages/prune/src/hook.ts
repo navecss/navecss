@@ -4,7 +4,8 @@
  * ships are not the atoms its code uses, or when an App Router route's layers are out of Nave's
  * order. The reason is printed here and the throw is one short line, because `next build` prints a
  * thrown hook error twice. Under `uncheckedLayerOrder: 'error'`, every route or file the layer
- * order check could not check stops the build too, and so does a build on which it reads nothing.
+ * order check could not check stops the build too, and so does a build that lists no App Router
+ * stylesheet while its App Router has a page, or that sets `experimental.inlineCss`.
  */
 import path from 'node:path'
 
@@ -13,7 +14,7 @@ import type { NaveOptions } from './options.ts'
 import type { PruneRecord } from './record.ts'
 
 import { hasAppRouterPage } from './app-router-pages.ts'
-import { hasOwnManifest } from './layer-order-manifests.ts'
+import { hasPageManifest } from './layer-order-manifests.ts'
 import { NEXT_INLINE_CSS_STOP, nextNoManifestStop } from './layer-order-stops.ts'
 import { checkLayerOrder, nextVersion } from './layer-order.ts'
 import { builtStylesheets, hasAtomRules, mismatchOf } from './output-check.ts'
@@ -190,12 +191,13 @@ function orderCheckOf(dir: string, distDir: string, config: HookConfig): LayerOr
 
 /**
  * The layer order check's messages under `uncheckedLayerOrder: 'error'`, where every warning stops
- * the build. A build that wrote no file listing its App Router routes' stylesheets while its App
- * Router has a page stops, since the check would read nothing; so does `experimental.inlineCss`,
- * under which it does not run, on a build that wrote such a file.
+ * the build. A build that wrote no page's manifest, the file listing a page's stylesheets, while
+ * its App Router has a page stops, since the check would read nothing; so does
+ * `experimental.inlineCss`, under which it does not run, on a build that wrote such a file. A route
+ * handler's manifest file is neither: a handler has no page.
  */
 function stoppingOrderCheckOf(dir: string, distDir: string, config: HookConfig): LayerOrderCheck {
-  const isWritten = hasOwnManifest(dir, distDir)
+  const isWritten = hasPageManifest(dir, distDir)
   if (!isWritten && hasAppRouterPage(dir, config.pageExtensions)) {
     return { stops: [nextNoManifestStop(nextVersion(dir))], warnings: [] }
   }

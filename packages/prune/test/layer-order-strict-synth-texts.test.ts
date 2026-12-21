@@ -285,7 +285,7 @@ describe('AC-layer-order-strict-27: each stop text is its warning by the constru
     const version = nextUnreadableVersionStop(VERSION)
 
     expect(version).toContain(
-      'import @navecss/core/layers first in each App Router root layout: every App Router route then registers all seven',
+      'import @navecss/core/layers first in each App Router root layout: every App Router page then registers all seven',
     )
     expect(version).toContain(`Next.js ${VERSION}`)
     for (const text of [

@@ -131,13 +131,14 @@ What it does not check:
 - `next dev`, where there is no build hook.
 
 The warnings above are the default, `uncheckedLayerOrder: 'warn'`. With
-`withNave(nextConfig, { uncheckedLayerOrder: 'error' })`, every App Router route the build writes
-is checked, or the build stops: each warning above stops the build instead, printed once with the
-same fix, and so does `experimental.inlineCss`, under which the check does not run. Set that flag
-in the config `withNave()` wraps: a wrapper outside `withNave()` that sets it is not seen. An
-inversion stops the build under both values, and a route that passes in silence still passes. The
-rest of the list above stays unchecked under both: the Pages Router, CSS that reaches a page after
-it loads, and `next dev`.
+`withNave(nextConfig, { uncheckedLayerOrder: 'error' })`, each warning above stops the build
+instead, printed once with the same fix, and so does `experimental.inlineCss`, under which the
+check does not run. Set that flag in the config `withNave()` wraps: a wrapper outside `withNave()`
+that sets it is not seen. A route handler has no page whose stylesheets Next.js would list, so it
+is not checked and stops nothing: an app whose App Router holds only route handlers passes, with
+that flag set too. An inversion stops the build under both values, and a route that passes in
+silence still passes. The rest of the list above stays unchecked under both: the Pages Router, CSS
+that reaches a page after it loads, and `next dev`.
 
 Under `'error'`, a `template`, boundary or slot at the app's root that brings a stylesheet stops
 every build, since it puts every route under the warning for such stylesheets. Import that
@@ -146,13 +147,13 @@ uses for its class names stays imported there too. That stylesheet then loads wi
 on every route. Or give the boundary no stylesheet of its own, and style it with `cx()` or with
 classes from a stylesheet the root layout imports.
 
-An app whose Nave CSS only the Pages Router loads, with App Router routes that load none of it,
-stops too, since no App Router route registers all seven. Import `@navecss/core/layers`, which
-holds only Nave's order statement, first in each App Router root layout: every App Router route
-then registers all seven, and the build checks them.
+An app whose Nave CSS only the Pages Router loads, with App Router pages that load none of it,
+stops too, since no App Router page registers all seven. Import `@navecss/core/layers`, which holds
+only Nave's order statement, first in each App Router root layout: every App Router page then
+registers all seven, and this stop no longer applies.
 
 Four stops ask you to report them rather than change your app: the build could not read a route
-from a file in which Next.js lists App Router routes' stylesheets, such a file lists a stylesheet
+from a file in which Next.js lists App Router pages' stylesheets, such a file lists a stylesheet
 that is not in the build, the build found none of those files while your App Router has pages, or
 the order could not be read for your version of Next.js. A Next.js upgrade can bring any of them.
 Until a release of this package reads that version, unset `uncheckedLayerOrder` for the upgrade, or

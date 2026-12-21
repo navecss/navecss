@@ -81,7 +81,7 @@ const CAPTURE_FILE = 'nave-capture.json'
 /**
  * The config file text of a combination.
  */
-function configText(combo: Combo, settings: CliSettings): string {
+export function configText(combo: Combo, settings: CliSettings): string {
   const lightning =
     combo.transformer === 'lightningcss'
       ? `, lightningcss: { targets: ${JSON.stringify(FLOOR_LIGHTNINGCSS)} }`
@@ -206,57 +206,6 @@ export async function runCliSequence(
     return runs
   } finally {
     scratch.dispose()
-  }
-}
-
-/**
- * A `vite build --watch` that is running in a scratch project of its own.
- */
-export interface Watch {
-  /**
-   * Both streams so far.
-   */
-  output(): string
-  isRunning(): boolean
-  /**
-   * Writes `text` to the file of the project, which starts the next rebuild.
-   */
-  edit(file: string, text: string): void
-  /**
-   * Ends the watch and removes the project.
-   */
-  stop(): Promise<void>
-}
-
-/**
- * Starts `vite build --watch` of `app` from a config file.
- */
-export function watchCli(app: PageApp, combo: Combo, settings: CliSettings = {}): Watch {
-  const scratch = makePageApp({ ...app, files: { ...app.files, ...settings.files } })
-  writeFileSync(path.join(scratch.root, 'vite.config.mjs'), configText(combo, settings))
-  const child = spawn(process.execPath, [viteBinOf(combo), 'build', '--watch'], {
-    cwd: scratch.root,
-    env: { ...process.env, NO_COLOR: '1' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  })
-  let output = ''
-  const collect = (chunk: Buffer): void => {
-    output += stripVTControlCharacters(chunk.toString())
-  }
-  child.stdout.on('data', collect)
-  child.stderr.on('data', collect)
-  const exited = new Promise<void>((resolve) => {
-    child.once('close', () => resolve())
-  })
-  return {
-    output: () => output,
-    isRunning: () => child.exitCode === null && child.signalCode === null,
-    edit: (file, text) => writeFileSync(path.join(scratch.root, file), text),
-    async stop() {
-      child.kill()
-      await exited
-      scratch.dispose()
-    },
   }
 }
 

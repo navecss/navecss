@@ -133,7 +133,7 @@ export function bundleOf(
 export interface Environment {
   readonly name: string
   readonly config: {
-    readonly build: { readonly watch: object | null }
+    readonly build: { readonly watch?: object }
     readonly command: string
     readonly consumer: 'client' | 'server'
     readonly inlineConfig: object
@@ -251,7 +251,13 @@ export function drive(
   return {
     environment: (name = 'client', consumer = 'client', watch) => ({
       name,
-      config: { build: { watch: watch ?? null }, command: 'build', consumer, inlineConfig, root },
+      config: {
+        build: watch === undefined ? {} : { watch },
+        command: 'build',
+        consumer,
+        inlineConfig,
+        root,
+      },
       logger: SILENT_LOGGER,
       plugins: [],
     }),

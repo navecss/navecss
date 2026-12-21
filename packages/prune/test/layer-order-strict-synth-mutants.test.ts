@@ -140,8 +140,8 @@ const MUTANTS: Readonly<Record<string, Mutations>> = {
   'S-inline-call': {
     [WRAPPER]: [
       [
-        "const { uncheckedLayerOrder = 'warn', ...handed } = options",
-        "const { uncheckedLayerOrder = 'warn', ...handed } = options\n  if (uncheckedLayerOrder === 'error' && (config as { experimental?: { inlineCss?: boolean } }).experimental?.inlineCss === true) throw new Error('inlineCss')",
+        "const { uncheckedLayerOrder = 'warn' } = options",
+        "const { uncheckedLayerOrder = 'warn' } = options\n  if (uncheckedLayerOrder === 'error' && (config as { experimental?: { inlineCss?: boolean } }).experimental?.inlineCss === true) throw new Error('inlineCss')",
       ],
     ],
   },

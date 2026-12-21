@@ -196,6 +196,26 @@ function isOwnFile(app: string, file: string): boolean {
 }
 
 /**
+ * Whether a manifest file is a page's, by its name. Next.js also writes one for a route handler,
+ * `route_client-reference-manifest.js`, which lists no page's stylesheets.
+ * @param file The file's path, or its name.
+ */
+export function isPageFile(file: string): boolean {
+  return path.basename(file) === `page${MANIFEST_SUFFIX}`
+}
+
+/**
+ * Whether the build wrote a page's manifest for a route of the project's own, whether or not it
+ * could be read.
+ * @param dir The project directory.
+ * @param distDir The build directory, relative to the project.
+ */
+export function hasPageManifest(dir: string, distDir: string): boolean {
+  const app = path.join(dir, distDir, 'server/app')
+  return manifestFiles(app).some((file) => isOwnFile(app, file) && isPageFile(file))
+}
+
+/**
  * Whether the build wrote a manifest for a route of the project's own, one Next.js did not make
  * itself, whether or not the manifest could be read.
  * @param dir The project directory.
@@ -216,14 +236,6 @@ export interface ManifestReading {
   readonly routes: RouteManifest[]
   readonly unread: string[]
   readonly routeless: string[]
-}
-
-/**
- * Whether a manifest file is a page's, by its name: a route handler's, if Next.js writes one, may
- * hold no page.
- */
-function isPageFile(file: string): boolean {
-  return path.basename(file) === `page${MANIFEST_SUFFIX}`
 }
 
 /**
