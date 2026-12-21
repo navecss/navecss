@@ -123,6 +123,19 @@ it lands, 0.1.x keeps the rule because no published module uses top-level
   maps, so an entry point added later is covered without editing it. CI runs it
   on Node 22.18 as well as on the pinned version.
 
+- **Correction (2026-12-20):** the test now runs for every published package
+  with JavaScript entry points. `@navecss/prune`, `@navecss/eslint-plugin`,
+  `@navecss/base-ui` and `@navecss/stylelint-config` each carry a
+  `test/require-entries.test.ts` of their own that packs the package, packs
+  every `@navecss` package it depends on or peers on the same way, links the
+  rest from the workspace, and `require()`s every JavaScript subpath of the
+  packed export map by package name. Each lives in its own package's suite
+  because a package's test task builds only that package and what it depends
+  on, and `@navecss/core` depends on none of the four, so a test in core's
+  suite could pack a stale or missing build of them. For `@navecss/prune` it
+  also checks that `require()` of `.` and `./postcss` returns the same
+  functions an `import` of them does.
+
 **4. The consequences for consumers are accepted and stated where they will see
 them.** Each package's README states: ES modules, no CommonJS build; `import`,
 and `require()` on Node 22.18 or later; in TypeScript, `moduleResolution` set to
@@ -157,6 +170,10 @@ standing in for a decision nobody wrote down.
 - **Correction (2026-12-10):** the test in decision 3 now exists and checks
   every JavaScript entry point of both packages, so top-level `await` in any of
   their module graphs turns it red.
+- **Correction (2026-12-20):** the same test now also runs for
+  `@navecss/prune`, `@navecss/eslint-plugin`, `@navecss/base-ui` and
+  `@navecss/stylelint-config`, so top-level `await` in the module graph of any
+  published JavaScript entry point turns it red.
 - Stylesheet entry points are unaffected. They are not JavaScript and are
   resolved by CSS tooling, not by `require()`.
 - The Node floor stays 22.18 (the `engines` field). Decision 2 needs 22.12 or

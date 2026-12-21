@@ -14,6 +14,7 @@ npm install @navecss/core @navecss/prune
 
 - Next.js 16.2 or later, with the App Router and the Pages Router, on Turbopack or webpack. Next.js 15 is not covered.
 - `postcss` 8.
+- ES modules, with no CommonJS build. `@navecss/prune` and `@navecss/prune/postcss` load through `import`, and also through `require()`, which Node 22.18 supports for ES modules. `require()` reaches a one-line CommonJS file that loads the same ES module, so there is one copy of the code either way. `require('@navecss/prune')` returns an object holding `withNave`, and `require('@navecss/prune/postcss')` returns the plugin function itself. In TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`; under `node10` the types are not found.
 - Node 22.18 or later.
 - Your browser floor in `package.json`, as `@navecss/core` asks of a Next.js project ([why it is needed](https://github.com/navecss/navecss/tree/main/packages/core#nextjs)):
 

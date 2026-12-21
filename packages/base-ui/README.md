@@ -20,6 +20,8 @@ npm install @navecss/base-ui @navecss/tokens @base-ui/react react react-dom
 
 It needs `@base-ui/react` 1.3 or later in the 1.x line, React 18 or 19, and `@navecss/tokens`. It does not need `@navecss/core`.
 
+The package is ES modules, with no CommonJS build: its JavaScript entry points (`@navecss/base-ui` itself and every component subpath) load through `import`, and also through `require()`, which Node 22.18 supports for ES modules. In TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`; under `node10` the types are not found.
+
 ## Use it
 
 Change the prefix of an import, and nothing else:

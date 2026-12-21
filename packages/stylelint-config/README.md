@@ -19,6 +19,12 @@ pnpm add -D @navecss/stylelint-config
   check's default stylesheet — see below).
 - Node `>=22.18`.
 
+ES modules only, with no CommonJS build. Code of your own that reads the config, rather than
+naming it in `extends`, loads it with `import`, or with `require()` on Node 22.18 or later, where
+the config is the module's `default` export: `require('@navecss/stylelint-config').default`. In
+TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`; under `node10`
+TypeScript does not find stylelint's types, so the config's type is lost.
+
 ## Usage
 
 ```json
