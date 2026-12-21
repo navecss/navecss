@@ -194,7 +194,7 @@ beforeAll(async () => {
   for (const [name, mutations] of Object.entries(MUTANTS)) {
     variants.set(name, await loadStrictVariant(mutations))
   }
-})
+}, 60_000)
 
 const variantOf = (name: string): StrictVariant => variants.get(name)!
 

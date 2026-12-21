@@ -53,7 +53,7 @@ export interface CliSettings {
   /**
    * Keys added to the `build` object, as text.
    */
-  readonly build?: string
+  readonly build?: string | undefined
   /**
    * Keys added to the config's default export, as text, each ending in a comma.
    */

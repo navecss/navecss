@@ -42,6 +42,7 @@ const STARTERS = ['next-app.ts', 'next-dev.ts'].map((name) => path.join(TEST, 'h
  */
 const KNOWN_LOADS = [
   path.join(TEST, 'layer-order-next-variant.ts'),
+  path.join(TEST, 'layer-order-strict-synth-variant.ts'),
   path.join(TEST, 'next-stop.test.ts'),
 ]
 

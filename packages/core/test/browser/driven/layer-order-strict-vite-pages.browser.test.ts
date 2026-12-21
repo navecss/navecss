@@ -160,7 +160,10 @@ const ROWS: readonly Row[] = [
 ]
 
 const cached = (key: string, combo: Combo, make: () => Promise<CliRun>): Promise<CliRun> =>
-  builtOnce(`${key} ${comboName(combo)}`, make) as unknown as Promise<CliRun>
+  builtOnce(
+    `${key} ${comboName(combo)}`,
+    make as unknown as () => Promise<PageBuild>,
+  ) as unknown as Promise<CliRun>
 
 /**
  * The run as the page's browser check reads a build: the bundle the plugin's check saw.

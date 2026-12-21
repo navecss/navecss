@@ -60,7 +60,7 @@ beforeAll(async () => {
   for (const [name, [mutations]] of Object.entries(MUTANTS)) {
     variants.set(name, await loadStrictVariant(mutations))
   }
-})
+}, 60_000)
 
 describe.each(SHAPES_RUN)('%s keys', (shape) => {
   it.each(Object.entries(MUTANTS).map(([name, [, row]]) => [name, row] as const))(
