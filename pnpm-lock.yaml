@@ -298,8 +298,8 @@ importers:
         specifier: npm:lightningcss@1.24.1
         version: lightningcss@1.24.1
       mdn-data:
-        specifier: 2.37.2
-        version: 2.37.2
+        specifier: 2.39.0
+        version: 2.39.0
       playwright:
         specifier: 1.65.0
         version: 1.65.0
@@ -5300,8 +5300,8 @@ packages:
   mdn-data@2.29.0:
     resolution: {integrity: sha512-pVxQFCcaYUEAH853+v7yoI/qzhxXSq1bTb9obMYGYAN1c3Hen+XDCEvr296XhstrwlSTNgOR7mCSD4JPjbJe5A==}
 
-  mdn-data@2.37.2:
-    resolution: {integrity: sha512-rz9YOBGItdSbe7HcSArUbhiAv4SB/4DKRYg96CSFS2CcIYMbUvBtZlzA1NCbk2AdgbmYwMqwNblLpR441lLeiQ==}
+  mdn-data@2.39.0:
+    resolution: {integrity: sha512-fBXxz7+F85pp4R5XvwTjEjVDF79jX0okIyEBCshHIUL4mG9PphOQ1COprPy1psbmoQz40bAOD/BTP3Lfbey/2g==}
 
   meow@13.2.0:
     resolution: {integrity: sha512-pxQJQzB6djGPXh08dacEloMFopsOqGVRKFPYvPOt9XDZ1HasbgDZA74CJGreSU4G3Ak7EFJGoiH2auq+yXISgA==}
@@ -11511,7 +11511,7 @@ snapshots:
 
   mdn-data@2.29.0: {}
 
-  mdn-data@2.37.2: {}
+  mdn-data@2.39.0: {}
 
   meow@13.2.0: {}
 
