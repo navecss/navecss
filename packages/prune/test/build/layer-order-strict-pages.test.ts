@@ -1,8 +1,10 @@
 /**
- * AC-layer-order-strict-10, -11, -13 and -17 on real `next build` runs: the build-level case on a
- * Pages Router app, the mixed app and its fix, the readings the check vouches for under the
+ * AC-layer-order-strict-10, -11, -13, -17 and -18 on real `next build` runs: the build-level case
+ * on a Pages Router app, with and without a route handler in the App Router, the mixed app and its fix, the readings the check vouches for under the
  * opt-in, and builds with no record from `@navecss/prune/postcss`.
  */
+import { readdirSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import type { Fixture } from '../helpers/layer-order-next-apps.ts'
@@ -29,6 +31,7 @@ import {
   both,
   buildSplit,
   configOf,
+  INLINE_CSS,
   linesHolding,
   orderLines,
   stopCount,
@@ -36,6 +39,7 @@ import {
   versionOf,
 } from '../helpers/layer-order-strict-next.ts'
 import {
+  writeHandlerApp,
   writeMixed,
   writeMixedFixed,
   writePagesOnly,
@@ -81,6 +85,53 @@ describe.skipIf(SKIP_REASON !== undefined)(
         },
         TIMEOUT,
       )
+    }
+  },
+)
+
+/**
+ * The names of the manifest files the build wrote under `server/app`, leaving out Next.js's own
+ * routes, whose directories start with `_`.
+ */
+function ownManifestNames(app: NextApp): string[] {
+  const server = path.join(app.dir, '.next/server/app')
+  return readdirSync(server, { recursive: true, encoding: 'utf8' })
+    .filter((file) => file.endsWith('_client-reference-manifest.js') && !file.startsWith('_'))
+    .map((file) => file.split(path.sep).join('/'))
+}
+
+const INLINE_BUILDS = [
+  ['AC-layer-order-strict-10', '', '{}'],
+  ['AC-layer-order-strict-18', ' and experimental.inlineCss', INLINE_CSS],
+] as const
+
+describe.skipIf(SKIP_REASON !== undefined)(
+  `AC-layer-order-strict-10: a Pages Router app with one route handler passes under the opt-in${suffix}`,
+  () => {
+    for (const cell of cells()) {
+      for (const [criterion, flag, inner] of INLINE_BUILDS) {
+        it.each(['opt-in', 'default'] as const)(
+          `${criterion}: ${cell.name}: the handler app${flag}, %s, exits 0, the handler's manifest file written and no page's`,
+          async (shape) => {
+            const app = createNextApp(configOf(shape, inner), { nextRoot: await nextRootOf(cell) })
+            try {
+              writeHandlerApp(app)
+              const run = await buildSplit(app, cell)
+
+              expect(run.code, both(run)).toBe(0)
+              expect(ownManifestNames(app)).toEqual(['api/route_client-reference-manifest.js'])
+              // Under the default the build still warns, though the app has no App Router page.
+              const warned = shape === 'default' && inner === '{}'
+              expect(textLinesOf(run), both(run)).toEqual(
+                warned ? [nextUnreadableVersion(versionOf(app))] : [],
+              )
+            } finally {
+              await app.remove()
+            }
+          },
+          TIMEOUT,
+        )
+      }
     }
   },
 )

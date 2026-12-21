@@ -1,8 +1,9 @@
 /**
  * The instruments of the opt-in layer order criteria for the Vite plugin: a driver that runs the
- * plugin's own hooks (the two generate steps, a failed output's `renderError`, a closing bundle)
- * through a recording context, the printed record of a run (every context call, every console call
- * and every stream write, in order, with the outcome). Not a test file.
+ * plugin's own hooks (an output's start, its two generate steps, its write, a closing bundle)
+ * through a recording context, the printed record of a run (every context call, every call to the
+ * environment's logger, every console call and every stream write, in order, with the outcome).
+ * Not a test file.
  */
 /* eslint-disable max-lines -- one driver and its fixtures stay together */
 /* eslint-disable no-console -- the instrument records what the code under test prints to the console, so it replaces each console method for the length of one call */
@@ -27,6 +28,9 @@ export type Channel =
   | 'ctx.error'
   | 'ctx.info'
   | 'ctx.warn'
+  | 'logger.error'
+  | 'logger.info'
+  | 'logger.warn'
   | 'stderr'
   | 'stdout'
 
@@ -129,12 +133,20 @@ export function bundleOf(
 export interface Environment {
   readonly name: string
   readonly config: {
+    readonly build: { readonly watch: object | null }
     readonly command: string
     readonly consumer: 'client' | 'server'
     readonly inlineConfig: object
     readonly root: string
   }
+  logger: Logger
   readonly plugins: readonly []
+}
+
+interface Logger {
+  error(message: string): void
+  info(message: string): void
+  warn(message: string): void
 }
 
 /**
@@ -142,12 +154,17 @@ export interface Environment {
  */
 export interface Driver {
   /**
-   * An environment of this build: a client one by default.
+   * An environment of this build: a client one by default, not watching.
    */
-  environment(name?: string, consumer?: 'client' | 'server'): Environment
+  environment(name?: string, consumer?: 'client' | 'server', watch?: object): Environment
   /**
-   * One output's two generate steps (the pre-ordered one, then the post-ordered one) over `bundle`,
-   * and, when they fail, the `renderError` Rollup then calls.
+   * The start of a build, as a watch build calls it before each rebuild.
+   */
+  start(environment: Environment): Printout
+  /**
+   * One output as Vite runs it: its start, its two generate steps (the pre-ordered one, then the
+   * post-ordered one) over `bundle` and, when they pass, its write. A failed generate step ends it
+   * there, and no `renderError` is called, since Vite calls none for that.
    */
   generate(environment: Environment, bundle: Bundle): Printout
   /**
@@ -155,7 +172,8 @@ export interface Driver {
    */
   close(environment: Environment): Printout
   /**
-   * What Rollup tells the plugins when another plugin's step fails the output: `renderError`.
+   * An output another plugin's step fails as its chunks render: started, `renderError`, and never
+   * written.
    */
   failed(environment: Environment): Printout
 }
@@ -166,6 +184,18 @@ export interface Driver {
  */
 function runner(environment: Environment, work: (ctx: Context) => void): Printout {
   const calls: Printed[] = []
+  const logged =
+    (channel: Channel) =>
+    (message: string): void => {
+      calls.push({ channel, text: message })
+    }
+  // The record is kept on the environment object, so the object itself is handed to every hook and
+  // its logger is pointed at this run.
+  environment.logger = {
+    error: logged('logger.error'),
+    info: logged('logger.info'),
+    warn: logged('logger.warn'),
+  }
   const ctx: Context = {
     environment,
     warn: (warning) => {
@@ -219,20 +249,22 @@ export function drive(
   })
   const run = runner
   return {
-    environment: (name = 'client', consumer = 'client') => ({
+    environment: (name = 'client', consumer = 'client', watch) => ({
       name,
-      config: { command: 'build', consumer, inlineConfig, root },
+      config: { build: { watch: watch ?? null }, command: 'build', consumer, inlineConfig, root },
+      logger: SILENT_LOGGER,
       plugins: [],
     }),
+    start: (environment) =>
+      run(environment, (ctx) => {
+        void collect.buildStart?.call(ctx)
+      }),
     generate: (environment, bundle) =>
       run(environment, (ctx) => {
-        try {
-          collect.generateBundle!.handler.call(ctx, {}, bundle)
-          nave.generateBundle!.handler.call(ctx, {}, bundle)
-        } catch (error) {
-          nave.renderError?.call(ctx)
-          throw error
-        }
+        nave.renderStart?.call(ctx)
+        collect.generateBundle!.handler.call(ctx, {}, bundle)
+        nave.generateBundle!.handler.call(ctx, {}, bundle, true)
+        nave.writeBundle?.handler.call(ctx)
       }),
     close: (environment) =>
       run(environment, (ctx) => {
@@ -240,6 +272,7 @@ export function drive(
       }),
     failed: (environment) =>
       run(environment, (ctx) => {
+        nave.renderStart?.call(ctx)
         nave.renderError?.call(ctx)
       }),
   }
@@ -260,6 +293,11 @@ function publicDirectory(files: Readonly<Record<string, string>>): string {
   return directory
 }
 
+/**
+ * The logger of an environment no hook is running for.
+ */
+const SILENT_LOGGER: Logger = { error: () => 0, info: () => 0, warn: () => 0 }
+
 interface Context {
   readonly environment: Environment
   error(error: { message: string }): never
@@ -268,10 +306,15 @@ interface Context {
 }
 
 interface Hooked {
+  buildStart?(this: Context): Promise<void> | void
   closeBundle?(this: Context): void
   configResolved(config: object): void
-  generateBundle?: { handler(this: Context, options: object, bundle: Bundle): void }
+  generateBundle?: {
+    handler(this: Context, options: object, bundle: Bundle, isWrite?: boolean): void
+  }
   renderError?(this: Context): void
+  renderStart?(this: Context): void
+  writeBundle?: { handler(this: Context): void }
 }
 
 /**

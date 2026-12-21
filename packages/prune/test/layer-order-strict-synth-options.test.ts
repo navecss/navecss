@@ -26,7 +26,7 @@ import { goodRoute } from './helpers/layer-order-next.ts'
 import { builtOf } from './helpers/layer-order-strict-synth-builds.ts'
 import { EMPTY, recording } from './helpers/layer-order-strict-synth.ts'
 import { pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
-import { handoffInEnv, PHASE, settle } from './helpers/wrapper-config.ts'
+import { DEFINE_KEY, handoffInEnv, PHASE, settle } from './helpers/wrapper-config.ts'
 
 registerIsolation()
 
@@ -260,6 +260,40 @@ describe('AC-layer-order-strict-02: any other value is refused from the call its
       expect(thrownBy(() => wrap({}, { uncheckedLayerOrder: value }))).toBeUndefined()
     }
   })
+})
+
+describe('AC-layer-order-strict-26: options that do not carry the option as their own key reach the wrapper’s consumers untouched', () => {
+  let saved: string | undefined
+
+  beforeEach(() => {
+    saved = process.env[HANDOFF_VARIABLE]
+  })
+
+  afterEach(() => {
+    if (saved === undefined) delete process.env[HANDOFF_VARIABLE]
+    else process.env[HANDOFF_VARIABLE] = saved
+  })
+
+  class Options {
+    get keep(): string[] {
+      return ['flex']
+    }
+  }
+  const SHAPED: readonly (readonly [string, object])[] = [
+    ['a plain object', { keep: ['flex'] }],
+    ['an object that inherits keep', Object.create({ keep: ['flex'] }) as object],
+    ['a class instance with a keep getter', new Options()],
+  ]
+
+  it.each(SHAPED)(
+    'AC-layer-order-strict-26: %s gives the define the map holding flex',
+    (_name, options) => {
+      const config = wrap({}, options) as { compiler?: { define?: Record<string, string> } }
+      const map = JSON.parse(config.compiler?.define?.[DEFINE_KEY] ?? '{}') as object
+
+      expect(Object.keys(map)).toEqual(['flex'])
+    },
+  )
 })
 
 describe('AC-layer-order-strict-26: the option never reaches the PostCSS plugin or the options the build check compares', () => {

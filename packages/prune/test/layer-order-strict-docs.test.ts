@@ -81,6 +81,18 @@ const PRUNE_FACTS: readonly Fact[] = [
       'Set that flag in the config `withNave()` wraps: a wrapper outside `withNave()` that sets it is not seen.',
   },
   {
+    subject: 'a route handler is not checked and stops nothing',
+    where: pruneLayerOrder,
+    words:
+      'A route handler has no page whose stylesheets Next.js would list, so it is not checked and stops nothing',
+  },
+  {
+    subject:
+      'an app whose App Router holds only route handlers passes, with experimental.inlineCss too',
+    where: pruneLayerOrder,
+    words: 'an app whose App Router holds only route handlers passes, with that flag set too',
+  },
+  {
     subject: 'an inversion stops under both values, and a silent pass still passes',
     where: pruneLayerOrder,
     words:
@@ -112,12 +124,12 @@ const PRUNE_FACTS: readonly Fact[] = [
     subject: 'the Pages-Router-only app stops, with its fix',
     where: pruneLayerOrder,
     words:
-      'An app whose Nave CSS only the Pages Router loads, with App Router routes that load none of it, stops too',
+      'An app whose Nave CSS only the Pages Router loads, with App Router pages that load none of it, stops too',
   },
   {
     subject: 'the fix for the Pages-Router-only app',
     where: pruneLayerOrder,
-    words: 'first in each App Router root layout: every App Router route then registers all seven',
+    words: 'first in each App Router root layout: every App Router page then registers all seven',
   },
   {
     subject: 'the unreadable file, the missing file, the missing lists and the version stop',
@@ -242,6 +254,28 @@ describe('AC-layer-order-strict-28: both READMEs state the option beside the lay
     ].map((fact) => fact.subject)
 
     expect(missed).toEqual([])
+  })
+})
+
+/**
+ * A sentence that promises every App Router route or page is checked, which a route whose list
+ * reads as empty beside one that registers all seven layers makes false.
+ */
+const PROMISES_EVERY_ROUTE =
+  /\bevery (?:App Router (?:page|route)|page of your App Router)\b[^.]*\bis checked\b/u
+
+describe('AC-layer-order-strict-28: no text promises that every App Router route is checked', () => {
+  it("AC-layer-order-strict-28: neither prune's README nor either changeset promises it", () => {
+    const texts = [pruneLayerOrder(pruneReadme), ...changesets().map((changeset) => changeset.text)]
+
+    expect(texts.filter((text) => PROMISES_EVERY_ROUTE.test(text))).toEqual([])
+  })
+
+  it('AC-layer-order-strict-28: control, a scratch copy that promises it is found', () => {
+    const promise = 'every App Router route the build writes is checked, or the build stops: each'
+    const copy = pruneLayerOrder(pruneReadme).replace('each warning above', () => promise)
+
+    expect(PROMISES_EVERY_ROUTE.test(copy)).toBe(true)
   })
 })
 

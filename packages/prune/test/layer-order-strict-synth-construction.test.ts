@@ -22,12 +22,13 @@ import {
   routeListing,
   SHAPES,
 } from './helpers/layer-order-next.ts'
-import { builtOf } from './helpers/layer-order-strict-synth-builds.ts'
+import { builtOf, handlerApp } from './helpers/layer-order-strict-synth-builds.ts'
 import {
   buildRow,
   errorsOf,
   rows,
   runRecorded,
+  stoppedWith,
   STRICT,
   warningsOf,
 } from './helpers/layer-order-strict-synth.ts'
@@ -131,6 +132,13 @@ describe.each(SHAPES)('%s keys', (shape) => {
       expect(errorsOf(recorded)).toContain(nextSomeLayersStop(['/shop']))
       expect(errorsOf(recorded)).toContain(SENTINEL_STOP)
       expect(recorded.outcome).toMatchObject({ message: stopLine(2) })
+    })
+
+    it('AC-layer-order-strict-15: on the handler app, where the build-level case is left out, a warning added later still stops the build', async () => {
+      const project = await handlerApp(shape)
+      const recorded = await runRecorded(project, STRICT, sentinel.checkBuild)
+
+      expect(recorded).toEqual(stoppedWith([SENTINEL_STOP]))
     })
 
     it('AC-layer-order-strict-15: under the default the sentinel is the warning, as it is returned, and the stop names no option', async () => {

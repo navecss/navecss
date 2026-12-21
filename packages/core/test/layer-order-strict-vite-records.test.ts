@@ -725,6 +725,82 @@ describe('AC-layer-order-strict-21: a client environment that wrote no HTML page
     expect(driver.close(environment)).toEqual(SILENT)
   })
 
+  const DIRECTIVE = bundleOf({}, { 'assets/x.css': '.a { @nave flex; }' })
+
+  it('AC-layer-order-strict-21: a second output that fails its own check leaves nothing for the close to add', () => {
+    const driver = drive(OPT_IN)
+    const environment = driver.environment()
+
+    expect(driver.generate(environment, NONE)).toEqual(SILENT)
+    expect(driver.generate(environment, DIRECTIVE).outcome).toBe('threw')
+    expect(driver.close(environment)).toEqual(SILENT)
+  })
+
+  it('AC-layer-order-strict-21: a closed environment starts again, so a failed build does not silence the next', () => {
+    const driver = drive(OPT_IN)
+    const environment = driver.environment()
+    driver.generate(environment, index(PAGES.inverted))
+    driver.close(environment)
+
+    expect(driver.generate(environment, NONE)).toEqual(SILENT)
+    expect(driver.close(environment)).toEqual(expectedRecord({ error: viteNoPagesError('client') }))
+  })
+
+  it('AC-layer-order-strict-21: a rebuild that starts after a failed one with no close judges its own outputs alone', () => {
+    const driver = drive(OPT_IN)
+    const environment = driver.environment()
+    driver.generate(environment, index(PAGES.inverted))
+    driver.start(environment)
+    driver.generate(environment, NONE)
+
+    expect(driver.close(environment).message).toBe(viteNoPagesError('client'))
+  })
+
+  it('AC-layer-order-strict-21: under build.watch the text goes to the logger once per rebuild, and nothing is thrown', () => {
+    const driver = drive(OPT_IN)
+    const environment = driver.environment('client', 'client', {})
+
+    for (let rebuild = 0; rebuild < 2; rebuild += 1) {
+      driver.start(environment)
+      expect(driver.generate(environment, NONE)).toEqual(SILENT)
+      expect(driver.close(environment)).toEqual({
+        calls: [{ channel: 'logger.error', text: viteNoPagesError('client') }],
+        outcome: 'resolved',
+        message: '',
+      })
+    }
+  })
+
+  it('AC-layer-order-strict-21: under build.watch, the default and a server environment print nothing', () => {
+    for (const [options, consumer] of [
+      [{ uncheckedLayerOrder: 'warn' }, 'client'],
+      [OPT_IN, 'server'],
+    ] as const) {
+      const driver = drive(options)
+      const environment = driver.environment(consumer, consumer, {})
+
+      expect(driver.generate(environment, NONE)).toEqual(SILENT)
+      expect(driver.close(environment)).toEqual(SILENT)
+    }
+  })
+
+  it.each([
+    ['the default first', [undefined, OPT_IN]],
+    ['the opt-in first', [OPT_IN, undefined]],
+  ] as const)(
+    'AC-layer-order-strict-21: two navePlugin() entries, %s, fail the build once between them',
+    (_order, [first, second]) => {
+      const drivers = [drive(first), drive(second)] as const
+      const environment = drivers[0].environment()
+      for (const driver of drivers) driver.generate(environment, NONE)
+      const errors = drivers
+        .flatMap((driver) => driver.close(environment).calls)
+        .filter((call) => call.channel === 'ctx.error')
+
+      expect(errors).toEqual([{ channel: 'ctx.error', text: viteNoPagesError('client') }])
+    },
+  )
+
   it('AC-layer-order-strict-21: an inversion in the same output ends the build with that inversion alone, no no-page text', () => {
     const driver = drive(OPT_IN)
     const environment = driver.environment()

@@ -4,6 +4,8 @@
  * value before any build (AC-layer-order-strict-02), a library build fails and a server build does
  * not (-21), a client-plus-server build fails at most once and the pages the check passes in
  * silence still pass (-22), the option applies the same under `atomic` `'all'` and `'used'` (-24),
+ * a watch build prints the no-page text and goes on, another plugin's error stands, and a build
+ * that writes no file still fails (-21),
  * and the option changes no byte of a build that passes (-31).
  */
 /* eslint-disable unicorn/consistent-function-scoping, unicorn/no-array-callback-reference -- test fixtures read clearest as plain data and inline helpers */
@@ -22,6 +24,7 @@ import {
   orderLinesOf,
   runCli,
   runCliSequence,
+  watchCli,
 } from '../../helpers/layer-order-strict-vite-cli.ts'
 import * as pages from '../../helpers/layer-order-vite-pages.ts'
 import {
@@ -100,6 +103,38 @@ describe.each(MINIFIED)(
       expect(countIn(run.output, FAILS)).toBe(1)
     })
 
+    it.each([
+      [
+        'generateBundle',
+        ", { name: 'other', enforce: 'post', generateBundle: { order: 'post', handler() { throw new Error('OTHER') } } }",
+      ],
+      ['writeBundle', ", { name: 'other', writeBundle() { throw new Error('OTHER') } }"],
+    ])(
+      'AC-layer-order-strict-21: a library build beside a plugin whose %s throws fails with that error and no no-page text',
+      async (_hook, others) => {
+        const run = await runCli(LIBRARY, combo, {
+          plugin: OPT_IN,
+          build: LIBRARY_BUILD,
+          others,
+        })
+
+        expect(run.code).not.toBe(0)
+        expect(run.stderr).toContain('OTHER')
+        expect(countIn(run.output, viteNoPagesError('client'))).toBe(0)
+      },
+    )
+
+    it('AC-layer-order-strict-21: a library build that writes no file (build.write: false) still fails with the no-page text once', async () => {
+      const run = await runCli(LIBRARY, combo, {
+        plugin: OPT_IN,
+        build: `${LIBRARY_BUILD}, write: false`,
+      })
+
+      expect(run.code).not.toBe(0)
+      expect(countIn(run.stderr, viteNoPagesError('client'))).toBe(1)
+      expect(Object.keys(run.dist)).toEqual([])
+    })
+
     it('AC-layer-order-strict-21: a server build (vite build --ssr) exits 0 and prints nothing from the check', async () => {
       const run = await runCli(LIBRARY, combo, { plugin: OPT_IN, args: ['--ssr', 'src/lib.ts'] })
 
@@ -121,6 +156,33 @@ describe.each(MINIFIED)(
     })
   },
 )
+
+describe('AC-layer-order-strict-21: a watch build with no HTML page prints the text and goes on', () => {
+  const combo = MINIFIED.find(
+    (item) => item.vite === 'newest 8.x' && item.transformer === 'postcss',
+  )!
+
+  it('AC-layer-order-strict-21: the text is printed once for each build, and the watcher is still running after the rebuild', async () => {
+    const watch = watchCli(LIBRARY, combo, { plugin: OPT_IN, build: LIBRARY_BUILD })
+    const printed = (): number => countIn(watch.output(), viteNoPagesError('client'))
+    const until = async (count: number): Promise<void> => {
+      await expect
+        .poll(printed, { timeout: 60_000, message: watch.output() })
+        .toBeGreaterThanOrEqual(count)
+    }
+    try {
+      await until(1)
+      watch.edit('src/lib.ts', `${LIBRARY.files['src/lib.ts']!}export const y = 2\n`)
+      await until(2)
+      await new Promise((resolve) => setTimeout(resolve, 2000))
+
+      expect(printed()).toBe(2)
+      expect(watch.isRunning(), watch.output()).toBe(true)
+    } finally {
+      await watch.stop()
+    }
+  }, 180_000)
+})
 
 /**
  * AC-46 row a's page as the client, and a server entry importing the same stylesheets.

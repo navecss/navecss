@@ -80,6 +80,38 @@ export function plantRouteHandlerManifest(project: Project): void {
 }
 
 /**
+ * The route handler's manifest file of the builds above, relative to the build directory.
+ */
+export const HANDLER_MANIFEST = 'server/app/api/route_client-reference-manifest.js'
+
+/**
+ * Plants an unparsable manifest file for a route handler.
+ */
+export function refuseRouteHandlerManifest(project: Project): void {
+  writeBuildFile(project, HANDLER_MANIFEST, UNPARSABLE)
+}
+
+/**
+ * The files of an app whose Pages Router uses an atom and whose App Router holds one route handler
+ * and no page.
+ */
+export const HANDLER_APP_FILES: Readonly<Record<string, string>> = {
+  'pages/index.tsx':
+    "import { cx } from '@navecss/core/cx'\n\nexport default function Page() {\n  return <div className={cx('flex')} />\n}\n",
+  'app/api/route.ts': 'export const GET = 1\n',
+}
+
+/**
+ * That app as built: a record from the PostCSS plugin, atoms in the CSS, the handler's manifest
+ * file and no page's.
+ */
+export async function handlerApp(shape: KeyShape): Promise<Project> {
+  const project = await builtOf({ files: { ...HANDLER_APP_FILES }, routes: [], shape })
+  plantRouteHandlerManifest(project)
+  return project
+}
+
+/**
  * Empties the lists of every route in the plan, as a drifted manifest does.
  */
 export async function emptiedBuild(

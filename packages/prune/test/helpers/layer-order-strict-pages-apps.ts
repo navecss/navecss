@@ -65,6 +65,17 @@ export function writePagesOnly(app: NextApp): void {
 const ABOUT_ONLY_PAGE = `${CX}\n\nexport default function Page() {\n  return <main className={cx('flex')} />\n}\n`
 
 /**
+ * An app of the Pages Router with one App Router route handler, `app/api/route.js`, and no App
+ * Router page or layout.
+ */
+export function writeHandlerApp(app: NextApp): void {
+  writePagesOnly(app)
+  app.write({
+    'app/api/route.js': 'export function GET() {\n  return new Response("ok")\n}\n',
+  })
+}
+
+/**
  * An app whose Pages Router loads Nave's CSS (`_app` imports it, one page calls `cx('flex')`) and
  * whose App Router has a root layout, a page and `/about`, none of them with CSS.
  */
