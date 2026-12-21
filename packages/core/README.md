@@ -1142,6 +1142,8 @@ it is followed by one that says so and why. That happens when an earlier tool's
 source map puts the problems in more than one file or does not map them all the
 same way. Under PostCSS it also happens with no source map when the problems
 were not all read from one file, as when `postcss-import` inlines an imported
+file. A problem PostCSS has no position for, as in a rule some plugins add,
+prints only `<css input>:` and its text, whether or not the others name their
 file. The report covers one stylesheet, so a bundler that stops at the first
 failing file reports one file per build. Under `'warn'`, each problem is a
 warning of its own.

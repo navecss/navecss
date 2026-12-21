@@ -321,10 +321,82 @@ describe('AC-directive-core-47, PostCSS with no source map', () => {
     } catch (error) {
       reason = (error as { reason: string }).reason
     }
-    const lines = linesOf(reason!)
+    expect(linesOf(reason!)).toEqual([
+      '@nave: unknown atom "flx". Did you mean "flex"?',
+      '(position in /proj/a.css as processed; no source map)',
+      '4 more in this stylesheet:',
+      '/proj/a.css:3:9: unknown atom "hiden". Did you mean "hidden"?',
+      '(position in /proj/a.css as processed; no source map)',
+      '<css input>: unknown atom "interactve". Did you mean "interactive"?',
+      '/proj/a.css:4:9: unknown atom "truncte". Did you mean "truncate"?',
+      '(position in /proj/a.css as processed; no source map)',
+      '/proj/a.css:5:9: unknown atom "justifyBetwen". Did you mean "justifyBetween"?',
+      '(position in /proj/a.css as processed; no source map)',
+    ])
+  })
 
-    expect(lines).toContain('<css input>: unknown atom "interactve". Did you mean "interactive"?')
-    expect(lines.filter((line) => /^\d+:\d+:/.test(line))).toEqual([])
+  it('tells a further problem with no source from real ones by no coordinates and no note, in a file-less input', async () => {
+    const adder = {
+      postcssPlugin: 'adder',
+      Once(root: postcss.Root) {
+        root.append(
+          postcss
+            .rule({ selector: '.gen' })
+            .append(postcss.atRule({ name: 'nave', params: 'interactve' })),
+        )
+      },
+    }
+    let reason: string | undefined
+    try {
+      await postcss([adder, navePostcss()]).process(
+        '.a { @nave flx; @nave hiden; @nave truncte; }\n',
+        { from: undefined },
+      )
+    } catch (error) {
+      reason = (error as { reason: string }).reason
+    }
+
+    expect(linesOf(reason!)).toEqual([
+      '@nave: unknown atom "flx". Did you mean "flex"?',
+      '(position in <css input> as processed; no source map)',
+      '3 more in this stylesheet:',
+      '<css input>:1:23: unknown atom "hiden". Did you mean "hidden"?',
+      '(position in <css input> as processed; no source map)',
+      '<css input>:1:36: unknown atom "truncte". Did you mean "truncate"?',
+      '(position in <css input> as processed; no source map)',
+      '<css input>: unknown atom "interactve". Did you mean "interactive"?',
+    ])
+  })
+
+  it('prints a first problem with no source with no note, and the real ones after it with theirs', async () => {
+    const adder = {
+      postcssPlugin: 'adder',
+      Once(root: postcss.Root) {
+        for (const params of ['interactve', 'srOnlyy']) {
+          root.prepend(
+            postcss.rule({ selector: '.gen' }).append(postcss.atRule({ name: 'nave', params })),
+          )
+        }
+      },
+    }
+    let reason: string | undefined
+    try {
+      await postcss([adder, navePostcss()]).process('.a {\n  @nave flx;\n  @nave hiden;\n}\n', {
+        from: '/proj/a.css',
+      })
+    } catch (error) {
+      reason = (error as { reason: string }).reason
+    }
+
+    expect(linesOf(reason!)).toEqual([
+      '@nave: unknown atom "srOnlyy". Did you mean "srOnly"?',
+      '3 more in this stylesheet:',
+      '<css input>: unknown atom "interactve". Did you mean "interactive"?',
+      '/proj/a.css:2:9: unknown atom "flx". Did you mean "flex"?',
+      '(position in /proj/a.css as processed; no source map)',
+      '/proj/a.css:3:9: unknown atom "hiden". Did you mean "hidden"?',
+      '(position in /proj/a.css as processed; no source map)',
+    ])
   })
 
   it('prints every problem with no source as its own file name when none has a position', async () => {

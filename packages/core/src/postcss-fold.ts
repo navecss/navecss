@@ -67,7 +67,7 @@ function originOf(
  * `entry`'s text placed the way PostCSS places the thrown report's own frame: mapped back through
  * the previous source map when it reaches the position, and otherwise at the processed position,
  * in the file PostCSS names for it, with the reason. An entry with no source (an at-rule an earlier
- * plugin appended without parsing it) has no position: it is placed in `<css input>`, the name
+ * plugin added, which carries no `source`) has no position: it is placed in `<css input>`, the name
  * PostCSS gives such a node, and marked as having none.
  */
 function placed(entry: FoldEntry, fallbackLine: number): LocatedText {

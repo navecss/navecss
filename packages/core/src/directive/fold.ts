@@ -33,7 +33,7 @@ export interface LocatedText {
    */
   readonly processedBecause?: string | undefined
   /**
-  Set when the problem has no position at all (its node was never parsed from a file), so `line` and `column` stand for nothing and are never printed. Such a problem prints as `<file>: <text>`.
+  Set when the problem has no position at all (its node carries no `source`), so `line` and `column` stand for nothing and are never printed. Such a problem prints as `<file>: <text>`.
    */
   readonly unpositioned?: true | undefined
 }
