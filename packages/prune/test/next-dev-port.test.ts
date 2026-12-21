@@ -67,15 +67,18 @@ beforeEach(() => {
 /**
  * A stand-in for `next`'s bin. It counts its starts in a file beside it, and for as many starts as
  * that directory's `refusals` file says it exits the way Next.js does when its port is taken (or,
- * with `other` in `reason`, the way it does for any other failure; with `slow-port`, it exits as for
- * a taken port a second after it started, as a real server still booting does). Then it serves one
- * line of text on its port and prints the address line Next.js prints once it listens.
+ * with `other` in `reason`, the way it does for any other failure; with `slow-port`, it binds its port
+ * a second after it started, as a real server still booting does, and exits that way only if the
+ * port is taken by then). Then it serves one line of text on its port, on the address `--hostname`
+ * names or every address without it, and prints the address line Next.js prints once it listens.
  */
 const STAND_IN = `const fs = require('node:fs')
 const http = require('node:http')
 const path = require('node:path')
 const here = path.join(__dirname, '../..')
 const port = Number(process.argv[process.argv.indexOf('--port') + 1])
+const at = process.argv.indexOf('--hostname')
+const host = at === -1 ? undefined : process.argv[at + 1]
 const started = path.join(here, 'started')
 const count = fs.existsSync(started) ? Number(fs.readFileSync(started, 'utf8')) + 1 : 1
 fs.writeFileSync(started, String(count))
@@ -87,11 +90,15 @@ const refuse = () => {
   else console.error('Error: listen EADDRINUSE: address already in use :::' + port)
   process.exit(1)
 }
-if (count > refusals) {
-  http.createServer((request, response) => response.end('stand-in')).listen(port, () => {
-    console.log('   - Local:        http://localhost:' + port)
+const serve = () => {
+  const server = http.createServer((request, response) => response.end('stand-in'))
+  server.once('error', refuse)
+  server.listen(port, host, () => {
+    console.log('   - Local:        http://' + (host ?? 'localhost') + ':' + port)
   })
-} else if (reason === 'slow-port') setTimeout(refuse, 1000)
+}
+if (count > refusals) serve()
+else if (reason === 'slow-port') setTimeout(serve, 1000)
 else refuse()
 `
 
@@ -155,15 +162,16 @@ describe('startDev() when the port it picked is taken before the server binds it
     const server = await startDev([], root, { nextRoot: root })
     // Another process takes the port while the server is still starting, and answers on it.
     const foreign = createHttpServer((_request, response) => response.end('foreign'))
-    await new Promise<void>((resolve) =>
-      foreign.listen(Number(new URL(server.origin).port), '127.0.0.1', resolve),
-    )
+    await new Promise<void>((resolve, reject) => {
+      foreign.once('error', reject)
+      foreign.listen(Number(new URL(server.origin).port), '127.0.0.1', resolve)
+    })
     try {
       expect(await server.get('/')).toEqual({ status: 200, text: 'stand-in' })
       expect(spawned).toHaveLength(2)
     } finally {
       await server.stop()
-      foreign.close()
+      await new Promise<void>((resolve) => foreign.close(() => resolve()))
     }
   })
 

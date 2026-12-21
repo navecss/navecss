@@ -35,7 +35,8 @@ export interface DevServer {
   /**
    * Requests `route` and returns the response's text, waiting until the server answers. It asks
    * only once the server has printed the address line naming its port, so a page another process
-   * serves on that port is never taken for the server's own.
+   * serves on that port is never taken for the server's own. Fails with what the server printed
+   * when it has not answered within 240 seconds.
    */
   readonly get: (route: string) => Promise<{ readonly status: number; readonly text: string }>
   /**
@@ -72,6 +73,12 @@ export async function before<Value>(
     clearTimeout(timer)
   }
 }
+
+/**
+ * How long a request waits for the server to print its address line and answer, the same as
+ * `untilCss` waits by default: past it, the request fails with what the server printed.
+ */
+const ANSWER_DEADLINE_MS = 240_000
 
 /**
  * Whether `output` holds the address line Next.js prints once it listens (`- Local:` and a URL)
@@ -130,10 +137,16 @@ export async function startDev(
   const server = await runOnFreePort([command, ...args], cwd, nextRoot)
   const output = (): string => server.current().output()
   const get = async (route: string): Promise<{ status: number; text: string }> => {
+    const deadline = Date.now() + ANSWER_DEADLINE_MS
     for (;;) {
       if (!server.isStopped()) await server.startAgain()
       const { child, port, output: printed } = server.current()
       if (hasEnded(child)) throw new Error(`next dev exited:\n${output()}`)
+      if (Date.now() >= deadline) {
+        throw new Error(
+          `next dev did not answer ${route} on port ${port}, or print an address line naming it, within ${ANSWER_DEADLINE_MS} ms:\n${output()}`,
+        )
+      }
       if (hasNamedPort(printed(), port)) {
         try {
           const response = await fetch(`http://127.0.0.1:${port}${route}`)

@@ -107,7 +107,9 @@ describe('loading the page again after Next.js found a manifest empty', () => {
   })
 
   it('AC-nextjs-used-atoms-05: ends after three loads that each answered 500 after the read, naming it so the row runs again', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { failure, loads } = await loadsOf([{ status: 500, printed: JSON_READ }])
+    warn.mockRestore()
 
     expect(loads).toBe(3)
     expect(failure).toContain(
@@ -137,10 +139,12 @@ describe('loading the page again after Next.js found a manifest empty', () => {
   })
 
   it('AC-nextjs-used-atoms-05: names only the read printed during the last load, not one an earlier load printed', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { failure, loads } = await loadsOf([
       { status: 500, printed: JSON_READ },
       { status: 500, printed: 'Error: something else' },
     ])
+    warn.mockRestore()
 
     expect(loads).toBe(2)
     expect(failure).toContain(`${URL} answered 500,`)
@@ -161,8 +165,10 @@ describe('the first load of the dev row', () => {
   })
 
   it('AC-nextjs-used-atoms-05: names the truncated JSON read when the server printed it, and only then', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const read = await failureOf({ status: 500, printed: JSON_READ })
     const other = await failureOf({ status: 500, printed: 'Error: something else' })
+    warn.mockRestore()
 
     expect(RETRY_ON_MANIFEST_READ.condition.test(read ?? '')).toBe(true)
     expect(RETRY_ON_MANIFEST_READ.condition.test(other ?? '')).toBe(false)
@@ -188,7 +194,9 @@ describe('the first load of the dev row', () => {
   })
 
   it('AC-nextjs-used-atoms-05: names the empty manifest read when the server printed it, and says which one it was', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const failure = await failureOf({ status: 500, printed: MANIFEST_EMPTY })
+    warn.mockRestore()
 
     expect(RETRY_ON_MANIFEST_READ.condition.test(failure ?? '')).toBe(true)
     expect(failure).toContain('Next.js printed "Manifest file is empty"')

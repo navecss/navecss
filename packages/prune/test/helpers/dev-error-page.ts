@@ -2,6 +2,8 @@ import type { Page } from 'playwright'
 
 import { expect } from 'vitest'
 
+import { pause } from './next-process.ts'
+
 /**
  * Next.js on webpack (seen on 16.2.0 and 16.4.1) sometimes answers the browser's first request for
  * `/` with a 500 after finding one of its own manifests empty, such as
@@ -35,6 +37,19 @@ export const RETRY_ON_MANIFEST_READ = {
  */
 const LOADS_ON_MANIFEST_READ = 3
 
+/**
+ * How long to wait before loading the page again, so the compiler can finish writing the manifest.
+ */
+const RELOAD_PAUSE_MS = 500
+
+/**
+ * How long the server's output must stay unchanged before an error answer's output is read, and
+ * how many such checks to make at most: what it printed while it answered can still be in the pipe
+ * when the page has loaded.
+ */
+const SETTLE_CHECK_MS = 100
+const SETTLE_CHECKS = 10
+
 const earlier = new Set<string>()
 
 /**
@@ -45,6 +60,17 @@ function noteEarlierAttempt(row: string): void {
   if (!earlier.delete(row)) return
   // eslint-disable-next-line no-console -- the output of a run that retried is where the 500 is named
   console.warn('An earlier attempt of this row ended with Next.js answering 500 (a manifest read)')
+}
+
+/**
+ * Waits until `output` stops growing, for at most `SETTLE_CHECKS` checks.
+ */
+async function settle(output: () => string): Promise<void> {
+  for (let check = 0; check < SETTLE_CHECKS; check += 1) {
+    const length = output().length
+    await pause(SETTLE_CHECK_MS)
+    if (output().length === length) return
+  }
 }
 
 /**
@@ -62,18 +88,21 @@ async function loadOnce(
 }> {
   const logged = output().length
   const response = await page.goto(url, { waitUntil: 'load' })
+  const status = response?.status() ?? 0
+  if (status >= 500) await settle(output)
   const printed = output()
   const during = printed.slice(logged)
   const read = MANIFEST_READS.find(({ printed: text }) => during.includes(text))
-  return { status: response?.status() ?? 0, read, printed }
+  return { status, read, printed }
 }
 
 /**
  * Opens `url` in `page`, once the dev server has answered it. A 500 after one of the manifest
- * reads loads the page again, up to `LOADS_ON_MANIFEST_READ` loads, with a note each time. Any
- * other server error, or that one on every load, ends the attempt: the failure says which address
- * answered and what the server printed. When the server printed one of the manifest reads, the
- * attempt that follows prints a note, since vitest drops what a failed attempt printed.
+ * reads loads the page again after a short pause, up to `LOADS_ON_MANIFEST_READ` loads, with a
+ * note each time. Any other server error, or that one on every load, ends the attempt: the failure
+ * says which address answered and what the server printed. When the server printed one of the
+ * manifest reads, the attempt that follows prints a note, since vitest drops what a failed attempt
+ * printed.
  */
 export async function openPage(
   page: Pick<Page, 'goto'>,
@@ -90,6 +119,7 @@ export async function openPage(
       console.warn(
         `${url} answered 500 after Next.js found one of its manifests empty ("${read.named}"), and was loaded again`,
       )
+      await pause(RELOAD_PAUSE_MS)
       continue
     }
     if (read && status === 500) earlier.add(row)
