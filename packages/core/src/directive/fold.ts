@@ -32,6 +32,10 @@ export interface LocatedText {
   Why the position is the processed stylesheet's own (`PROCESSED_BECAUSE`), when it is; `undefined` when it was mapped back.
    */
   readonly processedBecause?: string | undefined
+  /**
+  Set when the problem has no position at all (its node was never parsed from a file), so `line` and `column` stand for nothing and are never printed. Such a problem prints as `<file>: <text>`.
+   */
+  readonly unpositioned?: true | undefined
 }
 
 /**
@@ -88,9 +92,10 @@ function noteLines(entry: LocatedText): string[] {
 }
 
 /**
- * One further entry, bare: `L:C: <text>`.
+ * One further entry, bare: `L:C: <text>`, or `<file>: <text>` when it has no position.
  */
 function bareLine(entry: LocatedText, body: string): string {
+  if (entry.unpositioned) return `${entry.file}: ${withoutNavePrefix(body)}`
   return `${entry.line}:${entry.column}: ${withoutNavePrefix(body)}`
 }
 
@@ -100,6 +105,7 @@ function bareLine(entry: LocatedText, body: string): string {
  */
 function locatedLines(entry: LocatedText, body: string): string[] {
   if (entry.file === undefined) return [bareLine(entry, body)]
+  if (entry.unpositioned) return [bareLine(entry, body)]
   return [`${entry.file}:${bareLine(entry, body)}`, ...noteLines(entry)]
 }
 
@@ -110,7 +116,9 @@ function locatedLines(entry: LocatedText, body: string): string[] {
  * further problem sits where the first does, each is a bare `L:C: <text>` and the host places the
  * first problem's note (`isBareFold`); otherwise every further problem names its file and carries
  * its own note, and the first problem's note sits under its own text, so no bare line is read
- * against another file's. `entries` must already be in source order and hold at least one problem.
+ * against another file's. A further problem with no position prints as `<file>: <text>` in either
+ * layout, never with coordinates. `entries` must already be in source order and hold at least one
+ * problem.
  */
 export function foldLocated(entries: readonly LocatedText[]): string {
   const parts = entries.map((entry) => ({ ...splitAvailable(entry.text), entry }))

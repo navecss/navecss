@@ -66,12 +66,16 @@ function originOf(
 /**
  * `entry`'s text placed the way PostCSS places the thrown report's own frame: mapped back through
  * the previous source map when it reaches the position, and otherwise at the processed position,
- * in the file PostCSS names for it, with the reason. An entry with no source stays unplaced.
+ * in the file PostCSS names for it, with the reason. An entry with no source (an at-rule an earlier
+ * plugin appended without parsing it) has no position: it is placed in `<css input>`, the name
+ * PostCSS gives such a node, and marked as having none.
  */
 function placed(entry: FoldEntry, fallbackLine: number): LocatedText {
   const position = positionOf(entry, fallbackLine)
   const input = entry.atRule.source?.input
-  if (input === undefined) return { text: entry.text, ...position }
+  if (input === undefined) {
+    return { text: entry.text, ...position, file: '<css input>', unpositioned: true }
+  }
   const processed = { text: entry.text, ...position, file: input.file ?? '<css input>' }
   if (input.map === undefined) return { ...processed, processedBecause: PROCESSED_BECAUSE.noMap }
   const origin = originOf(input, position)

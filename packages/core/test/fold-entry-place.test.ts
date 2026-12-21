@@ -95,7 +95,9 @@ describe('AC-directive-core-47, Vite: each further problem placed elsewhere name
       ]),
     }
 
-    expect(await viteReport(atoms, map)).toEqual([
+    const run = await runHook({ code: stylesheet(atoms), id: '/proj/app.css', incomingMap: map })
+    expect(run.error!.loc).toEqual({ file: '/proj/a.css', line: 3, column: 8 })
+    expect(linesOf(run.error!.message)).toEqual([
       '/proj/a.css:3:9: @nave: unknown atom "flx". Did you mean "flex"?',
       '3 more in this stylesheet:',
       '/proj/b.css:2:13: unknown atom "interactve". Did you mean "interactive"?',
@@ -120,6 +122,23 @@ describe('AC-directive-core-47, Vite: each further problem placed elsewhere name
       '1 more in this stylesheet:',
       '/proj/a.css:3:9: unknown atom "flx". Did you mean "flex"?',
       'Available:',
+    ])
+  })
+
+  it('names a further problem’s own reason when only the reason differs from the first’s', async () => {
+    const atoms = ['flx', 'interactve']
+    const map = {
+      // eslint-disable-next-line unicorn/no-null -- the source map format writes an unnamed source as null
+      sources: ['/proj/a.css', null],
+      mappings: mappingsFor(atoms, [{ atom: 0, sourceIndex: 1, line: 3, column: 8 }]),
+    }
+
+    expect(await viteReport(atoms, map)).toEqual([
+      '/proj/app.css:2:9: @nave: unknown atom "flx". Did you mean "flex"?',
+      `(position in /proj/app.css as processed; ${NO_FILE})`,
+      '1 more in this stylesheet:',
+      '/proj/app.css:5:9: unknown atom "interactve". Did you mean "interactive"?',
+      `(position in /proj/app.css as processed; ${NOT_COVERED})`,
     ])
   })
 
@@ -254,6 +273,84 @@ describe('AC-directive-core-47, PostCSS with a previous source map', () => {
       '@nave: unknown atom "flx". Did you mean "flex"?',
       '1 more in this stylesheet:',
       '5:9: unknown atom "srOnlyy". Did you mean "srOnly"?',
+    ])
+  })
+})
+
+describe('AC-directive-core-47, PostCSS with no source map', () => {
+  it('names each further problem’s own file when the problems were read from two files', async () => {
+    // postcss-import's shape: the imported file is parsed with its own Input, its rules inserted.
+    const a = postcss.parse('.a {\n  @nave flx;\n}\n', { from: '/proj/a.css' })
+    const b = postcss.parse('.b {\n  color: red;\n}\n.c {\n  @nave interactve;\n}\n', {
+      from: '/proj/b.css',
+    })
+    a.append(b.nodes)
+    let reason: string | undefined
+    try {
+      await postcss([navePostcss()]).process(a, { from: '/proj/a.css' })
+    } catch (error) {
+      reason = (error as { reason: string }).reason
+    }
+
+    expect(linesOf(reason!)).toEqual([
+      '@nave: unknown atom "flx". Did you mean "flex"?',
+      '(position in /proj/a.css as processed; no source map)',
+      '1 more in this stylesheet:',
+      '/proj/b.css:5:9: unknown atom "interactve". Did you mean "interactive"?',
+      '(position in /proj/b.css as processed; no source map)',
+    ])
+  })
+
+  it('prints a further problem with no source as its own file name, with no position', async () => {
+    const adder = {
+      postcssPlugin: 'adder',
+      Once(root: postcss.Root) {
+        root.append(
+          postcss
+            .rule({ selector: '.gen' })
+            .append(postcss.atRule({ name: 'nave', params: 'interactve' })),
+        )
+      },
+    }
+    let reason: string | undefined
+    try {
+      await postcss([adder, navePostcss()]).process(
+        '.a {\n  @nave flx;\n  @nave hiden;\n  @nave truncte;\n  @nave justifyBetwen;\n}\n',
+        { from: '/proj/a.css' },
+      )
+    } catch (error) {
+      reason = (error as { reason: string }).reason
+    }
+    const lines = linesOf(reason!)
+
+    expect(lines).toContain('<css input>: unknown atom "interactve". Did you mean "interactive"?')
+    expect(lines.filter((line) => /^\d+:\d+:/.test(line))).toEqual([])
+  })
+
+  it('prints every problem with no source as its own file name when none has a position', async () => {
+    const adder = {
+      postcssPlugin: 'adder',
+      Once(root: postcss.Root) {
+        for (const params of ['interactve', 'flx']) {
+          root.append(
+            postcss.rule({ selector: '.gen' }).append(postcss.atRule({ name: 'nave', params })),
+          )
+        }
+      },
+    }
+    let reason: string | undefined
+    try {
+      await postcss([adder, navePostcss()]).process('.a {\n  color: red;\n}\n', {
+        from: '/proj/a.css',
+      })
+    } catch (error) {
+      reason = (error as { reason: string }).reason
+    }
+
+    expect(linesOf(reason!)).toEqual([
+      '@nave: unknown atom "interactve". Did you mean "interactive"?',
+      '1 more in this stylesheet:',
+      '<css input>: unknown atom "flx". Did you mean "flex"?',
     ])
   })
 })
