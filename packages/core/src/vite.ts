@@ -11,6 +11,7 @@
  *   navePlugin({ keep: ['grid'] })                           // atoms a cx.dynamic() call can take
  *   navePlugin({ cxModules: ['./src/ui/index.ts'] })         // modules that re-export cx
  *   navePlugin({ atomic: 'all' })                            // ship every atom, read no cx() call
+ *   navePlugin({ uncheckedLayerOrder: 'error' })             // fail on a page whose order goes unchecked
  *
  * `navePlugin()` returns two plain Vite plugin objects with no dependency and no peer, in an array
  * that `plugins` takes as one entry. The first runs in Vite's normal order, after Vite's own CSS
@@ -39,7 +40,7 @@ import type {
 } from './vite-types.ts'
 
 import { type Assembled, shareAcrossBuilds } from './vite-builds.ts'
-import { checkBundle } from './vite-bundle.ts'
+import { checkBundle, checkClosedEnvironment, noteFailedOutput } from './vite-bundle.ts'
 import { createCollectPlugin } from './vite-collect-plugin.ts'
 import { usedConfig, usedEnvironmentConfig } from './vite-config-hooks.ts'
 import { captureStylesheets } from './vite-css-capture.ts'
@@ -76,6 +77,14 @@ export interface NaveViteOptions extends UsedAtomOptions {
    * 'ignore' — silently skip
    */
   onUnknown?: 'warn' | 'error' | 'ignore'
+
+  /**
+   * What `vite build` does with an HTML page whose layer order it could not check: `'warn'` (the
+   * default) prints a warning and the build goes on; `'error'` fails the build, with the
+   * warning's fix. An inversion fails the build under both; a client build that writes no HTML
+   * page fails under `'error'`, and a server build is checked under neither.
+   */
+  uncheckedLayerOrder?: 'error' | 'warn'
 }
 
 /**
@@ -91,7 +100,11 @@ export interface NaveVitePlugin {
   ): { resolve: { noExternal: string[] } } | undefined
   configResolved(config: ResolvedConfigLike): void
   configureServer(server: unknown): void
-  closeBundle(this: { readonly environment?: object }): void
+  closeBundle(this: {
+    readonly environment?: object
+    error(error: { message: string }): never
+  }): void
+  renderError(this: { readonly environment?: object }): void
   readonly buildApp: {
     handler(this: { warn(message: string): void }, builder: BuilderLike): Promise<void>
     readonly order: 'post'
@@ -122,8 +135,13 @@ export type NavePlugins = [NaveVitePlugin, NaveCollectPlugin & NaveFloorHooks]
  * source of the atom map when it is one object for every build.
  */
 function assemble(options: NaveViteOptions, extend: ExtendSource): Assembled {
-  const context = createUsedContext(resolveUsedOptions(options), extend)
+  const context = createUsedContext(
+    resolveUsedOptions(options),
+    extend,
+    options.uncheckedLayerOrder ?? 'warn',
+  )
   const stylesheets = createStylesheets(extend, options.onUnknown ?? 'error', context)
+  const server = serverHooks(context)
 
   const nave: NaveVitePlugin = {
     name: 'nave',
@@ -142,7 +160,16 @@ function assemble(options: NaveViteOptions, extend: ExtendSource): Assembled {
       if (config.css?.transformer === 'lightningcss') dropLightningNaveWarning(config.logger)
     },
 
-    ...serverHooks(context),
+    ...server,
+
+    closeBundle() {
+      server.closeBundle.call(this)
+      checkClosedEnvironment(this, context)
+    },
+
+    renderError() {
+      noteFailedOutput(this.environment)
+    },
 
     async transform(code, id) {
       const expanded = await stylesheets.transform(this, code, id)

@@ -7,7 +7,8 @@
  * first pass only records what it read, and the second raises, so a failure is the post-ordered
  * plugin's, as it always was, and a stylesheet both passes read is one asset, not two. The second
  * pass then checks the layer order of each HTML page the bundle holds, which Vite has written by
- * then.
+ * then. Under `uncheckedLayerOrder: 'error'`, a client environment none of whose outputs held an
+ * HTML page fails once its bundle closes, since the check read nothing there.
  */
 import type { Finding } from './directive/findings.ts'
 import type { LayerReading } from './vite-emit.ts'
@@ -17,7 +18,8 @@ import type { UsedContext } from './vite-used.ts'
 import { formatFinding } from './directive/findings.ts'
 import { layerMessage, mismatchLines, readLayers } from './vite-emit.ts'
 import { canWriteStylesheets, emittedSet } from './vite-emitted.ts'
-import { checkLayerOrder } from './vite-layer-order.ts'
+import { viteNoPagesError } from './vite-layer-order-messages.ts'
+import { checkLayerOrder, hasHtmlPage } from './vite-layer-order.ts'
 import { scanAssets, scanMessage } from './vite-scan.ts'
 import { noteWholeAssets, withoutWholeAssets } from './vite-whole.ts'
 
@@ -37,6 +39,30 @@ interface Read {
 // Keyed by the output options both passes of one generate step are given: the bundle is not the
 // same object in both.
 const reads = new WeakMap<object, Read>()
+
+/**
+ * What the outputs of one environment gave the layer order check so far: whether it ran on one,
+ * whether one held an HTML page, and whether an output failed, by this plugin or another.
+ */
+interface Pages {
+  checked: boolean
+  held: boolean
+  failed: boolean
+}
+
+// Keyed by the environment, whose outputs are each generated in turn before its bundle closes.
+const pagesBy = new WeakMap<object, Pages>()
+
+/**
+ * The record of what the environment's outputs gave the check, made on first use.
+ */
+function pagesOf(environment: object): Pages {
+  const known = pagesBy.get(environment)
+  if (known !== undefined) return known
+  const pages: Pages = { checked: false, held: false, failed: false }
+  pagesBy.set(environment, pages)
+  return pages
+}
 
 /**
  * The text of a CSS asset's source.
@@ -160,9 +186,46 @@ function raise(
   },
 ): void {
   reads.delete(seen.output)
-  if (seen.emitted) failOnMismatch(ctx, mismatchLines(seen.read.layer, seen.emitted))
-  failOnFindings(ctx, seen.read)
-  checkLayerOrder(ctx, seen.bundle, context)
+  const pages = ctx.environment === undefined ? undefined : pagesOf(ctx.environment)
+  try {
+    if (seen.emitted) failOnMismatch(ctx, mismatchLines(seen.read.layer, seen.emitted))
+    failOnFindings(ctx, seen.read)
+    checkLayerOrder(ctx, seen.bundle, context)
+    if (pages !== undefined) {
+      pages.checked = true
+      pages.held ||= hasHtmlPage(seen.bundle)
+    }
+  } catch (error) {
+    if (pages !== undefined) pages.failed = true
+    throw error
+  }
+}
+
+/**
+ * Notes that an output of the environment failed, so its closing bundle adds no failure of its own
+ * to the one the build already has.
+ */
+export function noteFailedOutput(environment: object | undefined): void {
+  if (environment !== undefined) pagesOf(environment).failed = true
+}
+
+/**
+ * Once an environment's bundle closes: under `uncheckedLayerOrder: 'error'`, fails the build of a
+ * client environment whose outputs the check read and none of which held an HTML page. A server
+ * environment writes none by design, and an environment that already failed is left to that
+ * failure.
+ */
+export function checkClosedEnvironment(
+  ctx: { readonly environment?: object; error(error: { message: string }): never },
+  context: UsedContext,
+): void {
+  const environment = ctx.environment as EnvironmentLike | undefined
+  if (environment === undefined) return
+  const pages = pagesBy.get(environment)
+  pagesBy.delete(environment)
+  if (pages === undefined || pages.failed || !pages.checked || pages.held) return
+  if (context.uncheckedLayerOrder !== 'error' || environment.config.consumer !== 'client') return
+  ctx.error({ message: viteNoPagesError(environment.name) })
 }
 
 /**

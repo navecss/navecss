@@ -94,6 +94,9 @@ function firstHalf(
     closeBundle() {
       pickers.latest().nave.closeBundle.call(this)
     },
+    renderError() {
+      pickers.latest().nave.renderError.call(this)
+    },
     buildApp: {
       order: 'post',
       handler(builder) {

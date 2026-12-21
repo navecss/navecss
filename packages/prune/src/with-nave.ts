@@ -2,6 +2,8 @@
  * `withNave()`: wraps `next.config` so the build reads which atoms the code uses. It hands the
  * options to the PostCSS plugin through one environment variable, gives `cx.dynamic()` its map as
  * JSON text through `compiler.define`, and adds `@navecss/core` to `transpilePackages`.
+ * `uncheckedLayerOrder` goes to the build check only: the PostCSS plugin never reads it, so a
+ * change to it never reads as changed options on a warm cache.
  */
 import { atomClassMap } from '@navecss/core/atoms'
 
@@ -100,6 +102,7 @@ function wrapConfig(
   config: ConfigShape,
   options: NaveOptions,
   phase: string | undefined,
+  uncheckedLayerOrder: NonNullable<NaveOptions['uncheckedLayerOrder']>,
 ): ConfigShape {
   assertPageExtensions(config.pageExtensions)
   setHandoff(config, options, { dir: process.cwd(), isBundlerDir: false }, phase)
@@ -119,6 +122,7 @@ function wrapConfig(
           bundlePagesRouterDependencies: config.bundlePagesRouterDependencies,
           recordDistDir: distDirOf(config),
           isInlineCss: config.experimental?.inlineCss === true,
+          uncheckedLayerOrder,
           ...(config.pageExtensions !== undefined && { pageExtensions: config.pageExtensions }),
         })
         await own?.(metadata)
@@ -144,12 +148,15 @@ function wrapConfig(
  */
 export function withNave<Config extends object>(config: Config, options: NaveOptions = {}): Config {
   assertNaveOptions(options)
-  if (typeof config !== 'function') return wrapConfig(config, options, undefined) as Config
+  const { uncheckedLayerOrder = 'warn', ...handed } = options
+  const wrap = (resolved: ConfigShape, phase: string | undefined): ConfigShape =>
+    wrapConfig(resolved, handed, phase, uncheckedLayerOrder)
+  if (typeof config !== 'function') return wrap(config, undefined) as Config
   const wrapped = (...args: unknown[]): unknown => {
     const phase = typeof args[0] === 'string' ? args[0] : undefined
     const resolved: unknown = (config as (...rest: unknown[]) => unknown)(...args)
-    if (!(resolved instanceof Promise)) return wrapConfig(resolved as ConfigShape, options, phase)
-    return (async () => wrapConfig((await resolved) as ConfigShape, options, phase))()
+    if (!(resolved instanceof Promise)) return wrap(resolved as ConfigShape, phase)
+    return (async () => wrap((await resolved) as ConfigShape, phase))()
   }
   return wrapped as Config
 }

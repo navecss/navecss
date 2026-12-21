@@ -81,3 +81,56 @@ export function viteSomeLayers(input: {
   const where = entry ?? `the entry ${page} loads`
   return `nave: the layer order on ${page} was not checked: the page registers some of Nave's seven layers and not all. If Nave's CSS reaches the page later, from a script, the layers already registered stay below the ones it adds, and the order inverts. Import @navecss/core/layers first in ${where}, or put Nave's order statement in a <style> first in the page's <head>: the order then holds, and the build checks the page. See "Layer order" in the @navecss/core README: ${CORE_LAYER_ORDER}`
 }
+
+/**
+ * The clause a failure under `uncheckedLayerOrder: 'error'` opens with, after `nave: `.
+ */
+const FAILS = "with uncheckedLayerOrder: 'error', the build fails because"
+
+/**
+ * Vite, under `uncheckedLayerOrder: 'error'`: a warning of the check as a reason the build fails.
+ * It is the warning with the clause naming the option and its value put right after `nave: `, so
+ * every warning the check prints, one added later included, fails the build with its own fix.
+ */
+export function failureOf(warning: string): string {
+  return warning.replace(/^nave: /, () => `nave: ${FAILS} `)
+}
+
+/**
+ * Vite, under `uncheckedLayerOrder: 'error'`: `viteUnreadable` as a reason the build fails.
+ */
+export function viteUnreadableError(input: {
+  readonly page: string
+  readonly url: string
+}): string {
+  return failureOf(viteUnreadable(input))
+}
+
+/**
+ * Vite, under `uncheckedLayerOrder: 'error'`: `viteUnreadableMarkup` as a reason the build fails.
+ */
+export function viteUnreadableMarkupError(input: {
+  readonly page: string
+  readonly stylesheet: string
+}): string {
+  return failureOf(viteUnreadableMarkup(input))
+}
+
+/**
+ * Vite, under `uncheckedLayerOrder: 'error'`: `viteSomeLayers` as a reason the build fails.
+ */
+export function viteSomeLayersError(input: {
+  readonly entry: string | undefined
+  readonly page: string
+}): string {
+  return failureOf(viteSomeLayers(input))
+}
+
+/**
+ * Vite, under `uncheckedLayerOrder: 'error'`, once per client environment: it wrote no HTML page in
+ * any of its outputs, so the check read nothing. `environment` is the environment's name, such as
+ * `client`.
+ */
+export function viteNoPagesError(environment: string): string {
+  return `nave: ${FAILS} the layer order was not checked on any page: this build's ${environment} environment wrote no HTML page, and the check reads only the HTML pages Vite writes. A framework that writes its own HTML, such as Astro, SvelteKit or Nuxt, and a library build write none, so nothing checks their order. Set uncheckedLayerOrder: 'warn', under which such a build is not checked and prints nothing about it, and keep Nave's order statement the first @layer declaration each page sees: nothing checks that for you. See "Layer order" in the @navecss/core README: ${CORE_LAYER_ORDER}`
+}

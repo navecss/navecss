@@ -94,7 +94,7 @@ function filesOf(list: unknown): string[] {
  * The project's App Router directory, project-relative: `app`, or `src/app` when there is no
  * `app`, as Next.js looks for them.
  */
-function appDirectoryOf(dir: string): string {
+export function appDirectoryOf(dir: string): string {
   return existsSync(path.join(dir, 'app')) || !existsSync(path.join(dir, 'src/app'))
     ? 'app'
     : 'src/app'
@@ -209,11 +209,21 @@ export function hasOwnManifest(dir: string, distDir: string): boolean {
 /**
  * What the build's manifest files gave: every route they describe, and the manifest files of the
  * project's own that could not be read as data, for any reason, by their path below the build
- * directory.
+ * directory. `routeless` names, the same way, each page's manifest file of the project's own that
+ * was read as data and from which no route was taken.
  */
 export interface ManifestReading {
   readonly routes: RouteManifest[]
   readonly unread: string[]
+  readonly routeless: string[]
+}
+
+/**
+ * Whether a manifest file is a page's, by its name: a route handler's, if Next.js writes one, may
+ * hold no page.
+ */
+function isPageFile(file: string): boolean {
+  return path.basename(file) === `page${MANIFEST_SUFFIX}`
 }
 
 /**
@@ -224,18 +234,24 @@ export interface ManifestReading {
 export function readManifestFiles(dir: string, distDir: string): ManifestReading {
   const appDirectory = appDirectoryOf(dir)
   const app = path.join(dir, distDir, 'server/app')
-  const reading: ManifestReading = { routes: [], unread: [] }
+  const reading: ManifestReading = { routes: [], unread: [], routeless: [] }
+  const named = (file: string): string =>
+    path.relative(path.join(dir, distDir), file).split(path.sep).join('/')
   for (const file of manifestFiles(app)) {
     const manifests = manifestsIn(file)
     if (manifests === undefined) {
       if (isOwnFile(app, file)) {
-        reading.unread.push(path.relative(path.join(dir, distDir), file).split(path.sep).join('/'))
+        reading.unread.push(named(file))
       }
       continue
     }
+    const taken = reading.routes.length
     for (const [key, manifest] of Object.entries(manifests)) {
       const route = routeFrom(key, manifest, { dir, appDirectory })
       if (route !== undefined) reading.routes.push(route)
+    }
+    if (reading.routes.length === taken && isOwnFile(app, file) && isPageFile(file)) {
+      reading.routeless.push(named(file))
     }
   }
   return reading

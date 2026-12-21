@@ -3,9 +3,10 @@
  * the slots.
  */
 
-const NEXT_RECIPE =
+export const NEXT_RECIPE =
   'https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs'
-const PRUNE_LAYER_ORDER = 'https://github.com/navecss/navecss/tree/main/packages/prune#layer-order'
+export const PRUNE_LAYER_ORDER =
+  'https://github.com/navecss/navecss/tree/main/packages/prune#layer-order'
 
 /**
  * The clause an inversion message adds when the offending `@layer` sits under conditions (an
@@ -36,7 +37,7 @@ export function nextInversion(input: {
 /**
  * The routes of one warning, singular or plural.
  */
-function routesOf(routes: readonly string[]): string {
+export function routesOf(routes: readonly string[]): string {
   return `${routes.length} App Router ${routes.length === 1 ? 'route' : 'routes'}: ${routes.join(', ')}`
 }
 

@@ -47,12 +47,20 @@ export interface UsedContext {
    */
   base: string
   publicDir: string
+  /**
+   * What `vite build` does with an HTML page whose layer order it could not check.
+   */
+  readonly uncheckedLayerOrder: 'error' | 'warn'
 }
 
 /**
  * The context for one `navePlugin()` call.
  */
-export function createUsedContext(options: ResolvedUsedOptions, extend: ExtendSource): UsedContext {
+export function createUsedContext(
+  options: ResolvedUsedOptions,
+  extend: ExtendSource,
+  uncheckedLayerOrder: 'error' | 'warn' = 'warn',
+): UsedContext {
   return {
     options,
     extend,
@@ -68,6 +76,7 @@ export function createUsedContext(options: ResolvedUsedOptions, extend: ExtendSo
     state: stateFor('', {}),
     base: '/',
     publicDir: '',
+    uncheckedLayerOrder,
   }
 }
 

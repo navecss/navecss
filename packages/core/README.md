@@ -83,7 +83,8 @@ it with a `<link>` in your root layout.
 Two builds check the order and fail on a page that breaks it: `vite build` with
 [the Vite plugin](#layer-order), on the pages Vite writes, and `next build` with
 [`withNave()`](https://github.com/navecss/navecss/tree/main/packages/prune#layer-order) on the
-App Router. Nothing else checks it.
+App Router. Each fails only on a page it can read enough of to tell; on a page it cannot, it
+warns, or fails under `uncheckedLayerOrder: 'error'`. Nothing else checks it.
 
 Your component CSS goes in `@layer components.consumer`, and a deliberate
 exception goes in `@layer overrides`, which beats every other layer. Left outside
@@ -595,6 +596,18 @@ Three things are not checked: a build whose HTML pages Vite does not write, beca
 writes them and decides their order ([Astro](#astro) is one, with its own recipe); CSS that a
 page's scripts add after it loads, such as a lazily imported module's; and the dev server, which
 writes no bundle.
+
+The warnings above are the default, `uncheckedLayerOrder: 'warn'`. With
+`navePlugin({ uncheckedLayerOrder: 'error' })`, every HTML page Vite writes is checked, or the
+build fails: each page the build would warn about fails the build instead, with the warning's fix.
+An inversion fails the build under both values, and a page that passes in silence still passes.
+Under `'error'`, a client build that writes no HTML page fails too, since it would leave nothing
+checked: a framework that writes its own HTML, such as [Astro](#astro), SvelteKit or Nuxt, and a
+library build cannot use `'error'`, and under `'warn'` nothing checks their order. A server build
+writes no HTML page by design and is not checked under either value. Neither value checks CSS
+that a script adds to a page after it loads, an HTML page another plugin writes after the bundle,
+such as a prerender step's, or the dev server. The option applies under `atomic: 'all'` as under
+the default.
 
 #### Which atoms the build ships
 
@@ -1153,6 +1166,14 @@ Such a tool can import `isOrderWarning(warning)` from `@navecss/core/postcss` to
 apart: it is `true` for an order warning and `false` for each of these problems, so the tool
 can report an order warning as the plugin does, whatever `onUnknown` says, and never fail a
 build on one.
+
+The Vite plugin also takes `uncheckedLayerOrder`, `'warn'` (the default) or `'error'`, which
+decides whether a page whose [layer order](#layer-order) `vite build` could not check prints a
+warning or fails the build. It changes nothing `onUnknown` decides, and the
+[order warning](#order-inside-a-rule) stays a warning under both values. `withNave()` from
+[`@navecss/prune`](https://github.com/navecss/navecss/tree/main/packages/prune#layer-order) takes
+the same option for `next build`. The PostCSS plugin and the Lightning CSS adapter check no layer
+order and have no such option.
 
 To add atoms of your own to `@nave`, pass them as `extend`: see
 [CONSUMER-ATOMS.md](./CONSUMER-ATOMS.md). An `extend` object written inline in

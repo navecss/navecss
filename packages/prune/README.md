@@ -90,12 +90,14 @@ layout clears that too.
 Next.js lists a route's stylesheets in files it writes for its own use, not in a documented API,
 so the build stops only on what it could read whole: every stylesheet ahead of the inversion
 exists and imports nothing from another site, every stylesheet comes from the route's layouts or
-its page, and the route registers all seven of Nave's layers. A route whose stylesheets all exist,
+its page, and the route registers all seven of Nave's layers. A route read whole whose layers
+keep Nave's order passes, and nothing is printed. A route whose stylesheets all exist,
 import nothing from another site and come from its layouts or its page, and register none of
 Nave's layers, one with no stylesheet included, uses no Nave CSS: it passes, and nothing is
 printed. So does a route whose stylesheets meet the same terms and register only the two token
 layers. For any other route the build warns, in one warning per reason that lists the routes, and
-goes on. Two of these reasons are worth knowing:
+goes on. Under `uncheckedLayerOrder: 'error'`, it stops instead, as the end of this section says.
+Two of these reasons are worth knowing:
 
 - A stylesheet from a `template`, a `loading`, `error` or `not-found` boundary or a parallel-route
   slot, because where Next.js links that stylesheet was not measured. A boundary that brings no
@@ -127,6 +129,41 @@ What it does not check:
   built for the stylesheets Next.js links, and with this option, which Next.js marks experimental,
   Next.js writes their CSS into the page inside `<style>` instead of linking them.
 - `next dev`, where there is no build hook.
+
+The warnings above are the default, `uncheckedLayerOrder: 'warn'`. With
+`withNave(nextConfig, { uncheckedLayerOrder: 'error' })`, every App Router route the build writes
+is checked, or the build stops: each warning above stops the build instead, printed once with the
+same fix, and so does `experimental.inlineCss`, under which the check does not run. Set that flag
+in the config `withNave()` wraps: a wrapper outside `withNave()` that sets it is not seen. An
+inversion stops the build under both values, and a route that passes in silence still passes. The
+rest of the list above stays unchecked under both: the Pages Router, CSS that reaches a page after
+it loads, and `next dev`.
+
+Under `'error'`, a `template`, boundary or slot at the app's root that brings a stylesheet stops
+every build, since it puts every route under the warning for such stylesheets. Import that
+stylesheet from the root layout as well, after `@navecss/core/layers`; a CSS Module the boundary
+uses for its class names stays imported there too. That stylesheet then loads with the root layout
+on every route. Or give the boundary no stylesheet of its own, and style it with `cx()` or with
+classes from a stylesheet the root layout imports.
+
+An app whose Nave CSS only the Pages Router loads, with App Router routes that load none of it,
+stops too, since no App Router route registers all seven. Import `@navecss/core/layers`, which
+holds only Nave's order statement, first in each App Router root layout: every App Router route
+then registers all seven, and the build checks them.
+
+Four stops ask you to report them rather than change your app: the build could not read a route
+from a file in which Next.js lists App Router routes' stylesheets, such a file lists a stylesheet
+that is not in the build, the build found none of those files while your App Router has pages, or
+the order could not be read for your version of Next.js. A Next.js upgrade can bring any of them.
+Until a release of this package reads that version, unset `uncheckedLayerOrder` for the upgrade, or
+stay on the version of Next.js that last built.
+
+Two cases are silent under both values. The build-level warning and its stop are keyed on Nave's
+atoms, so in an app whose CSS ships no atom, a Next.js release that empties the lists of App Router
+routes' stylesheets leaves every App Router route registering none of Nave's layers, and each
+passes in silence. And a route whose list Next.js writes in a shape this package does not read
+passes in silence too, while another App Router route registers all seven: a list that reads as
+empty cannot be told from a route with no CSS.
 
 This was measured on Next.js 16.2.0 and 16.5.1, on Turbopack and on webpack.
 
@@ -226,13 +263,14 @@ If you publish components that call `cx()`, your users' builds read your code. W
 
 All of them go in `withNave(nextConfig, options)`, typed against `AtomName`:
 
-| Option      | What it does                                                                                                                                   |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keep`      | Atoms that always ship, used or not, and the atoms `cx.dynamic()` can take.                                                                    |
-| `keepFor`   | By package name: the atoms a dependency's own `cx()` calls can produce.                                                                        |
-| `cxModules` | Modules that re-export `cx` from `@navecss/core/cx` unchanged, as paths from the directory that holds `next.config`, aliases or package names. |
-| `extend`    | Your own atoms, for `@nave` only, or the path of a module whose default export is them. They have no class, and `cx()` does not take them.     |
-| `onUnknown` | What a problem in a `@nave` directive does: `'error'` (the default) stops `next build`, `'warn'` prints it, `'ignore'` skips it.               |
+| Option                | What it does                                                                                                                                                                |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `keep`                | Atoms that always ship, used or not, and the atoms `cx.dynamic()` can take.                                                                                                 |
+| `keepFor`             | By package name: the atoms a dependency's own `cx()` calls can produce.                                                                                                     |
+| `cxModules`           | Modules that re-export `cx` from `@navecss/core/cx` unchanged, as paths from the directory that holds `next.config`, aliases or package names.                              |
+| `extend`              | Your own atoms, for `@nave` only, or the path of a module whose default export is them. They have no class, and `cx()` does not take them.                                  |
+| `onUnknown`           | What a problem in a `@nave` directive does: `'error'` (the default) stops `next build`, `'warn'` prints it, `'ignore'` skips it.                                            |
+| `uncheckedLayerOrder` | Whether `next build` stops on an App Router route whose [layer order](#layer-order) it could not check: `'warn'` (the default) prints a warning, `'error'` stops the build. |
 
 An `extend` atom named like a built-in one replaces it in `@nave` only: `cx()` with that name and the `nave-*` class of that name still give the built-in atom. How to write your own atoms is in [`@navecss/core`'s CONSUMER-ATOMS.md](https://github.com/navecss/navecss/blob/main/packages/core/CONSUMER-ATOMS.md).
 

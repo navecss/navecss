@@ -1,8 +1,9 @@
 /**
  * The options `withNave()` takes: the ones `navePlugin()` from `@navecss/core/vite` takes for the
  * atoms it ships, without `atomic` (this package has one behaviour), plus `extend` and
- * `onUnknown` of the `@nave` directive. A value a type would refuse in TypeScript is refused here
- * too, so a JavaScript config gets the same answer.
+ * `onUnknown` of the `@nave` directive, and `uncheckedLayerOrder`, which the build check reads. A
+ * value a type would refuse in TypeScript is refused here too, so a JavaScript config gets the
+ * same answer.
  */
 import type { AtomName } from '@navecss/core/atoms'
 import type { AtomDefinition } from '@navecss/core/postcss'
@@ -34,6 +35,13 @@ export interface NaveOptions {
    * whatever this option says, and never fails the build.
    */
   onUnknown?: 'error' | 'ignore' | 'warn'
+  /**
+   * What `next build` does with an App Router route whose layer order it could not check, and
+   * with `experimental.inlineCss`, under which it checks none: `'warn'` (the default) prints a
+   * warning, or nothing for `experimental.inlineCss`, and the build goes on; `'error'` stops the
+   * build. An inversion stops the build under both. The Pages Router is checked under neither.
+   */
+  uncheckedLayerOrder?: 'error' | 'warn'
 }
 
 const ON_UNKNOWN = new Set(['error', 'ignore', 'warn'])
