@@ -3,7 +3,6 @@
  * in, and every member the module reads off that binding by a literal key. Read from the parsed
  * module, never from the generator's roster, so it sees what a bundler sees.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import ts from 'typescript'
 
 export interface BaseUiImport {

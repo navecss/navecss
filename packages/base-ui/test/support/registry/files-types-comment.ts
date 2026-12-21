@@ -4,7 +4,6 @@
  * as literals, and whether a package module has an explicit `any` is read from its source with the
  * TypeScript API, so none of it comes from the generator.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import ts from 'typescript'
 
 export const NAMESPACE_RULE = '@typescript-eslint/no-namespace'

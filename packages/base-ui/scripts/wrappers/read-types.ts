@@ -5,7 +5,6 @@
  * from the current version; the type tests read both versions, so a fixture only names what the
  * installed version declares.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'

@@ -4,7 +4,6 @@
  * generator never lists is still named here. Every generic is written with all of its type
  * parameters, defaulted ones included.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import path from 'node:path'
 import ts from 'typescript'
 
