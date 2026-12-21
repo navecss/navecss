@@ -352,12 +352,22 @@ const READ = 'const read = reportOf(readings, (page) => pageEntry(ctx, bundle, p
 const REPORT = "const report = place.uncheckedLayerOrder === 'error' ? failingReportOf(read) : read"
 
 /**
+ * `text` as a JavaScript string literal for the scratch source, with the characters that could end
+ * the literal or the surrounding code written as escapes.
+ */
+const literalOf = (text: string): string =>
+  JSON.stringify(text).replaceAll(
+    /[<>/\u{2028}\u{2029}]/gu,
+    (char) => String.raw`\u${char.codePointAt(0)!.toString(16).padStart(4, '0')}`,
+  )
+
+/**
  * A mutation that makes the warnings holding `marker` stay warnings under the opt-in, every other
  * warning a failure as before.
  */
 const leaving = (marker: string): readonly [string, string] => [
   REPORT,
-  `const report = place.uncheckedLayerOrder === 'error' ? ((all) => ({ errors: [...all.errors, ...all.warnings.filter((text) => !text.includes(${JSON.stringify(marker)})).map((text) => failureOf(text))], warnings: all.warnings.filter((text) => text.includes(${JSON.stringify(marker)})) }))(read) : read`,
+  `const report = place.uncheckedLayerOrder === 'error' ? ((all) => ({ errors: [...all.errors, ...all.warnings.filter((text) => !text.includes(${literalOf(marker)})).map((text) => failureOf(text))], warnings: all.warnings.filter((text) => text.includes(${literalOf(marker)})) }))(read) : read`,
 ]
 
 /**
@@ -366,7 +376,7 @@ const leaving = (marker: string): readonly [string, string] => [
 const ADD_SENTINEL: readonly (readonly [string, string])[] = [
   [
     READ,
-    `const read = ((report) => ({ errors: report.errors, warnings: [...report.warnings, ${JSON.stringify(SENTINEL)}] }))(reportOf(readings, (page) => pageEntry(ctx, bundle, place.root, page)))`,
+    `const read = ((report) => ({ errors: report.errors, warnings: [...report.warnings, ${literalOf(SENTINEL)}] }))(reportOf(readings, (page) => pageEntry(ctx, bundle, place.root, page)))`,
   ],
 ]
 
