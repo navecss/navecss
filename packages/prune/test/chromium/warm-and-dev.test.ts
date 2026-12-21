@@ -251,8 +251,9 @@ describe.skipIf(SKIP_REASON !== undefined || !HAS_CHROMIUM)(
         // The browser uses `localhost`: the server refuses its hot-reload socket to `127.0.0.1`.
         const origin = server.origin.replace('127.0.0.1', 'localhost')
         await withPage(async (page) => {
-          // A page that answers 500 has no stylesheet to wait for: the attempt ends there, with the
-          // server's output, and runs again once when Next.js found one of its manifests empty.
+          // A page that answers 500 has no stylesheet to wait for. When Next.js found one of its
+          // manifests empty, the page is loaded again first; otherwise, or when every load did, the
+          // attempt ends there with the server's output, and runs again once after the second.
           await openPage(page, `${origin}/`, server.output)
           // The document holds the page's rule once the browser has applied the stylesheet. Asked
           // at the instant `load` fires, the remote browser job found no `nave-flex` rule in 3 of

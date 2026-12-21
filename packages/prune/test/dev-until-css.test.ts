@@ -3,7 +3,8 @@
  * on a busy machine means the server never sees an edit, so the wait writes the file again every
  * tenth check, and it ends with the server's output once its deadline is up. The server here is a
  * stand-in `next` that serves one page linking one stylesheet, which holds `.nave-grid` once the
- * file `writes.log` has as many lines as `writes-needed` says.
+ * file `writes.log` has as many lines as `writes-needed` says. Once it listens it prints the address
+ * line Next.js prints, which `startDev` waits for before it sends a request.
  */
 import {
   appendFileSync,
@@ -41,7 +42,10 @@ const STAND_IN_SOURCE = [
   "  if (fs.existsSync(path.join(process.cwd(), 'hang-css'))) return",
   "  const needed = Number(fs.readFileSync(path.join(process.cwd(), 'writes-needed'), 'utf8'))",
   "  response.end(lines('writes.log') >= needed ? '.nave-grid{}' : '.nave-flex{}')",
-  "}).listen(port, '127.0.0.1', () => console.log('stand-in next is listening'))",
+  "}).listen(port, '127.0.0.1', () => {",
+  "  console.log('stand-in next is listening')",
+  "  console.log('   - Local:        http://localhost:' + port)",
+  '})',
   '',
 ].join('\n')
 

@@ -4,8 +4,9 @@
  * other host in `directive/fold.ts`), nothing under `'ignore'`. The host adds only its frame: the
  * `file:line:column:` the problem sits at, ahead of the core's own text. The position is the
  * authored file's when Vite supplied a source map, mapped back through it, and otherwise the file
- * Vite passed, with a closing line that says so. `loc.column` is 0-based, as Rollup reports one;
- * the message states the 1-based column itself.
+ * Vite passed, with a line that says so (closing the report, or under the problem it describes when
+ * the fold's problems do not all sit where the first does). `loc.column` is 0-based, as Rollup
+ * reports one; the message states the 1-based column itself.
  */
 import type { ExpandedDiagnostic, ExpandedWarning } from './directive/expand-text-diagnostics.ts'
 import type { ExtendMap } from './directive/resolve.ts'
@@ -13,7 +14,13 @@ import type { IncomingMap } from './directive/source-map.ts'
 import type { PluginLog, TransformContext } from './vite-types.ts'
 
 import { formatDiagnostic } from './directive/diagnostics-format.ts'
-import { foldLocated, type LocatedText } from './directive/fold.ts'
+import {
+  foldLocated,
+  isBareFold,
+  type LocatedText,
+  PROCESSED_BECAUSE,
+  processedNote,
+} from './directive/fold.ts'
 
 export interface ReportInput {
   readonly ctx: TransformContext
@@ -59,10 +66,8 @@ function unmappedReason(
   incoming: IncomingMap | undefined,
   origin: ReturnType<IncomingMap['originalPositionFor']>,
 ): string {
-  if (incoming === undefined) return 'no source map'
-  return origin === undefined
-    ? 'the source map does not cover it'
-    : 'the source map names no file for it'
+  if (incoming === undefined) return PROCESSED_BECAUSE.noMap
+  return origin === undefined ? PROCESSED_BECAUSE.notCovered : PROCESSED_BECAUSE.noFile
 }
 
 /**
@@ -109,7 +114,7 @@ function locate(diagnostic: ExpandedDiagnostic, input: ReportInput): Located {
  */
 function withNoMapNote(body: string, input: Pick<ReportInput, 'file'>, at: Located): string {
   if (at.processedBecause === undefined) return body
-  const note = `(position in ${input.file} as processed; ${at.processedBecause})`
+  const note = processedNote(input.file, at.processedBecause)
   const lines = body.split('\n')
   const hasAvailable = lines.at(-1)?.startsWith('Available: ') === true
   lines.splice(hasAvailable ? -1 : lines.length, 0, note)
@@ -149,7 +154,8 @@ export function reportDiagnostics(input: ReportInput): void {
     return
   }
   const first = located[0]!
-  const message = withNoMapNote(`${frame(first)}${foldLocated(located)}`, input, first)
+  const folded = `${frame(first)}${foldLocated(located)}`
+  const message = isBareFold(located) ? withNoMapNote(folded, input, first) : folded
   input.ctx.error(logFor(message, input, first))
 }
 
