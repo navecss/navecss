@@ -132,9 +132,7 @@ describe('AC-01: the package manifest', () => {
   it('exports has no require condition', () => {
     const m = manifest() as { exports: Record<string, unknown> }
     const conditionKeys = Object.values(m.exports).flatMap((value) =>
-      typeof value === 'object' && value !== null
-        ? Object.keys(value as Record<string, unknown>)
-        : [],
+      typeof value === 'object' && value !== null ? Object.keys(value) : [],
     )
     expect(conditionKeys).not.toContain('require')
   })

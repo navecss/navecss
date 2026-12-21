@@ -263,7 +263,7 @@ describe('AC-base-ui-bridge-11: the composed className function is memoized on t
   ] as const)(
     'hands the part the same function until the consumer function changes: %s',
     async (_name, wrap) => {
-      expect(await isMemoizedBy(wrap as Wrap)).toBe(true)
+      expect(await isMemoizedBy(wrap)).toBe(true)
     },
   )
 
