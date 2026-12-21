@@ -202,6 +202,43 @@ consumer's that declares a layer.
   the zero-runtime invariant, and no build tool sees the final document order
   of every bundler's output. The failing-side browser test is the guard for the
   mechanism; the consumer's own order is guarded by documentation only.
+- **Correction (2026-12-19):** "guarded by documentation only" is no longer true on two hosts, where
+  the build now checks the precondition and fails on a page that breaks it: `navePlugin()` from
+  `@navecss/core/vite`, for each HTML page Vite writes, and `withNave()` from `@navecss/prune`, for
+  each Next.js App Router route. Both replay the layers a page's stylesheets register, in the order
+  the page loads them, and neither looks for the statement's bytes, because Lightning CSS, inside
+  Turbopack and inside Vite, rewrites the statement into other forms while keeping the order it
+  registers. A `@layer` inside `@media` or `@supports`, or under a `media` attribute, counts as
+  registering, because the browser registers it whenever the condition holds; the build cannot know
+  which conditions hold where a page is viewed, so it counts one whose condition is false too, and
+  putting the order statement first clears that false failure. A consumer's own name registered
+  ahead of Nave's passes, as decision 3 allows. `withNave()` reads a route's stylesheets from files
+  Next.js writes for its own use, which are not public API, so it fails only on a list it read
+  whole, warns about the routes it could not read whole, in one warning per reason listing them, and
+  passes a route that uses no Nave CSS. Still guarded by documentation only: the Pages Router, whose
+  working recipe is an inline statement in `pages/_document` that the build cannot see; a build
+  whose HTML pages Vite does not write, Astro's included, where the framework writes the pages and
+  decides their order; CSS that arrives after a page loads (client-side navigation, `next/dynamic`,
+  a lazily imported module); Next.js's `experimental.inlineCss`, with which the check does not run;
+  the dev servers; and every build that uses neither plugin. The order-proof form for a consumer is
+  to restate: a stylesheet that opens with `@import url('@navecss/core/layers');`, or with the
+  statement itself, registers the seven names before its own layers wherever it loads. That held on
+  Next.js, on Turbopack and on webpack, CSS Modules included, and it is the form decision 2 already
+  gives every registry copy. An `@import` of another site's stylesheet defeats every form written
+  inside the CSS: Vite and Turbopack move it above the statement, webpack moves it below the rules
+  where the browser ignores it, and Next.js can move it above a layers entry the root layout imports
+  first (measured on Vite 8 and on Next.js 16.2.0 and 16.5.1). Such a stylesheet is loaded instead
+  by a `<link>` that comes after Nave's stylesheets on Next.js's App Router, or behind an inline
+  statement on Vite, and both builds warn on it rather than fail, because they cannot read which
+  layers it declares. On Next.js's App Router an inline statement does not work: Next.js places its
+  stylesheets ahead of everything a layout writes into `<head>`, so an inline `<style>`, React's
+  `precedence` style included, comes after them. Injecting the statement was considered and refused.
+  `withNave()` cannot place an inline statement ahead of Next.js's stylesheets, and an insertion
+  made in the browser would break the zero-runtime invariant ([ADR
+  0004](0004-zero-runtime-scope.md)). Prepending the statement to every consumer stylesheet would
+  work, but it rewrites the consumer's bytes, close to the ground on which the first alternative
+  below was rejected, and it would silently move a name the consumer placed ahead of Nave's on
+  purpose, which decision 3 calls lawful. The first two sentences of the bullet above stay true.
 
 ## Alternatives considered
 

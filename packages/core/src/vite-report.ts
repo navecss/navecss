@@ -37,9 +37,9 @@ export interface ReportInput {
 interface Located extends LocatedText {
   readonly file: string
   /**
-  Whether the position is the processed text's own: no incoming map, or one that does not cover this line.
+  Why the position is the processed text's own, when it is: no incoming map, one that does not cover this line, or one that leads to a source it lists as `null` or does not list (no file to name). `undefined` when the position was mapped back.
    */
-  readonly isProcessed: boolean
+  readonly processedBecause: string | undefined
 }
 
 /**
@@ -49,6 +49,20 @@ interface Located extends LocatedText {
 function withSourceRoot(source: string, sourceRoot: string | undefined): string {
   if (!sourceRoot || /^(?:[a-z][a-z\d+.-]*:|\/)/i.test(source)) return source
   return `${sourceRoot.replace(/\/$/, '')}/${source}`
+}
+
+/**
+ * Why a position could not be mapped back: Vite supplied no map, its map does not reach the
+ * position, or it reaches it in a source the map lists as `null` or does not list, which names no file.
+ */
+function unmappedReason(
+  incoming: IncomingMap | undefined,
+  origin: ReturnType<IncomingMap['originalPositionFor']>,
+): string {
+  if (incoming === undefined) return 'no source map'
+  return origin === undefined
+    ? 'the source map does not cover it'
+    : 'the source map names no file for it'
 }
 
 /**
@@ -64,11 +78,11 @@ function locateAt(
     line: position.line,
     column: position.column - 1,
   })
-  if (origin === undefined) {
+  if (origin === undefined || origin.source === null) {
     return {
       text,
       file: input.file,
-      isProcessed: true,
+      processedBecause: unmappedReason(input.incoming, origin),
       line: position.line,
       column: position.column,
     }
@@ -76,7 +90,7 @@ function locateAt(
   return {
     text,
     file: withSourceRoot(origin.source, input.incoming?.sourceRoot),
-    isProcessed: false,
+    processedBecause: undefined,
     line: origin.line,
     column: origin.column + 1,
   }
@@ -91,17 +105,11 @@ function locate(diagnostic: ExpandedDiagnostic, input: ReportInput): Located {
 
 /**
  * `body` with, when the position is the processed file's own, a line saying so, kept ahead of a
- * closing `Available:` line so that line stays last. The line says why: Vite supplied no map, or
- * its map does not reach this line.
+ * closing `Available:` line so that line stays last. The line says why (`unmappedReason`).
  */
-function withNoMapNote(
-  body: string,
-  input: Pick<ReportInput, 'file' | 'incoming'>,
-  at: Located,
-): string {
-  if (!at.isProcessed) return body
-  const reason = input.incoming === undefined ? 'no source map' : 'the source map does not cover it'
-  const note = `(position in ${input.file} as processed; ${reason})`
+function withNoMapNote(body: string, input: Pick<ReportInput, 'file'>, at: Located): string {
+  if (at.processedBecause === undefined) return body
+  const note = `(position in ${input.file} as processed; ${at.processedBecause})`
   const lines = body.split('\n')
   const hasAvailable = lines.at(-1)?.startsWith('Available: ') === true
   lines.splice(hasAvailable ? -1 : lines.length, 0, note)

@@ -1,10 +1,8 @@
 /**
  * What the layer-order recipe rows share: the verdict read off two probes, and the `/nested` route,
  * whose own layout imports a stylesheet that declares the probe layers. Not a test file and
- * registers no tests.
+ * registers no tests. It reaches no browser, so the rows of `test/build` may import it.
  */
-import { computed, withPage } from './chromium.ts'
-
 export type Verdict = 'holds' | 'inverted'
 
 export const CX = "import { cx } from '@navecss/core/cx'"
@@ -49,25 +47,4 @@ export function verdictOf(display: {
   if (display.overrides === 'block' && display.consumer === 'block') return 'holds'
   if (display.overrides === 'none' && display.consumer === 'none') return 'inverted'
   return undefined
-}
-
-/**
- * The verdict for the probes of the `/nested` route, read from the server at `origin`. Fails,
- * naming both values, when they are neither both `block` nor both `none`.
- */
-export async function measureNested(origin: string): Promise<Verdict> {
-  const display = await withPage(async (page) => {
-    await page.goto(`${origin}/nested`)
-    return {
-      overrides: await computed(page, '#nested-probe-o', 'display'),
-      consumer: await computed(page, '#nested-probe-c', 'display'),
-    }
-  })
-  const verdict = verdictOf(display)
-  if (verdict === undefined) {
-    throw new Error(
-      `/nested: the probes are neither held nor inverted: #nested-probe-o computes "${display.overrides}", #nested-probe-c computes "${display.consumer}"`,
-    )
-  }
-  return verdict
 }

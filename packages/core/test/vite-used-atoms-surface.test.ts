@@ -80,6 +80,16 @@ const SNIPPETS = {
       assertTrue<Equal<typeof a['length'], 2>>()
       void ps
     `,
+  // Vite 8.4 types a combined source map's `sources` as `(string | null)[]`. Core builds on its own
+  // `vite`; `vite-8-4` is an alias dependency that types this one file, and can go once core's
+  // `vite` is 8.4 or later.
+  configTimeOnVite84: `
+      import { defineConfig, type Plugin } from 'vite-8-4'
+      import { navePlugin } from '@navecss/core/vite'
+      const ps: Plugin[] = navePlugin()
+      defineConfig({ plugins: [navePlugin()] })
+      void ps
+    `,
   unknownAtomic: `
       import { navePlugin } from '@navecss/core/vite'
       navePlugin({ atomic: 'some' })
@@ -378,6 +388,12 @@ describe(
   () => {
     it('compiles a config-time choice, assigns to Plugin[] and keeps one type for every call', () => {
       const diagnostics = diagnosticsFor('configTime')
+
+      expect(diagnostics.join('\n')).toBe('')
+    })
+
+    it('assigns to Plugin[] on Vite 8.4, whose combined source map may list a null source', () => {
+      const diagnostics = diagnosticsFor('configTimeOnVite84')
 
       expect(diagnostics.join('\n')).toBe('')
     })

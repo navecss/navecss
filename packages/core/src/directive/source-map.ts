@@ -55,7 +55,7 @@ export interface Position {
 
 export interface SourceMap {
   readonly version: 3
-  readonly sources: readonly string[]
+  readonly sources: readonly (string | null)[]
   readonly sourceRoot?: string
   readonly sourcesContent?: readonly (string | null)[]
   readonly names: readonly string[]
@@ -170,12 +170,12 @@ interface DecodedSegment {
 }
 
 export interface IncomingMap {
-  readonly sources: readonly string[]
+  readonly sources: readonly (string | null)[]
   readonly sourceRoot: string | undefined
   readonly sourcesContent: readonly (string | null)[] | undefined
   originalPositionFor(
     position: Position,
-  ): { column: number; line: number; source: string; sourceIndex: number } | undefined
+  ): { column: number; line: number; source: string | null; sourceIndex: number } | undefined
 }
 
 /**
@@ -233,7 +233,7 @@ export function decodeIncomingMap(map: SourceMap): IncomingMap {
       const candidate = findCandidate(segments, position)
       if (!candidate) return
       return {
-        source: sources[candidate.sourceIndex]!,
+        source: sources[candidate.sourceIndex] ?? null, // eslint-disable-line unicorn/no-null -- null: the map names no file
         sourceIndex: candidate.sourceIndex,
         line: candidate.sourceLine + 1,
         column: candidate.sourceColumn,
