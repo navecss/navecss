@@ -59,9 +59,7 @@ describe('AC-05: zero-runtime (R2)', () => {
     }
     expect(manifest.browser).toBeUndefined()
     const conditionKeys = Object.values(manifest.exports).flatMap((value) =>
-      typeof value === 'object' && value !== null
-        ? Object.keys(value as Record<string, unknown>)
-        : [],
+      typeof value === 'object' && value !== null ? Object.keys(value) : [],
     )
     expect(conditionKeys).not.toContain('browser')
   })

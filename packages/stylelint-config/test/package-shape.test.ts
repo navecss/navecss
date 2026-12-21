@@ -278,7 +278,7 @@ describe('AC-consumer-constraints-25 covers: R16', () => {
     const scratch = scratchReleaseRoot()
     try {
       writeFileSync(path.join(scratch, '.changeset/broken.md'), '---\n: [\n---\n\nBroken.\n')
-      await expect(assertFirstReleaseShape(scratch)).rejects.toThrow(/could not parse changeset/)
+      await expect(assertFirstReleaseShape(scratch)).rejects.toThrow(/could not parse changeset/i)
     } finally {
       rmSync(scratch, { recursive: true, force: true })
     }
