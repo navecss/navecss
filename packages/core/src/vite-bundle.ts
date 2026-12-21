@@ -221,11 +221,16 @@ export function noteFinishedOutput(environment: object | undefined): void {
 }
 
 /**
- * Drops what an earlier build of the environment left, as a new one starts: a watch build that
- * failed may not have closed its bundle.
+ * Starts the record afresh as a build starts: a watch build that failed may not have closed its
+ * bundle. Vite 8 starts a build before each output, so while every output so far has finished,
+ * whether one of them held an HTML page is kept.
  */
 export function forgetOutputs(environment: object | undefined): void {
-  if (environment !== undefined) pagesBy.delete(environment)
+  if (environment === undefined) return
+  const pages = pagesBy.get(environment)
+  pagesBy.delete(environment)
+  if (pages !== undefined && pages.finished === pages.started)
+    pagesOf(environment).held = pages.held
 }
 
 /**
@@ -235,11 +240,12 @@ export function forgetOutputs(environment: object | undefined): void {
  * to that failure. Under `build.watch` the text is printed and nothing is thrown: Vite does not
  * await a watcher's `closeBundle`, so a throw there ends the process without the text.
  *
- * The record counts an output as finished at this plugin's post-ordered `writeBundle`, so three
+ * The record counts an output as finished at this plugin's post-ordered `writeBundle`, so four
  * things still put this text in place of another plugin's error, the build failing either way:
- * a `writeBundle` that is itself post-ordered and runs after this one, a `closeBundle`, and, with
- * `build.write: false` only, a post-ordered `generateBundle` that runs after this one. Vite gives
- * `closeBundle` no error to tell them by.
+ * a later output's build that fails before its render starts, a `writeBundle` that is itself
+ * post-ordered and runs after this one, a `closeBundle`, and, with `build.write: false` only, a
+ * post-ordered `generateBundle` that runs after this one. Vite gives `closeBundle` no error to
+ * tell them by.
  */
 export function checkClosedEnvironment(ctx: {
   readonly environment?: object

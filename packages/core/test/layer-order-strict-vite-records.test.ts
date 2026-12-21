@@ -688,7 +688,14 @@ describe('AC-layer-order-strict-21: a client environment that wrote no HTML page
   })
 
   it('AC-layer-order-strict-21: two outputs, the first holding an HTML page that holds and the second none, do not fail', () => {
-    expect(outputs(OPT_IN, [index(PAGES.holds), NONE])).toEqual([SILENT, SILENT, SILENT])
+    const driver = drive(OPT_IN)
+    const environment = driver.environment()
+    for (const bundle of [index(PAGES.holds), NONE]) {
+      // Vite 8 calls `buildStart` before each output, not once for the build.
+      driver.start(environment)
+      expect(driver.generate(environment, bundle)).toEqual(SILENT)
+    }
+    expect(driver.close(environment)).toEqual(SILENT)
   })
 
   it('AC-layer-order-strict-21: two outputs holding none fail once, with one text, never once per output', () => {

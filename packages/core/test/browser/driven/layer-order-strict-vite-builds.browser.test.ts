@@ -72,6 +72,23 @@ const LIBRARY: PageApp = {
 }
 const LIBRARY_BUILD = "lib: { entry: 'src/lib.ts', formats: ['es'] }"
 
+/**
+ * A plugin that takes the HTML page out of a build's second output, and prints that it did.
+ */
+const DROPS_SECOND_PAGE = `, (() => {
+  let outputs = 0
+  return {
+    name: 'drops-second-page',
+    enforce: 'post',
+    generateBundle(options, bundle) {
+      outputs += 1
+      if (outputs !== 2 || !bundle['index.html']) return
+      delete bundle['index.html']
+      console.log('DROPPED index.html')
+    },
+  }
+})()`
+
 describe('AC-layer-order-strict-02: a value other than the two is refused before any build', () => {
   const [combo] = COMBOS as readonly [Combo, ...Combo[]]
 
@@ -133,6 +150,18 @@ describe.each(MINIFIED)(
       expect(run.code).not.toBe(0)
       expect(countIn(run.stderr, viteNoPagesError('client'))).toBe(1)
       expect(Object.keys(run.dist)).toEqual([])
+    })
+
+    it('AC-layer-order-strict-21: a build of two outputs whose page another plugin drops from the second exits 0', async () => {
+      const run = await runCli(jsfirstWith(''), combo, {
+        plugin: OPT_IN,
+        build: "rollupOptions: { output: [{}, { entryFileNames: 'second/[name].js' }] }",
+        others: DROPS_SECOND_PAGE,
+      })
+
+      expect(run.output).toContain('DROPPED index.html')
+      expect(run.code, run.output).toBe(0)
+      expect(orderLinesOf(run.output)).toEqual([])
     })
 
     it('AC-layer-order-strict-21: a server build (vite build --ssr) exits 0 and prints nothing from the check', async () => {

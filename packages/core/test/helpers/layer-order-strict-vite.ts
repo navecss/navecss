@@ -158,7 +158,8 @@ export interface Driver {
    */
   environment(name?: string, consumer?: 'client' | 'server', watch?: object): Environment
   /**
-   * The start of a build, as a watch build calls it before each rebuild.
+   * The start of a build, which Vite 8 calls before each output and a watch build before each
+   * rebuild.
    */
   start(environment: Environment): Printout
   /**
