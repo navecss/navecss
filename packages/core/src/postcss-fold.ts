@@ -6,7 +6,7 @@
  */
 import type { AtRule as PostCSSAtRule } from 'postcss'
 
-import { foldLocated } from './directive/fold.ts'
+import { foldLocated, type LocatedText, PROCESSED_BECAUSE } from './directive/fold.ts'
 
 export interface FoldEntry {
   readonly atRule: PostCSSAtRule
@@ -48,14 +48,52 @@ export function sortFoldBySourceOrder(entries: readonly FoldEntry[]): FoldEntry[
 }
 
 /**
+ * `origin()` of `input` at `position`: where PostCSS itself places a thrown error, through the
+ * previous source map. `undefined` when the map leads to a source index it does not list, where
+ * `origin()` throws instead of answering.
+ */
+function originOf(
+  input: NonNullable<PostCSSAtRule['source']>['input'],
+  position: { column: number; line: number },
+): ReturnType<typeof input.origin> | undefined {
+  try {
+    return input.origin(position.line, position.column)
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * `entry`'s text placed the way PostCSS places the thrown report's own frame: mapped back through
+ * the previous source map when it reaches the position, and otherwise at the processed position,
+ * in the file PostCSS names for it, with the reason. An entry with no source (an at-rule an earlier
+ * plugin added, which carries no `source`) has no position: it is placed in `<css input>`, the name
+ * PostCSS gives such a node, and marked as having none.
+ */
+function placed(entry: FoldEntry, fallbackLine: number): LocatedText {
+  const position = positionOf(entry, fallbackLine)
+  const input = entry.atRule.source?.input
+  if (input === undefined) {
+    return { text: entry.text, ...position, file: '<css input>', unpositioned: true }
+  }
+  const processed = { text: entry.text, ...position, file: input.file ?? '<css input>' }
+  if (input.map === undefined) return { ...processed, processedBecause: PROCESSED_BECAUSE.noMap }
+  const origin = originOf(input, position)
+  if (origin === undefined) return { ...processed, processedBecause: PROCESSED_BECAUSE.noFile }
+  if (origin === false) return { ...processed, processedBecause: PROCESSED_BECAUSE.notCovered }
+  return {
+    text: entry.text,
+    line: origin.line,
+    column: origin.column,
+    file: origin.file ?? origin.url,
+    processedBecause: undefined,
+  }
+}
+
+/**
  * The fold's report for `entries` (already in source order): the shared layout, each entry placed
- * at its own PostCSS position.
+ * where PostCSS would place it.
  */
 export function foldMessage(entries: readonly FoldEntry[]): string {
-  return foldLocated(
-    entries.map((entry, i) => {
-      const position = positionOf(entry, i)
-      return { text: entry.text, line: position.line, column: position.column }
-    }),
-  )
+  return foldLocated(entries.map((entry, i) => placed(entry, i)))
 }

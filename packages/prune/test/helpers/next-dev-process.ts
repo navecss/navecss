@@ -79,7 +79,9 @@ interface Started {
 
 /**
  * Spawns `next` with `args` and `--port` set to a free port in `cwd`, in its own process group,
- * tracked so it stops with this process.
+ * tracked so it stops with this process. It listens on `127.0.0.1`, the address requests go to:
+ * left to listen on every address, it would share the port on macOS with a process that took
+ * `127.0.0.1` alone, and that process would answer the requests.
  */
 async function spawnServer(
   args: readonly string[],
@@ -87,7 +89,8 @@ async function spawnServer(
   nextRoot: string | undefined,
 ): Promise<Started> {
   const port = await freePort()
-  const child = spawn(process.execPath, nextCommand([...args, '--port', String(port)], nextRoot), {
+  const flags = [...args, '--hostname', '127.0.0.1', '--port', String(port)]
+  const child = spawn(process.execPath, nextCommand(flags, nextRoot), {
     cwd,
     env: nextEnvironment(),
     stdio: ['ignore', 'pipe', 'pipe'],
