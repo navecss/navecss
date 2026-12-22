@@ -50,10 +50,9 @@ import type { Plugin, AtRule as PostCSSAtRule } from 'postcss'
 
 import type { AtomDefinition } from './atoms.ts'
 import type { ExtendMap } from './directive/resolve.ts'
-import type { FoldEntry } from './postcss-fold.ts'
 
 import { applyExtendModule, resolveExtendSpecifier } from './postcss-extend-module.ts'
-import { foldMessage, sortFoldBySourceOrder } from './postcss-fold.ts'
+import { createFold, foldError } from './postcss-fold.ts'
 import { expandLeftovers, handleDirective } from './postcss-rule.ts'
 import { snapshotExtendMap } from './snapshot-extend-atoms.ts'
 import { validateExtendAtoms } from './validate-extend-atoms.ts'
@@ -124,12 +123,12 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
     // `extend`, however their async hooks interleave (otherwise one
     // stylesheet's problems, or its loaded `extend`, could leak into another's).
     prepare(result) {
-      const fold: FoldEntry[] = []
+      const fold = createFold()
       let extend: ExtendMap = staticExtend
 
       return {
         Once() {
-          fold.length = 0
+          fold.entries.length = 0
           if (extendFile === undefined) return
           // Pushed before the load, unconditionally, so a host's dependency
           // graph sees the module whether or not this stylesheet errors.
@@ -159,13 +158,8 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
 
         OnceExit(root) {
           expandLeftovers(root, { onUnknown, printWarnings, result, extend, fold })
-          if (fold.length === 0) return
-          const ordered = sortFoldBySourceOrder(fold)
-          const first = ordered[0]!
-          throw first.atRule.error(
-            foldMessage(ordered),
-            first.index === undefined ? {} : { index: first.index },
-          )
+          const error = foldError(fold)
+          if (error !== undefined) throw error
         },
       }
     },

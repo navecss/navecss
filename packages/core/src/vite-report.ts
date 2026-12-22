@@ -20,6 +20,7 @@ import {
   type LocatedText,
   PROCESSED_BECAUSE,
   processedNote,
+  withNote,
 } from './directive/fold.ts'
 
 export interface ReportInput {
@@ -114,11 +115,7 @@ function locate(diagnostic: ExpandedDiagnostic, input: ReportInput): Located {
  */
 function withNoMapNote(body: string, input: Pick<ReportInput, 'file'>, at: Located): string {
   if (at.processedBecause === undefined) return body
-  const note = processedNote(input.file, at.processedBecause)
-  const lines = body.split('\n')
-  const hasAvailable = lines.at(-1)?.startsWith('Available: ') === true
-  lines.splice(hasAvailable ? -1 : lines.length, 0, note)
-  return lines.join('\n')
+  return withNote(body, processedNote(input.file, at.processedBecause))
 }
 
 /**

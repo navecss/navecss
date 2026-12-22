@@ -107,7 +107,7 @@ describe('AC-directive-core-16 — every problem in one stylesheet, in one repor
     expect(caught?.message).toContain('1:15:')
   })
 
-  it('does not crash the fold when one of its entries has no source (an at-rule an earlier plugin appended, never parsed)', async () => {
+  it('does not crash the fold when one of its entries has no source (an at-rule an earlier plugin appended)', async () => {
     const inj: Plugin = {
       postcssPlugin: 'inj',
       Rule(r) {

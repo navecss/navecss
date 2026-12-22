@@ -7,12 +7,13 @@ import type { AtRule as PostCSSAtRule, Result } from 'postcss'
 
 import type { Diagnostic } from './directive/diagnostics-types.ts'
 import type { ExtendMap } from './directive/resolve.ts'
-import type { FoldEntry } from './postcss-fold.ts'
 
 import { formatDiagnostic } from './directive/diagnostics-format.ts'
 import { plan } from './directive/plan.ts'
 import { tokenize } from './directive/tokenizer.ts'
+import { type Fold, numberDirectives } from './postcss-fold.ts'
 import { hasWorkaroundSentence, isInsideKeyframes } from './postcss-node-utils.ts'
+import { framedNode, placeOf, withNoFileNote } from './postcss-place.ts'
 import { reportWarning } from './postcss-warn.ts'
 
 export interface DirectiveContext {
@@ -27,7 +28,7 @@ export interface DirectiveContext {
   /**
   Where an `'error'`-mode diagnostic lands instead of throwing immediately — the fold is per stylesheet, not per directive.
    */
-  fold: FoldEntry[]
+  fold: Fold
 }
 
 export interface NaveMatch {
@@ -137,7 +138,7 @@ export function reportDiagnostic(
     return
   }
   if (ctx.onUnknown === 'ignore') return
-  ctx.fold.push({ atRule: ctx.atRule, text, index })
+  ctx.fold.entries.push({ atRule: ctx.atRule, text, index })
 }
 
 /**
@@ -157,7 +158,7 @@ export function hasBlock(atRule: PostCSSAtRule): boolean {
  */
 export function throwMalformedAtom(atRule: PostCSSAtRule, error: unknown): never {
   const message = error instanceof Error ? error.message : String(error)
-  throw atRule.error(message)
+  throw framedNode(atRule, undefined).error(withNoFileNote(message, placeOf(atRule, undefined)))
 }
 
 /**
@@ -169,6 +170,7 @@ export function handleAtRule(atRule: PostCSSAtRule, ctx: Omit<DirectiveContext, 
   if (!match.isNave) return
   const parent = atRule.parent
   if (parent?.type === 'rule') return
+  numberDirectives(ctx.fold, atRule)
 
   const fullCtx: DirectiveContext = { ...ctx, atRule }
   const diagnostics = plan(

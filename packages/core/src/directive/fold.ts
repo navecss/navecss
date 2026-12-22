@@ -46,6 +46,15 @@ export function processedNote(file: string, reason: string): string {
 }
 
 /**
+ * `text` with `note` as its last line, or as the one ahead of a closing `Available:` line, which
+ * stays last.
+ */
+export function withNote(text: string, note: string): string {
+  const { available, body } = splitAvailable(text)
+  return [body, note, ...(available === undefined ? [] : [available])].join('\n')
+}
+
+/**
  * `text` split into its body (every line before a closing `Available: ...` line) and that line, when
  * it ends with one. A text's own lines past the first (a multi-line token it quotes) stay in the body.
  */

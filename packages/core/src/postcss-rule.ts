@@ -23,11 +23,11 @@ import {
   throwMalformedAtom,
 } from './postcss-at-rule.ts'
 import { insertEmissions, wrapRun } from './postcss-emit.ts'
-import { isInsideKeyframes, writtenText } from './postcss-node-utils.ts'
+import { numberDirectives } from './postcss-fold.ts'
+import { isInsideKeyframes, outermostRule, writtenText } from './postcss-node-utils.ts'
 import {
   isLastDirectiveUnder,
   isRuleDirective,
-  outermostRule,
   rulesAboveDirectives,
 } from './postcss-rule-nesting.ts'
 import { reportWarning } from './postcss-warn.ts'
@@ -255,6 +255,7 @@ function planTree(root: Rule, ctx: RuleContext): Planned[] {
  * together, in source order, before the first node is replaced.
  */
 function handleRuleTree(root: Rule, ctx: RuleContext): void {
+  numberDirectives(ctx.fold, root)
   const planned = planTree(root, ctx)
   reportInSourceOrder(
     planned.flatMap(({ plan, table }) => pendingWarnings(plan.warnings, table)),

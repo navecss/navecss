@@ -327,11 +327,11 @@ describe('AC-directive-core-47, PostCSS with no source map', () => {
       '4 more in this stylesheet:',
       '/proj/a.css:3:9: unknown atom "hiden". Did you mean "hidden"?',
       '(position in /proj/a.css as processed; no source map)',
-      '<css input>: unknown atom "interactve". Did you mean "interactive"?',
       '/proj/a.css:4:9: unknown atom "truncte". Did you mean "truncate"?',
       '(position in /proj/a.css as processed; no source map)',
       '/proj/a.css:5:9: unknown atom "justifyBetwen". Did you mean "justifyBetween"?',
       '(position in /proj/a.css as processed; no source map)',
+      '<css input>: unknown atom "interactve". Did you mean "interactive"?',
     ])
   })
 

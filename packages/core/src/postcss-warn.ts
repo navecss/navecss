@@ -8,7 +8,10 @@
  */
 import type { Node, Result, Warning } from 'postcss'
 
+import path from 'node:path'
+
 import { framedText } from './directive/report-text.ts'
+import { framedNode, type NodePlace, placeOf, withNoFileNote } from './postcss-place.ts'
 
 /**
  * Whether the host is Next.js's Turbopack.
@@ -18,18 +21,23 @@ function isTurbopack(): boolean {
 }
 
 /**
- * `text` behind the file, line and column `node` (or the character `index` of it) is authored at.
- * The place is the one the input's source map names when there is one, else `result.opts.from`
- * and the node's own position.
+ * `place`, with the entry file spelled as the host passed it: Turbopack passes a path relative to
+ * the application, which PostCSS makes absolute. Any other file, one an import was inlined from,
+ * keeps its own name.
+ */
+function asPassed(place: NodePlace, from: string | undefined): NodePlace {
+  if (from === undefined || place.processedBecause === undefined) return place
+  return place.file === path.resolve(from) ? { ...place, file: from } : place
+}
+
+/**
+ * `text` behind the file, line and column `node` (or the character `index` of it) is at.
  */
 function framedAtNode(node: Node, result: Result, text: string, index: number | undefined): string {
-  const input = node.source?.input
-  if (input === undefined) return text
-  const { line, column } = node.rangeBy(index === undefined ? {} : { index }).start
-  const origin = input.origin(line, column)
-  if (origin !== false)
-    return framedText(origin.file ?? origin.url, origin.line, origin.column, text)
-  return framedText(result.opts.from ?? input.file ?? input.id ?? '', line, column, text)
+  const nodePlace = placeOf(node, index)
+  if (nodePlace === undefined) return text
+  const place = asPassed(nodePlace, result.opts.from)
+  return framedText(place.file, place.line, place.column, withNoFileNote(text, place))
 }
 
 /**
@@ -74,7 +82,8 @@ export function reportWarning(
     console.warn(framedAtNode(node, result, text, index))
     return
   }
-  node.warn(result, text, {
+  node.warn(result, withNoFileNote(text, placeOf(node, index)), {
+    node: framedNode(node, index),
     ...(index !== undefined && { index }),
     ...(place.isOrder === true && { [ORDER_MARK]: true }),
   })

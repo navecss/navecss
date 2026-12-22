@@ -79,3 +79,17 @@ export function writtenText(
 ): string {
   return raws?.value === cleaned ? raws.raw.trim() : cleaned
 }
+
+/**
+ * The outermost style rule that holds `inner`, `inner` itself when none does.
+ */
+export function outermostRule<T extends Rule | PostCSSAtRule>(inner: T): Rule | T {
+  let outer: Rule | T = inner
+  let node: unknown = inner.parent
+  while (node !== undefined && node !== null) {
+    const container = node as { parent?: unknown; type: string }
+    if (container.type === 'rule') outer = node as Rule
+    node = container.parent
+  }
+  return outer
+}
