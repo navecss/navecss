@@ -31,3 +31,10 @@ overrides:
   # build and dev rows run on whichever release the lockfile resolves here, so raising this floor
   # past it moves what they measure.
   next: '>=16.5.1'
+  # css-what before 8.1.0 carries three advisories (stack overflow on deeply nested selectors, and
+  # unescaped structural characters in serialized selectors). It arrives through svgo, whose latest
+  # release (4.1.0, under astro, a dev dependency of core's fixtures) still declares `css-what: ^7`
+  # and `css-select: ^6`, so no ordinary update can lift it. 8.0's only breaking change was going
+  # ESM-only, which Node from 22.12 loads through `require()` too. Remove this entry once svgo's own
+  # range admits a fixed css-what.
+  css-what: ^8.1.0
