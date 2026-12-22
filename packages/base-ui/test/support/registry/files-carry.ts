@@ -3,7 +3,6 @@
  * run of 120 characters shared with an installed Base UI file, and Base UI reached only through
  * `import` from, and `export type * from`, its public subpath specifiers.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'

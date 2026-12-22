@@ -3,7 +3,6 @@
  * specifier inside a comment or a string is not an import and a form a pattern would miss (a dynamic
  * `import()`, `export ... from`, `import type`, an import type node) is one.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import postcss from 'postcss'
 import ts from 'typescript'
 

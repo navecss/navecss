@@ -103,9 +103,8 @@ export const partsModule = (
 }
 
 export const entryModule = (subpath: string, packageIndex: string, header: string): string => {
-  const withoutNotice = packageIndex.replace(/^\/\* eslint-disable[^\n]*\n/m, '')
   const text = mustReplace(
-    withoutNotice,
+    packageIndex,
     "'./parts.generated.ts'",
     () => `'./${itemStem(subpath)}.parts'`,
     'the parts import',

@@ -4,7 +4,6 @@
  * `test/fixtures/registry/tsconfig.app.json`), with `skipLibCheck` off, `vite/client` types, and Base
  * UI at the floor or at the devDependency version.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'

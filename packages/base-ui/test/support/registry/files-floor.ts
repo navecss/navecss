@@ -5,7 +5,6 @@
  * key. Both parse the file's TypeScript; the compile of the copies at the floor is another
  * criterion's.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import ts from 'typescript'
 
 import type { Problem } from './files-problem.ts'

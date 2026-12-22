@@ -7,7 +7,6 @@
  * `type-fixtures.ts` against the built package, so a missing subpath, a missing member and a
  * mistyped part are all compile errors of the fixture.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import path from 'node:path'
 import ts from 'typescript'
 

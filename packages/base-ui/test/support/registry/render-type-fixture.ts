@@ -4,7 +4,6 @@
  * between a wrapped part's props in the package and in its copy. The exports are read from the
  * package's declarations with the compiler's own view of each module, in the run's Base UI.
  */
-/* eslint-disable import-x/no-named-as-default-member -- TypeScript is CommonJS, and its default export is the one form Node's ESM loader gives every member of */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import ts from 'typescript'
