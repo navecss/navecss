@@ -1,5 +1,11 @@
 # @navecss/stylelint-config
 
+## 0.2.2
+
+### Patch Changes
+
+- 4af7a68: State the module format in the README: ES modules with no CommonJS build, `import` and `require()` on Node 22.18 or later (the config is the module's `default` export), and the TypeScript `moduleResolution` settings to use, since under `node10` the config's type is lost.
+
 ## 0.2.1
 
 ### Patch Changes
