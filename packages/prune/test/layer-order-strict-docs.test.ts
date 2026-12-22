@@ -5,10 +5,11 @@
  * pins where it was. Each fact is read by subject, whitespace-loose, and a control removes it from
  * a scratch copy to show the check reads it.
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import { changelogEntries } from '../../core/test/helpers/released-changeset.ts'
 import {
   brokenAnchors,
   headingsOf,
@@ -280,12 +281,35 @@ describe('AC-layer-order-strict-28: no text promises that every App Router route
 })
 
 /**
- * Each pending changeset: its file name, the bump it asks for each package, and its text.
+ * Each changeset: its file name, the bump it asks for each package, and its text. `changeset
+ * version` deletes the file, so once a release has consumed it, the entry it wrote in the package's
+ * `CHANGELOG.md` is read instead.
  */
 function changesets(): { bumps: Record<string, string>; file: string; text: string }[] {
-  const files = ['layer-order-unchecked-core.md', 'layer-order-unchecked-prune.md']
-  return files.map((file) => {
-    const raw = readFileSync(path.join(CHANGESET_DIR, file), 'utf8')
+  const changes = [
+    {
+      file: 'layer-order-unchecked-core.md',
+      dir: CORE_DIR,
+      name: '@navecss/core',
+      opens: '`navePlugin()`',
+    },
+    {
+      file: 'layer-order-unchecked-prune.md',
+      dir: PACKAGE_DIR,
+      name: '@navecss/prune',
+      opens: '`withNave()`',
+    },
+  ]
+  return changes.map(({ dir, file, name, opens }) => {
+    const pending = path.join(CHANGESET_DIR, file)
+    if (!existsSync(pending)) {
+      const entry = changelogEntries(readFileSync(path.join(dir, 'CHANGELOG.md'), 'utf8')).find(
+        ({ text }) => text.startsWith(`${opens} takes a new option, \`uncheckedLayerOrder\`.`),
+      )
+      const bump = entry?.kind.replace(' Changes', '').toLowerCase() ?? 'none'
+      return { file, bumps: { [name]: bump }, text: flat(entry?.text ?? '') }
+    }
+    const raw = readFileSync(pending, 'utf8')
     const front = /^---\n([\s\S]*?)\n---\n/u.exec(raw)?.[1] ?? ''
     const bumps = Object.fromEntries(
       front
