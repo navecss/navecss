@@ -211,7 +211,24 @@ describe('AC-directive-core-17: an extend atom that cannot be expanded', () => {
         `@nave: atom "flx" is registered without a declarations object\n${NOTE}`,
       )
       expect(error).toMatchObject({ file: '/proj/compiled.css', line: 2, column: 3 })
+
+      vi.stubEnv('TURBOPACK', '1')
+      const underTurbopack = await failure(ONE_PROBLEM, { options, prev })
+      expect(underTurbopack.message).toBe(error.message)
+      vi.unstubAllEnvs()
     }
+  })
+
+  it('names a source file that is really called null, with no note', async () => {
+    const extend = { flx: { pseudos: { ':hover': { color: 'red' } } } }
+    const error = await failure(ONE_PROBLEM, {
+      options: { extend } as unknown as NavePluginOptions,
+      prev: mapInto(['null'], 0, {}, '.x {\n  '),
+    })
+
+    expect(error.message).toBe(
+      'postcss-nave: /proj/null:7:3: @nave: atom "flx" is registered without a declarations object',
+    )
   })
 })
 
@@ -243,15 +260,29 @@ describe('AC-directive-core-17: an order warning in a place the map names no fil
     const result = await processed(ORDER, { before: [emptier], prev })
     expect(result.warnings().map((raisedWarning) => isOrderWarning(raisedWarning))).toEqual([true])
   })
+
+  it('names a source file that is really called null, with no note', async () => {
+    const prev = mapInto(['null'], 0, {}, '.x {\n  @nave hideDesktopUp;\n  ')
+    const [warning] = await raised(ORDER, { prev })
+    const [line] = await printed(ORDER, { prev })
+
+    expect(warning).toMatch(/^postcss-nave: \/proj\/null:7:3: @nave: display: flex comes/)
+    expect(warning).not.toContain('as processed')
+    expect(`postcss-nave: ${line}`).toBe(warning)
+  })
 })
 
 describe('AC-directive-core-17: the note and the maps that do name a file', () => {
   it('puts the note ahead of the Available: line, which stays last', async () => {
-    const error = await failure(ONE_PROBLEM.replace('flx', 'fancyShadow'), {
-      prev: mapInto([UNNAMED], 0),
-    })
+    const css = ONE_PROBLEM.replace('flx', 'fancyShadow')
+    const run = { prev: mapInto([UNNAMED], 0) }
+    const error = await failure(css, run)
+    const [warning] = await raised(css, run)
+    const [line] = await printed(css, run)
 
-    expect(linesOf(error.reason).slice(1)).toEqual([NOTE, 'Available:'])
+    for (const text of [error.reason, warning!, line!]) {
+      expect(linesOf(text).slice(1)).toEqual([NOTE, 'Available:'])
+    }
   })
 
   it('still names a source file that is really called null', async () => {
@@ -325,6 +356,7 @@ describe('AC-directive-core-17: the note and the maps that do name a file', () =
 
 const TWO = '.a {\n  @nave flx;\n}\n.b {\n  @nave hiden;\n}\n'
 const HIDEN = 'unknown atom "hiden". Did you mean "hidden"?'
+const COVERS_NEITHER = { version: 3, sources: ['a.scss'], names: [], mappings: 'AAAA' }
 
 /**
  * A previous map over `TWO` that puts its two problems in the sources given; an `undefined` one
@@ -378,6 +410,11 @@ describe('AC-directive-core-47: a report where the map names no file for some pr
       ],
     ],
     [
+      'prints no note when the map covers neither',
+      COVERS_NEITHER,
+      [`/proj/compiled.css:2:9: ${FLX}`, '1 more in this stylesheet:', `5:9: ${HIDEN}`],
+    ],
+    [
       'tells a file really called null from a null source in the same map',
       mapOfTwo(['null', UNNAMED], 0, 1),
       [
@@ -391,6 +428,17 @@ describe('AC-directive-core-47: a report where the map names no file for some pr
     const error = await failure(TWO, { prev })
 
     expect(error.message.split('\n')).toEqual([`postcss-nave: ${lines[0]}`, ...lines.slice(1)])
+  })
+
+  it('gives each of two warnings its own note', async () => {
+    const prev = mapOfTwo([UNNAMED], 0, 1)
+    const lines = [
+      `/proj/compiled.css:2:9: ${FLX}\n${NOTE}`,
+      `/proj/compiled.css:5:9: @nave: ${HIDEN}\n${NOTE}`,
+    ]
+
+    expect(await raised(TWO, { prev })).toEqual(lines.map((line) => `postcss-nave: ${line}`))
+    expect(await printed(TWO, { prev })).toEqual(lines)
   })
 })
 
