@@ -1,5 +1,42 @@
 # @navecss/prune
 
+## 0.8.0
+
+### Minor Changes
+
+- cb82f14: `withNave()` takes a new option, `uncheckedLayerOrder`. With `uncheckedLayerOrder: 'error'`, every
+  warning of the layer order check stops `next build`, with its fix, where by default the build
+  prints it and goes on, so an App Router route the check warns about cannot pass with only a line in
+  the build log. `experimental.inlineCss`, under which the check does not run, stops the build too. A
+  route handler is not checked and stops nothing. The default, `'warn'`, changes nothing. Under both
+  values an inversion stops the build, a route that passes in silence still passes, and the Pages
+  Router, CSS that reaches a page after it loads and `next dev` are not checked. Under `'error'`, an
+  app whose root `template`, boundary or slot brings a stylesheet stops on every build, and so does
+  one with an App Router page when only the Pages Router loads Nave's CSS, until it imports
+  `@navecss/core/layers` first in each App Router root layout; the README's "Layer order" says what
+  clears each. Any other value is refused when `withNave()` is called. This needs `@navecss/core` at
+  the same version: upgrade the two together.
+
+### Patch Changes
+
+- 75b5fa9: The `next build` layer order check now reads the route manifests of a larger App Router app built
+  with Turbopack on Next.js 16.5. Before, it could not read them. It warned that it could not read
+  each route's manifest, asked for a report with your Next.js version, and checked none of those
+  routes, so a build whose layer order was inverted still passed. Now it reads those manifests and
+  checks each route as it does on a smaller app.
+
+  Turbopack writes the lists of files a route uses into a shared array. When a list of file names is
+  long enough, it writes the list as a call to a small helper function instead of an array, and the
+  check took any call in that array as a shape it could not read, even though the stylesheet list it
+  needs was another entry of the same array. It now reads only the entry it needs. A manifest whose
+  stylesheet list itself is not plain data is still not read, and still gets the same warning.
+
+- 4af7a68: State the module format in the README: ES modules with no CommonJS build, `import` and `require()` on Node 22.18 or later (through a one-line file that loads the ES module), and the TypeScript `moduleResolution` settings that find the types.
+- Updated dependencies [22fa715]
+- Updated dependencies [cb82f14]
+- Updated dependencies [5a9e25a]
+  - @navecss/core@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes

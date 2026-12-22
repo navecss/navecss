@@ -1,5 +1,11 @@
 # @navecss/base-ui
 
+## 0.4.1
+
+### Patch Changes
+
+- 4af7a68: State the module format in the README: ES modules with no CommonJS build, `import` and `require()` on Node 22.18 or later, and the TypeScript `moduleResolution` settings that find the types.
+
 ## 0.4.0
 
 ### Minor Changes

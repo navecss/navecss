@@ -1,5 +1,32 @@
 # @navecss/core
 
+## 0.8.0
+
+### Minor Changes
+
+- cb82f14: `navePlugin()` takes a new option, `uncheckedLayerOrder`. With `uncheckedLayerOrder: 'error'`,
+  `vite build` fails on every HTML page whose layer order it could not check, where by default it
+  warns and goes on: a page that loads a stylesheet the build cannot read before Nave's layers are
+  registered, a page whose HTML the build cannot read well enough to tell, and a page that registers
+  some of Nave's seven layers and not all. Each failure keeps the warning's fix. A client build that
+  writes no HTML page fails too under `'error'`, so a framework that writes its own HTML, such as
+  Astro, and a library build cannot use it. The default, `'warn'`, changes nothing: under it, as
+  under `'error'`, an inversion fails the build and a page that passes in silence still passes, and a
+  server build is not checked under either. Any other value is refused when `navePlugin()` is called.
+  `withNave()` from `@navecss/prune` takes the same option at the same version: upgrade the two
+  together.
+
+### Patch Changes
+
+- 22fa715: Under `onUnknown: 'error'`, the one error that reports every problem in a stylesheet now says where each problem is, not only the first. When the later problems do not all sit where the first one does (in its file, located the same way), every later problem's line names its file (`file:line:column:`), so no line is read against the wrong file. That happens in the Vite plugin and in the PostCSS plugin when an earlier tool's source map puts the problems in more than one file or does not map them all the same way, and in the PostCSS plugin with no source map when the problems were not all read from one file, as when `postcss-import` inlines an imported file. In such a report, a problem whose position is in the CSS as Nave received it is followed by a line that says so and why, as the Vite plugin already does for each warning under `onUnknown: 'warn'`. Under PostCSS with a previous source map, a later problem the map reaches is now printed at its mapped position, as it already was in Vite, instead of the processed one. In the PostCSS plugin, a later problem with no position, as in a rule some plugins add, now prints only `<css input>:` and its text instead of a line and column it does not have. Apart from that, a report whose problems all sit where the first one does prints as before.
+- 5a9e25a: `@nave` now knows four more CSS properties, read from mdn-data 2.39.0: `color-interpolation`,
+  `text-autospace-size`, `text-decoration-skip-spaces` and `view-transition-group`. A marker on a
+  directive that names one of them is no longer reported as "not a CSS property", and `all` counts as
+  resetting each of them, as it does every other property it resets. No property was removed or
+  changed, and none of Nave's atoms sets one of the four, so no warning about a later declaration
+  overriding an atom changes.
+- @navecss/tokens@0.8.0
+
 ## 0.7.0
 
 ### Minor Changes
