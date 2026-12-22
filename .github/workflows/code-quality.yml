@@ -24,8 +24,9 @@ name: code-quality
 # minutes instead of holding a runner for GitHub's six-hour default. `test` gets 60: its longest
 # recent run was about 27 minutes (the Node 22.18 leg), before prune's real builds moved to their
 # own job, so 60 is about twice that with room for a cold cache, and a row's own budget (up to
-# 900 s) can still end inside the job. `test:build` gets 45 (its builds run one after another, and
-# the whole of prune's suite took 28 minutes on a loaded runner). `test:browser` gets 60: it runs
+# 900 s) can still end inside the job. `test:build` gets 90: its builds run one after another, its
+# longest recent run took 39 minutes, and a slower runner went past the 45 it had, so 90 is about
+# twice its longest run. `test:browser` gets 60: it runs
 # core's browser files (about 17 minutes) and prune's real Next.js builds read in Chromium, four
 # cells of builds on top of them, so 60 leaves room for both on a cold cache; one hung browser
 # row's own budget (up to twenty minutes for one Astro row) still ends inside the job, so that it
@@ -168,7 +169,7 @@ jobs:
     name: test:build (${{ matrix.label }})
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:

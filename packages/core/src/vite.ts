@@ -11,6 +11,7 @@
  *   navePlugin({ keep: ['grid'] })                           // atoms a cx.dynamic() call can take
  *   navePlugin({ cxModules: ['./src/ui/index.ts'] })         // modules that re-export cx
  *   navePlugin({ atomic: 'all' })                            // ship every atom, read no cx() call
+ *   navePlugin({ uncheckedLayerOrder: 'error' })             // fail on a page whose order goes unchecked
  *
  * `navePlugin()` returns two plain Vite plugin objects with no dependency and no peer, in an array
  * that `plugins` takes as one entry. The first runs in Vite's normal order, after Vite's own CSS
@@ -37,9 +38,15 @@ import type {
   TransformContext,
   TransformResultLike,
 } from './vite-types.ts'
+import type { UsedContext } from './vite-used.ts'
 
 import { type Assembled, shareAcrossBuilds } from './vite-builds.ts'
-import { checkBundle } from './vite-bundle.ts'
+import {
+  checkBundle,
+  checkClosedEnvironment,
+  noteFinishedOutput,
+  noteStartedOutput,
+} from './vite-bundle.ts'
 import { createCollectPlugin } from './vite-collect-plugin.ts'
 import { usedConfig, usedEnvironmentConfig } from './vite-config-hooks.ts'
 import { captureStylesheets } from './vite-css-capture.ts'
@@ -76,6 +83,14 @@ export interface NaveViteOptions extends UsedAtomOptions {
    * 'ignore' — silently skip
    */
   onUnknown?: 'warn' | 'error' | 'ignore'
+
+  /**
+   * What `vite build` does with an HTML page whose layer order it could not check: `'warn'` (the
+   * default) prints a warning and the build goes on; `'error'` fails the build, with the
+   * warning's fix. An inversion fails the build under both; a client build that writes no HTML
+   * page fails under `'error'`, and a server build is checked under neither.
+   */
+  uncheckedLayerOrder?: 'error' | 'warn'
 }
 
 /**
@@ -91,7 +106,15 @@ export interface NaveVitePlugin {
   ): { resolve: { noExternal: string[] } } | undefined
   configResolved(config: ResolvedConfigLike): void
   configureServer(server: unknown): void
-  closeBundle(this: { readonly environment?: object }): void
+  closeBundle(this: {
+    readonly environment?: object
+    error(error: { message: string }): never
+  }): void
+  renderStart(this: { readonly environment?: object }): void
+  readonly writeBundle: {
+    handler(this: { readonly environment?: object }): void
+    readonly order: 'post'
+  }
   readonly buildApp: {
     handler(this: { warn(message: string): void }, builder: BuilderLike): Promise<void>
     readonly order: 'post'
@@ -107,7 +130,12 @@ export interface NaveVitePlugin {
   ): Promise<never[] | undefined> | never[] | undefined
   renderChunk(this: RenderContext, code: string, chunk: RenderedChunk): Promise<undefined>
   readonly generateBundle: {
-    handler(this: BundleContext, options: unknown, bundle: Record<string, BundleEntry>): void
+    handler(
+      this: BundleContext,
+      options: unknown,
+      bundle: Record<string, BundleEntry>,
+      isWrite?: boolean,
+    ): void
     readonly order: 'post'
   }
 }
@@ -118,12 +146,36 @@ export interface NaveVitePlugin {
 export type NavePlugins = [NaveVitePlugin, NaveCollectPlugin & NaveFloorHooks]
 
 /**
+ * The two hooks that count an environment's outputs, for the entry whose context is `context`. An
+ * output counts as finished after every `writeBundle` that is not itself post-ordered, so one that
+ * another plugin fails is not counted.
+ */
+function outputHooks(context: UsedContext): Pick<NaveVitePlugin, 'renderStart' | 'writeBundle'> {
+  return {
+    renderStart() {
+      noteStartedOutput(this.environment, context)
+    },
+    writeBundle: {
+      order: 'post',
+      handler() {
+        noteFinishedOutput(this.environment)
+      },
+    },
+  }
+}
+
+/**
  * The pair of plugin halves for one build, which share a context of their own. `extend` is the
  * source of the atom map when it is one object for every build.
  */
 function assemble(options: NaveViteOptions, extend: ExtendSource): Assembled {
-  const context = createUsedContext(resolveUsedOptions(options), extend)
+  const context = createUsedContext(
+    resolveUsedOptions(options),
+    extend,
+    options.uncheckedLayerOrder ?? 'warn',
+  )
   const stylesheets = createStylesheets(extend, options.onUnknown ?? 'error', context)
+  const server = serverHooks(context)
 
   const nave: NaveVitePlugin = {
     name: 'nave',
@@ -142,7 +194,14 @@ function assemble(options: NaveViteOptions, extend: ExtendSource): Assembled {
       if (config.css?.transformer === 'lightningcss') dropLightningNaveWarning(config.logger)
     },
 
-    ...serverHooks(context),
+    ...server,
+
+    closeBundle() {
+      server.closeBundle.call(this)
+      checkClosedEnvironment(this)
+    },
+
+    ...outputHooks(context),
 
     async transform(code, id) {
       const expanded = await stylesheets.transform(this, code, id)
@@ -170,8 +229,10 @@ function assemble(options: NaveViteOptions, extend: ExtendSource): Assembled {
 
     generateBundle: {
       order: 'post',
-      handler(options, bundle) {
+      handler(options, bundle, isWrite) {
         checkBundle(this, context, { bundle, options, pass: 'post' })
+        // Without a write there is no `writeBundle`, so the output is finished here.
+        if (isWrite === false) noteFinishedOutput(this.environment)
       },
     },
   }

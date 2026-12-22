@@ -133,12 +133,13 @@ export interface DevServerLike {
 export interface EnvironmentLike {
   readonly name: string
   readonly config: {
-    readonly build?: { readonly emitAssets?: boolean }
+    readonly build?: { readonly emitAssets?: boolean; readonly watch?: object | null }
     readonly command?: string
     readonly consumer: string
     readonly inlineConfig?: object
     readonly root?: string
   }
+  readonly logger: { error(message: string): void }
   readonly plugins: readonly PluginLike[]
 }
 

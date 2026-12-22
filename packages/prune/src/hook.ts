@@ -3,15 +3,20 @@
  * CSS the build wrote, and stops the build, after printing why once, when the atoms the build
  * ships are not the atoms its code uses, or when an App Router route's layers are out of Nave's
  * order. The reason is printed here and the throw is one short line, because `next build` prints a
- * thrown hook error twice.
+ * thrown hook error twice. Under `uncheckedLayerOrder: 'error'`, every route or file the layer
+ * order check could not check stops the build too, and so does a build that lists no App Router
+ * stylesheet while its App Router has a page, or that sets `experimental.inlineCss`.
  */
 import path from 'node:path'
 
-import type { LayerOrderCheck } from './layer-order.ts'
+import type { LayerOrderCheck, UncheckedLayerOrder } from './layer-order.ts'
 import type { NaveOptions } from './options.ts'
 import type { PruneRecord } from './record.ts'
 
-import { checkLayerOrder } from './layer-order.ts'
+import { hasAppRouterPage } from './app-router-pages.ts'
+import { hasPageManifest } from './layer-order-manifests.ts'
+import { NEXT_INLINE_CSS_STOP, nextNoManifestStop } from './layer-order-stops.ts'
+import { checkLayerOrder, nextVersion } from './layer-order.ts'
 import { builtStylesheets, hasAtomRules, mismatchOf } from './output-check.ts'
 import { readRecord } from './record.ts'
 import { reportOf } from './report.ts'
@@ -61,6 +66,11 @@ export interface HookConfig {
    * and the option is experimental, so the check does not run.
    */
   readonly isInlineCss?: boolean
+  /**
+   * What the build does with an App Router route whose layer order it could not check; `'warn'`
+   * when absent.
+   */
+  readonly uncheckedLayerOrder?: UncheckedLayerOrder
 }
 
 /**
@@ -180,6 +190,45 @@ function orderCheckOf(dir: string, distDir: string, config: HookConfig): LayerOr
 }
 
 /**
+ * The layer order check's messages under `uncheckedLayerOrder: 'error'`, where every warning stops
+ * the build. A build that wrote no page's manifest, the file listing a page's stylesheets, while
+ * its App Router has a page stops, since the check would read nothing; so does
+ * `experimental.inlineCss`, under which it does not run, on a build that wrote such a file. A route
+ * handler's manifest file is neither: a handler has no page.
+ */
+function stoppingOrderCheckOf(dir: string, distDir: string, config: HookConfig): LayerOrderCheck {
+  const isWritten = hasPageManifest(dir, distDir)
+  if (!isWritten && hasAppRouterPage(dir, config.pageExtensions)) {
+    return { stops: [nextNoManifestStop(nextVersion(dir))], warnings: [] }
+  }
+  if (config.isInlineCss === true) {
+    return { stops: isWritten ? [NEXT_INLINE_CSS_STOP] : [], warnings: [] }
+  }
+  return checkLayerOrder(dir, distDir, 'error')
+}
+
+/**
+ * The layer order check's messages, as the option asks.
+ */
+function layerOrderOf(dir: string, distDir: string, config: HookConfig): LayerOrderCheck {
+  return config.uncheckedLayerOrder === 'error'
+    ? stoppingOrderCheckOf(dir, distDir, config)
+    : orderCheckOf(dir, distDir, config)
+}
+
+/**
+ * Checks a build that left no record: it stops when the CSS holds atoms. With no atom, the order
+ * check runs only when the option asks every route to be checked, and what it prints then stops
+ * the build.
+ */
+function checkWithoutRecord(dir: string, distDir: string, config: HookConfig): void {
+  if (hasAtomRules(builtStylesheets(dir, distDir))) stop([NO_RECORD])
+  if (config.uncheckedLayerOrder !== 'error') return
+  const { stops } = stoppingOrderCheckOf(dir, distDir, config)
+  if (stops.length > 0) stop(stops)
+}
+
+/**
  * Checks the build. Resolves when the build may go on; prints the reason once and throws one
  * short line when it may not.
  * @param metadata What Next.js hands the hook.
@@ -196,7 +245,7 @@ export async function checkBuild(
   const recordDistDir = config.recordDistDir ?? distDir
   const record = readRecord({ dir, distDir: recordDistDir })
   if (record === undefined) {
-    if (hasAtomRules(builtStylesheets(dir, distDir))) stop([NO_RECORD])
+    checkWithoutRecord(dir, distDir, config)
     return
   }
   const setup = setupMessage({
@@ -210,7 +259,7 @@ export async function checkBuild(
   if (setup !== undefined) stop([setup])
   const report = reportOf(record, options, dir)
   const unbundled = unbundledPackages(record, config).map((name) => pagesNotBundled(name))
-  const order = orderCheckOf(dir, distDir, config)
+  const order = layerOrderOf(dir, distDir, config)
   const messages = [...(report ? [report.text] : []), ...unbundled, ...order.stops]
   conclude(
     record,

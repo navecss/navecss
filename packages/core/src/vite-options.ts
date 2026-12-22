@@ -1,7 +1,8 @@
 /**
- * The options that choose which atoms the Vite plugin ships, and their validation. A value a
- * type would refuse in TypeScript is refused here too, so a JavaScript config gets the same
- * answer; every text opens `navePlugin(): `, the prefix of the plugin's config-level messages.
+ * The options that choose which atoms the Vite plugin ships, and their validation, with that of
+ * `uncheckedLayerOrder`. A value a type would refuse in TypeScript is refused here too, so a
+ * JavaScript config gets the same answer; every text opens `navePlugin(): `, the prefix of the
+ * plugin's config-level messages.
  */
 import type { AtomName } from './atoms.ts'
 
@@ -155,9 +156,19 @@ function problemsInOptions(
   own: ReadonlySet<string> | undefined,
 ): string[] {
   const problems: string[] = []
-  const { atomic, keep, keepFor, cxModules } = options as Record<string, unknown>
+  const { atomic, keep, keepFor, cxModules, uncheckedLayerOrder } = options as Record<
+    string,
+    unknown
+  >
   if (atomic !== undefined && atomic !== 'all' && atomic !== 'used') {
     problems.push("navePlugin(): atomic must be 'used' or 'all'.")
+  }
+  if (
+    uncheckedLayerOrder !== undefined &&
+    uncheckedLayerOrder !== 'warn' &&
+    uncheckedLayerOrder !== 'error'
+  ) {
+    problems.push("navePlugin(): uncheckedLayerOrder must be 'warn' or 'error'.")
   }
   if (keep !== undefined) problems.push(...problemsInList('keep', keep, own))
   if (keepFor !== undefined) problems.push(...problemsInKeepFor(keepFor, own))

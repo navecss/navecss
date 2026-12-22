@@ -176,9 +176,18 @@ const CORE_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const DIST = path.join(CORE_ROOT, 'dist')
 
 /**
- * The keys at `613b2a7b` of `NaveViteOptions` and of the `UsedAtomOptions` it extends, sorted.
+ * The keys at `613b2a7b` of `NaveViteOptions` and of the `UsedAtomOptions` it extends, sorted, plus
+ * `uncheckedLayerOrder`, which governs the layer order check and not this warning.
  */
-const KEYS_AT_613B2A7B = ['atomic', 'cxModules', 'extend', 'keep', 'keepFor', 'onUnknown']
+const KEYS_AT_613B2A7B = [
+  'atomic',
+  'cxModules',
+  'extend',
+  'keep',
+  'keepFor',
+  'onUnknown',
+  'uncheckedLayerOrder',
+]
 
 /**
  * The property names of every declaration of the interface `name` in `declarations`, each once.

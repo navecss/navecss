@@ -6,7 +6,8 @@
  * site's, a path that reaches no file it reads, or one whose page markup it cannot read as the
  * browser does, each with a text of its own), and a page that registers some of Nave's seven
  * layers but not all (other than exactly the two token layers) in some combination of its
- * conditions, each print one warning. A bundle with no HTML page is read as nothing. Vite writes
+ * conditions, each print one warning; under `uncheckedLayerOrder: 'error'` each such warning fails
+ * the build instead. A bundle with no HTML page is read as nothing. Vite writes
  * the stylesheet link of a page's entry last in `<head>`, and folds a source stylesheet the page
  * links into it, so reading the emitted HTML in order reads the stylesheets as the browser
  * registers them.
@@ -22,6 +23,7 @@ import type { BundleContext, BundleEntry } from './vite-types.ts'
 import { replayLayerOrder } from './layer-order.ts'
 import { documentBaseOf, htmlElements, isBaseUnknown, pageStyles } from './vite-html-styles.ts'
 import {
+  failureOf,
   viteInversion,
   viteSomeLayers,
   viteUnreadable,
@@ -183,6 +185,18 @@ export function reportOf(
 }
 
 /**
+ * The report as `uncheckedLayerOrder: 'error'` prints it: every warning fails the build too, beside
+ * the inversions, each page's text once. Every warning goes through here, so one added later does
+ * as well.
+ */
+export function failingReportOf(report: Report): Report {
+  return {
+    errors: [...report.errors, ...report.warnings.map((warning) => failureOf(warning))],
+    warnings: [],
+  }
+}
+
+/**
  * The text of each HTML page and CSS asset of a bundle.
  */
 function bundleTexts(bundle: Readonly<Record<string, BundleEntry>>): Record<string, string> {
@@ -239,13 +253,26 @@ function pageEntry(
 }
 
 /**
+ * Whether `bundle` holds an HTML page, the only thing the layer order check reads.
+ */
+export function hasHtmlPage(bundle: Readonly<Record<string, PageBundleEntry>>): boolean {
+  return htmlPages(bundleTexts(bundle)).length > 0
+}
+
+/**
  * Checks the layer order of every HTML page of `bundle`: warns for each page it cannot vouch for,
- * then fails the build once, listing every inverted page.
+ * then fails the build once, listing every inverted page. Under `uncheckedLayerOrder: 'error'`, the
+ * pages it cannot vouch for are listed in that failure instead.
  */
 export function checkLayerOrder(
   ctx: PageContext,
   bundle: Readonly<Record<string, PageBundleEntry>>,
-  place: { readonly base: string; readonly publicDir: string; readonly root: string },
+  place: {
+    readonly base: string
+    readonly publicDir: string
+    readonly root: string
+    readonly uncheckedLayerOrder?: 'error' | 'warn'
+  },
 ): void {
   const texts = bundleTexts(bundle)
   const site: PageSite = { base: place.base, readPublic: publicReader(place.publicDir) }
@@ -253,7 +280,8 @@ export function checkLayerOrder(
     page,
     result: readPage(page, texts, site),
   }))
-  const report = reportOf(readings, (page) => pageEntry(ctx, bundle, place.root, page))
+  const read = reportOf(readings, (page) => pageEntry(ctx, bundle, place.root, page))
+  const report = place.uncheckedLayerOrder === 'error' ? failingReportOf(read) : read
   for (const warning of report.warnings) ctx.warn(warning)
   if (report.errors.length > 0) ctx.error({ message: report.errors.join('\n') })
 }

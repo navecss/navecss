@@ -6,6 +6,7 @@
  * warning per reason listing the routes. A build whose CSS holds Nave's atoms and where no App
  * Router route registers all seven of Nave's layers gets one warning, which says this is expected
  * when only the Pages Router loads Nave's CSS, and otherwise that the lists could not be read.
+ * Under `uncheckedLayerOrder: 'error'`, every warning stops the build instead.
  */
 import type { LayerOrder, LayerOrderEntry } from '@navecss/core/collect'
 
@@ -15,8 +16,15 @@ import { createRequire } from 'node:module'
 import path from 'node:path'
 
 import type { ManifestEntry, RouteManifest } from './layer-order-manifests.ts'
+import type { ListedRoutes } from './layer-order-stops.ts'
 
-import { hasOwnManifest, readManifestFiles } from './layer-order-manifests.ts'
+import {
+  hasOwnManifest,
+  hasPageManifest,
+  isPageFile,
+  readManifestFiles,
+} from './layer-order-manifests.ts'
+import { asStops, stopTwinsOf } from './layer-order-stops.ts'
 import {
   nextExternalImport,
   nextInversion,
@@ -43,6 +51,11 @@ export interface LayerOrderCheck {
   readonly stops: readonly string[]
   readonly warnings: readonly string[]
 }
+
+/**
+ * What the build does with a route or file the check could not check: warn and go on, or stop.
+ */
+export type UncheckedLayerOrder = 'error' | 'warn'
 
 type Reason = 'external' | 'missing' | 'other' | 'some'
 
@@ -160,7 +173,7 @@ function isRegisteringAll(route: RouteManifest, built: string, reads: Reads): bo
 /**
  * The version of the `next` the project resolves, or `unknown`.
  */
-function nextVersion(dir: string): string {
+export function nextVersion(dir: string): string {
   try {
     const require = createRequire(path.join(dir, 'package.json'))
     const manifest = JSON.parse(readFileSync(require.resolve('next/package.json'), 'utf8')) as {
@@ -182,37 +195,72 @@ function named<Item extends { readonly isBuiltIn: boolean }>(items: readonly Ite
 }
 
 /**
- * The warning of each reason that lists a route, in a fixed order.
+ * A route the check lists under a reason, with what the listing shows beside it.
  */
-function warningsOf(
-  listed: readonly { readonly label: string; readonly reason: Reason; readonly route: string }[],
-  distDir: string,
-): string[] {
+type Listed = readonly { readonly label: string; readonly reason: Reason; readonly route: string }[]
+
+/**
+ * The routes each reason lists, as its text lists them, each once.
+ */
+function listedRoutesOf(listed: Listed): ListedRoutes {
   const routesOf = (reason: Reason, isLabelled: boolean): string[] =>
     listed
       .filter((item) => item.reason === reason)
       .map((item) => (isLabelled ? `${item.route} (${item.label})` : item.route))
       .filter((route, index, all) => all.indexOf(route) === index)
+  return {
+    some: routesOf('some', false),
+    other: routesOf('other', true),
+    external: routesOf('external', true),
+    missing: routesOf('missing', true),
+  }
+}
+
+/**
+ * The warning of each reason that lists a route, in a fixed order.
+ */
+function warningsOf(listed: Listed, distDir: string): string[] {
+  const { some, other, external, missing } = listedRoutesOf(listed)
   const warnings: string[] = []
-  const some = routesOf('some', false)
   if (some.length > 0) warnings.push(nextSomeLayers(some))
-  const other = routesOf('other', true)
   if (other.length > 0) warnings.push(nextOtherEntry(other))
-  const external = routesOf('external', true)
   if (external.length > 0) warnings.push(nextExternalImport(external))
-  const missing = routesOf('missing', true)
   if (missing.length > 0) warnings.push(nextMissingFile(missing, distDir))
   return warnings
+}
+
+/**
+ * The files to name as unread. Under `uncheckedLayerOrder: 'error'` they are pages' files only:
+ * those of the project's own that could not be read, and those from which no route was taken, in
+ * path order. A route handler's file lists no page's stylesheets, so it stops nothing.
+ */
+function unreadOf(
+  reading: { readonly routeless: readonly string[]; readonly unread: readonly string[] },
+  uncheckedLayerOrder: UncheckedLayerOrder,
+): string[] {
+  if (uncheckedLayerOrder === 'warn') return [...reading.unread]
+  return [...reading.unread.filter((file) => isPageFile(file)), ...reading.routeless].toSorted(
+    (a, b) => a.localeCompare(b),
+  )
 }
 
 /**
  * Checks the layer order of every App Router route the build wrote.
  * @param dir The project directory.
  * @param distDir The build directory, relative to the project.
+ * @param uncheckedLayerOrder `'error'` stops the build on every route or file the check prints a
+ * warning for, instead of warning, save that a manifest file that is not a page's is not named and
+ * the build-level case applies only to a build that wrote a page's manifest.
  */
-export function checkLayerOrder(dir: string, distDir: string): LayerOrderCheck {
+export function checkLayerOrder(
+  dir: string,
+  distDir: string,
+  uncheckedLayerOrder: UncheckedLayerOrder = 'warn',
+): LayerOrderCheck {
   const built = path.join(dir, distDir)
-  const { routes, unread } = readManifestFiles(dir, distDir)
+  const reading = readManifestFiles(dir, distDir)
+  const { routes } = reading
+  const unread = unreadOf(reading, uncheckedLayerOrder)
   const reads: Reads = new Map()
   const verdicts = routes.map((route) => ({ route, verdict: verdictOf(route, dir, built, reads) }))
   // A parallel-route slot reads as the route it is a slot of, so it can repeat that route's stop.
@@ -235,11 +283,18 @@ export function checkLayerOrder(dir: string, distDir: string): LayerOrderCheck {
   if (unread.length > 0) warnings.push(nextUnreadableManifest(unread, distDir, version))
   // A build with no App Router route of the project's, a Pages Router app included, has no list
   // to read, so it gives no sign that the lists changed. A manifest that could not be run still
-  // counts as one, since that is a sign they changed.
+  // counts as one, since that is a sign they changed. Under `'error'` only a page's manifest does:
+  // a route handler's lists no page's stylesheets.
+  const hasLists = uncheckedLayerOrder === 'error' ? hasPageManifest : hasOwnManifest
   const isUnread =
-    hasOwnManifest(dir, distDir) &&
+    hasLists(dir, distDir) &&
     routes.every((route) => !isRegisteringAll(route, built, reads)) &&
     hasAtomRules(builtStylesheets(dir, distDir))
   if (isUnread) warnings.push(nextUnreadableVersion(version))
-  return { stops, warnings }
+  if (uncheckedLayerOrder === 'warn') return { stops, warnings }
+  const listedRoutes = listedRoutesOf(listed)
+  return asStops(
+    { stops, warnings },
+    stopTwinsOf({ distDir, listed: listedRoutes, unread, version }),
+  )
 }
