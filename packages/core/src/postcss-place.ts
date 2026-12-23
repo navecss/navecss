@@ -9,7 +9,9 @@
 import type { Node } from 'postcss'
 
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+// Not a named import: in a browser bundle `node:url` is a stub, and a name imported from it stops
+// the plugin from loading there.
+import url from 'node:url'
 
 import { PROCESSED_BECAUSE, processedNote, withNote } from './directive/fold.ts'
 
@@ -87,8 +89,8 @@ function fileOf(source: string, map: Input['map']): string {
   if (path.isAbsolute(source)) return source
   const { mapFile = `${path.resolve('.')}/` } = map as { readonly mapFile?: string }
   try {
-    const base = pathToFileURL(mapFile)
-    return fileURLToPath(new URL(source, base))
+    const base = url.pathToFileURL(mapFile)
+    return url.fileURLToPath(new URL(source, base))
   } catch {
     return source
   }
