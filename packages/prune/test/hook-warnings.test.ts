@@ -14,7 +14,7 @@ import type { Sheet } from './helpers/plugin-run.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildOutput } from './helpers/build-output.ts'
 import { atomsIn } from './helpers/layer.ts'
 import {
   makeProject,
@@ -90,7 +90,7 @@ async function built(
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   vi.spyOn(console, 'log').mockImplementation(() => {})
   const result = await runAtomic(project, others, { options })
-  writeBuildCss(project, result.css)
+  writeBuildOutput(project, result.css)
   return atomsIn(result.css)
 }
 

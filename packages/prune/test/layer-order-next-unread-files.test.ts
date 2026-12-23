@@ -25,10 +25,12 @@ import {
   SHAPES,
   SILENT,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadVariant, removeVariants } from './layer-order-next-variant.ts'
 
 registerIsolation()
+registerParity()
 
 afterAll(removeVariants)
 
@@ -181,7 +183,7 @@ describe('AC-layer-order-guard-15: a manifest file the check cannot read is name
       expect(printed.warnings[0]).toBe(texts.nextUnreadableManifest([SHOP_FILE], '.next', '16.2.0'))
     })
 
-    it('AC-layer-order-guard-15: a file that reads cleanly and sets no page is not named', async () => {
+    it('AC-layer-order-guard-15: a page’s file that reads cleanly and sets no page is named', async () => {
       const project = await nextBuild({ shape, routes: routesOf(shop()) })
       change(
         project,
@@ -190,7 +192,10 @@ describe('AC-layer-order-guard-15: a manifest file the check cannot read is name
           'globalThis.__RSC_MANIFEST=(globalThis.__RSC_MANIFEST||{});globalThis.__RSC_MANIFEST["/api/route"]={"entryCSSFiles":{}};',
       )
 
-      expect(await runOrderCheck(project)).toEqual(SILENT)
+      expect(await runOrderCheck(project)).toEqual({
+        ...SILENT,
+        warnings: [texts.nextUnreadableManifest([SHOP_FILE], '.next', '16.2.0')],
+      })
     })
 
     it('AC-layer-order-guard-15: one file read and one refused, the refused file is named and an inversion in the read route still stops the build', async () => {
@@ -290,7 +295,7 @@ describe('AC-layer-order-guard-15: the scratch checks that change what a refused
         'layer-order-manifest-data': [
           [
             "if (property.type !== 'Property') return refuse()",
-            "if (property.type !== 'Property') return ['', { type: 'Literal', value: null } as never]",
+            "if (property.type !== 'Property') return ['', { type: 'ArrayExpression', elements: [] } as never]",
           ],
         ],
       }),

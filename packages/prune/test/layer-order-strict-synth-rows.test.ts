@@ -21,6 +21,7 @@ import {
   routeListing,
   SHAPES,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import {
   buildRow,
   DEFAULT_SHAPES,
@@ -40,6 +41,7 @@ import {
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 
 registerIsolation()
+registerParity()
 
 const LISTING = /\d+ App Router routes?: [^.]*\./u
 

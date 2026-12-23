@@ -11,7 +11,7 @@ import type { NaveOptions } from '../src/options.ts'
 import type { Sheet } from './helpers/plugin-run.ts'
 import type { Project } from './helpers/project.ts'
 
-import { writeBuildCss } from './helpers/build-output.ts'
+import { writeBuildOutput } from './helpers/build-output.ts'
 import { listen, NOTHING, runCheck } from './helpers/hook-run.ts'
 import {
   capturePrinted,
@@ -54,7 +54,7 @@ async function built(
   phase: string = BUILD,
 ): Promise<void> {
   const results = await runSheets(project, [...sheets, ATOMIC_SHEET], { options, phase })
-  writeBuildCss(project, results.at(-1)!.css)
+  writeBuildOutput(project, results.at(-1)!.css)
 }
 
 describe('AC-nextjs-used-atoms-03: the hook prints an unknown atom under onUnknown "warn" as a warning', () => {

@@ -45,6 +45,7 @@ import {
   TOKENS_FILE,
   withEntry,
 } from './layer-order-next.ts'
+import { compareValues } from './layer-order-parity.ts'
 import { recording } from './layer-order-record.ts'
 
 export const STRICT: HookConfig = { uncheckedLayerOrder: 'error' }
@@ -86,7 +87,8 @@ export const warningsOf = (recorded: Recorded): string[] => on(recorded, 'consol
 export const EMPTY: Recorded = { calls: [], outcome: { kind: 'resolved' } }
 
 /**
- * Runs the build check (the real one unless `run` is given) on the project and records it.
+ * Runs the build check (the real one unless `run` is given) on the project and records it. In a
+ * file that registers for it, the build is compared under both values too.
  */
 export async function runRecorded(
   project: Project,
@@ -95,7 +97,9 @@ export async function runRecorded(
   options: NaveOptions = OPTIONS,
   distDir = '.next',
 ): Promise<Recorded> {
-  return await recording(() => run(hookMetadata(project, distDir), options, config))
+  const recorded = await recording(() => run(hookMetadata(project, distDir), options, config))
+  await compareValues({ config, distDir, options, project })
+  return recorded
 }
 
 /**

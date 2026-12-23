@@ -6,7 +6,7 @@ import type { Sheet } from './helpers/plugin-run.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildOutput } from './helpers/build-output.ts'
 import { atomsIn } from './helpers/layer.ts'
 import {
   coreThrown,
@@ -75,7 +75,7 @@ async function buildAndCheck(
     phase: 'phase-production-build',
     ...(build.entryOptions !== undefined && { entryOptions: build.entryOptions }),
   })
-  writeBuildCss(project, result.css)
+  writeBuildOutput(project, result.css)
   error.mockClear()
   warn.mockClear()
   const thrown = await failureOf(checkBuild(hookMetadata(project), options, {}))

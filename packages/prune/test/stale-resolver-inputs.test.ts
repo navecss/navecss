@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Project } from './helpers/project.ts'
 
-import { writeBuildCss } from './helpers/build-output.ts'
+import { writeBuildOutput } from './helpers/build-output.ts'
 import { listen, NOTHING, runCheck } from './helpers/hook-run.ts'
 import { makeProject, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
@@ -64,7 +64,7 @@ function aliasConfig(target: string, more: Record<string, unknown> = {}): string
 async function built(project: Project): Promise<void> {
   listen()
   const result = await runAtomic(project, [], { options: {} })
-  writeBuildCss(project, result.css)
+  writeBuildOutput(project, result.css)
 }
 
 /**
@@ -164,7 +164,7 @@ describe('AC-nextjs-used-atoms-31: a change to what steers the resolver stops th
     project.write({ 'tsconfig.json': JSON.stringify({ extends: `${reach}/base.json` }) })
     listen()
     const result = await runAtomic(project, [], { options: {} })
-    writeBuildCss(project, result.css)
+    writeBuildOutput(project, result.css)
     expect(recordOf(project).atoms).toEqual(['flex'])
     expect(Object.keys(recordOf(project).files)).toContain(`${reach}/base.json`)
     const named = result.messages.flatMap((message) =>

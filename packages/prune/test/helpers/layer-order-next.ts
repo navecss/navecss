@@ -15,6 +15,7 @@ import { checkBuild } from '../../src/hook.ts'
 import { hookMetadata, writeBuildCss } from './build-output.ts'
 import { linesOf, listen } from './hook-run.ts'
 import { entryCssFiles, manifestText } from './layer-order-next-lists.ts'
+import { compareValues } from './layer-order-parity.ts'
 import { makeProject, pageCalling } from './plugin-fixtures.ts'
 import { runAtomic } from './plugin-run.ts'
 
@@ -67,6 +68,10 @@ export interface RouteSpec {
  * What a build is made of.
  */
 export interface BuildSpec {
+  /**
+   * The App Router directory, project-relative; `app` when absent.
+   */
+  readonly appDirectory?: 'app' | 'src/app'
   /**
    * The project's path below the scratch directory, such as `apps/web`; the directory's own name
    * when absent. Turbopack's keys spell it out.
@@ -151,7 +156,8 @@ export function writeManifest(
  * as the build's CSS, the stylesheets of `SHEETS` and the manifest of each route.
  */
 export async function nextBuild(build: BuildSpec): Promise<Project> {
-  const project = makeProject({ 'app/page.tsx': pageCalling("'flex'") }, build.directory)
+  const page = `${build.appDirectory ?? 'app'}/page.tsx`
+  const project = makeProject({ [page]: pageCalling("'flex'") }, build.directory)
   const result = await runAtomic(project, [], { options: OPTIONS })
   writeBuildCss(project, result.css)
   writeBuilt(project, build)
@@ -174,7 +180,7 @@ export function writeBuilt(project: Project, build: BuildSpec): void {
 
 /**
  * Runs `checkBuild` (the real one unless `run` is given) on the project and returns what it threw
- * and what it printed.
+ * and what it printed. In a file that registers for it, the build is compared under both values too.
  */
 export async function runOrderCheck(
   project: Project,
@@ -192,7 +198,13 @@ export async function runOrderCheck(
   } catch (error_) {
     error = error_ as Error
   }
-  return { error, errors: linesOf(errors.mock.calls), warnings: linesOf(warnings.mock.calls) }
+  const printed = {
+    error,
+    errors: linesOf(errors.mock.calls),
+    warnings: linesOf(warnings.mock.calls),
+  }
+  await compareValues({ config, options: OPTIONS, project })
+  return printed
 }
 
 /**

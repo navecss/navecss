@@ -22,13 +22,7 @@ import type { RouteManifest } from './layer-order-manifests.ts'
 import type { Stylesheets } from './layer-order-placement.ts'
 import type { ListedRoutes } from './layer-order-stops.ts'
 
-import {
-  hasOwnManifest,
-  hasPageManifest,
-  isPageFile,
-  judgedRoutes,
-  readManifestFiles,
-} from './layer-order-manifests.ts'
+import { hasPageManifest, judgedRoutes, readManifestFiles } from './layer-order-manifests.ts'
 import { EXTERNAL, isRegisteringAll, routeOrderOf, stylesheetsIn } from './layer-order-placement.ts'
 import { asStops, stopTwinsOf } from './layer-order-stops.ts'
 import {
@@ -172,27 +166,11 @@ function warningsOf(listed: Listed, distDir: string): string[] {
 }
 
 /**
- * The files to name as unread. Under `uncheckedLayerOrder: 'error'` they are pages' files only:
- * those of the project's own that could not be read, and those from which no route was taken, in
- * path order. A route handler's file lists no page's stylesheets, so it stops nothing.
- */
-function unreadOf(
-  reading: { readonly routeless: readonly string[]; readonly unread: readonly string[] },
-  uncheckedLayerOrder: UncheckedLayerOrder,
-): string[] {
-  if (uncheckedLayerOrder === 'warn') return [...reading.unread]
-  return [...reading.unread.filter((file) => isPageFile(file)), ...reading.routeless].toSorted(
-    (a, b) => a.localeCompare(b),
-  )
-}
-
-/**
  * Checks the layer order of every App Router route the build wrote.
  * @param dir The project directory.
  * @param distDir The build directory, relative to the project.
  * @param uncheckedLayerOrder `'error'` stops the build on every route or file the check prints a
- * warning for, instead of warning, save that a manifest file that is not a page's is not named and
- * the build-level case applies only to a build that wrote a page's manifest.
+ * warning for, instead of warning.
  */
 export function checkLayerOrder(
   dir: string,
@@ -200,8 +178,8 @@ export function checkLayerOrder(
   uncheckedLayerOrder: UncheckedLayerOrder = 'warn',
 ): LayerOrderCheck {
   const reading = readManifestFiles(dir, distDir)
+  const { unread } = reading
   const routes = judgedRoutes(reading.routes)
-  const unread = unreadOf(reading, uncheckedLayerOrder)
   const sheets = stylesheetsIn(path.join(dir, distDir))
   const verdicts = routes.map((route) => ({ route, verdict: verdictOf(route, dir, sheets) }))
   // Two slots can share a URL that no page has, and repeat each other's stop.
@@ -219,16 +197,14 @@ export function checkLayerOrder(
   )
   const warnings = warningsOf(listed, distDir)
   const version = nextVersion(dir)
-  // A manifest file of the project's own that could not be read gives no route to check, so it is
-  // named whether or not another route registers all seven.
+  // A page's manifest file that gave no route leaves nothing to check there, so it is named whether
+  // or not another route registers all seven.
   if (unread.length > 0) warnings.push(nextUnreadableManifest(unread, distDir, version))
-  // A build with no App Router route of the project's, a Pages Router app included, has no list
-  // to read, so it gives no sign that the lists changed. A manifest that could not be run still
-  // counts as one, since that is a sign they changed. Under `'error'` only a page's manifest does:
-  // a route handler's lists no page's stylesheets.
-  const hasLists = uncheckedLayerOrder === 'error' ? hasPageManifest : hasOwnManifest
+  // Only a page's manifest lists stylesheets, so a build that wrote none, such as a Pages Router app
+  // or one of route handlers alone, gives no sign that the lists changed. One that gave no route
+  // still counts, since that is a sign they did.
   const isUnread =
-    hasLists(dir, distDir) &&
+    hasPageManifest(dir, distDir) &&
     routes.every((route) => !isRegisteringAll(route, sheets)) &&
     hasAtomRules(builtStylesheets(dir, distDir))
   if (isUnread) warnings.push(nextUnreadableVersion(version))

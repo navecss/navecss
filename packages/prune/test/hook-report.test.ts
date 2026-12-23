@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildOutput } from './helpers/build-output.ts'
 import { makeProject, pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
 import { recordOf } from './helpers/project.ts'
@@ -110,7 +110,7 @@ interface Outcome {
  */
 async function buildAndCheck(project: Project): Promise<Outcome> {
   const result = await runAtomic(project, [], { phase: 'phase-production-build' })
-  writeBuildCss(project, result.css)
+  writeBuildOutput(project, result.css)
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
   error.mockClear()

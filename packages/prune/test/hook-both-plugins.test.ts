@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildOutput } from './helpers/build-output.ts'
 import { makeProject, pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
 import { recordOf } from './helpers/project.ts'
@@ -59,7 +59,7 @@ async function build(
     before: run.before === undefined ? [] : [navePlugin()],
     after: run.after === undefined ? [] : [navePlugin()],
   })
-  writeBuildCss(project, result.css)
+  writeBuildOutput(project, result.css)
 }
 
 describe('AC-nextjs-used-atoms-26: both PostCSS entries listed stop the build, naming the core entry', () => {
