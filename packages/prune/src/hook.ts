@@ -3,9 +3,10 @@
  * CSS the build wrote, and stops the build, after printing why once, when the atoms the build
  * ships are not the atoms its code uses, or when an App Router route's layers are out of Nave's
  * order. The reason is printed here and the throw is one short line, because `next build` prints a
- * thrown hook error twice. Under `uncheckedLayerOrder: 'error'`, every route or file the layer
- * order check could not check stops the build too, and so does a build that lists no App Router
- * stylesheet while its App Router has a page, or that sets `experimental.inlineCss`.
+ * thrown hook error twice. Every route or file the layer order check could not check is warned
+ * about, and so is a build that wrote no page's manifest while its App Router has a page. Under
+ * `uncheckedLayerOrder: 'error'` each of those stops the build instead, and so does
+ * `experimental.inlineCss`, under which the check does not run.
  */
 import path from 'node:path'
 
@@ -16,6 +17,7 @@ import type { PruneRecord } from './record.ts'
 import { hasAppRouterPage } from './app-router-pages.ts'
 import { hasPageManifest } from './layer-order-manifests.ts'
 import { NEXT_INLINE_CSS_STOP, nextNoManifestStop } from './layer-order-stops.ts'
+import { nextNoManifest } from './layer-order-texts.ts'
 import { checkLayerOrder, nextVersion } from './layer-order.ts'
 import { builtStylesheets, hasAtomRules, mismatchOf } from './output-check.ts'
 import { readRecord } from './record.ts'
@@ -183,37 +185,30 @@ function builtDistDir(metadata: HookMetadata): string {
 }
 
 /**
- * The layer order check's messages, or none when the config sets `experimental.inlineCss`.
+ * The layer order check's messages for a build that wrote no page's manifest, the file listing a
+ * page's stylesheets, while its App Router has a page: the check has nothing to read.
  */
-function orderCheckOf(dir: string, distDir: string, config: HookConfig): LayerOrderCheck {
-  return config.isInlineCss === true ? { stops: [], warnings: [] } : checkLayerOrder(dir, distDir)
+function missingManifestsOf(dir: string, value: UncheckedLayerOrder): LayerOrderCheck {
+  const version = nextVersion(dir)
+  return value === 'error'
+    ? { stops: [nextNoManifestStop(version)], warnings: [] }
+    : { stops: [], warnings: [nextNoManifest(version)] }
 }
 
 /**
- * The layer order check's messages under `uncheckedLayerOrder: 'error'`, where every warning stops
- * the build. A build that wrote no page's manifest, the file listing a page's stylesheets, while
- * its App Router has a page stops, since the check would read nothing; so does
- * `experimental.inlineCss`, under which it does not run, on a build that wrote such a file. A route
- * handler's manifest file is neither: a handler has no page.
- */
-function stoppingOrderCheckOf(dir: string, distDir: string, config: HookConfig): LayerOrderCheck {
-  const isWritten = hasPageManifest(dir, distDir)
-  if (!isWritten && hasAppRouterPage(dir, config.pageExtensions)) {
-    return { stops: [nextNoManifestStop(nextVersion(dir))], warnings: [] }
-  }
-  if (config.isInlineCss === true) {
-    return { stops: isWritten ? [NEXT_INLINE_CSS_STOP] : [], warnings: [] }
-  }
-  return checkLayerOrder(dir, distDir, 'error')
-}
-
-/**
- * The layer order check's messages, as the option asks.
+ * The layer order check's messages. Both values of `uncheckedLayerOrder` name the same things, the
+ * default as warnings and `'error'` as reasons to stop, save under `experimental.inlineCss`, where
+ * the check does not run: the default is silent, and `'error'` stops a build that wrote a page's
+ * manifest or whose App Router has a page. A route handler's manifest file is no page's, since a
+ * handler has no page.
  */
 function layerOrderOf(dir: string, distDir: string, config: HookConfig): LayerOrderCheck {
-  return config.uncheckedLayerOrder === 'error'
-    ? stoppingOrderCheckOf(dir, distDir, config)
-    : orderCheckOf(dir, distDir, config)
+  const { isInlineCss = false, pageExtensions, uncheckedLayerOrder: value = 'warn' } = config
+  if (isInlineCss && value === 'warn') return { stops: [], warnings: [] }
+  const isWritten = hasPageManifest(dir, distDir)
+  if (!isWritten && hasAppRouterPage(dir, pageExtensions)) return missingManifestsOf(dir, value)
+  if (isInlineCss) return { stops: isWritten ? [NEXT_INLINE_CSS_STOP] : [], warnings: [] }
+  return checkLayerOrder(dir, distDir, value)
 }
 
 /**
@@ -224,7 +219,7 @@ function layerOrderOf(dir: string, distDir: string, config: HookConfig): LayerOr
 function checkWithoutRecord(dir: string, distDir: string, config: HookConfig): void {
   if (hasAtomRules(builtStylesheets(dir, distDir))) stop([NO_RECORD])
   if (config.uncheckedLayerOrder !== 'error') return
-  const { stops } = stoppingOrderCheckOf(dir, distDir, config)
+  const { stops } = layerOrderOf(dir, distDir, config)
   if (stops.length > 0) stop(stops)
 }
 

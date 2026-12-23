@@ -278,8 +278,8 @@ const MUTANTS: readonly {
     name: 'D-slot-silent',
     what: 'its unreadable manifest is not named',
     mutations: inCheck(
-      'const unread = unreadOf(reading, uncheckedLayerOrder)',
-      "const unread = unreadOf(reading, uncheckedLayerOrder).filter((file) => !file.includes('/@'))",
+      'const { unread } = reading',
+      "const unread = reading.unread.filter((file) => !file.includes('/@'))",
     ),
     reds: () => slot('i'),
   },

@@ -61,8 +61,8 @@ export function nextMissingFileStop(routes: readonly string[], dist: string): st
 
 /**
  * Next, under `uncheckedLayerOrder: 'error'`: `nextUnreadableManifest` as a reason the build stops,
- * listing too each `page_` file read as data from which the reader took no route. No edit to the
- * app clears it, so it names the default as the way to build until a release reads such files.
+ * listing the same files. No edit to the app clears it, so it names the default as the way to build
+ * until a release reads such files.
  */
 export function nextUnreadableManifestStop(
   files: readonly string[],
@@ -90,13 +90,12 @@ export function nextUnreadableVersionStop(version: string): string {
 export const NEXT_INLINE_CSS_STOP = `withNave(): ${STOPS} the layer order was not checked on any App Router route: this config sets experimental.inlineCss, and with it the check does not run. The check is built for the stylesheets the App Router links, and with this option, which Next.js marks experimental, Next.js writes their CSS into the page inside <style> instead of linking them. Remove experimental.inlineCss, or set uncheckedLayerOrder: 'warn', under which the check does not run and prints nothing. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 
 /**
- * Next, under `uncheckedLayerOrder: 'error'`, once per build: the project's App Router directory
- * holds a `page` file, and the build wrote none of the project's own files that list a page's
- * stylesheets. A route handler's file is not one of them. Without that option this text is not
- * printed.
+ * Next, under `uncheckedLayerOrder: 'error'`: `nextNoManifest` as a reason the build stops. It is
+ * printed under `experimental.inlineCss` too, where the default prints nothing, so it says that
+ * `'warn'` lets the build pass and never that it warns.
  */
 export function nextNoManifestStop(version: string): string {
-  return `withNave(): ${STOPS} the layer order was not checked on any App Router route: your App Router has pages, and the build wrote none of the files in which Next.js lists their stylesheets where this package looks for them. ${CHECKS_WHOLE} Report it to @navecss/prune with this output: this build ran Next.js ${version}. Until a release of @navecss/prune finds those files, builds on Next.js ${version} stop here; uncheckedLayerOrder: 'warn' lets them pass, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+  return `withNave(): ${STOPS} the layer order was not checked on any App Router route: your App Router has pages, and the build wrote none of the files in which Next.js lists their stylesheets where this package looks for them. ${CHECKS_WHOLE} If --debug-build-paths limited this build to paths with no App Router page, that is why, and there is nothing to report: build without it to check them, or with uncheckedLayerOrder: 'warn'. Otherwise, report it to @navecss/prune with this output: this build ran Next.js ${version}. Until a release of @navecss/prune finds those files, builds on Next.js ${version} stop here; uncheckedLayerOrder: 'warn' lets them pass, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 }
 
 /**

@@ -30,10 +30,12 @@ import {
   withEntry,
   writeManifest,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadVariant, removeVariants } from './layer-order-next-variant.ts'
 
 registerIsolation()
+registerParity()
 
 afterAll(removeVariants)
 
@@ -310,10 +312,10 @@ describe('AC-layer-order-guard-15: the scratch feeders', () => {
         expect(changed.warnings).toHaveLength(1)
       })
 
-      it('AC-layer-order-guard-34: it reds a user route whose entryCSSFiles is empty', async () => {
+      it('AC-layer-order-guard-34: it reds a user route whose entryCSSFiles holds no entry', async () => {
         const route = routeListing('shop', [OVERRIDES_FILE, LAYERS_FILE])
         const project = await nextBuild({ shape, routes: [good(), route] })
-        writeManifest(project, { shape, routes: [good(), route] }, route, [])
+        writeManifest(project, { shape, routes: [good(), route] }, route, {})
 
         expect(await runOrderCheck(project)).toEqual(SILENT)
         const changed = await runOrderCheck(project, {}, variants.get('F-warn-empty')!.checkBuild)

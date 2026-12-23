@@ -11,7 +11,7 @@ import type { NaveOptions } from '../src/options.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildOutput } from './helpers/build-output.ts'
 import { makeProject, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
 import { recordOf } from './helpers/project.ts'
@@ -78,7 +78,7 @@ async function builtProject(distDir = '.next'): Promise<Project> {
   const project = makeProject(FILES)
   project.install('ok-lib', OK_LIB)
   const result = await runAtomic(project, [], { options: OPTIONS, distDir })
-  writeBuildCss(project, result.css, { distDir })
+  writeBuildOutput(project, result.css, { distDir })
   return project
 }
 

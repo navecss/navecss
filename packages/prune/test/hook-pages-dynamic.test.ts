@@ -11,7 +11,7 @@ import type { NaveOptions } from '../src/options.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildOutput } from './helpers/build-output.ts'
 import { makeProject, PAGE_WITH_PROP, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
 import { recordOf } from './helpers/project.ts'
@@ -91,7 +91,7 @@ async function builtProject(files: Record<string, string>, packages: string[]): 
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   const result = await runAtomic(project, [], { options: OPTIONS })
-  writeBuildCss(project, result.css)
+  writeBuildOutput(project, result.css)
   return project
 }
 
@@ -122,7 +122,7 @@ describe('AC-nextjs-used-atoms-39: a package that calls cx.dynamic() for the Pag
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = await runAtomic(project, [], { options })
-    writeBuildCss(project, result.css)
+    writeBuildOutput(project, result.css)
     errors.mockClear()
 
     await expect(
@@ -175,7 +175,7 @@ describe('AC-nextjs-used-atoms-39: a build that stops on the rule does not also 
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = await runAtomic(project, [], { options })
-    writeBuildCss(project, result.css)
+    writeBuildOutput(project, result.css)
     // Control: the record reads no use and lists the package, so the case was reached.
     expect(recordOf(project).readsNoUse).toBe(true)
     expect(recordOf(project).pagesDynamicPackages).toEqual(['dyn-pages'])
@@ -195,7 +195,7 @@ describe('AC-nextjs-used-atoms-39: a build that stops on the rule does not also 
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = await runAtomic(project, [], { options })
-    writeBuildCss(project, result.css)
+    writeBuildOutput(project, result.css)
     warnings.mockClear()
 
     await checkBuild(hookMetadata(project), options, { transpilePackages: ['dyn-pages'] })

@@ -24,9 +24,11 @@ import {
   SHAPES,
   writeBuildFile,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 
 registerIsolation()
+registerParity()
 
 const ONE_PROBLEM = 'Nave stopped the build: 1 problem, listed above.'
 const BUILD_LEVEL = /the layer order could not be read for Next\.js 16\.2\.0/u

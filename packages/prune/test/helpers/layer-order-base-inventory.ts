@@ -89,6 +89,10 @@ export function inventory(): string[] {
   const files = readdirSync(TEST_ROOT, { encoding: 'utf8', recursive: true })
     .filter((file) => file.endsWith('.test.ts') && read(file).includes('AC-layer-order-'))
     .toSorted((a, b) => a.localeCompare(b))
+  // The builds where the check reads nothing from a page are made in these tables, not in a test.
+  const tables = helpers
+    .filter((file) => file.startsWith('layer-order-signs-'))
+    .map((file) => `helpers/${file}`)
   const tabled = [
     ...rows().map((row) => ({ name: `row ${row.id}`, routes: row.routes })),
     ...everyPlacedFixture(),
@@ -101,7 +105,7 @@ export function inventory(): string[] {
     ...made
       .filter((name) => MAKER_NAME.test(name) && !PLUMBING.has(name))
       .map((name) => `helper ${name}`),
-    ...files.flatMap((file) => {
+    ...[...files, ...tables].flatMap((file) => {
       const count = read(file).match(MAKES_A_BUILD)?.length ?? 0
       return count === 0 ? [] : [`${file}: ${count} ${count === 1 ? 'build' : 'builds'}`]
     }),

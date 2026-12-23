@@ -9,7 +9,7 @@ import type { PipelineOptions } from './helpers/plugin-run.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildOutput } from './helpers/build-output.ts'
 import {
   makeProject,
   PAGE_WITH_PROP,
@@ -71,7 +71,7 @@ async function buildAndCheck(project: Project, setup: Setup = {}): Promise<Outco
     phase: 'phase-production-build',
     ...setup.pipeline,
   })
-  writeBuildCss(project, result.css)
+  writeBuildOutput(project, result.css)
   setup.afterBuild?.(project)
   printed.length = 0
   const thrown = await failureOf(checkBuild(hookMetadata(project), {}, setup.config ?? {}))

@@ -9,7 +9,7 @@ import type { NaveOptions } from '../src/options.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildCss, writeBuildOutput } from './helpers/build-output.ts'
 import { atomsIn } from './helpers/layer.ts'
 import { makeProject, pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
@@ -101,7 +101,7 @@ function expectStopped(printed: Printed, atom: string): string {
 describe('AC-nextjs-used-atoms-36: the output is checked against the recorded set', () => {
   it('AC-nextjs-used-atoms-36: control, the honest output passes and prints nothing', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, css)
+    writeBuildOutput(project, css)
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
   })
 
@@ -111,7 +111,7 @@ describe('AC-nextjs-used-atoms-36: the output is checked against the recorded se
       const { css, project } = await trimmedProject()
       const stray = withStrayRule(css, `.nave-${atom} { display: ${atom}; }`)
       expect(atomsIn(stray)).toContain(atom)
-      writeBuildCss(project, stray)
+      writeBuildOutput(project, stray)
       const message = expectStopped(await check(project), atom)
       expect(message).toContain('.next/static/css/app.css')
     },
@@ -120,7 +120,7 @@ describe('AC-nextjs-used-atoms-36: the output is checked against the recorded se
   it('AC-nextjs-used-atoms-36: (b) a removed rule for flex fails naming flex', async () => {
     const { css, project } = await trimmedProject()
     expect(atomsIn(withoutRule(css, 'flex'))).toEqual(['grid'])
-    writeBuildCss(project, withoutRule(css, 'flex'))
+    writeBuildOutput(project, withoutRule(css, 'flex'))
     const printed = await check(project)
     expect(printed.error).toBeInstanceOf(Error)
     expectStopped(printed, 'flex')
@@ -128,19 +128,19 @@ describe('AC-nextjs-used-atoms-36: the output is checked against the recorded se
 
   it('AC-nextjs-used-atoms-36: (c) a rule naming .nave-block inside @layer overrides passes', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, `${css}\n@layer overrides {\n  ${STRAY}\n}\n`)
+    writeBuildOutput(project, `${css}\n@layer overrides {\n  ${STRAY}\n}\n`)
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
   })
 
   it('AC-nextjs-used-atoms-36: a rule outside every layer is not examined either', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, `${css}\n${STRAY}\n`)
+    writeBuildOutput(project, `${css}\n${STRAY}\n`)
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
   })
 
   it('AC-nextjs-used-atoms-36: a rule that is not a built-in atom inside the atomic layer passes', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, withStrayRule(css, '.brand-x { color: red; }'))
+    writeBuildOutput(project, withStrayRule(css, '.brand-x { color: red; }'))
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
   })
 })
@@ -150,7 +150,7 @@ describe('AC-nextjs-used-atoms-36: more than one atomic block, and more than one
     const { css, project } = await trimmedProject()
     const stray = `${css}\n@layer atomic {\n  ${STRAY}\n}\n`
     expect(atomsIn(stray)).toContain('block')
-    writeBuildCss(project, stray)
+    writeBuildOutput(project, stray)
     const printed = await check(project)
     expect(printed.error).toBeInstanceOf(Error)
     expectStopped(printed, 'block')
@@ -161,21 +161,21 @@ describe('AC-nextjs-used-atoms-36: more than one atomic block, and more than one
     const grid = ruleOf(css, 'grid')
     const split = `${withoutRule(css, 'grid')}\n@layer atomic {\n  ${grid}\n}\n`
     expect(atomsIn(split)).toEqual(['flex', 'grid'])
-    writeBuildCss(project, split)
+    writeBuildOutput(project, split)
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
   })
 
   it('AC-nextjs-used-atoms-36: the layer split across two files passes when together they hold the set', async () => {
     const { css, project } = await trimmedProject()
     const grid = ruleOf(css, 'grid')
-    writeBuildCss(project, withoutRule(css, 'grid'))
+    writeBuildOutput(project, withoutRule(css, 'grid'))
     writeBuildCss(project, `@layer atomic {\n  ${grid}\n}\n`, { file: 'static/css/more.css' })
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
   })
 
   it('AC-nextjs-used-atoms-36: control, the split layer with the second file lacking grid fails naming grid', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, withoutRule(css, 'grid'))
+    writeBuildOutput(project, withoutRule(css, 'grid'))
     writeBuildCss(project, '@layer atomic {\n}\n', { file: 'static/css/more.css' })
     const printed = await check(project)
     expect(printed.error).toBeInstanceOf(Error)
@@ -184,7 +184,7 @@ describe('AC-nextjs-used-atoms-36: more than one atomic block, and more than one
 
   it('AC-nextjs-used-atoms-36: a stray rule in a file of a nested static directory fails naming that file', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, css)
+    writeBuildOutput(project, css)
     writeBuildCss(project, `@layer atomic {\n  ${STRAY}\n}\n`, {
       file: 'static/chunks/deep/other.css',
     })
@@ -196,7 +196,7 @@ describe('AC-nextjs-used-atoms-36: more than one atomic block, and more than one
 describe('AC-nextjs-used-atoms-36: only CSS files under the static directory of the build are read', () => {
   it('AC-nextjs-used-atoms-36: a stray rule in an exported copy under out/_next/static passes', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, css)
+    writeBuildOutput(project, css)
     const stray = withStrayRule(css, STRAY)
     writeBuildCss(project, stray, { distDir: 'out', file: '_next/static/css/app.css' })
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
@@ -204,14 +204,14 @@ describe('AC-nextjs-used-atoms-36: only CSS files under the static directory of 
 
   it('AC-nextjs-used-atoms-36: a stray rule in a CSS file outside static passes', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, css)
+    writeBuildOutput(project, css)
     writeBuildCss(project, withStrayRule(css, STRAY), { file: 'server/app/page.css' })
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
   })
 
   it('AC-nextjs-used-atoms-36: a file under static that is not CSS is not read', async () => {
     const { css, project } = await trimmedProject()
-    writeBuildCss(project, css)
+    writeBuildOutput(project, css)
     writeBuildCss(project, withStrayRule(css, STRAY), { file: 'static/chunks/app.js' })
     expect(await check(project)).toEqual({ error: undefined, errors: [], warnings: [] })
   })

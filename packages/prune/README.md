@@ -119,14 +119,19 @@ whole, may come ahead of it: that route gets the warning. An `error`, `forbidden
 `not-found` or `unauthorized` file outside a slot never prevents the stop, because an ordinary page
 load does not link its stylesheet.
 
-If the build cannot read one of the files in which Next.js lists routes' stylesheets, it checks
-none of the routes in that file, whatever CSS they use, and warns once, naming each such file and
-asking you to report it with your Next.js version.
+If the build can read no route from one of the files in which Next.js lists App Router pages'
+stylesheets, it checks none of the routes in that file, whatever CSS they use, and warns once,
+naming each such file and asking you to report it with your Next.js version. That is a file it
+cannot read, one whose list has a shape this package does not know, or one that names no page. If
+the build wrote none of those files while your App Router has pages, it warns once that nothing was
+checked. Report that too, unless `--debug-build-paths` limited the build to paths with no App
+Router page.
 
 If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.
 That is expected, with nothing to report, when only the Pages Router loads Nave's CSS and the App
 Router routes use none of it; otherwise the order could not be read for this version of Next.js. A
-build with no App Router route of its own prints nothing.
+build with no App Router page of its own prints nothing, even when its App Router holds route
+handlers.
 
 What it does not check:
 
@@ -149,29 +154,26 @@ The warnings above are the default, `uncheckedLayerOrder: 'warn'`. With
 `withNave(nextConfig, { uncheckedLayerOrder: 'error' })`, each warning above stops the build
 instead, printed once with the same fix, and so does `experimental.inlineCss`, under which the
 check does not run. Set that flag in the config `withNave()` wraps: a wrapper outside `withNave()`
-that sets it is not seen. A route handler has no page whose stylesheets Next.js would list, so it
-is not checked and stops nothing: an app whose App Router holds only route handlers passes, with
-that flag set too. An inversion stops the build under both values, and a route that passes in
-silence still passes. The rest of the list above stays unchecked under both.
+that sets it is not seen. An app with no App Router page still passes, with that flag set too: a
+route handler has no page to check. An inversion stops the build under both values, and a route
+that passes in silence still passes. The rest of the list above stays unchecked under both.
 
 An app whose Nave CSS only the Pages Router loads, with App Router pages that load none of it,
 stops too, since no App Router page registers all seven. Import `@navecss/core/layers`, which holds
 only Nave's order statement, first in each App Router root layout: every App Router page then
 registers all seven, and this stop no longer applies.
 
-Four stops ask you to report them rather than change your app: the build could not read a route
-from a file in which Next.js lists App Router pages' stylesheets, such a file lists a stylesheet
-that is not in the build, the build found none of those files while your App Router has pages, or
-the order could not be read for your version of Next.js. A Next.js upgrade can bring any of them.
-Until a release of this package reads that version, unset `uncheckedLayerOrder` for the upgrade, or
-stay on the version of Next.js that last built.
+Four stops ask you to report them rather than change your app: the build could read no route from a
+file in which Next.js lists App Router pages' stylesheets, such a file lists a stylesheet that is
+not in the build, the build wrote none of those files while your App Router has pages (unless
+`--debug-build-paths` left those pages out), or the order could not be read for your version of
+Next.js. A Next.js upgrade can bring any of them. Until a release of this package reads that
+version, unset `uncheckedLayerOrder` for the upgrade, or stay on the version of Next.js that last
+built.
 
-Two cases are silent under both values. The build-level warning and its stop are keyed on Nave's
-atoms, so in an app whose CSS ships no atom, a Next.js release that empties the lists of App Router
-routes' stylesheets leaves every App Router route registering none of Nave's layers, and each
-passes in silence. And a route whose list Next.js writes in a shape this package does not read
-passes in silence too, while another App Router route registers all seven: a list that reads as
-empty cannot be told from a route with no CSS.
+One case is silent under both values: a list that reads as empty cannot be told from a route with
+no CSS. A Next.js release that empties those lists is reported only when no App Router route
+registers all seven and the build's CSS holds Nave's atoms.
 
 This was measured on Next.js 16.2.0 and 16.5.1, on Turbopack and on webpack.
 

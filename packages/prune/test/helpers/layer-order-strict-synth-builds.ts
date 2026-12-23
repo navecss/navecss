@@ -230,11 +230,16 @@ export async function builtOf(input: {
   readonly options?: NaveOptions
   readonly others?: readonly Sheet[]
   readonly phase?: string
+  /**
+   * What is changed in the project's files before the plugin runs.
+   */
+  readonly prepare?: (project: Project) => void
   readonly routes: readonly RouteSpec[]
   readonly shape: KeyShape
 }): Promise<Project> {
-  const { files, options = OPTIONS, others = [], phase, routes, shape } = input
+  const { files, options = OPTIONS, others = [], phase, prepare, routes, shape } = input
   const project = makeProject(files)
+  prepare?.(project)
   const result = await runAtomic(project, others, {
     options,
     ...(phase !== undefined && { phase }),

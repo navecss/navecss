@@ -15,7 +15,7 @@ import {
   nextSomeLayersStop,
   nextUnreadableManifestStop,
 } from '../src/layer-order-stops.ts'
-import { nextUnreadableManifest, nextUnreadableVersion } from '../src/layer-order-texts.ts'
+import { nextNoManifest, nextUnreadableManifest } from '../src/layer-order-texts.ts'
 import {
   CONSUMER_FILE,
   goodRoute,
@@ -26,11 +26,11 @@ import {
   SHAPES,
   writeBuildFile,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import {
   builtOf,
   deleteOwnManifests,
   HANDLER_APP_FILES,
-  HANDLER_MANIFEST,
   handlerApp,
   MANIFEST,
   NEXT_VERSION,
@@ -54,10 +54,11 @@ import {
 import { pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
 
 registerIsolation()
+registerParity()
 
 const DIST = '.next'
 const PAGE_FILE = (dir: string): string => `server/app/${dir}/${MANIFEST}`
-const versionWarning = nextUnreadableVersion(NEXT_VERSION)
+const noManifestWarning = nextNoManifest(NEXT_VERSION)
 const noManifest = nextNoManifestStop(NEXT_VERSION)
 const PAGE_APP = {
   'app/page.tsx': pageCalling("'flex'"),
@@ -81,8 +82,8 @@ describe.each(SHAPES)('%s keys', (shape) => {
       expect(await runRecorded(project, STRICT)).toEqual(EMPTY)
     })
 
-    it('AC-layer-order-strict-10: a residual, the same app under the default is warned once although it has no App Router page', async () => {
-      expect(await runRecorded(await handlerApp(shape), {})).toEqual(warnedWith([versionWarning]))
+    it('AC-layer-order-strict-10: the same app under the default resolves with nothing printed', async () => {
+      expect(await runRecorded(await handlerApp(shape), {})).toEqual(EMPTY)
     })
   })
 
@@ -112,7 +113,8 @@ describe.each(SHAPES)('%s keys', (shape) => {
 
           expect(await runRecorded(project, STRICT)).toEqual(stoppedWith([noManifest]))
         }
-        expect(await runRecorded(withAtoms, {})).toEqual(warnedWith([versionWarning]))
+        expect(await runRecorded(withAtoms, {})).toEqual(warnedWith([noManifestWarning]))
+        // With no record and no atom in its CSS, the default does not run the check.
         expect(await runRecorded(withoutAtoms, {})).toEqual(EMPTY)
       },
     )
@@ -158,14 +160,12 @@ describe.each(SHAPES)('%s keys', (shape) => {
   })
 
   describe('AC-layer-order-strict-09: which files are named as unread', () => {
-    const HANDLER_WARNING = nextUnreadableManifest([HANDLER_MANIFEST], DIST, NEXT_VERSION)
-
-    it('AC-layer-order-strict-09: row j, a refused handler file beside a route read whole is not named under the opt-in, and is under the default', async () => {
+    it('AC-layer-order-strict-09: row j, a refused handler file beside a route read whole is not named under either value', async () => {
       const project = await nextBuild({ shape, routes: [goodRoute('ok')] })
       refuseRouteHandlerManifest(project)
 
       expect(await runRecorded(project, STRICT)).toEqual(EMPTY)
-      expect(await runRecorded(project, {})).toEqual(warnedWith([HANDLER_WARNING]))
+      expect(await runRecorded(project, {})).toEqual(EMPTY)
     })
 
     it('AC-layer-order-strict-09: row k1, a refused handler file as the only own file, with no App Router page, resolves with nothing printed', async () => {
@@ -173,7 +173,7 @@ describe.each(SHAPES)('%s keys', (shape) => {
       refuseRouteHandlerManifest(project)
 
       expect(await runRecorded(project, STRICT)).toEqual(EMPTY)
-      expect(await runRecorded(project, {})).toEqual(warnedWith([HANDLER_WARNING, versionWarning]))
+      expect(await runRecorded(project, {})).toEqual(EMPTY)
     })
 
     it('AC-layer-order-strict-09: row k2, the same with an App Router page stops on the missing lists alone', async () => {
@@ -181,7 +181,7 @@ describe.each(SHAPES)('%s keys', (shape) => {
       refuseRouteHandlerManifest(project)
 
       expect(await runRecorded(project, STRICT)).toEqual(stoppedWith([noManifest]))
-      expect(await runRecorded(project, {})).toEqual(warnedWith([HANDLER_WARNING, versionWarning]))
+      expect(await runRecorded(project, {})).toEqual(warnedWith([noManifestWarning]))
     })
 
     it('AC-layer-order-strict-09: row l, a file of Next.js’s own with no page key is not named', async () => {
@@ -191,17 +191,16 @@ describe.each(SHAPES)('%s keys', (shape) => {
       expect(await runRecorded(project, STRICT)).toEqual(EMPTY)
     })
 
-    it('AC-layer-order-strict-09: row m, a refused file and a file with no page key are listed in one stop, in path order', async () => {
+    it('AC-layer-order-strict-09: row m, a refused file and a file with no page key are listed in one stop, and in one warning, in path order', async () => {
       const project = await nextBuild({ shape, routes: [goodRoute('ok')] })
       refuseManifest(project, 'shop')
       writeBuildFile(project, PAGE_FILE('about'), routeless('/about/pages'))
-      const stop = nextUnreadableManifestStop(
-        [PAGE_FILE('about'), PAGE_FILE('shop')],
-        DIST,
-        NEXT_VERSION,
-      )
+      const slots = [[PAGE_FILE('about'), PAGE_FILE('shop')], DIST, NEXT_VERSION] as const
 
-      expect(await runRecorded(project, STRICT)).toEqual(stoppedWith([stop]))
+      expect(await runRecorded(project, STRICT)).toEqual(
+        stoppedWith([nextUnreadableManifestStop(...slots)]),
+      )
+      expect(await runRecorded(project, {})).toEqual(warnedWith([nextUnreadableManifest(...slots)]))
     })
   })
 

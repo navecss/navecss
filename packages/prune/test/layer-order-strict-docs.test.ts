@@ -82,16 +82,16 @@ const PRUNE_FACTS: readonly Fact[] = [
       'Set that flag in the config `withNave()` wraps: a wrapper outside `withNave()` that sets it is not seen.',
   },
   {
-    subject: 'a route handler is not checked and stops nothing',
+    subject: 'a route handler is not checked and stops nothing, with experimental.inlineCss too',
     where: pruneLayerOrder,
     words:
-      'A route handler has no page whose stylesheets Next.js would list, so it is not checked and stops nothing',
+      'An app with no App Router page still passes, with that flag set too: a route handler has no page to check.',
   },
   {
-    subject:
-      'an app whose App Router holds only route handlers passes, with experimental.inlineCss too',
+    subject: 'an app whose App Router holds only route handlers prints nothing',
     where: pruneLayerOrder,
-    words: 'an app whose App Router holds only route handlers passes, with that flag set too',
+    words:
+      'A build with no App Router page of its own prints nothing, even when its App Router holds route handlers.',
   },
   {
     subject: 'an inversion stops under both values, and a silent pass still passes',
@@ -165,7 +165,8 @@ const PRUNE_FACTS: readonly Fact[] = [
   {
     subject: "the build-level case is keyed on Nave's atoms",
     where: pruneLayerOrder,
-    words: "The build-level warning and its stop are keyed on Nave's atoms",
+    words:
+      "If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.",
   },
   {
     subject: 'the stated residual: a list that reads as empty',

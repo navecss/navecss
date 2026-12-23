@@ -14,8 +14,11 @@ import {
   removeGenerated,
   writeGenerated,
 } from './helpers/layer-order-generated.ts'
+import { countCompared, registerParity } from './helpers/layer-order-parity.ts'
 import { paritySets } from './helpers/layer-order-placed.ts'
 import { loadVariant, removeVariants } from './layer-order-next-variant.ts'
+
+registerParity()
 
 afterAll(removeVariants)
 
@@ -123,6 +126,7 @@ describe('AC-layer-order-default-25: generated routes', () => {
     })
 
     expect(differing).toEqual([])
+    countCompared(routes.length)
   })
 
   it.each([
