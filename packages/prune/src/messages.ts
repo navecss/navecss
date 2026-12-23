@@ -13,6 +13,10 @@
  * reaches through a link into `node_modules/` is covered too; given both, webpack can fail to hash
  * the directory, which killed the warm build with "Cannot read properties of undefined (reading
  * 'length')". Turbopack reads the glob and is given every file and every directory.
+ *
+ * Webpack cannot hash a directory that holds a symbolic link to a file, at any depth, and then
+ * drops every message of the stylesheet, so naming the files as well would not help:
+ * `webpack-snapshot.ts` has that stylesheet built again each time.
  */
 import type { Message } from 'postcss'
 

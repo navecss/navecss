@@ -10,10 +10,12 @@ import { atomClassMap } from '@navecss/core/atoms'
 import type { Handoff } from './handoff.ts'
 import type { HookMetadata } from './hook.ts'
 import type { NaveOptions } from './options.ts'
+import type { Webpack } from './webpack-snapshot.ts'
 
 import { encodeHandoff, HANDOFF_VARIABLE } from './handoff.ts'
 import { checkBuild } from './hook.ts'
 import { assertNaveOptions, assertPageExtensions } from './options.ts'
+import { guardAgainstStaleStylesheet } from './webpack-snapshot.ts'
 
 /**
  * The constant `cx.dynamic()` reads its map from when a bundler defines it.
@@ -37,7 +39,15 @@ interface ConfigShape {
   pageExtensions?: string[]
   transpilePackages?: string[]
   turbopack?: Record<string, unknown> & { root?: string }
-  webpack?: (config: unknown, context: { dir?: string }) => unknown
+  webpack?: (config: unknown, context: WebpackContext) => unknown
+}
+
+/**
+ * What `withNave()` reads of the second argument Next.js calls a `webpack` function with.
+ */
+interface WebpackContext {
+  readonly dir?: string
+  readonly webpack?: Webpack
 }
 
 /**
@@ -94,9 +104,11 @@ function withName(list: readonly string[] | undefined, name: string): string[] {
 
 /**
  * The config with Nave's settings in it: the hand-off, the define, `transpilePackages`, and a
- * `webpack` function that passes webpack's project directory on. It sets `turbopack: {}` unless
- * the config has a `turbopack` key, because Next.js refuses a Turbopack build whose config has a
- * `webpack` function and none.
+ * `webpack` function that passes webpack's project directory on, adds one plugin to webpack and
+ * adds this package's version to the version of webpack's saved cache, so that webpack does not
+ * serve a stale stylesheet (`webpack-snapshot.ts`). It sets `turbopack: {}` unless the config has
+ * a `turbopack` key, because Next.js refuses a Turbopack build whose config has a `webpack`
+ * function and none.
  */
 function wrapConfig(
   config: ConfigShape,
@@ -130,11 +142,13 @@ function wrapConfig(
     },
     transpilePackages,
     ...(config.turbopack === undefined && { turbopack: {} }),
-    webpack: (webpackConfig: unknown, context: { dir?: string }) => {
-      if (context.dir !== undefined) {
-        setHandoff(config, options, { dir: context.dir, isBundlerDir: true }, phase)
-      }
-      return user ? user(webpackConfig, context) : webpackConfig
+    webpack: (webpackConfig: unknown, context: WebpackContext) => {
+      const { dir, webpack } = context
+      if (dir !== undefined) setHandoff(config, options, { dir, isBundlerDir: true }, phase)
+      const result = user ? user(webpackConfig, context) : webpackConfig
+      if (dir !== undefined && webpack !== undefined)
+        guardAgainstStaleStylesheet(result, webpack, dir)
+      return result
     },
   }
 }
