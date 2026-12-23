@@ -207,7 +207,9 @@
     "lint": "eslint src styles scripts test --max-warnings 0",
     "lint:fix": "eslint src styles scripts test --fix",
     "test": "vitest run",
-    "test:browser": "vitest run --config vitest.browser.config.ts",
+    "test:browser": "vitest run --config vitest.browser.config.ts && pnpm run test:browser:engines",
+    "test:browser:engines": "vitest run --config vitest.browser.engines.config.ts",
+    "compare:lengths": "node scripts/compare-lengths-with-merge-base.ts",
     "check:server-components": "node scripts/check-server-components.ts",
     "check:pack": "node ../../scripts/without-dry-run.mjs publint && node ../../scripts/without-dry-run.mjs attw --pack . --profile esm-only",
     "prepublishOnly": "node ../../scripts/check-no-orphaned-chunks.mjs && pnpm run check:pack"

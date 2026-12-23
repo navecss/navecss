@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import { RING_PROPERTY } from './support/ring-forms.ts'
 import { attributeReads } from './support/selector.ts'
 import { type FlatDeclaration, flatten, PACKAGE_DIR, readStylesheet } from './support/stylesheet.ts'
 import {
@@ -14,7 +15,8 @@ import {
 /**
  * The (class, item) pairs the stylesheet's rules key on: every attribute name in every selector
  * and every Base UI variable in every value, by the class that owns the rule. `data-nave-*` is
- * Nave's own and is asserted by the variants rows.
+ * Nave's own and is asserted by the variants rows, and so is the private property the ring's width
+ * is read through, which no part has to provide.
  */
 const declarationPairs = ({ owner, selectors, value }: FlatDeclaration): string[] => {
   const attributes = selectors
@@ -23,7 +25,7 @@ const declarationPairs = ({ owner, selectors, value }: FlatDeclaration): string[
   const variables = value
     .matchAll(/var\((--[\w-]+)/g)
     .map((match) => match[1] ?? '')
-    .filter((name) => !name.startsWith('--nave-'))
+    .filter((name) => !name.startsWith('--nave-') && name !== RING_PROPERTY)
     .toArray()
   return [...attributes, ...variables].map((item) => `${owner} ${item}`)
 }

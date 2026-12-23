@@ -5,20 +5,19 @@
 import valueParser from 'postcss-value-parser'
 
 import { COLOR_KEYWORDS } from './colors.ts'
+import { DIALOG_INSET, RING_LENGTH, RING_READ, RING_WIDTH, ROOM } from './ring-forms.ts'
 
 /**
  * Literals the normative bytes mark by name: sizes, offsets and rotations.
  */
 export const NAMED_LITERALS: ReadonlySet<string> = new Set([
   '-45deg',
-  '-4px',
+  '-0.25rem',
   '-0.125rem',
   '0deg',
   '0.3125rem',
   '0.5rem',
   '0.5625rem',
-  '2px',
-  '8px',
   '20rem',
   '32rem',
   '45deg',
@@ -31,9 +30,49 @@ export const NAMED_LITERALS: ReadonlySet<string> = new Set([
  * The two fallbacks a `var()` may carry: the focus ring's width and colour, byte for byte.
  */
 export const ADMITTED_FALLBACKS: readonly string[] = [
-  'var(--nave-border-width-focus, 2px)',
+  RING_WIDTH,
   'var(--nave-color-border-focus, currentColor)',
 ]
+
+/**
+ * The expressions a value may hold, each matched whole: the focus ring's length, the room a gap or
+ * a padding keeps for the ring, and the dialog's inset. Which property may hold which is
+ * `scaling-lengths.test.ts`'s.
+ */
+export const ADMITTED_EXPRESSIONS: readonly string[] = [
+  RING_LENGTH,
+  DIALOG_INSET,
+  ...Object.values(ROOM),
+]
+
+const isFallbackRead = (node: valueParser.Node): node is valueParser.FunctionNode =>
+  node.type === 'function' &&
+  node.value === 'var' &&
+  node.nodes.some((inner) => inner.type === 'div' && inner.value === ',')
+
+/**
+ * Every `var()` of a value that carries a fallback, one inside another's fallback after it.
+ */
+export const fallbacksOf = (value: string): string[] => {
+  const found: string[] = []
+  valueParser(value).walk((node) => {
+    if (isFallbackRead(node)) found.push(valueParser.stringify(node))
+  })
+  return found
+}
+
+/**
+ * A value with every `var()` that carries a fallback taken out.
+ */
+export const withoutFallbacks = (value: string): string => {
+  const parsed = valueParser(value)
+  parsed.walk((node) => {
+    if (!isFallbackRead(node)) return
+    Object.assign(node, { type: 'space', value: ' ' })
+    return false
+  })
+  return valueParser.stringify(parsed.nodes)
+}
 
 /**
  * The variables Base UI writes for a consumer's CSS to read, as the styled parts use them.
@@ -92,10 +131,11 @@ const varViolation = (
   context: ValueContext,
 ): string | undefined => {
   const text = valueParser.stringify(node)
-  const name = node.nodes.find((inner) => inner.type === 'word')?.value ?? ''
+  if (text === RING_READ) return undefined
   if (node.nodes.some((inner) => inner.type === 'div' && inner.value === ',')) {
     return ADMITTED_FALLBACKS.includes(text) ? undefined : text
   }
+  const name = node.nodes.find((inner) => inner.type === 'word')?.value ?? ''
   const isKnown = name.startsWith('--nave-')
     ? context.tokens.has(name)
     : BASE_UI_VARIABLES.has(name)
@@ -135,7 +175,8 @@ const functionViolations = (node: valueParser.FunctionNode, context: ValueContex
   if (node.value === 'calc' || node.value === '') {
     return node.nodes.flatMap((inner) => nodeViolations(inner, context, true))
   }
-  return [valueParser.stringify(node)]
+  const text = valueParser.stringify(node)
+  return ADMITTED_EXPRESSIONS.includes(text) ? [] : [text]
 }
 
 /**

@@ -47,8 +47,8 @@ export interface FixedSentence {
 }
 
 /**
-The sentences the README carries as written from the first release, markdown source and no
-trailing newline. The reduced-motion sentence is not among them: the combined package's README
+The sentences the README carries as written, markdown source and no trailing newline: those of the
+first release, and the two paragraphs on lengths that follow the root font size. The reduced-motion sentence is not among them: the combined package's README
 carries the one that lists its own transitions too (`w9-sentences.ts`).
  */
 export const FIXED_SENTENCES: readonly FixedSentence[] = [
@@ -75,6 +75,18 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     name: 'Menu.LinkItem',
     prefix: '2b7152fa3f24b8c2',
     text: 'In Base UI 1.8.0 and 1.9.0, `Menu.LinkItem` has no disabled state: a `disabled` prop reaches the `<a>` as a plain attribute, the link still activates, and it does not take the disabled colour Nave gives the other menu items.',
+  },
+  {
+    bytes: 488,
+    name: 'spacing limits',
+    prefix: '025cd603e0505348',
+    text: "Two of Nave's rules put a limit on a spacing token. Where a focus ring needs room beside a control, the gap or padding is at least 4px, and at least 6px inside a list popup, however low you set `--nave-spacing-control-xs` or `--nave-spacing-control-sm`. On a narrow window, a dialog's padding and its distance from the window's edge stop at 24px, or at 6% of the window's width if that is more, however high you set `--nave-spacing-content-lg`. To go past either limit, use a `className`.",
+  },
+  {
+    bytes: 426,
+    name: 'sizes follow the root',
+    prefix: 'f1134e82a7c8cc44',
+    text: "Sizes follow the page's root font size: text, controls, spacing, corners, borders, the focus ring and a popup's arrow. A `sideOffset` you pass is in pixels and does not, so at a large root an arrow needs a larger one to stay clear of its trigger. If your page sets `html { font-size: 62.5% }`, see [Sizes follow the root font size](https://github.com/navecss/navecss/tree/main/packages/tokens#sizes-follow-the-root-font-size).",
   },
 ]
 

@@ -79,9 +79,9 @@ export const D1B_EARLIER: Literal = {
 Reader item D3: the stylesheet paragraph, with one z-index (replaces the shipped sentence in place).
  */
 export const D3_STYLESHEET_SENTENCE: Literal = {
-  bytes: 154,
-  prefix: 'beb89b683b6a252e',
-  text: 'Every rule in it sits in `@layer components.nave` and it declares no custom property. It sets one `z-index`, on the toast area, from `--nave-layer-toast`.',
+  bytes: 267,
+  prefix: 'ecb8d6b9575105b5',
+  text: "Every style rule in it sits in `@layer components.nave`. It sets none of Nave's tokens; it registers one private custom property, `--_nave-ring-width`, for the active option's ring and the Slider's. It sets one `z-index`, on the toast area, from `--nave-layer-toast`.",
 }
 /**
 Reader item D6: Toast.Title's element.
@@ -370,9 +370,9 @@ export const S_SA_SCROLL_AREA_VIEWPORT: Literal = {
 Cleared sentence S-K: keepMounted scrollbar.
  */
 export const S_K_KEEP_MOUNTED_SCROLLBAR: Literal = {
-  bytes: 391,
-  prefix: 'd6e0fd1ba180b80a',
-  text: 'If you pass `keepMounted` to a `ScrollArea.Scrollbar`, it stays on screen over the edge of the content even when there is nothing to scroll in its direction, but Nave makes room for a scrollbar only while its direction can scroll. Give the viewport that room yourself on that edge, as both `padding` and `scroll-padding`: `calc(var(--nave-size-control-xs) + var(--nave-spacing-control-xs))`.',
+  bytes: 410,
+  prefix: '0da5de1d6329e6f6',
+  text: 'If you pass `keepMounted` to a `ScrollArea.Scrollbar`, it stays on screen over the edge of the content even when there is nothing to scroll in its direction, but Nave makes room for a scrollbar only while its direction can scroll. Give the viewport that room yourself on that edge, as both `padding` and `scroll-padding`: `calc(var(--nave-size-control-xs) + max(4px, 0.25rem, var(--nave-spacing-control-xs)))`.',
 }
 /**
 Cleared sentence S-D: disabled trigger.
@@ -387,9 +387,9 @@ The sentence of the shipped README that D3 replaces in place, in the state where
 unsigned.
  */
 export const SHIPPED_STYLESHEET_SENTENCE: Literal = {
-  bytes: 104,
-  prefix: 'cd2060504971c12d',
-  text: 'Every rule in it sits in `@layer components.nave`, it declares no custom property and sets no `z-index`.',
+  bytes: 220,
+  prefix: '045e0f94b10bd656',
+  text: "Every style rule in it sits in `@layer components.nave`. It sets none of Nave's tokens; it registers one private custom property, `--_nave-ring-width`, for the active option's ring and the Slider's. It sets no `z-index`.",
 }
 // Withdrawn: never in the README of the combined package
 /**

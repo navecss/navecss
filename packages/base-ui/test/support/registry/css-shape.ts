@@ -1,6 +1,7 @@
 /**
  * The shape every copied CSS Module has: the two header comments, Nave's layer order statement as
- * the first statement, then one `@layer components.consumer` block, with one declaration per line.
+ * the first statement, then one `@layer components.consumer` block, with one declaration per line,
+ * and after the block, where a rule reads the ring's private width, the registration of it.
  * The order statement is read from the built stylesheet and the header's second line from
  * `LICENSE`, so neither is typed into a test.
  */
@@ -12,6 +13,7 @@ import postcss from 'postcss'
 
 import type { LoadedRegistry } from './load.ts'
 
+import { RING_PROPERTY, RING_READ } from '../ring-forms.ts'
 import { PACKAGE_DIR, readStylesheet } from '../stylesheet.ts'
 import { HEADER } from './cleared.ts'
 import { modulesOf } from './css-rules.ts'
@@ -66,6 +68,21 @@ const declarationLines = (root: Root): number[] => {
 const sharedLines = (lines: readonly number[]): number[] =>
   [...new Set(lines)].filter((line) => lines.filter((other) => other === line).length > 1)
 
+/**
+ * Whether a node after the block is the registration of the ring's private width, first there, in a
+ * module whose block reads it.
+ */
+const isNeededRegistration = (
+  node: ChildNode,
+  block: ChildNode | undefined,
+  rest: readonly ChildNode[],
+): boolean =>
+  node === rest[0] &&
+  node.type === 'atrule' &&
+  node.name === 'property' &&
+  node.params === RING_PROPERTY &&
+  (block?.toString() ?? '').includes(RING_READ)
+
 const statementProblems = (
   label: string,
   statements: readonly ChildNode[],
@@ -80,7 +97,8 @@ const statementProblems = (
   if (!isBlock || block.params !== 'components.consumer') {
     problems.push(`${label}: the second statement is not the @layer components.consumer block`)
   }
-  if (rest.length > 0) problems.push(`${label}: ${rest.length} statement(s) after the block`)
+  const extra = rest.filter((node) => !isNeededRegistration(node, block, rest))
+  if (extra.length > 0) problems.push(`${label}: ${extra.length} statement(s) after the block`)
   return problems
 }
 

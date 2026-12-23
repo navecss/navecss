@@ -3,7 +3,7 @@ The Combobox and Autocomplete atoms: the field box, its trigger, the chips and t
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { V } from './shared.ts'
+import { ringRoom, V } from './shared.ts'
 
 export const comboboxAtoms: Record<string, AtomDefinition> = {
   baseUiInputGroup: {
@@ -77,8 +77,8 @@ export const comboboxAtoms: Record<string, AtomDefinition> = {
       'align-items': 'center',
       flex: '1',
       'min-inline-size': '0',
-      gap: V('spacing-control-sm'),
-      padding: V('spacing-control-sm'),
+      gap: ringRoom(4, 'spacing-control-sm'),
+      padding: ringRoom(4, 'spacing-control-sm'),
     },
   },
   baseUiChip: {

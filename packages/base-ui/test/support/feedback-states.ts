@@ -11,6 +11,7 @@ import path from 'node:path'
 import type { Draft } from './draft-states.ts'
 
 import { deriveState } from './draft-states.ts'
+import { RING_LENGTH, RING_PROPERTY, RING_WIDTH } from './ring-forms.ts'
 import { PACKAGE_DIR } from './stylesheet.ts'
 
 /**
@@ -113,12 +114,12 @@ export const readOracle = (name: string): string =>
   readFileSync(path.join(PACKAGE_DIR, 'test/fixtures/generated', name), 'utf8')
 
 /**
- * Appendix C.1, the 21 rules all signed, byte for byte (6,899 B).
+ * Appendix C.1, the 21 rules all signed, byte for byte (7,032 B).
  */
 export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
- * The all-signed overlay sheet, built independently of this package's atoms (31,078 B).
+ * The all-signed overlay sheet, built independently of this package's atoms (31,799 B).
  */
 export const sheetOverlay = (): string => readOracle('independent-build.css')
 
@@ -169,16 +170,26 @@ export const expectedSheet = (
 // where the role has none it stays among the class's own declarations.
 const RING_BASE_INLINE = 'outline: none; '
 const RING_BASE_WRAPPED = '&{ outline: none;\n    } '
-const RING_RULE =
-  '&:focus-visible{ outline-style: solid; outline-width: var(--nave-border-width-focus, 2px); outline-color: var(--nave-color-border-focus, currentColor); outline-offset: 2px;\n    } '
+const RING_RULE = `&:focus-visible{ outline-style: solid; outline-width: ${RING_WIDTH}; outline-color: var(--nave-color-border-focus, currentColor); outline-offset: ${RING_LENGTH};\n    } `
+
+/**
+ * What the shipped sheet ends with, after the layer block: a blank line and the registration of the
+ * private property the Slider and the active option read the ring's width through.
+ */
+export const RING_REGISTRATION = `\n@property ${RING_PROPERTY} {\n  syntax: '<length>';\n  inherits: false;\n  initial-value: 2px;\n}\n`
+
+const withoutRegistration = (css: string): string =>
+  css.endsWith(RING_REGISTRATION) ? css.slice(0, -RING_REGISTRATION.length) : css
 
 /**
  * A built sheet with the `focusRing` block left out (the form Appendix C counts), and how many
- * classes had it. The wrapped form goes whole, so no empty `& { }` is left behind.
+ * classes had it. The wrapped form goes whole, so no empty `& { }` is left behind. The registration
+ * after the layer block goes too, since the figures are those of the layer's rules; that it is
+ * there is asserted on the golden.
  */
 export const withoutRing = (css: string): { count: number; text: string } => ({
   count: css.split(RING_RULE).length - 1,
-  text: css
+  text: withoutRegistration(css)
     .replaceAll(RING_RULE, '')
     .replaceAll(RING_BASE_WRAPPED, '')
     .replaceAll(RING_BASE_INLINE, ''),
