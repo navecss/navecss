@@ -68,7 +68,8 @@ function indexMapOf(source: unknown): object {
 }
 
 describe('AC-directive-core-17: a source whose content the map cannot be asked for', () => {
-  // Writing the output map asks the same question, unless it is told to leave contents out.
+  // Writing the output map asks for the content too. From source-map-js 1.3 on, leaving contents
+  // out stops that; on 1.2.1 it still asks and throws, with or without Nave.
   const map = { sourcesContent: false }
 
   it('is still named, at its mapped place', async () => {

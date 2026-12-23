@@ -230,6 +230,7 @@ describe('AC-directive-core-47: the order warnings of one rule follow the styles
       `/proj/b.css:2:3: ${comesAfter('grid')}`,
     ])
   })
+
   it('raises the warning of a nested rule ahead of a later one of the rule around it', async () => {
     const css =
       '.a {\n  &:hover { @nave hideDesktopUp; display: flex; }\n  @nave hideDesktopUp;\n  display: grid;\n}'
