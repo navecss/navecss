@@ -22,6 +22,18 @@ function chainOf(route: RouteSpec): string[] {
 }
 
 /**
+ * Whether the layout is at or above the segment of an entry that is not in the chain: the directory
+ * it is in, or, for an entry of a slot, the one that holds the slot's `@` folder.
+ */
+function isAbove(layout: string, entry: string): boolean {
+  const segments = entry.split('/')
+  const slot = segments.findIndex((segment) => segment.startsWith('@'))
+  const own = segments.slice(0, slot === -1 ? -1 : slot).join('/')
+  const directory = layout === 'layout' ? '' : layout.slice(0, -'/layout'.length)
+  return directory === '' || own === directory || own.startsWith(`${directory}/`)
+}
+
+/**
  * The files without repeats, in first-seen order.
  */
 function unique(files: readonly string[]): string[] {
@@ -64,7 +76,7 @@ function webpackLists(project: Project, build: BuildSpec, route: RouteSpec): Lis
 
 /**
  * The manifest of one route: the lists the bundler writes for it, as measured on a real build.
- * Turbopack lists only the route's own entries, each cumulative; webpack lists the route's own
+ * Turbopack lists only the route's own entries, each with the files of the layouts above it; webpack lists the route's own
  * entries, each with its own files, and, below `/`, the `/` page.
  */
 export function entryCssFiles(project: Project, build: BuildSpec, route: RouteSpec): Listed {
@@ -83,10 +95,11 @@ export function entryCssFiles(project: Project, build: BuildSpec, route: RouteSp
     seen = unique([...seen, ...(route.entries[entry] ?? [])])
     listed[keyOf(project, build, `app/${entry}`)] = listOf(seen)
   }
-  const above = unique(layouts.flatMap((entry) => route.entries[entry] ?? []))
   for (const [entry, files] of Object.entries(route.entries)) {
     if (chain.includes(entry)) continue
-    listed[keyOf(project, build, `app/${entry}`)] = listOf(unique([...above, ...files]))
+    const above = layouts.filter((layout) => isAbove(layout, entry))
+    const theirs = above.flatMap((layout) => route.entries[layout] ?? [])
+    listed[keyOf(project, build, `app/${entry}`)] = listOf(unique([...theirs, ...files]))
   }
   return listed
 }

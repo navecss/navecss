@@ -239,6 +239,13 @@ consumer's that declares a layer.
   work, but it rewrites the consumer's bytes, close to the ground on which the first alternative
   below was rejected, and it would silently move a name the consumer placed ahead of Nave's on
   purpose, which decision 3 calls lawful. The first two sentences of the bullet above stay true.
+- **Correction (2026-12-23):** the order-proof form above has one exception on Next.js. On
+  16.5.1, when a page throws or calls `notFound()` on the server with no Suspense boundary above it,
+  Next.js serves no stylesheet links and the browser adds the stylesheets in no fixed order. A plain
+  stylesheet that opens with the `@import` can then register its own layers ahead of the seven names
+  (25 of 1,008 loads measured). One that opens with the statement itself, or a CSS Module that opens
+  with the `@import`, kept the order in all 1,008. On every page whose stylesheets Next.js links,
+  the correction above stands.
 
 ## Alternatives considered
 

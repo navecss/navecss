@@ -47,8 +47,8 @@ export interface RouteManifest {
    */
   readonly chain: readonly ManifestEntry[]
   /**
-   * The route's other entries that list a file none of the chain lists: a template, a loading,
-   * error or not-found boundary, a parallel-route slot.
+   * The route's other entries that list a file, each with every file it lists, those the chain
+   * lists too included: a template, a loading, error or not-found boundary, a parallel-route slot.
    */
   readonly others: readonly ManifestEntry[]
 }
@@ -178,10 +178,9 @@ function routeFrom(
     `${pageDirectory}/page`,
   ]
   const chain = chainNames.map((entry) => ({ entry, files: listed.get(entry) ?? [] }))
-  const chained = new Set(chain.flatMap((entry) => entry.files))
   const others = [...listed]
     .filter(([entry]) => !chainNames.includes(entry) && isOwnOther(entry, pageDirectory))
-    .map(([entry, files]) => ({ entry, files: files.filter((file) => !chained.has(file)) }))
+    .map(([entry, files]) => ({ entry, files }))
     .filter((entry) => entry.files.length > 0)
   const route = routeOf(pageSegments)
   return { route, isBuiltIn: pageSegments[0]?.startsWith('_') === true, chain, others }
@@ -267,6 +266,28 @@ export function readManifestFiles(dir: string, distDir: string): ManifestReading
     }
   }
   return reading
+}
+
+/**
+ * The page's entry of a route, and whether it is a slot's page.
+ */
+const pageOf = ({ chain }: RouteManifest): string => chain.at(-1)!.entry
+const isSlotPage = (route: RouteManifest): boolean => pageOf(route).includes('/@')
+
+/**
+ * The routes to judge. Next.js writes a slot's page a manifest of its own, which does not list the
+ * page it is shown beside. It is set aside when a manifest was read for a page outside any slot
+ * with the same URL, at or below the folder that holds the slot: that manifest lists the slot too.
+ */
+export function judgedRoutes(routes: readonly RouteManifest[]): RouteManifest[] {
+  const pages = routes.filter((route) => !isSlotPage(route))
+  const isShownBeside = (slot: RouteManifest): boolean =>
+    pages.some(
+      (page) =>
+        page.route === slot.route &&
+        isOwnOther(pageOf(slot), pageOf(page).slice(0, -'/page'.length)),
+    )
+  return routes.filter((route) => !isSlotPage(route) || !isShownBeside(route))
 }
 
 /**

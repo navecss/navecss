@@ -18,8 +18,7 @@ import { nextExternalImport, nextOtherEntry, nextSomeLayers } from '../../src/la
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
 import { displayAt, verdictOrThrow } from '../helpers/layer-order-next-apps-browser.ts'
 import { externalFiles, serveExternal } from '../helpers/layer-order-next-apps-external.ts'
-import { HEADER_FILES, layoutOf } from '../helpers/layer-order-next-apps.ts'
-import { OVERRIDES_MODULE, writeShop, writeSomeLayers } from '../helpers/layer-order-strict-apps.ts'
+import { shopFiles, writeSomeLayers } from '../helpers/layer-order-strict-apps.ts'
 import {
   both,
   buildSplit,
@@ -123,12 +122,12 @@ describe.skipIf(SKIP !== undefined)(
       )
 
       it(
-        `AC-layer-order-strict-08: ${cell.name}: app (b), a CSS Module imported by loading: stops with the other-entry text, the default warns, the module imported from the layout clears it and the route holds`,
+        `AC-layer-order-strict-08: ${cell.name}: app (b), a loading CSS Module that registers components.consumer under a root layout with no Nave stylesheet: stops with the other-entry text, the default warns, Nave's layers first in the root layout clears it and the route holds`,
         async () => {
           await built(
             cell,
             'opt-in',
-            (app) => writeShop(app),
+            (app) => app.write(shopFiles('none')),
             (run) => {
               expectStopped(run, nextOtherEntryStop([SHOP]), nextOtherEntry([SHOP]))
             },
@@ -136,7 +135,7 @@ describe.skipIf(SKIP !== undefined)(
           await built(
             cell,
             'default',
-            (app) => writeShop(app),
+            (app) => app.write(shopFiles('none')),
             (run) => {
               expect(run.code, both(run)).toBe(0)
               expect(linesHolding(run.stderr, nextOtherEntry([SHOP])), both(run)).toBe(1)
@@ -146,7 +145,7 @@ describe.skipIf(SKIP !== undefined)(
           await built(
             cell,
             'opt-in',
-            (app) => writeShop(app, { isFixed: true }),
+            (app) => app.write(shopFiles('layers')),
             async (run, app) => {
               expect(run.code, both(run)).toBe(0)
               expect(orderLines(run.stdout), both(run)).toEqual([])
@@ -159,31 +158,12 @@ describe.skipIf(SKIP !== undefined)(
       )
 
       it(
-        `AC-layer-order-strict-08: ${cell.name}: control: a loading CSS Module that registers overrides stops with the other-entry text as written, and after the fix with inversion texts alone`,
+        `AC-layer-order-strict-08: ${cell.name}: control: a root layout that registers overrides ahead of Nave's layers, under the same loading, stops with inversion texts alone`,
         async () => {
-          const layout = ["import './app.css'", "import { Header } from './header'"]
           await built(
             cell,
             'opt-in',
-            (app) => writeShop(app, { module: OVERRIDES_MODULE }),
-            (run) => {
-              expectStopped(run, nextOtherEntryStop([SHOP]), nextOtherEntry([SHOP]))
-            },
-          )
-          await built(
-            cell,
-            'opt-in',
-            (app) => {
-              writeShop(app, { isFixed: true, layout, module: OVERRIDES_MODULE })
-              app.write({
-                'app/layout.jsx': layoutOf([
-                  "import './shop/loading.module.css'",
-                  "import './app.css'",
-                  "import { Header } from './header'",
-                ]),
-                ...HEADER_FILES,
-              })
-            },
+            (app) => app.write(shopFiles('inverted')),
             (run) => {
               expect(run.code, both(run)).not.toBe(0)
               const texts = textLines(run.stderr)

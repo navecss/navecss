@@ -102,24 +102,43 @@ const PRUNE_FACTS: readonly Fact[] = [
   {
     subject: 'what the opt-in leaves unchecked',
     where: pruneLayerOrder,
-    words:
-      'stays unchecked under both: the Pages Router, CSS that reaches a page after it loads, and `next dev`.',
+    words: 'The rest of the list above stays unchecked under both.',
   },
   {
-    subject: 'a root boundary stylesheet stops every build',
+    subject: 'which boundary, template or slot stylesheet is named',
     where: pruneLayerOrder,
     words:
-      "Under `'error'`, a `template`, boundary or slot at the app's root that brings a stylesheet stops every build",
+      "A stylesheet that registers one of Nave's layers, in a `template`, a `loading`, `error` or `not-found` boundary, a parallel-route slot or any other entry that is neither a layout nor the page.",
   },
   {
-    subject: 'the first move that clears it',
+    subject: 'it is ignored when the layouts above it register all seven first',
     where: pruneLayerOrder,
-    words: 'Import that stylesheet from the root layout as well, after `@navecss/core/layers`',
+    words: 'It is ignored if those layouts register all seven first, outside any condition.',
   },
   {
-    subject: 'the second move that clears it',
+    subject:
+      'it is ignored when it orders itself over layouts and a page that do the same, or register nothing',
     where: pruneLayerOrder,
-    words: 'Or give the boundary no stylesheet of its own',
+    words:
+      "So is one that opens with `@import url('@navecss/core/layers');`, if the layouts and the page also register all seven first, or none.",
+  },
+  {
+    subject: 'a stylesheet the build cannot read whole keeps the route a warning',
+    where: pruneLayerOrder,
+    words:
+      'or that the build cannot read whole, may come ahead of it: that route gets the warning.',
+  },
+  {
+    subject: 'the fix for an entry below the root layout',
+    where: pruneLayerOrder,
+    words:
+      'the warning names the entry, and this clears it: make `@navecss/core/layers` the first import of the root layout.',
+  },
+  {
+    subject: 'the fix for an entry above the root layout',
+    where: pruneLayerOrder,
+    words:
+      'That import does not reach an entry above the root layout, as `app/template` is above `app/(shop)/layout`: open its stylesheet with that `@import` too.',
   },
   {
     subject: 'the Pages-Router-only app stops, with its fix',
@@ -369,8 +388,8 @@ function listAfter(readme: string, opening: string): string[] {
 const occurrences = (text: string, words: string): number => text.split(words).length - 1
 
 describe('AC-layer-order-strict-33: the README additions move no literal an existing test pins', () => {
-  it("AC-layer-order-strict-33: prune's list of what the check does not check still reads four items", () => {
-    expect(listAfter(pruneReadme, 'What it does not check:')).toHaveLength(4)
+  it("AC-layer-order-strict-33: prune's list of what the check does not check reads five items", () => {
+    expect(listAfter(pruneReadme, 'What it does not check:')).toHaveLength(5)
   })
 
   it("AC-layer-order-strict-33: core's Vite section still names three unchecked things, in one sentence", () => {

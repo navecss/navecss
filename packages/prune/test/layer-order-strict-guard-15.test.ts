@@ -39,7 +39,7 @@ afterAll(removeVariants)
 
 const FIX = {
   some: "the first import of each one's root layout",
-  other: "import that stylesheet from the route's layout",
+  other: "the first import of each route's root layout",
   external: '<link rel="stylesheet"',
   missing: 'Run next build again',
 } as const
@@ -144,8 +144,13 @@ describe('AC-layer-order-guard-15: the scratch feeders F-none-first and F-each r
       await loadVariant({
         'layer-order': [
           [
+            "import { existsSync, readFileSync } from 'node:fs'",
+            `import { replayLayerOrder } from '@navecss/core/collect'
+import { existsSync, readFileSync } from 'node:fs'`,
+          ],
+          [
             "if (result.outcome === 'cannot-tell') return cannotTell(result)",
-            `const entries = entriesOf(route, built, reads)
+            `const entries = route.chain.flatMap((entry) => entry.files).map((file) => sheets.entryOf(file))
   const first = entries[0]
   const isFirstRead = first !== undefined && !('unreadable' in first)
   const readOnly = replayLayerOrder(entries.filter((entry) => !('unreadable' in entry)))

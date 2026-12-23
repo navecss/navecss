@@ -5,11 +5,12 @@
  * data, and the runner that drives the build check on a synthetic build. Not a test file and
  * registers no tests.
  */
-import { expect, vi } from 'vitest'
+import { expect } from 'vitest'
 
 import type { HookConfig } from '../../src/hook.ts'
 import type { NaveOptions } from '../../src/options.ts'
 import type { BuildSpec, KeyShape, RouteSpec } from './layer-order-next.ts'
+import type { Recorded } from './layer-order-record.ts'
 import type { Project } from './project.ts'
 
 import { checkBuild } from '../../src/hook.ts'
@@ -29,7 +30,6 @@ import {
 import { stopLine } from '../../src/texts.ts'
 import { hookMetadata } from './build-output.ts'
 import {
-  BOUNDARY_FILE,
   CONSUMER_FILE,
   deleteSheet,
   FIRST_FILE,
@@ -45,6 +45,7 @@ import {
   TOKENS_FILE,
   withEntry,
 } from './layer-order-next.ts'
+import { recording } from './layer-order-record.ts'
 
 export const STRICT: HookConfig = { uncheckedLayerOrder: 'error' }
 export const DEFAULT_WRITTEN: HookConfig = { uncheckedLayerOrder: 'warn' }
@@ -66,56 +67,8 @@ export const GOOD_FIRST_TEXT =
 const EXTERNAL_TEXT = `@import url('${FONTS_URL}');\n@layer overrides {\n  .x {\n    color: red;\n  }\n}\n`
 export const PLAIN_EXTERNAL_TEXT = `@import url('${FONTS_URL}');\n.m {\n  color: red;\n}\n`
 
-/**
- * One call the check made to a channel it could print on.
- */
-export interface Call {
-  readonly channel: string
-  readonly text: string
-}
-
-/**
- * What a run printed, in order, and how it ended.
- */
-export interface Recorded {
-  readonly calls: readonly Call[]
-  readonly outcome:
-    | { readonly kind: 'resolved' }
-    | { readonly kind: 'threw'; readonly message: string; readonly stack: string }
-}
-
-const CONSOLE_CHANNELS = ['log', 'info', 'debug', 'warn', 'error'] as const
-
-/**
- * Runs `task` with every console method and both process streams recording into one ordered list,
- * and puts them back whatever the task does.
- */
-export async function recording(task: () => Promise<void> | void): Promise<Recorded> {
-  const calls: Call[] = []
-  const spies = [
-    ...CONSOLE_CHANNELS.map((name) =>
-      vi.spyOn(console, name).mockImplementation((...args: unknown[]) => {
-        calls.push({ channel: `console.${name}`, text: args.map(String).join(' ') })
-      }),
-    ),
-    ...(['stdout', 'stderr'] as const).map((name) =>
-      vi.spyOn(process[name], 'write').mockImplementation((chunk: unknown) => {
-        calls.push({ channel: `process.${name}.write`, text: String(chunk) })
-        return true
-      }),
-    ),
-  ]
-  let outcome: Recorded['outcome'] = { kind: 'resolved' }
-  try {
-    await task()
-  } catch (error_) {
-    const error = error_ as Error
-    outcome = { kind: 'threw', message: error.message, stack: error.stack ?? '' }
-  } finally {
-    for (const spy of spies) spy.mockRestore()
-  }
-  return { calls, outcome }
-}
+export type { Call, Recorded } from './layer-order-record.ts'
+export { recording } from './layer-order-record.ts'
 
 /**
  * The texts the run printed on one channel, in order.
@@ -367,24 +320,32 @@ export function rows(): Row[] {
       stops: [nextExternalImportStop([`/shop (${FONTS_URL})`])],
     },
   ]
+  const inOrder = [LAYERS_FILE]
+  const outOfOrder = [OVERRIDES_FILE, LAYERS_FILE]
   const kinds = [
-    ['template', 'template'],
-    ['loading', 'loading'],
-    ['error', 'error'],
-    ['not-found', 'not-found'],
-    ['a parallel-route slot', '@modal/page'],
+    ['template', 'template', outOfOrder],
+    ['loading', 'loading', outOfOrder],
+    ['a parallel-route slot', '@modal/page', outOfOrder],
+    ['error', 'error', inOrder],
+    ['not-found', 'not-found', inOrder],
   ] as const
-  for (const [kind, name] of kinds) {
+  for (const [kind, name, page] of kinds) {
     const label = `/shop (app/shop/${name})`
     table.push({
       id: `d ${kind}`,
-      routes: [
-        good(),
-        withEntry(routeListing('shop', [OVERRIDES_FILE, LAYERS_FILE]), name, [BOUNDARY_FILE]),
-      ],
+      routes: [good(), withEntry(routeListing('shop', page), name, [CONSUMER_FILE])],
       warns: [nextOtherEntry([label])],
       inversions: [],
       stops: [nextOtherEntryStop([label])],
+    })
+  }
+  for (const name of ['error', 'not-found']) {
+    table.push({
+      id: `d ${name}, the page out of order`,
+      routes: [good(), withEntry(routeListing('shop', outOfOrder), name, [CONSUMER_FILE])],
+      warns: [],
+      inversions: [inversionOf('/shop')],
+      stops: [],
     })
   }
   return table

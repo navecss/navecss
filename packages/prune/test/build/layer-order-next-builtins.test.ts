@@ -2,8 +2,8 @@
 /**
  * The real halves of AC-layer-order-guard-34 and AC-layer-order-guard-47: a route whose manifest
  * lists no stylesheet passes silently, built-in routes are never named, and an entry of another
- * kind (a boundary) warns only when it lists a stylesheet. The doctored copies are the real
- * build's own manifests, edited.
+ * kind (a boundary) warns only when it lists a stylesheet that registers one of Nave's layers. The
+ * doctored copies are the real build's own manifests, edited.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -140,10 +140,28 @@ describe.skipIf(SKIP_REASON !== undefined)(
 const BOUNDARIES = ['loading', 'error', 'not-found'] as const
 
 /**
- * The files of `/shop`: a page and its three boundaries, with a CSS Module each or none.
+ * What each boundary's CSS Module holds: a rule in no layer, or in one of Nave's.
  */
-function shopFiles(hasModules: boolean): Record<string, string> {
-  const files: Record<string, string> = { 'app/shop/page.jsx': PAGE }
+const MODULES = {
+  quiet: '.root {\n  color: red;\n}\n',
+  registering: '@layer components.consumer {\n  .root {\n    color: red;\n  }\n}\n',
+} as const
+
+/**
+ * A root layout with no stylesheet, so nothing registers a layer before a boundary's.
+ */
+const BARE_LAYOUT =
+  'export default function RootLayout({ children }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  )\n}\n'
+
+/**
+ * The files of `/shop`: a page that opens with Nave's layers and its three boundaries, with a CSS
+ * Module each or none.
+ */
+function shopFiles(module?: keyof typeof MODULES): Record<string, string> {
+  const hasModules = module !== undefined
+  const files: Record<string, string> = {
+    'app/shop/page.jsx': `import '../globals.css'\n${PAGE}`,
+  }
   for (const boundary of BOUNDARIES) {
     const isError = boundary === 'error'
     const style = hasModules ? `import styles from './${boundary}.module.css'\n` : ''
@@ -151,32 +169,34 @@ function shopFiles(hasModules: boolean): Record<string, string> {
     const parameters = isError ? '{ reset }' : ''
     files[`app/shop/${boundary}.jsx`] =
       `${isError ? "'use client'\n\n" : ''}${style}export default function Boundary(${parameters}) {\n  return <p${className}>${boundary}</p>\n}\n`
-    if (hasModules) files[`app/shop/${boundary}.module.css`] = '.root {\n  color: red;\n}\n'
+    if (hasModules) files[`app/shop/${boundary}.module.css`] = MODULES[module]
   }
   return files
 }
 
 describe.skipIf(SKIP_REASON !== undefined)(
-  `AC-layer-order-guard-47: an entry of another kind warns only when it lists a stylesheet${suffix}`,
+  `AC-layer-order-guard-47: an entry of another kind warns only when it lists a stylesheet that registers one of Nave's layers${suffix}`,
   () => {
     for (const cell of cells()) {
       it(
-        `AC-layer-order-guard-47: ${cell.name}: boundaries with no CSS pass silently, and with a CSS Module each warn once for that reason and never fail`,
+        `AC-layer-order-guard-47: ${cell.name}: boundaries with no CSS, or with a CSS Module that registers no layer, pass silently, and with one that registers a layer warn once for that reason and never fail`,
         async () => {
-          const plain = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
-          try {
-            plain.write(shopFiles(false))
-            const run = await plain.next(['build', ...cell.flags])
-            expect(run.code, run.output).toBe(0)
-            expect(hasCheckOutput(run.output), run.output).toBe(false)
-            expect(checkLayerOrder(plain.dir, '.next')).toEqual({ stops: [], warnings: [] })
-          } finally {
-            await plain.remove()
+          for (const module of [undefined, 'quiet'] as const) {
+            const silent = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
+            try {
+              silent.write(shopFiles(module))
+              const run = await silent.next(['build', ...cell.flags])
+              expect(run.code, run.output).toBe(0)
+              expect(hasCheckOutput(run.output), run.output).toBe(false)
+              expect(checkLayerOrder(silent.dir, '.next')).toEqual({ stops: [], warnings: [] })
+            } finally {
+              await silent.remove()
+            }
           }
 
           const modules = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
           try {
-            modules.write(shopFiles(true))
+            modules.write({ 'app/layout.jsx': BARE_LAYOUT, ...shopFiles('registering') })
             const run = await modules.next(['build', ...cell.flags])
             expect(run.code, run.output).toBe(0)
             const lines = checkLines(run.output)

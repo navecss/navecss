@@ -16,7 +16,7 @@ import type { Cell } from '../helpers/next-cells.ts'
 import { staleOptions } from '../../src/texts.ts'
 import { externalFiles, serveExternal } from '../helpers/layer-order-next-apps-external.ts'
 import { writeFixture } from '../helpers/layer-order-next-apps.ts'
-import { boundaryApp, writeShop, writeSomeLayers } from '../helpers/layer-order-strict-apps.ts'
+import { boundaryApp, shopFiles, writeSomeLayers } from '../helpers/layer-order-strict-apps.ts'
 import {
   both,
   buildSplit,
@@ -76,14 +76,14 @@ interface Fixture {
 
 const FIXTURES: readonly Fixture[] = [
   { name: 'AC-layer-order-guard-41 app (a)', write: (app) => writeSomeLayers(app) },
-  { name: 'AC-layer-order-guard-41 app (b)', write: (app) => writeShop(app) },
+  { name: 'AC-layer-order-guard-41 app (b)', write: (app) => app.write(shopFiles('none')) },
   {
     name: 'AC-layer-order-guard-44 one-route app',
     write: (app, url) => app.write(externalFiles('import-first', url)),
   },
   {
-    name: 'AC-layer-order-guard-47 two routes, the bad order',
-    write: (app) => app.write(boundaryApp('bad', 'two', 'written')),
+    name: 'AC-layer-order-guard-47 two routes, a registering module in each root boundary',
+    write: (app) => app.write(boundaryApp('registering', 'two')),
   },
   { name: 'AC-layer-order-guard-28 Pages Router control app', write: (app) => writeMixed(app) },
   {

@@ -20,6 +20,7 @@ const COPIED = [
   'layer-order',
   'layer-order-manifest-data',
   'layer-order-manifests',
+  'layer-order-placement',
   'layer-order-texts',
 ] as const
 

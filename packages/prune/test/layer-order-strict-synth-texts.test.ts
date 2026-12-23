@@ -53,8 +53,6 @@ const NOT_DOCUMENTED =
 const CHECKS_WHOLE =
   "Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole."
 const STOPS = "with uncheckedLayerOrder: 'error', the build stops because"
-const CSS_MODULE =
-  ' A CSS Module the boundary, template or slot uses for its class names can stay imported there: import it from the layout as well.'
 
 /**
  * The routes of one text, singular or plural.
@@ -76,7 +74,7 @@ const FROZEN = {
   someLayers: (list: readonly string[]): string =>
     `withNave(): the layer order was not checked on ${routes(list)}. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. ${NOT_DOCUMENTED} Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See "Layer order" in the @navecss/prune README: ${PRUNE}`,
   otherEntry: (list: readonly string[]): string =>
-    `withNave(): the layer order was not checked on ${routes(list)}. Each has a stylesheet from a template, a loading, error or not-found boundary, or a parallel-route slot, and where Next.js links such a stylesheet is not known to this package, so it checks only routes whose stylesheets all come from their layouts and page. To have one checked, import that stylesheet from the route's layout instead. See "Layer order" in the @navecss/prune README: ${PRUNE}`,
+    `withNave(): the layer order was not checked on ${routes(list)}. Each entry beside a route is neither a layout nor the page, and has a stylesheet that registers one of Nave's layers (a bare @layer tokens or @layer components counts). The layouts above that entry, if any, do not register all seven first, outside any condition, so the order can depend on where Next.js links that stylesheet, which the build cannot read. Make @navecss/core/layers the first import of each route's root layout. If the entry is above the root layout, as app/template is above app/(shop)/layout, open that stylesheet with @import url('@navecss/core/layers'); too. The stylesheet then cannot change the order, and the build checks the route. See "Layer order" in the @navecss/prune README: ${PRUNE}`,
   externalImport: (list: readonly string[]): string =>
     `withNave(): the layer order was not checked on ${routes(list)}. Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel="stylesheet" href="..."> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See "Layer order on Next.js" in the @navecss/core README: ${NEXT_RECIPE}`,
   missingFile: (list: readonly string[], dist: string): string =>
@@ -186,13 +184,10 @@ describe('AC-layer-order-strict-27: each stop text is its warning by the constru
     ['one route', ONE],
     ['three routes', THREE],
   ])(
-    'AC-layer-order-strict-27: nextOtherEntryStop with %s adds the CSS Module sentence after the fix and nothing else',
+    'AC-layer-order-strict-27: nextOtherEntryStop with %s is the construction and nothing else, with no sentence on CSS Modules',
     (_name, list) => {
-      const fix = "import that stylesheet from the route's layout instead."
-      const expected = constructed(nextOtherEntry(list)).replace(fix, () => `${fix}${CSS_MODULE}`)
-
-      expect(nextOtherEntryStop(list)).toBe(expected)
-      expect(expected).not.toBe(constructed(nextOtherEntry(list)))
+      expect(nextOtherEntryStop(list)).toBe(constructed(nextOtherEntry(list)))
+      expect(nextOtherEntryStop(list)).not.toContain('CSS Module')
     },
   )
 
@@ -301,7 +296,7 @@ describe('AC-layer-order-strict-27: each stop text is its warning by the constru
   it('AC-layer-order-strict-27: each per-reason stop carries the fix phrase its warning does and no other reason’s', () => {
     const FIXES = {
       some: "the first import of each one's root layout",
-      other: "import that stylesheet from the route's layout",
+      other: "the first import of each route's root layout",
       external: '<link rel="stylesheet"',
       missing: 'Run next build again',
     } as const

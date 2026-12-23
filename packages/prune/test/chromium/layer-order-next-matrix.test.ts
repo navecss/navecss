@@ -61,11 +61,15 @@ const CHAIN = 'const chain = chainNames.map((entry) => ({ entry, files: listed.g
 
 /**
  * Scratch copies of the check's manifest reader: one reads every entry its manifest lists, in the
- * order the manifest lists them, the other reads the chain from the page up.
+ * order the manifest lists them, and the page last when the manifest does not list it; the other
+ * reads the chain from the page up.
  */
 const F_ALL: Mutations = {
   'layer-order-manifests': [
-    [CHAIN, 'const chain = [...listed].map(([entry, files]) => ({ entry, files }))'],
+    [
+      CHAIN,
+      'const chain = [...new Set([...listed.keys(), ...chainNames.slice(-1)])].map((entry) => ({ entry, files: listed.get(entry) ?? [] }))',
+    ],
   ],
 }
 const PAGE_FIRST: Mutations = {

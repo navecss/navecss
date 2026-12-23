@@ -18,9 +18,6 @@ import {
   routesOf,
 } from './layer-order-texts.ts'
 
-const CSS_MODULE =
-  ' A CSS Module the boundary, template or slot uses for its class names can stay imported there: import it from the layout as well.'
-
 /**
  * What a stop under `uncheckedLayerOrder: 'error'` says in place of the warning's own sentence that
  * the build stops only on a list it read whole, which that option makes false.
@@ -44,7 +41,7 @@ export function nextSomeLayersStop(routes: readonly string[]): string {
  * Next, under `uncheckedLayerOrder: 'error'`: `nextOtherEntry` as a reason the build stops.
  */
 export function nextOtherEntryStop(routes: readonly string[]): string {
-  return `withNave(): ${STOPS} the layer order was not checked on ${routesOf(routes)}. Each has a stylesheet from a template, a loading, error or not-found boundary, or a parallel-route slot, and where Next.js links such a stylesheet is not known to this package, so it checks only routes whose stylesheets all come from their layouts and page. To have one checked, import that stylesheet from the route's layout instead.${CSS_MODULE} See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+  return `withNave(): ${STOPS} the layer order was not checked on ${routesOf(routes)}. Each entry beside a route is neither a layout nor the page, and has a stylesheet that registers one of Nave's layers (a bare @layer tokens or @layer components counts). The layouts above that entry, if any, do not register all seven first, outside any condition, so the order can depend on where Next.js links that stylesheet, which the build cannot read. Make @navecss/core/layers the first import of each route's root layout. If the entry is above the root layout, as app/template is above app/(shop)/layout, open that stylesheet with @import url('@navecss/core/layers'); too. The stylesheet then cannot change the order, and the build checks the route. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 }
 
 /**

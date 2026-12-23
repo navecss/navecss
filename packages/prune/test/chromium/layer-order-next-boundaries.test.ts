@@ -1,20 +1,25 @@
 /**
- * AC-layer-order-guard-47, the real half: a CSS Module in a boundary at the app's root, which
- * Next.js includes in every route, puts every route under the other-entry warning, so the build
- * stops on none, though the browser computes the inverted order on each. The same app without
- * the modules stops the build on both routes.
+ * AC-layer-order-guard-47, the real half: a CSS Module that registers no layer, in each boundary at
+ * the app's root, which Next.js includes in every route, changes nothing. The build stops on both
+ * routes when the root layout's order is inverted, as Chromium computes it, and prints nothing when
+ * the order holds.
  */
 import { describe, expect, it } from 'vitest'
+
+import type { NextApp, Run } from '../helpers/next-app.ts'
+import type { Cell } from '../helpers/next-cells.ts'
 
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
 import { displayAt, verdictOrThrow } from '../helpers/layer-order-next-apps-browser.ts'
 import {
   checkLines,
   CORE_POSTCSS,
+  hasCheckOutput,
   PLAIN_CONFIG,
   WITH_NAVE,
   writeFixture,
 } from '../helpers/layer-order-next-apps.ts'
+import { rootBoundaryFiles } from '../helpers/layer-order-strict-apps.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { endedBy, isStopBuild } from '../helpers/next-stop.ts'
@@ -26,43 +31,40 @@ const suffix = SKIP === undefined ? '' : ` (skipped: ${SKIP})`
 const PAGE = 'export default function Page() {\n  return <main />\n}\n'
 
 /**
- * The root boundaries, each importing a CSS Module: `error` (a client component), `loading` and
- * `not-found`.
+ * The two-route app with a CSS Module in each root boundary, in one order.
  */
-const BOUNDARIES: Record<string, string> = {
-  'app/error.jsx':
-    "'use client'\nimport styles from './error.module.css'\n\nexport default function Error() {\n  return <p className={styles.x}>error</p>\n}\n",
-  'app/error.module.css': '.x {\n  color: red;\n}\n',
-  'app/loading.jsx':
-    "import styles from './loading.module.css'\n\nexport default function Loading() {\n  return <p className={styles.x}>loading</p>\n}\n",
-  'app/loading.module.css': '.x {\n  color: red;\n}\n',
-  'app/not-found.jsx':
-    "import styles from './not-found.module.css'\n\nexport default function NotFound() {\n  return <p className={styles.x}>missing</p>\n}\n",
-  'app/not-found.module.css': '.x {\n  color: red;\n}\n',
+function writeBoundaries(app: NextApp, order: 'bad' | 'good'): void {
+  writeFixture(app, order)
+  app.write({ 'app/about/page.jsx': PAGE, ...rootBoundaryFiles() })
+}
+
+/**
+ * Both routes, by the inversion texts of a build.
+ */
+function expectBothInverted(run: Run, cell: Cell): void {
+  expect(isStopBuild(run, cell), `${endedBy(run)}\n${run.output}`).toBe(true)
+  const lines = checkLines(run.output)
+  expect(lines, run.output).toHaveLength(2)
+  for (const route of ['/', '/about']) {
+    expect(
+      lines.some((line) => line.includes(`the layers on route ${route} are out of`)),
+      route,
+    ).toBe(true)
+  }
 }
 
 describe.skipIf(SKIP !== undefined)(
-  `AC-layer-order-guard-47: a boundary stylesheet at the app's root puts every route under one warning${suffix}`,
+  `AC-layer-order-guard-47: a quiet stylesheet in a boundary at the app's root changes no verdict${suffix}`,
   () => {
     for (const cell of cells()) {
       it(
-        `AC-layer-order-guard-47: ${cell.name}: two routes, the bad order and three root boundaries with CSS Modules: one other-entry warning listing both routes, no stop, the browser inverted on both`,
+        `AC-layer-order-guard-47: ${cell.name}: two routes, the bad order and three root boundaries with CSS Modules: the build stops naming both routes, as the browser computes`,
         async () => {
           const guarded = createNextApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
           try {
-            writeFixture(guarded, 'bad')
-            guarded.write({ 'app/about/page.jsx': PAGE, ...BOUNDARIES })
-            const run = await guarded.next(['build', ...cell.flags])
-
-            expect(run.code, run.output).toBe(0)
-            const lines = checkLines(run.output)
-            expect(lines, run.output).toHaveLength(1)
-            expect(lines[0]).toContain('the layer order was not checked on 2 App Router routes: ')
-            expect(lines[0]).toMatch(/\/ \(app\/[\w/, -]+\)/u)
-            expect(lines[0]).toMatch(/\/about \(app\/[\w/, -]+\)/u)
-            for (const name of ['app/error', 'app/loading', 'app/not-found']) {
-              expect(lines[0], name).toContain(name)
-            }
+            writeBoundaries(guarded, 'bad')
+            expect.hasAssertions()
+            expectBothInverted(await guarded.next(['build', ...cell.flags]), cell)
           } finally {
             await guarded.remove()
           }
@@ -70,8 +72,7 @@ describe.skipIf(SKIP !== undefined)(
           const plain = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
           try {
             plain.write({ 'postcss.config.mjs': CORE_POSTCSS })
-            writeFixture(plain, 'bad')
-            plain.write({ 'app/about/page.jsx': PAGE, ...BOUNDARIES })
+            writeBoundaries(plain, 'bad')
             const built = await plain.next(['build', ...cell.flags])
             expect(built.code, built.output).toBe(0)
             const server = await plain.start()
@@ -92,23 +93,31 @@ describe.skipIf(SKIP !== undefined)(
       )
 
       it(
+        `AC-layer-order-guard-47: ${cell.name}: the same app in the good order builds and prints nothing`,
+        async () => {
+          const app = createNextApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
+          try {
+            writeBoundaries(app, 'good')
+            const run = await app.next(['build', ...cell.flags])
+
+            expect(run.code, run.output).toBe(0)
+            expect(hasCheckOutput(run.output), run.output).toBe(false)
+          } finally {
+            await app.remove()
+          }
+        },
+        TIMEOUT,
+      )
+
+      it(
         `AC-layer-order-guard-47: ${cell.name}: control: the same two routes without the CSS Modules stop the build on both`,
         async () => {
           const app = createNextApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
           try {
             writeFixture(app, 'bad')
             app.write({ 'app/about/page.jsx': PAGE })
-            const run = await app.next(['build', ...cell.flags])
-
-            expect(isStopBuild(run, cell), `${endedBy(run)}\n${run.output}`).toBe(true)
-            const lines = checkLines(run.output)
-            expect(lines, run.output).toHaveLength(2)
-            expect(lines.some((line) => line.includes('the layers on route / are out of'))).toBe(
-              true,
-            )
-            expect(
-              lines.some((line) => line.includes('the layers on route /about are out of')),
-            ).toBe(true)
+            expect.hasAssertions()
+            expectBothInverted(await app.next(['build', ...cell.flags]), cell)
           } finally {
             await app.remove()
           }
