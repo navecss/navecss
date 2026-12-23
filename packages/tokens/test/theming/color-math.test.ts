@@ -9,6 +9,7 @@ import {
   type Oklch,
   oklchToSrgb,
   srgbToOklch,
+  stepBelowGamutGap,
 } from '../../src/theming/color-math.ts'
 import {
   assertContrastFloors,
@@ -145,6 +146,23 @@ describe('color-math (validates against the signed threshold table)', () => {
     const cap = maxChroma(0.6, 40)
     expect(isOklchInGamut({ l: 0.6, c: cap, h: 40 })).toBe(true)
     expect(isOklchInGamut({ l: 0.6, c: cap * 1.2, h: 40 })).toBe(false)
+  })
+
+  it('stepBelowGamutGap moves a chroma out of a gap in sRGB, down to the edge below it', () => {
+    // At this lightness and hue, sRGB covers chroma 0 to about 0.2287 and 0.2442 to 0.2561.
+    const at = { l: 0.37, h: 264.18 }
+    const cap = maxChroma(at.l, at.h)
+    expect(cap).toBeCloseTo(0.2561, 4)
+    expect(isOklchInGamut({ ...at, c: 0.24 })).toBe(false)
+    const c = stepBelowGamutGap({ ...at, c: 0.24 }, cap)
+    expect(c).toBeCloseTo(0.2287, 4)
+    expect(isOklchInGamut({ ...at, c })).toBe(true)
+    expect(stepBelowGamutGap({ ...at, c: 0.2 }, cap)).toBe(0.2)
+    expect(stepBelowGamutGap({ ...at, c: 0.25 }, cap)).toBe(0.25)
+  })
+
+  it('stepBelowGamutGap leaves a colour out of gamut when the cap is wrong, for the caller to catch', () => {
+    expect(stepBelowGamutGap({ l: 0.6, c: 0.4, h: 40 }, 0.5)).toBe(0.4)
   })
 
   it('normalizeSeed reduces chroma at constant L and H, once, for an out-of-gamut seed', () => {

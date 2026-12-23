@@ -206,24 +206,47 @@ export function isOklchInGamut(c: Oklch): boolean {
 }
 
 /**
- * The maximum chroma at a given lightness and hue that stays inside sRGB (R3's
- * `maxChroma(L, H)`). Binary search: monotonic in chroma at fixed L, H (once
- * you leave the gamut you never re-enter it by raising chroma further), so a
- * simple bisection converges reliably and is the standard technique for this
- * exact problem (CSS Color 4 gamut mapping, colorjs.io's approach).
+ * Bisects between chroma 0 and `outside`, a chroma that is out of sRGB, and returns the in-gamut
+ * side of the edge it converges on.
  */
-export function maxChroma(l: number, h: number, precision = 1e-5): number {
-  if (l <= 0 || l >= 1) return 0
+function bisectGamutEdge(l: number, h: number, outside: number, precision: number): number {
   let lo = 0
-  let hi = 0.4 // generous upper bound; OKLCH sRGB chroma never approaches this
-  // hi must be out of gamut (or the search degenerates); grow it if not.
-  while (isOklchInGamut({ l, c: hi, h }) && hi < 2) hi *= 2
+  let hi = outside
   while (hi - lo > precision) {
     const mid = (lo + hi) / 2
     if (isOklchInGamut({ l, c: mid, h })) lo = mid
     else hi = mid
   }
   return lo
+}
+
+/**
+ * The maximum chroma at a given lightness and hue that stays inside sRGB (R3's
+ * `maxChroma(L, H)`), by bisection. The returned chroma is always in gamut, but at a few hues
+ * next to the sRGB blue corner (about 264 degrees) not every chroma below it is: raising chroma
+ * there leaves sRGB and then enters it again, and this can return the top of the upper range.
+ * A caller that scales the result down has to pass it through `stepBelowGamutGap`.
+ */
+export function maxChroma(l: number, h: number, precision = 1e-5): number {
+  if (l <= 0 || l >= 1) return 0
+  let hi = 0.4 // generous upper bound; OKLCH sRGB chroma never approaches this
+  // hi must be out of gamut (or the search degenerates); grow it if not.
+  while (isOklchInGamut({ l, c: hi, h }) && hi < 2) hi *= 2
+  return bisectGamutEdge(l, h, hi, precision)
+}
+
+/**
+ * The chroma to use for `color`, given `cap`, the `maxChroma` at its lightness and hue. It is
+ * `color.c` unchanged, except when that falls in the gap `maxChroma` describes (out of gamut,
+ * under a `cap` that is in gamut): then it is the highest chroma below the gap.
+ *
+ * Any other out-of-gamut colour is returned as it came, so a caller's own gamut check still
+ * catches a wrong `cap`.
+ */
+export function stepBelowGamutGap(color: Oklch, cap: number, precision = 1e-5): number {
+  const isInGap =
+    color.c < cap && !isOklchInGamut(color) && isOklchInGamut({ l: color.l, c: cap, h: color.h })
+  return isInGap ? bisectGamutEdge(color.l, color.h, color.c, precision) : color.c
 }
 
 /**

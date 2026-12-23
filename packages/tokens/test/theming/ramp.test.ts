@@ -12,6 +12,7 @@ import {
   generateRamp,
   S_BAND,
 } from '../../src/theming/ramp.ts'
+import { parseSeed } from '../../src/theming/seed-ingest.ts'
 import { STEP_TABLE } from '../../src/theming/step-table.ts'
 
 const TEAL = { l: 0.7859, c: 0.1316, h: 186.17 }
@@ -225,5 +226,38 @@ describe('AC-theming-45 covers: R7, R4', () => {
 
   it('an env curve entirely at or below 0.95 proceeds without error', () => {
     expect(() => generateRamp(TEAL, DEFAULT_ENV)).not.toThrow()
+  })
+})
+
+// Next to the sRGB blue corner, raising chroma at a fixed lightness and hue leaves sRGB and then
+// enters it again. At step 700 that happens between these hues, and a saturated blue seed asks
+// for a chroma inside the gap.
+describe('a blue seed whose requested chroma falls in a gap in sRGB', () => {
+  const GAP_HUES = { from: 264.131, to: 264.204 }
+
+  it.each(['#002dff', '#002dfe', '#0030ff'])('%s generates a ramp inside sRGB', (hex) => {
+    for (const step of generateRamp(parseSeed(hex).value).steps) {
+      expect(isOklchInGamut(step), `step ${step.step}`).toBe(true)
+    }
+  })
+
+  it('every hue in the range generates a ramp at every intensity, within 0.95 * maxChroma', () => {
+    for (let h = GAP_HUES.from; h <= GAP_HUES.to; h += 0.001) {
+      for (const intensity of [0.5, 0.9, 0.92, 0.94, 0.96, 0.98, 1]) {
+        const seed = { l: 0.47, c: intensity * maxChroma(0.47, h), h }
+        for (const step of generateRamp(seed).steps) {
+          expect(isOklchInGamut(step), `hue ${h} step ${step.step}`).toBe(true)
+          expect(step.c).toBeLessThanOrEqual(ENV_CEILING * maxChroma(step.l, h) + 1e-9)
+        }
+      }
+    }
+  })
+
+  it('a step inside sRGB keeps exactly the chroma it asked for, at the same hues', () => {
+    const h = 264.18
+    const ramp = generateRamp({ l: 0.47, c: 0.5 * maxChroma(0.47, h), h })
+    for (const { step, l, c } of ramp.steps) {
+      expect(c).toBe(ramp.seedRecord.s * DEFAULT_ENV.get(step)! * maxChroma(l, h))
+    }
   })
 })
