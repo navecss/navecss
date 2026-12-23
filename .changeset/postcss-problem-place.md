@@ -8,6 +8,8 @@ The PostCSS plugin now names the right place for a problem in these cases, where
 - When an earlier tool's source map lists a problem's source as `null`, the message no longer points at a file named `null`. It names the CSS file as Nave received it, with the line and column there, followed by a line that says the source map names no file for it.
 - When the source map points past the end of its own list of sources, the same is printed. Before, the whole message was replaced by `No element indexed by 1`.
 - Both of those also hold for an order warning and for the error about an `extend` atom registered without declarations.
+- The order warnings of one rule follow the stylesheet too.
+- A source the map names but PostCSS cannot turn into a path is named as the map writes it, where the whole message was replaced by PostCSS's own error.
 - Under `onUnknown: 'error'`, the report starts at the first problem in the stylesheet and lists the others in stylesheet order. Before, it sorted them by line number, even across files, so an imported file's problem on a low line could come first.
 
-A problem in a stylesheet read from one file, with no source map or with one that names every source, prints as before, unless a plugin added the directive or moved it.
+A problem in a stylesheet read from one file, with no source map or with one that names every source, prints as before, unless a plugin added, moved or removed a directive.

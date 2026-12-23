@@ -5,7 +5,7 @@
 import type { CssSyntaxError, Node, AtRule as PostCSSAtRule, Rule } from 'postcss'
 
 import { foldLocated, isBareFold, type LocatedText } from './directive/fold.ts'
-import { outermostRule } from './postcss-node-utils.ts'
+import { outermostRule, unproxied } from './postcss-node-utils.ts'
 import { framedNode, placeOf, withNoFileNote } from './postcss-place.ts'
 
 interface FoldEntry {
@@ -30,14 +30,6 @@ export interface Fold {
  */
 export function createFold(): Fold {
   return { order: new Map(), entries: [] }
-}
-
-/**
- * `node` itself when PostCSS handed a plugin its proxy, which is another object than the one its
- * parent lists.
- */
-function unproxied(node: Node): Node {
-  return (node as Node & { readonly proxyOf?: Node }).proxyOf ?? node
 }
 
 /**

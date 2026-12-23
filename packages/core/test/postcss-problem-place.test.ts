@@ -1,111 +1,35 @@
 /**
  * AC-directive-core-17, AC-directive-core-47: where the PostCSS plugin says a problem is, in the
  * cases PostCSS's own frame gets wrong or cannot make: a node read from another file than the
- * entry, a previous source map that names no file for the position, and problems whose order in
- * the stylesheet is not the order of their line numbers.
+ * entry, and a previous source map that names no file for the position.
  */
-import postcss, { type AcceptedPlugin, type CssSyntaxError, type Root } from 'postcss'
+import path from 'node:path'
+import postcss, { type Root } from 'postcss'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { NavePluginOptions } from '../src/postcss.ts'
 
 import { MappingsBuilder } from '../src/directive/source-map.ts'
-import { isOrderWarning, navePlugin } from '../src/postcss.ts'
+import { isOrderWarning } from '../src/postcss.ts'
+import {
+  failure,
+  FLX,
+  inlined,
+  inlineMap,
+  linesOf,
+  mapInto,
+  NOTE,
+  ONE_PROBLEM,
+  printed,
+  processed,
+  raised,
+  UNNAMED,
+} from './helpers/postcss-problem.ts'
 
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllEnvs()
 })
-
-interface RunOptions {
-  readonly before?: readonly AcceptedPlugin[]
-  readonly from?: string
-  readonly options?: NavePluginOptions
-  readonly prev?: object | string
-}
-
-function processed(
-  css: string | Root,
-  run: RunOptions = {},
-): ReturnType<postcss.Processor['process']> {
-  const { before = [], from = '/proj/compiled.css', options, prev } = run
-  return postcss([...before, navePlugin(options)]).process(css, {
-    from,
-    ...(prev && { map: { inline: false, prev } }),
-  })
-}
-
-/**
- * `text` with its `Available:` line shortened to its prefix.
- */
-function linesOf(text: string): string[] {
-  return text.split('\n').map((line) => (line.startsWith('Available: ') ? 'Available:' : line))
-}
-
-async function failure(css: string | Root, run: RunOptions = {}): Promise<CssSyntaxError> {
-  try {
-    await processed(css, run)
-  } catch (error) {
-    return error as CssSyntaxError
-  }
-  throw new Error('the stylesheet was expected to fail')
-}
-
-/**
- * What the plugin prints to the terminal for `css` under Turbopack with `onUnknown: 'warn'`.
- */
-async function printed(css: string | Root, run: RunOptions = {}): Promise<string[]> {
-  vi.stubEnv('TURBOPACK', '1')
-  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
-  const result = await processed(css, { ...run, options: { onUnknown: 'warn' } })
-  expect(result.warnings()).toEqual([])
-  return warn.mock.calls.map(([text]) => String(text))
-}
-
-/**
- * How PostCSS frames each warning it was given for `css` with `onUnknown: 'warn'`.
- */
-async function raised(css: string | Root, run: RunOptions = {}): Promise<string[]> {
-  const result = await processed(css, { ...run, options: { onUnknown: 'warn' } })
-  return result.warnings().map(String)
-}
-
-/**
- * The unknown atoms a report names, in the order it names them.
- */
-function named(error: CssSyntaxError): string[] {
-  return error.reason
-    .matchAll(/unknown atom "([^"]+)"/g)
-    .map(([, name]) => name!)
-    .toArray()
-}
-
-const ONE_PROBLEM = '.x {\n  @nave flx;\n}'
-
-/**
- * A previous map with one segment, at the name in `ONE_PROBLEM` (or after `ahead`), into `sourceIndex`.
- */
-function mapInto(
-  sources: readonly unknown[],
-  sourceIndex: number,
-  extra: object = {},
-  ahead = '.x {\n  @nave ',
-): object {
-  const builder = new MappingsBuilder()
-  builder.advance(ahead)
-  builder.mark({ line: 7, column: 2, sourceIndex })
-  return { version: 3, sources, names: [], mappings: builder.toMappings(), ...extra }
-}
-
-function inlineMap(map: object): string {
-  const json = Buffer.from(JSON.stringify(map)).toString('base64')
-  return `\n/*# sourceMappingURL=data:application/json;base64,${json} */`
-}
-
-const FLX = '@nave: unknown atom "flx". Did you mean "flex"?'
-const NOTE = '(position in /proj/compiled.css as processed; the source map names no file for it)'
-// eslint-disable-next-line unicorn/no-null -- the source map format writes an unnamed source as null
-const UNNAMED = null
 
 /**
  * The previous maps that reach the problem and name no file for it.
@@ -120,16 +44,6 @@ const NAMELESS: readonly (readonly [string, object])[] = [
   ],
   ['points past the end of its sources', mapInto(['a.scss'], 1)],
 ]
-
-/**
- * `a.css` with the rules of `b.css` inlined after its own, each file read with its own Input, as
- * `postcss-import` does it.
- */
-function inlined(a: string, b: string, entry = '/proj/a.css'): Root {
-  const root = postcss.parse(a, { from: entry })
-  root.append(postcss.parse(b, { from: '/proj/b.css' }).nodes)
-  return root
-}
 
 describe('AC-directive-core-17: under Turbopack a problem is framed in the file its node was read from', () => {
   const B = '.b {\n  color: red;\n}\n.c {\n  @nave interactve;\n}\n'
@@ -166,13 +80,14 @@ describe.each(NAMELESS)(
     it.each([
       ['as a JSON string', JSON.stringify(prev), ONE_PROBLEM],
       ['as an inline comment', undefined, `${ONE_PROBLEM}${inlineMap(prev)}`],
-    ])('in the error and the warning, handed over %s', async (_form, handed, css) => {
+    ])('in the error, the warning and the line, handed over %s', async (_form, handed, css) => {
       const run = handed === undefined ? {} : { prev: handed }
-      const text = `postcss-nave: /proj/compiled.css:2:9: ${FLX}\n${NOTE}`
+      const line = `/proj/compiled.css:2:9: ${FLX}\n${NOTE}`
 
       const error = await failure(css, run)
-      expect(error.message).toBe(text)
-      expect(await raised(css, run)).toEqual([text])
+      expect(error.message).toBe(`postcss-nave: ${line}`)
+      expect(await raised(css, run)).toEqual([`postcss-nave: ${line}`])
+      expect(await printed(css, run)).toEqual([line])
     })
 
     it('in the error', async () => {
@@ -336,10 +251,18 @@ describe('AC-directive-core-17: the note and the maps that do name a file', () =
     builder.mark({ line: 7, column: 8, sourceIndex: 1 })
     const prev = { version: 3, sources: ['a.scss'], names: [], mappings: builder.toMappings() }
 
-    expect(await failure(css, { prev })).toMatchObject({ file: '/proj/a.scss', line: 7, column: 3 })
-    expect(await raised(css, { prev })).toEqual([
-      expect.stringContaining('postcss-nave: /proj/a.scss:7:3: @nave'),
-    ])
+    const text = 'postcss-nave: /proj/a.scss:7:3: @nave: directive names no atom'
+
+    const error = await failure(css, { prev })
+    expect(error).toMatchObject({ file: '/proj/a.scss', line: 7, column: 3 })
+    expect(error.message).toBe(text)
+    expect(await raised(css, { prev })).toEqual([text])
+  })
+
+  it('keeps the absolute spelling of a mapped file that is the entry file', async () => {
+    const run = { from: 'app/a.css', prev: mapInto(['a.css'], 0) }
+
+    expect(await printed(ONE_PROBLEM, run)).toEqual([`${path.resolve('app/a.css')}:7:3: ${FLX}`])
   })
 
   it('hands PostCSS the directive itself when PostCSS can place it', async () => {
@@ -439,52 +362,5 @@ describe('AC-directive-core-47: a report where the map names no file for some pr
 
     expect(await raised(TWO, { prev })).toEqual(lines.map((line) => `postcss-nave: ${line}`))
     expect(await printed(TWO, { prev })).toEqual(lines)
-  })
-})
-
-describe('AC-directive-core-16: the report follows the order of the stylesheet, not of the line numbers', () => {
-  it('is positioned at the first problem when an imported file’s comes later on a lower line', async () => {
-    const error = await failure(
-      inlined('.z {\n  color: red;\n}\n\n.a {\n  @nave flx;\n}\n', '.c {\n  @nave hiden;\n}\n'),
-      { from: '/proj/a.css' },
-    )
-
-    expect(error).toMatchObject({ file: '/proj/a.css', line: 6, column: 9 })
-    expect(named(error)).toEqual(['flx', 'hiden'])
-  })
-
-  it('reads a rule, the rules nested in it and its at-rules top to bottom', async () => {
-    const css =
-      '.a { @nave flex flx; @media print { @nave hiden; } &:hover { @nave truncte; } @nave srOnlyy; }\n' +
-      '@media print { @nave gap2; .b { @nave flex interactve; @nave hiden; } }'
-
-    const error = await failure(css)
-
-    expect(named(error)).toEqual(['flx', 'truncte', 'srOnlyy', 'interactve', 'hiden'])
-    expect(error.reason.match(/^\d+:\d+: /gm)).toEqual([
-      '1:37: ',
-      '1:68: ',
-      '1:85: ',
-      '2:16: ',
-      '2:44: ',
-      '2:62: ',
-    ])
-  })
-
-  it('puts a directive a plugin adds during the visit where it was added', async () => {
-    let hasAdded = false
-    const adder = {
-      postcssPlugin: 'adder',
-      Rule(rule: postcss.Rule) {
-        if (hasAdded || rule.selector !== '.b') return
-        hasAdded = true
-        rule.prepend(postcss.atRule({ name: 'nave', params: 'hiden' }))
-      },
-    }
-    const error = await failure('.a { @nave flx; }\n.b { @nave truncte; }\n.c { @nave srOnlyy; }', {
-      before: [adder],
-    })
-
-    expect(named(error)).toEqual(['flx', 'hiden', 'truncte', 'srOnlyy'])
   })
 })

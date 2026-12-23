@@ -1,11 +1,15 @@
 /**
  * Where a problem in a PostCSS tree is: the file, line and column its node was read from, mapped
  * back through the previous source map when that names a file for it. PostCSS works the same out
- * for the frame of an error or a warning, except where the map names no file: it reads a `null`
- * source as a file named `null`, and throws on a source past the end of the list. `framedNode`
- * gives it a node it frames at the processed position there instead.
+ * for the frame of an error or a warning, except that it reads a `null` source as a file named
+ * `null`, and throws on a source past the end of the list, on a source it cannot make into a path
+ * and on a map it cannot decode. `framedNode` gives it a node it frames at the place `placeOf`
+ * gives instead.
  */
 import type { Node } from 'postcss'
+
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 import { PROCESSED_BECAUSE, processedNote, withNote } from './directive/fold.ts'
 
@@ -43,8 +47,10 @@ const markedConsumers = new WeakMap<Input['map'], ReturnType<Input['map']['consu
 function markedConsumer(map: Input['map']): ReturnType<Input['map']['consumer']> {
   const known = markedConsumers.get(map)
   if (known !== undefined) return known
-  // The line some servers put ahead of a map's JSON, which PostCSS's reader skips too.
-  const json = (map.text ?? '').replace(/^\)\]\}'[^\n]*\n/, '')
+  // Some servers put a line of their own ahead of a map's JSON, so it is read from the first
+  // line that opens with a brace.
+  const text = map.text ?? ''
+  const json = text.slice(text.search(/^[\t ]*\{/m))
   const marked = JSON.parse(json, (key, value: unknown) =>
     key === 'sources' && Array.isArray(value)
       ? value.map((source: unknown) => source ?? NULL_SOURCE)
@@ -59,16 +65,37 @@ function markedConsumer(map: Input['map']): ReturnType<Input['map']['consumer']>
 }
 
 /**
- * Whether the source the map reaches at `point` is one it lists as `null`.
+ * `point` as a source map counts it, the column from 0.
  */
-function isNullSource(input: Input, point: Point): boolean {
-  const position = { line: point.line, column: point.column - 1 }
-  return markedConsumer(input.map).originalPositionFor(position).source.endsWith(NULL_SOURCE)
+function mapPosition(point: Point): Point {
+  return { line: point.line, column: point.column - 1 }
 }
 
 /**
- * `input.origin()` from `start` to `end`, `undefined` where it throws: the map leads to a source it
- * does not list.
+ * Whether the source the map reaches at `point` is one it lists as `null`.
+ */
+function isNullSource(input: Input, point: Point): boolean {
+  const found = markedConsumer(input.map).originalPositionFor(mapPosition(point))
+  return found.source.endsWith(NULL_SOURCE)
+}
+
+/**
+ * `source` as a file name, resolved as PostCSS resolves it: against the previous map's own file.
+ * As the map writes it where that cannot be made into a path.
+ */
+function fileOf(source: string, map: Input['map']): string {
+  if (path.isAbsolute(source)) return source
+  const { mapFile = `${path.resolve('.')}/` } = map as { readonly mapFile?: string }
+  try {
+    const base = pathToFileURL(mapFile)
+    return fileURLToPath(new URL(source, base))
+  } catch {
+    return source
+  }
+}
+
+/**
+ * `input.origin()` from `start` to `end`, `undefined` where it throws.
  */
 function originBetween(input: Input, start: Point, end?: Point): Origin | undefined {
   try {
@@ -79,11 +106,30 @@ function originBetween(input: Input, start: Point, end?: Point): Origin | undefi
 }
 
 /**
- * Where the previous source map puts `point`: `false` when there is no map or it does not cover
- * the point, `undefined` when it covers it and names no file for it.
+ * What `originOf` answers where `input.origin()` throws, from the map's own reader: the mapped
+ * position when it reaches a source, `undefined` when that source is `null` or past the end of
+ * the list, `false` when it reaches none or the map cannot be decoded.
+ */
+function originFromMap(input: Input, point: Point): Origin | undefined {
+  try {
+    const found = input.map.consumer().originalPositionFor(mapPosition(point))
+    if (!found.source) return false
+    if (isNullSource(input, point)) return undefined
+    const file = fileOf(found.source, input.map)
+    return { line: found.line, column: found.column + 1, file, url: file } as Origin
+  } catch (error) {
+    // What the reader throws for a source past the end of the list.
+    return (error as Error).message.startsWith('No element indexed by') ? undefined : false
+  }
+}
+
+/**
+ * Where the previous source map puts `point`: `false` when there is no map, it does not cover the
+ * point or it cannot be decoded, `undefined` when it covers it and names no file for it.
  */
 function originOf(input: Input, point: Point): Origin | undefined {
   const origin = originBetween(input, point)
+  if (origin === undefined) return originFromMap(input, point)
   if (!origin || !/(?:^|\/)null$/.test(origin.url)) return origin
   return isNullSource(input, point) ? undefined : origin
 }
@@ -138,7 +184,8 @@ function guardedInput(input: Input): Input {
 /**
  * The node to have PostCSS frame an error or a warning at `node` with: `node` itself, or, where
  * PostCSS would throw or name a `null` source, a view of it that is framed at the place `placeOf`
- * gives. Everything else about the view is the node's own.
+ * gives. The view differs in what reading `source` answers and passes everything else through to
+ * the node, so a consumer of a warning can clone, serialise or remove it.
  */
 export function framedNode<T extends Node>(node: T, index: number | undefined): T {
   const source = node.source
@@ -149,5 +196,7 @@ export function framedNode<T extends Node>(node: T, index: number | undefined): 
     originBetween(source.input, start, end) !== undefined
   if (isFramedRight) return node
   const guarded = { ...source, input: guardedInput(source.input) }
-  return Object.create(node, { source: { value: guarded, enumerable: true } }) as T
+  return new Proxy(node, {
+    get: (target, key): unknown => (key === 'source' ? guarded : Reflect.get(target, key)),
+  })
 }
