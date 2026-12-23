@@ -32,7 +32,8 @@ import { classifyMalformed, formatUnreadableNodesRefusal } from './dtcg-malforme
 import { classifyDraftShape, refuseTypeReason } from './dtcg-shape.ts'
 import { DtcgShapeRefusal } from './errors.ts'
 import { refuseBothReferenceForms } from './json-pointer.ts'
-import { refuseUnsupportedReservedKey } from './reserved-keys.ts'
+import { readPixelStep } from './pixel-step.ts'
+import { assertRecognisedDollarKey } from './reserved-keys.ts'
 import { type ResolveContext, resolveValue } from './resolve-value.ts'
 import { nameFromPath } from './token-name.ts'
 
@@ -59,22 +60,11 @@ export interface RawToken {
   ref?: string
   type: string
   rawValue: unknown
+  /**
+   * The token's pixel step as authored, unchecked (`pixel-step.ts`).
+   */
+  pixelStep?: unknown
 }
-
-/**
- * DTCG 2025.10's own reserved, `$`-prefixed metadata keys. A group or token key starting with
- * `$` that is NOT one of these is either a typo of one, or an attempt to name a token or group
- * "$something" — the format reserves the whole `$`-prefixed namespace for metadata, so neither
- * reading is a group to descend into, and both used to vanish silently rather than being named.
- */
-const RESERVED_METADATA_KEYS = new Set([
-  '$deprecated',
-  '$description',
-  '$extensions',
-  '$ref',
-  '$type',
-  '$value',
-])
 
 // ---------------------------------------------------------------------------
 // Parse — walk the tree, collect raw tokens with their unresolved value.
@@ -86,23 +76,6 @@ const RESERVED_METADATA_KEYS = new Set([
  */
 function isPlainObject(value: unknown): value is TokenTree {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-/**
- * Throws when `key` (found at `at`, `key` included) is a `$`-prefixed key this reader does not
- * recognise: named as "not supported yet" when `refuseUnsupportedReservedKey` recognises it
- * (`$root`, `$extends`), the generic "not a valid token or group name" message otherwise. A
- * no-op for a key in `RESERVED_METADATA_KEYS`. Shared between the group-traversal loop and
- * `readTokenNode`, below, so a `$`-prefixed key gets the same message whichever side of a
- * token/group node it is found on, rather than a second, independently drifting wording.
- */
-function assertRecognisedDollarKey(key: string, at: string): void {
-  if (RESERVED_METADATA_KEYS.has(key)) return
-  refuseUnsupportedReservedKey(key, at)
-  throw new TypeError(
-    `DTCG 2025.10 reader: "${at}" starts with "$", which DTCG 2025.10 ` +
-      'reserves for metadata — it is not a valid token or group name',
-  )
 }
 
 /**
@@ -151,7 +124,12 @@ function readTokenNode(
   if (type === undefined) {
     throw new TypeError(`DTCG 2025.10 reader: no resolvable $type for token "${at}"`)
   }
-  const token: RawToken = { path, rawValue: node.$value, type }
+  const token: RawToken = {
+    path,
+    pixelStep: readPixelStep(node.$extensions),
+    rawValue: node.$value,
+    type,
+  }
   if (hasRef) token.ref = node.$ref as string
   return token
 }

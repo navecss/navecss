@@ -1092,7 +1092,7 @@ test('README.md: the "## Accessibility" section', () => {
   assertClearedText(
     'README.md ## Accessibility',
     wholeSectionText(README_DOC.lines, range),
-    'c3b5e5d4ac789a868c5d362ff2404f97184def905fe11516cf57d887cd54395f',
+    '394b9415bbc6c661556a59f9470890a2717d9f62bf0568e45b10130216d311f4',
   )
 })
 

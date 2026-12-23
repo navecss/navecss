@@ -738,6 +738,12 @@ the usual shorthand for it is wrong: an `em` in a media query resolves against
 the browser's default font size, never against a font size the page itself
 sets.
 
+**Nave's spacing and corner radius tokens, except the fully round one, scale
+with the root font size, so they follow the reader's browser font-size
+preference unless your page sets a fixed root size.** Border widths and the
+focus ring follow it in whole-pixel steps, so a small change in text size may
+not change them, and Nave never sets them thinner than they are at a 16px root.
+
 ### What Nave does not promise
 
 Read this list as carefully as the one above it. If you are running an

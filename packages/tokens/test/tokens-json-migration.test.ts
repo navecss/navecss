@@ -167,13 +167,125 @@ function withoutNamedThemingPointer(text: string): string {
 }
 
 /**
+ * Spacing, radius and the border widths started to follow the page's root font size AFTER this
+ * migration too (AC-scaling-lengths-01 and 02). Each is folded back to the px it was, after
+ * asserting its new value occurs EXACTLY ONCE. A length that follows a font size cannot be
+ * registered, so the fold-back also writes the 21 registrations the change took away, each group
+ * before the registration that followed it.
+ */
+const FOLLOWS_ROOT: readonly {
+  readonly before: string
+  readonly tokens: readonly (readonly [string, number, string])[]
+}[] = [
+  {
+    before: 'border-width-none',
+    tokens: [
+      ['spacing-content-xs', 4, '0.25rem'],
+      ['spacing-content-sm', 8, '0.5rem'],
+      ['spacing-content-md', 16, '1rem'],
+      ['spacing-content-lg', 24, '1.5rem'],
+      ['spacing-content-xl', 32, '2rem'],
+      ['spacing-layout-xs', 48, '3rem'],
+      ['spacing-layout-sm', 64, '4rem'],
+      ['spacing-layout-md', 96, '6rem'],
+      ['spacing-layout-lg', 128, '8rem'],
+      ['spacing-control-xs', 4, '0.25rem'],
+      ['spacing-control-sm', 6, '0.375rem'],
+      ['spacing-control-md', 8, '0.5rem'],
+      ['spacing-control-lg', 12, '0.75rem'],
+    ],
+  },
+  {
+    before: 'radius-none',
+    tokens: [
+      ['border-width-sm', 1, 'round(down, max(1px, 0.0625rem), 1px)'],
+      ['border-width-focus', 2, 'round(down, max(2px, 0.125rem), 1px)'],
+      ['border-width-mark', 2, 'round(down, max(2px, 0.125rem), 1px)'],
+      ['border-width-lg', 4, 'round(down, max(4px, 0.25rem), 2px)'],
+    ],
+  },
+  {
+    before: 'radius-full',
+    tokens: [
+      ['radius-sm', 4, '0.25rem'],
+      ['radius-control', 6, '0.375rem'],
+      ['radius-card', 12, '0.75rem'],
+      ['radius-overlay', 12, '0.75rem'],
+    ],
+  },
+]
+
+/**
+ * The stylesheet's comment on its registrations, reworded with that change.
+ */
+const REGISTRATION_COMMENT = ` * An @property declaration gives a custom property a type:
+ *   - an override of the wrong type is ignored, not passed on to the
+ *     declaration that reads it
+ *   - a transition on the custom property itself can run
+ *
+ * Only tokens whose initial-value is computationally independent are
+ * registered. A length that follows a font size (rem, em, or a function
+ * that holds one) cannot be, so most lengths ship as plain custom
+ * properties below. The browser does not reject an invalid override of one
+ * of those: it drops the declaration that reads it.
+`
+const PRE_REGISTRATION_COMMENT = ` * @property declarations provide:
+ *   - Type safety (browsers reject invalid values)
+ *   - CSS transitions on custom properties (e.g. color tokens)
+ *   - IDE autocomplete in supported editors
+ *
+ * Only tokens whose initial-value is computationally independent are
+ * registered. Font-relative values (rem/em) cannot be, so those tokens
+ * ship as plain custom properties below.
+`
+
+function replacedOnce(text: string, from: string, to: string): string {
+  expect(text.split(from).length - 1, `${from.trim()} occurs exactly once`).toBe(1)
+  return text.replace(from, () => to)
+}
+
+const registrationOf = (name: string, px: number): string =>
+  `  @property --nave-${name} {\n    syntax: '<length>';\n    inherits: true;\n    initial-value: ${String(px)}px;\n  }\n\n`
+
+function cssBeforeFollowingRoot(css: string): string {
+  let text = replacedOnce(css, REGISTRATION_COMMENT, PRE_REGISTRATION_COMMENT)
+  for (const { before, tokens } of FOLLOWS_ROOT) {
+    const next = `  @property --nave-${before} {\n`
+    const registrations = tokens.map(([name, px]) => registrationOf(name, px)).join('')
+    text = replacedOnce(text, next, `${registrations}${next}`)
+    for (const [name, px, value] of tokens) {
+      text = replacedOnce(
+        text,
+        `    --nave-${name}: ${value};\n`,
+        `    --nave-${name}: ${String(px)}px;\n`,
+      )
+    }
+  }
+  return text
+}
+
+function jsBeforeFollowingRoot(js: string): string {
+  let text = js
+  const moved = FOLLOWS_ROOT.flatMap(({ tokens }) => tokens)
+  for (const [name, px, value] of moved) {
+    text = replacedOnce(
+      text,
+      `  '--nave-${name}': "${value}",\n`,
+      `  '--nave-${name}': "${String(px)}px",\n`,
+    )
+  }
+  return text
+}
+
+/**
  * `built('tokens.css')`, with every later addition above folded back to its pre-addition
  * rendering, so the exhaustive delta check below stays about the migration alone.
  */
 function builtTokensCssBeforeLaterAdditions(): string {
+  const beforeFollowingRoot = cssBeforeFollowingRoot(built('tokens.css'))
   const withAdditions = withoutNamedThemingPointer(
     withoutBorderWidthMark(
-      built('tokens.css'),
+      beforeFollowingRoot,
       ...OVERLAY_SLOT_CSS_DECLARATIONS,
       ...SECONDARY_STATE_CSS_DECLARATIONS,
     ),
@@ -425,10 +537,8 @@ describe('AC-token-build-44 covers: R44 (the five specifics, and the EXHAUSTIVE 
    * nineteenth row moving for a reason nobody named fails this scenario.
    */
   it('accounts for EVERY tokens.js and tokens.d.ts delta, with nothing left over', () => {
-    const builtJs = withoutBorderWidthMark(
-      withoutPostMigrationLines(built('tokens.js')),
-      MARK_JS_LINE,
-    )
+    const builtBefore = withoutPostMigrationLines(built('tokens.js'))
+    const builtJs = withoutBorderWidthMark(jsBeforeFollowingRoot(builtBefore), MARK_JS_LINE)
     const jsDeltas = lineDeltas(fixture('tokens.js'), withoutColorLayerDocExpansion(builtJs))
     const jsHeader = jsDeltas.filter((d) => d.before.includes('The DTCG token set'))
     const jsNumeric = jsDeltas.filter((d) => d.after === d.before.replaceAll('"', ''))
