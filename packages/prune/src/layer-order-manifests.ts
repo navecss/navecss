@@ -269,6 +269,28 @@ export function readManifestFiles(dir: string, distDir: string): ManifestReading
 }
 
 /**
+ * The page's entry of a route, and whether it is a slot's page.
+ */
+const pageOf = ({ chain }: RouteManifest): string => chain.at(-1)!.entry
+const isSlotPage = (route: RouteManifest): boolean => pageOf(route).includes('/@')
+
+/**
+ * The routes to judge. Next.js writes a slot's page a manifest of its own, which does not list the
+ * page it is shown beside. It is set aside when a manifest was read for a page outside any slot
+ * with the same URL, at or below the folder that holds the slot: that manifest lists the slot too.
+ */
+export function judgedRoutes(routes: readonly RouteManifest[]): RouteManifest[] {
+  const pages = routes.filter((route) => !isSlotPage(route))
+  const isShownBeside = (slot: RouteManifest): boolean =>
+    pages.some(
+      (page) =>
+        page.route === slot.route &&
+        isOwnOther(pageOf(slot), pageOf(page).slice(0, -'/page'.length)),
+    )
+  return routes.filter((route) => !isSlotPage(route) || !isShownBeside(route))
+}
+
+/**
  * Every App Router route the build wrote a manifest for, in path order of the manifests.
  * @param dir The project directory.
  * @param distDir The build directory, relative to the project.

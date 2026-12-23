@@ -15,6 +15,7 @@ import {
   sharedRows,
 } from './helpers/layer-order-placed-rows-named.ts'
 import { selfOrderingRows } from './helpers/layer-order-placed-rows-own.ts'
+import { slotRows } from './helpers/layer-order-placed-rows-slot.ts'
 import {
   aboveRows,
   countingRows,
@@ -46,6 +47,7 @@ function pick(table: string, rows: Rows, ...letters: readonly string[]): Reds {
 const counting = (...letters: readonly string[]): Reds =>
   pick('counting', countingRows(), ...letters)
 const unread = (...letters: readonly string[]): Reds => pick('unread', unreadRows(), ...letters)
+const slot = (...letters: readonly string[]): Reds => pick('slot', slotRows(), ...letters)
 const above = (...letters: readonly string[]): Reds => pick('above', aboveRows(), ...letters)
 const own = (...letters: readonly string[]): Reds =>
   pick('self-ordering', selfOrderingRows(), ...letters)
@@ -55,6 +57,12 @@ const placed = (kinds: readonly string[], ...letters: readonly string[]): Reds =
 const inPlacement = (find: string, replacement: string): Mutations => ({
   'layer-order-placement': [[find, replacement]],
 })
+
+const inCheck = (find: string, replacement: string): Mutations => ({
+  'layer-order': [[find, replacement]],
+})
+const JUDGED = 'const routes = judgedRoutes(reading.routes)'
+const PAGE_OF_SLOT = "route.chain.at(-1)!.entry.includes('/@')"
 
 const REGISTERING = "replayLayerOrder([last, entry]).outcome !== 'holds'"
 const DROPPED = 'if (isSettled(entries) && isSafeChain()) return []'
@@ -226,6 +234,46 @@ const MUTANTS: readonly {
       ...placed(['global-error'], 'f'),
       ...placed(UNKNOWN_KINDS.slice(0, 2), 'b', 'f'),
     ],
+  },
+  {
+    name: 'D-slot-judged',
+    what: 'the manifest of a slot’s page is always judged',
+    mutations: inCheck(JUDGED, 'const routes = reading.routes'),
+    reds: () => slot('a', 'b', 'c', 'd', 'e', 'j', 'k'),
+  },
+  {
+    name: 'D-slot-dropped',
+    what: 'it is never judged',
+    mutations: inCheck(JUDGED, `const routes = reading.routes.filter((route) => !${PAGE_OF_SLOT})`),
+    reds: () => slot('g', 'h', 'l', 'm'),
+  },
+  {
+    name: 'D-slot-unread',
+    what: 'it is set aside for a page whose manifest could not be read',
+    mutations: inCheck(
+      JUDGED,
+      `const routes = judgedRoutes(reading.routes).filter((route) => !(${PAGE_OF_SLOT} && reading.unread.includes('server/app' + route.route + '/page_client-reference-manifest.js')))`,
+    ),
+    reds: () => slot('h'),
+  },
+  {
+    name: 'D-slot-anywhere',
+    what: 'it is set aside for any page of the same URL',
+    mutations: {
+      'layer-order-manifests': [
+        ["isOwnOther(pageOf(slot), pageOf(page).slice(0, -'/page'.length))", 'true'],
+      ],
+    },
+    reds: () => slot('l'),
+  },
+  {
+    name: 'D-slot-silent',
+    what: 'its unreadable manifest is not named',
+    mutations: inCheck(
+      'const unread = unreadOf(reading, uncheckedLayerOrder)',
+      "const unread = unreadOf(reading, uncheckedLayerOrder).filter((file) => !file.includes('/@'))",
+    ),
+    reds: () => slot('i'),
   },
   {
     name: 'D-build-chain',

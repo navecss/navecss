@@ -14,6 +14,7 @@ import {
   removeGenerated,
   writeGenerated,
 } from './helpers/layer-order-generated.ts'
+import { paritySets } from './helpers/layer-order-placed.ts'
 import { loadVariant, removeVariants } from './layer-order-next-variant.ts'
 
 afterAll(removeVariants)
@@ -109,6 +110,21 @@ describe('AC-layer-order-default-25: generated routes', () => {
     })
     expect(counts).toEqual(COUNTS)
   })
+
+  it('AC-layer-order-default-09: over the generated routes', () => {
+    const differing = routes.filter((route) => {
+      const dir = writeGenerated(route)
+      const { inversions, named } = paritySets(
+        checkLayerOrder(dir, '.next', 'warn'),
+        checkLayerOrder(dir, '.next', 'error'),
+      )
+      removeGenerated(dir)
+      return JSON.stringify([inversions[0], named[0]]) !== JSON.stringify([inversions[1], named[1]])
+    })
+
+    expect(differing).toEqual([])
+  })
+
   it.each([
     ['D-self-always', 'an entry that orders itself is dropped whatever the chain does'],
     ['D-safe-holds', 'a chain that is not out of order is enough to drop it'],

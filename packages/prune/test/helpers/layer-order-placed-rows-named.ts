@@ -8,13 +8,20 @@ import type { RouteSpec } from './layer-order-next.ts'
 import type { Rows } from './layer-order-placed-rows.ts'
 import type { Fixture, Said } from './layer-order-placed.ts'
 
-import { BOUNDARY_FILE, CONSUMER_FILE, LAYERS_FILE, TOKENS_FILE } from './layer-order-next.ts'
+import {
+  BOUNDARY_FILE,
+  CONSUMER_FILE,
+  LAYERS_FILE,
+  OVERRIDES_FILE,
+  TOKENS_FILE,
+} from './layer-order-next.ts'
 import { selfOrderingRows } from './layer-order-placed-rows-own.ts'
 import {
   aboveRows,
   countingRows,
   FAILURE_KINDS,
   fixture,
+  INVERTED,
   LOAD_KINDS,
   otherOf,
   placeRows,
@@ -77,6 +84,38 @@ export function namedRows(): Rows {
       fixture('all seven in the page', 'shop', { ...NAMED_ENTRIES, 'shop/page': [LAYERS_FILE] }, [
         otherOf('/shop', 'app/template', SHOP, 'app/shop/@side/page'),
       ]),
+    ],
+    c: [
+      fixture(
+        'the layouts are out of order with some of the seven, and the template completes them',
+        'shop',
+        { layout: [OVERRIDES_FILE, CONSUMER_FILE], template: [LAYERS_FILE] },
+        [otherOf('/shop', 'app/template')],
+      ),
+    ],
+    d: [
+      fixture(
+        'a route folder named error is not a failure file',
+        'error',
+        { 'error/page': INVERTED, 'error/template': [CONSUMER_FILE] },
+        [otherOf('/error', 'app/error/template')],
+      ),
+    ],
+    e: [
+      fixture(
+        'an inversion of some of the seven does not stop ahead of a failure file',
+        'shop',
+        { 'shop/page': [OVERRIDES_FILE, CONSUMER_FILE], 'shop/error': [CONSUMER_FILE] },
+        [otherOf('/shop', 'app/shop/error')],
+      ),
+    ],
+    f: [
+      fixture(
+        'a folder with an @ inside its name is not a slot',
+        'a@b',
+        { 'a@b/layout': [LAYERS_FILE], 'a@b/template': [CONSUMER_FILE] },
+        [],
+      ),
     ],
   }
 }

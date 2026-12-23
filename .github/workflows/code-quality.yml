@@ -27,9 +27,10 @@ name: code-quality
 # 900 s) can still end inside the job. `test:build` gets 90: its builds run one after another, its
 # longest recent run took 39 minutes, and a slower runner went past the 45 it had, so 90 is about
 # twice its longest run. `test:browser` gets 120: it runs core's browser files (about 17 minutes)
-# and prune's real Next.js builds read in Chromium, four cells of builds on top of them. It took 42
-# of the 60 minutes it had before the rows of a stylesheet outside a route's layouts and page, which
-# are about 250 builds more, so 120 leaves room for them on a cold cache; one hung browser
+# and prune's real Next.js builds read in Chromium, four cells of builds on top of them. It took 34
+# to 54 of the 60 minutes it had before the rows of a stylesheet outside a route's layouts and page.
+# Those add about 240 builds: the job then takes about 50 minutes on a fast runner and about 75 on
+# the slowest seen, so 120 leaves room for them on a cold cache; one hung browser
 # row's own budget (up to twenty minutes for one Astro row) still ends inside the job, so that it
 # fails naming the row, and several hung rows can still outlast it.
 # `scripts-test` gets 20 so that a slowed-down pattern fails on its own scaling assertion rather

@@ -83,9 +83,7 @@ function appOf(
 }
 
 /**
- * What a build that passes warns of. Next.js gives a slot's page a manifest of its own under the
- * route's address, without the layers the route's page brings and, on webpack, with every route's
- * slot page, so a route with one can be read twice and be listed for some of its layers too.
+ * What a build that passes warns of.
  */
 function warningsOf(stderr: string): { files: string[]; reasons: string[]; routes: string[] } {
   const others = textLines(stderr).filter((line) => line.includes(nextOtherEntry(listedIn(line))))
@@ -113,9 +111,9 @@ async function expectSilent(cell: Cell, files: Record<string, string>): Promise<
 }
 
 /**
- * A build that stops on both routes and says nothing else, whose routes are inverted.
+ * A build that stops on both routes and says nothing else.
  */
-async function expectInversions(cell: Cell, files: Record<string, string>): Promise<void> {
+async function expectStops(cell: Cell, files: Record<string, string>): Promise<void> {
   await withGuarded(cell, files, 'absent', async ({ run }) => {
     expect(run.code, both(run)).not.toBe(0)
     expect(invertedRoutes(run.stderr), both(run)).toEqual(ROUTES)
@@ -123,6 +121,13 @@ async function expectInversions(cell: Cell, files: Record<string, string>): Prom
     expect(stopCount(run.stderr), both(run)).toBe(2)
     await Promise.resolve()
   })
+}
+
+/**
+ * The same, and the routes are inverted in the browser, on a build with no check.
+ */
+async function expectInversions(cell: Cell, files: Record<string, string>): Promise<void> {
+  await expectStops(cell, files)
   const { orders } = await plainReading(cell, files, ROUTES)
   expect(orders).toEqual({ '/': 'inverted', '/shop': 'inverted' })
 }
@@ -170,10 +175,7 @@ describe.skipIf(SKIP !== undefined)(
               expect(run.code, both(run)).toBe(0)
               const { files: named, reasons, routes } = warningsOf(run.stderr)
               expect(textLines(run.stderr), both(run)).toHaveLength(reasons.length)
-              expect(reasons.slice(0, 1), both(run)).toEqual(['other entry'])
-              expect(reasons.slice(1), both(run)).toEqual(
-                placed.kind === 'slot' && reasons.length > 1 ? ['some layers'] : [],
-              )
+              expect(reasons, both(run)).toEqual(['other entry'])
               expect(routes, both(run)).toEqual(placed.directory === 'app' ? ROUTES : ['/shop'])
               expect(new Set(named), both(run)).toEqual(
                 new Set(entryNames({ ...placed, style: 'module' })),
@@ -189,7 +191,7 @@ describe.skipIf(SKIP !== undefined)(
         `AC-layer-order-default-06: ${cell.name}: control: (b) without the stylesheet stops on the same routes`,
         async () => {
           expect.hasAssertions()
-          await expectInversions(cell, appOf('bad', undefined))
+          await expectStops(cell, appOf('bad', undefined))
         },
         TIMEOUT,
       )

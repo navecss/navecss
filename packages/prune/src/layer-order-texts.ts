@@ -56,7 +56,8 @@ export function nextSomeLayers(routes: readonly string[]): string {
  * Next, one warning per reason: an entry that is neither a layout nor the page has a stylesheet that
  * registers one of Nave's names or their parents, and the layouts above the entry do not register
  * all seven first, outside any condition. Each route is listed with every entry that would put it
- * here alone, such as `/shop (app/shop/loading)`. An entry whose stylesheet is missing or imports
+ * here alone, such as `/shop (app/shop/loading)`, and, when none would alone, with the first entry
+ * that is not dropped, in place order. An entry whose stylesheet is missing or imports
  * from another site is listed under that reason instead. An entry above the root layout needs both
  * fixes, since the first one alone does not reach it.
  */

@@ -210,7 +210,12 @@ function orderOf(
   const at = (count: number): LayerOrderEntry[] =>
     placed.filter((entry) => entry.after === count).map((entry) => entry.standIn)
   const placedChain = chain.flatMap((entries, index) => [...entries, ...at(index + 1)])
-  return replayLayerOrder([...at(0), ...placedChain], READING)
+  const all = [...at(0), ...placedChain]
+  const order = replayLayerOrder(all, READING)
+  if (placed.length === 0 || order.outcome !== 'inverted' || order.count === 'all') return order
+  // What was read is out of order and is not all seven, so the first stylesheet not read decides.
+  const unread = all.map((entry) => replayLayerOrder([entry], READING))
+  return unread.find((alone) => alone.outcome === 'cannot-tell') ?? order
 }
 
 /**

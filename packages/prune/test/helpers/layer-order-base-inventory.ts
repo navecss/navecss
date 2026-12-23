@@ -58,9 +58,11 @@ function unionOf(file: string, name: string): string[] {
 }
 
 /**
- * Whether an entry of the route that is neither a layout nor its page lists a stylesheet.
+ * Whether the route is a slot's page, which is judged with the page it is shown beside, or an entry
+ * of the route that is neither a layout nor its page lists a stylesheet.
  */
 export function hasOtherSheet({ dir, entries }: RouteSpec): boolean {
+  if (dir.split('/').some((segment) => segment.startsWith('@'))) return true
   return Object.entries(entries).some(
     ([entry, files]) =>
       files.length > 0 &&

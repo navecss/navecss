@@ -3,7 +3,8 @@
  * lists for its root layout, its nested layouts and its page, in that order, are replayed by
  * core's layer order reader. A stylesheet of any other entry (a template, a boundary, a slot) is
  * ignored when it registers none of Nave's names, and otherwise counts as one that cannot be read,
- * right after the layouts at or above that entry (`layer-order-placement.ts`). A route whose layers
+ * right after the layouts at or above that entry (`layer-order-placement.ts`). A slot's page is
+ * judged with the page it is shown beside, not also on its own. A route whose layers
  * are out of Nave's order before anything unread stops the build; a route the check cannot vouch
  * for is named in a warning, one warning per reason listing the routes. A build whose CSS holds
  * Nave's atoms and where no App Router route registers all seven of Nave's layers gets one warning,
@@ -25,6 +26,7 @@ import {
   hasOwnManifest,
   hasPageManifest,
   isPageFile,
+  judgedRoutes,
   readManifestFiles,
 } from './layer-order-manifests.ts'
 import { EXTERNAL, isRegisteringAll, routeOrderOf, stylesheetsIn } from './layer-order-placement.ts'
@@ -198,11 +200,11 @@ export function checkLayerOrder(
   uncheckedLayerOrder: UncheckedLayerOrder = 'warn',
 ): LayerOrderCheck {
   const reading = readManifestFiles(dir, distDir)
-  const { routes } = reading
+  const routes = judgedRoutes(reading.routes)
   const unread = unreadOf(reading, uncheckedLayerOrder)
   const sheets = stylesheetsIn(path.join(dir, distDir))
   const verdicts = routes.map((route) => ({ route, verdict: verdictOf(route, dir, sheets) }))
-  // A parallel-route slot reads as the route it is a slot of, so it can repeat that route's stop.
+  // Two slots can share a URL that no page has, and repeat each other's stop.
   const stops = [
     ...new Set(
       named(

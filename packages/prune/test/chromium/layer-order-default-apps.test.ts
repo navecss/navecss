@@ -238,7 +238,7 @@ async function expectRow(cell: ReturnType<typeof cells>[number], row: Row): Prom
       expect(invertedRoutes(said.error.stops.join('\n'))).toEqual(says.stops)
     } else {
       expect(run.code, both(run)).toBe(0)
-      const lines = textLines(run.stderr).filter((line) => !line.includes("holds Nave's atoms"))
+      const lines = textLines(run.stderr)
       expect(lines, both(run)).toHaveLength(1)
       expect(lines[0]).toContain(nextOtherEntry(says.listed))
       expect(said.error.stops).toContain(nextOtherEntryStop(says.listed))

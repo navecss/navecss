@@ -168,6 +168,11 @@ const NOT_YET: readonly Removed[] = [
     pattern: /read no route|takes? no route/iu,
     sentence: 'It names each file from which it could read no route.',
   },
+  {
+    subject: 'a list in an unknown shape is named',
+    pattern: /shape this package does not know/iu,
+    sentence: 'It names a file whose list has a shape this package does not know.',
+  },
 ]
 
 describe('AC-layer-order-default-11: the READMEs state the rule, the fix and the judged documents', () => {
@@ -301,6 +306,16 @@ const PRUNE_CHANGES: readonly Fact[] = [
   {
     subject: 'a route that stopped can now be warned about',
     words: 'a route that stopped can now be warned about instead',
+  },
+  {
+    subject: 'a slot’s page is judged with the page it is shown beside',
+    words:
+      "A parallel-route slot's page is now judged together with the page it is shown beside, when both have the same URL.",
+  },
+  {
+    subject: 'a build that stopped on the slot’s own order now warns and names the slot',
+    words:
+      "When the slot's own stylesheet is what is out of order, a build that stopped now warns and names the slot, even where that order is wrong.",
   },
 ]
 

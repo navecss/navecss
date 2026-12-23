@@ -122,7 +122,8 @@ const FILES: Readonly<Record<string, Described>> = {
   },
   'chromium/layer-order-default-apps.test.ts: 1 build': { by: ['judged'] },
   'chromium/layer-order-default-boundaries.test.ts: 3 builds': { by: ['judged'], like: ['bad'] },
-  'chromium/layer-order-default-fixes.test.ts: 8 builds': { by: ['judged', 'fix'] },
+  'chromium/layer-order-default-fixes.test.ts: 5 builds': { by: ['judged', 'fix'] },
+  'chromium/layer-order-default-slots.test.ts: 2 builds': { by: ['judged'] },
   'chromium/layer-order-next-boundaries.test.ts: 4 builds': {
     by: ['judged'],
     like: ['good', 'bad'],

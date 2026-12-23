@@ -13,6 +13,7 @@ import {
   nextMissingFileStop,
   nextOtherEntryStop,
   nextSomeLayersStop,
+  nextUnreadableManifestStop,
   nextUnreadableVersionStop,
 } from '../../src/layer-order-stops.ts'
 import {
@@ -21,6 +22,7 @@ import {
   nextMissingFile,
   nextOtherEntry,
   nextSomeLayers,
+  nextUnreadableManifest,
   nextUnreadableVersion,
 } from '../../src/layer-order-texts.ts'
 import { checkLayerOrder } from '../../src/layer-order.ts'
@@ -40,11 +42,12 @@ export const SEVEN: readonly string[] = [
 ]
 export const STATEMENT = `@layer ${SEVEN.join(', ')};`
 
-export type Reason = 'external' | 'missing' | 'other' | 'some' | 'version'
+export type Reason = 'external' | 'missing' | 'other' | 'some' | 'unreadable' | 'version'
 
 /**
  * What the check says of a fixture: an inversion that stops the build, or a listing under a
- * reason, with what it lists (`/shop (app/shop/loading)`), or, for the build-level reason, nothing.
+ * reason, with what it lists (`/shop (app/shop/loading)`, or, for unreadable manifests, their
+ * files), or, for the build-level reason, nothing.
  */
 export type Said =
   | {
@@ -97,6 +100,10 @@ const REASONS: Readonly<
   },
   other: { warn: nextOtherEntry, error: nextOtherEntryStop },
   some: { warn: nextSomeLayers, error: nextSomeLayersStop },
+  unreadable: {
+    warn: (listed, version) => nextUnreadableManifest(listed, DIST, version),
+    error: (listed, version) => nextUnreadableManifestStop(listed, DIST, version),
+  },
   version: {
     warn: (_listed, version) => nextUnreadableVersion(version),
     error: (_listed, version) => nextUnreadableVersionStop(version),

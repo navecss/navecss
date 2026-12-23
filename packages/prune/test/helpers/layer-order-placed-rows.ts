@@ -25,6 +25,7 @@ export const SHEETS: Readonly<Record<string, string>> = {
   [sheet('external-late')]: `${STATEMENT}\n@import url('${FONTS_URL}');\n.e {\n  color: red;\n}\n`,
   [sheet('half')]: `@layer ${SEVEN.slice(0, 4).join(', ')};\n`,
   [sheet('media-seven')]: `@media print {\n  ${STATEMENT}\n}\n`,
+  [sheet('relative')]: "@import url('//fonts.example/a.css');\n",
   [sheet('reordered')]: `@layer overrides, ${SEVEN.slice(0, 6).join(', ')};\n`,
   [sheet('settled')]:
     `${STATEMENT}\n@layer components.consumer {\n  .s {\n    color: red;\n  }\n}\n`,
@@ -51,6 +52,7 @@ export const LOAD_KINDS: readonly string[] = [
   '@side/error',
   '@side/deep/page',
   'sidebar',
+  'default',
 ]
 
 /**
@@ -170,6 +172,7 @@ export function unreadRows(): Rows {
     ...says: readonly Said[]
   ): Fixture[] => [fixture(name, 'shop', { 'shop/page': [LAYERS_FILE], ...entries }, says)]
   const missing: Said = { kind: 'missing', listed: [`/shop (${MISSING_FILE})`] }
+  const relative: Said = { kind: 'external', listed: ['/shop (//fonts.example/a.css)'] }
   return {
     a: shop('a missing file', { 'shop/loading': [MISSING_FILE] }, missing),
     b: shop(
@@ -190,6 +193,7 @@ export function unreadRows(): Rows {
       missing,
     ),
     g: shop('all seven above', { layout: [LAYERS_FILE], 'shop/loading': [MISSING_FILE] }),
+    h: shop('no scheme', { 'shop/loading': [sheet('relative')] }, relative),
   }
 }
 

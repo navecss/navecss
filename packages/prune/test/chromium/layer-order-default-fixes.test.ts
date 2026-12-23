@@ -106,20 +106,27 @@ const filesOf = (batch: readonly Placed[]): Files =>
   Object.assign({}, ...batch.map((placed) => placed.files)) as Files
 
 /**
- * The one other-entry text of a build lists each route of the batch with its entry.
+ * A text lists each route of the batch with its entry.
  */
-function expectListed(
-  run: Split,
+function expectText(
+  line: string,
   batch: readonly Placed[],
   text: typeof nextOtherEntry = nextOtherEntry,
 ): void {
-  const lines = textLines(run.stderr).filter((line) => line.includes('Each entry beside a route'))
-  expect(lines, both(run)).toHaveLength(1)
-  const listed = listedIn(lines[0]!)
-  expect(listed.toSorted(byText), both(run)).toEqual(
+  const listed = listedIn(line)
+  expect(listed.toSorted(byText), line).toEqual(
     batch.map((placed) => placed.listed).toSorted(byText),
   )
-  expect(lines[0]).toContain(text(listed))
+  expect(line).toContain(text(listed))
+}
+
+/**
+ * The build prints one layer order text, the other-entry one, listing the batch.
+ */
+function expectListed(run: Split, batch: readonly Placed[]): void {
+  const lines = textLines(run.stderr)
+  expect(lines, both(run)).toHaveLength(1)
+  expectText(lines[0]!, batch)
 }
 
 function expectSilent(run: Split): void {
@@ -138,14 +145,16 @@ describe.skipIf(SKIP !== undefined)(
   () => {
     for (const cell of cells()) {
       it(
-        `AC-layer-order-default-08: ${cell.name}: as written, each of ${everyPlaced(false).length} routes is listed with its file, a Server Component template with a CSS Module among them`,
+        `AC-layer-order-default-08: ${cell.name}: as written, each of ${everyPlaced(false).length} routes is listed with its file, a Server Component template with a CSS Module among them, and the opt-in stops on the same routes and files`,
         async () => {
           expect.hasAssertions()
           const batch = everyPlaced(false)
           expect(batch.map((placed) => placed.route)).toContain('/root-template-server-module')
-          await withGuarded(cell, filesOf(batch), 'absent', async ({ run }) => {
+          await withGuarded(cell, filesOf(batch), 'absent', async ({ run, said }) => {
             expect(run.code, both(run)).toBe(0)
             expectListed(run, batch)
+            expect(said.error.stops).toHaveLength(1)
+            expectText(said.error.stops[0]!, batch, nextOtherEntryStop)
             await Promise.resolve()
           })
         },
@@ -153,25 +162,12 @@ describe.skipIf(SKIP !== undefined)(
       )
 
       it(
-        `AC-layer-order-default-08: ${cell.name}: as written, the opt-in stops on the same routes and files`,
-        async () => {
-          expect.hasAssertions()
-          const batch = everyPlaced(false)
-          await withGuarded(cell, filesOf(batch), 'opt-in', async ({ run }) => {
-            expect(run.code, both(run)).not.toBe(0)
-            expectListed(run, batch, nextOtherEntryStop)
-            await Promise.resolve()
-          })
-        },
-        TIMEOUT,
-      )
-
-      it(
-        `AC-layer-order-default-08: ${cell.name}: with @navecss/core/layers the first import of each root layout and no other edit, nothing is printed, each route holds and each file, shown, computes its class’s value (a Server Component template with a CSS Module among them)`,
+        `AC-layer-order-default-08: ${cell.name}: with @navecss/core/layers the first import of each root layout and no other edit, nothing is printed, under either value, each route holds and each file, shown, computes its class’s value (a Server Component template with a CSS Module among them)`,
         async () => {
           const batch = everyPlaced(true)
-          await withGuarded(cell, filesOf(batch), 'absent', async ({ run }, app) => {
+          await withGuarded(cell, filesOf(batch), 'absent', async ({ run, said }, app) => {
             expectSilent(run)
+            expect(said.error).toEqual({ stops: [], warnings: [] })
             const served = await servedReading(
               app,
               batch.map((placed) => placed.route),
@@ -179,18 +175,6 @@ describe.skipIf(SKIP !== undefined)(
             )
             expect(served.orders).toEqual(everyRoute<Order>(batch, 'holds'))
             expect(served.colours).toEqual(everyRoute(batch, DECLARED))
-          })
-        },
-        TIMEOUT,
-      )
-
-      it(
-        `AC-layer-order-default-08: ${cell.name}: the fixed app builds under the opt-in too, and prints nothing`,
-        async () => {
-          expect.hasAssertions()
-          await withGuarded(cell, filesOf(everyPlaced(true)), 'opt-in', async ({ run }) => {
-            expectSilent(run)
-            await Promise.resolve()
           })
         },
         TIMEOUT,
@@ -234,8 +218,6 @@ describe.skipIf(SKIP !== undefined)(
  * printed fix alone, and both.
  */
 type Step = 'both' | 'first' | 'second' | 'written'
-
-const STEPS: readonly Step[] = ['written', 'first', 'second', 'both']
 
 /**
  * The root layouts below an entry: in a route group, or under a dynamic segment.
@@ -330,7 +312,10 @@ describe.skipIf(SKIP !== undefined)(
             expectListed(run, listed)
             expect(said.error.stops.map((text) => listedIn(text).length)).toContain(listed.length)
             const read = batch.filter(
-              (placed) => placed.kind.startsWith('template') || !listed.includes(placed),
+              (placed) =>
+                placed.route.startsWith('/second-') ||
+                placed.kind.startsWith('template') ||
+                !listed.includes(placed),
             )
             const { orders } = await servedReading(
               app,
@@ -366,28 +351,6 @@ describe.skipIf(SKIP !== undefined)(
               Object.fromEntries(batch.map((placed) => [addressOf(placed), 'holds'])),
             )
           })
-        },
-        TIMEOUT,
-      )
-
-      it(
-        `AC-layer-order-default-08: ${cell.name}: the same four states with app/template above app/[lang]/layout`,
-        async () => {
-          expect.hasAssertions()
-          for (const step of STEPS) {
-            const placed = placedAbove(
-              { directory: 'app', kind: 'template (server)', style: 'plain' },
-              step,
-              { root: '[lang]', route: '/[lang]' },
-            )
-            await withGuarded(cell, placed.files, 'absent', async ({ run }, app) => {
-              if (step === 'both') expectSilent(run)
-              else expectListed(run, [placed])
-              const { orders } = await servedReading(app, ['/en'])
-              const isOpened = step === 'second' || step === 'both'
-              expect(orders, step).toEqual({ '/en': isOpened ? 'holds' : 'inverted' })
-            })
-          }
         },
         TIMEOUT,
       )

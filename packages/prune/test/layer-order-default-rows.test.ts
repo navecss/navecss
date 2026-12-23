@@ -18,6 +18,7 @@ import {
   sharedRows,
 } from './helpers/layer-order-placed-rows-named.ts'
 import { selfOrderingRows } from './helpers/layer-order-placed-rows-own.ts'
+import { slotRows } from './helpers/layer-order-placed-rows-slot.ts'
 import {
   aboveRows,
   countingRows,
@@ -71,6 +72,7 @@ describe('a missing or external stylesheet of an entry is listed under its own r
     e: 'a layer placed ahead of a missing file is the one reason listed',
     f: 'a missing file placed ahead of a layer is the one reason listed',
     g: 'a missing file below all seven changes nothing',
+    h: 'an import with no scheme is external and is listed with its URL',
   })
 })
 
@@ -129,6 +131,10 @@ describe('the listing names each entry that would list the route on its own', ()
   registerRows('AC-layer-order-default-03', namedRows(), {
     a: 'with all seven in the nested layout only the template is named',
     b: 'with all seven in the page the template, the loading and the slot are named',
+    c: 'layouts out of order with some of the seven, a template that completes them, names the template',
+    d: 'a route folder named error is judged as any other',
+    e: 'an inversion of some of the seven stops nothing when only a failure file follows',
+    f: 'a folder name that holds an @ is not a slot',
   })
 
   it.each(SHAPES)(
@@ -197,6 +203,24 @@ describe('an entry of a kind this package has never heard of is judged as a temp
         expect(withQuiet, `${fixture.name} (${shape})`).toEqual(without)
       }
     }
+  })
+})
+
+describe('a slot’s page is judged with the page it is shown beside', () => {
+  registerRows('AC-layer-order-default-27', slotRows(), {
+    a: 'an inverted slot beside a page in order is listed and does not stop',
+    b: 'and beside a page with no stylesheet',
+    c: 'and beside a page that is out of order itself',
+    d: 'a slot that registers overrides only is listed once, with no second listing',
+    e: 'a slot with no stylesheet under a layout with four names prints nothing',
+    f: 'a slot below a root layout in order prints nothing',
+    g: 'a slot with no page of the same URL stops',
+    h: 'a slot beside a page whose manifest cannot be read stops, and that file is named',
+    i: 'a slot whose manifest cannot be read is named, and the route is listed with its page',
+    j: 'the page may be in a route group',
+    k: 'the slot’s page may be in a route group',
+    l: 'a page outside the folder that holds the slot does not set it aside',
+    m: 'two slots that no page shares print one stop',
   })
 })
 

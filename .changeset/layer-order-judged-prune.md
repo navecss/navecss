@@ -20,7 +20,14 @@ A stylesheet that a `template`, boundary or slot shares with a nested layout or 
 longer skipped. So a route that passed in silence can now be warned about, or stop under
 `uncheckedLayerOrder: 'error'`, and a route that stopped can now be warned about instead.
 
-Two false results are gone. With Turbopack, when a root `template` and a nested layout import the
-same stylesheet and it registers all seven first, the nested layout's own order no longer stops the
-build: the route is warned about. With webpack, a Server Component `template` that imports the root
-layout's `globals.css` no longer brings the warning that no App Router route registers all seven.
+A parallel-route slot's page is now judged together with the page it is shown beside, when both have
+the same URL. Before, it was also judged on its own, without that page, so a build whose order was
+right could stop, and one route could be named in two warnings. When the slot's own stylesheet is
+what is out of order, a build that stopped now warns and names the slot, even where that order is
+wrong. Under `uncheckedLayerOrder: 'error'` it still stops.
+
+Two other false results are gone. With Turbopack, when a root `template` and a nested layout import
+the same stylesheet and it registers all seven first, the nested layout's own order no longer stops
+the build: the route is warned about. With webpack, a Server Component `template` that imports the
+root layout's `globals.css` no longer brings the warning that no App Router route registers all
+seven.
