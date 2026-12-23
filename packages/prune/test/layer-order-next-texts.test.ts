@@ -47,7 +47,7 @@ const PER_REASON: readonly {
  */
 const FIXES = {
   nextSomeLayers: "the first import of each one's root layout",
-  nextOtherEntry: "import that stylesheet from the route's layout",
+  nextOtherEntry: "the first import of each route's root layout",
   nextExternalImport: '<link rel="stylesheet"',
   nextMissingFile: 'Run next build again',
   nextUnreadableVersion: 'the first import of your root layout',

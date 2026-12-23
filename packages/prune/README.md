@@ -87,27 +87,37 @@ page is viewed, so it counts such a layer even when its condition is false there
 build whose order holds in the browser. Making `@navecss/core/layers` the first import of the root
 layout clears that too.
 
-Next.js lists a route's stylesheets in files it writes for its own use, not in a documented API,
-so the build stops only on what it could read whole: every stylesheet ahead of the inversion
-exists and imports nothing from another site, every stylesheet comes from the route's layouts or
-its page, and the route registers all seven of Nave's layers. A route read whole whose layers
-keep Nave's order passes, and nothing is printed. A route whose stylesheets all exist,
-import nothing from another site and come from its layouts or its page, and register none of
-Nave's layers, one with no stylesheet included, uses no Nave CSS: it passes, and nothing is
-printed. So does a route whose stylesheets meet the same terms and register only the two token
-layers. For any other route the build warns, in one warning per reason that lists the routes, and
-goes on. Under `uncheckedLayerOrder: 'error'`, it stops instead, as the end of this section says.
-Two of these reasons are worth knowing:
+Next.js lists a route's stylesheets in files it writes for its own use, not in a documented API, so
+the build stops only on what it could read whole: every stylesheet it counts ahead of the inversion
+exists and imports nothing from another site, and the layouts and the page register all seven of
+Nave's layers. A route read whole whose layers keep Nave's order passes, and nothing is printed. A
+route whose stylesheets all exist, import nothing from another site and register none of Nave's
+layers, one with no stylesheet included, uses no Nave CSS: it passes, and nothing is printed. So
+does a route whose stylesheets meet the same terms and register only the two token layers, from its
+layouts or its page. For any other route the build warns, in one warning per reason that lists the
+routes, and goes on. Under `uncheckedLayerOrder: 'error'`, it stops instead, as the end of this
+section says. Two of these reasons are worth knowing:
 
-- A stylesheet from a `template`, a `loading`, `error` or `not-found` boundary or a parallel-route
-  slot, because where Next.js links that stylesheet was not measured. A boundary that brings no
-  stylesheet changes nothing. A template, boundary or slot at the app's root, such as `app/error`
-  or `app/template`, is part of every route, so a stylesheet it brings puts every route here, and
-  the build stops on none.
+- A stylesheet that registers one of Nave's layers, in a `template`, a `loading`, `error` or
+  `not-found` boundary, a parallel-route slot or any other entry that is neither a layout nor the
+  page. A bare `@layer tokens` or `@layer components` counts as one. Next.js links that stylesheet
+  after the layouts above that entry, and the build cannot read where. It is ignored if those
+  layouts register all seven first, outside any condition. So is one that opens with
+  `@import url('@navecss/core/layers');`, if the layouts and the page also register all seven first,
+  or none. Otherwise the warning names the entry, and this clears it: make `@navecss/core/layers`
+  the first import of the root layout. That import does not reach an entry above the root layout, as
+  `app/template` is above `app/(shop)/layout`: open its stylesheet with that `@import` too.
 - An `@import` of another site's stylesheet ahead of Nave's layers, because the build cannot read
   which layers that stylesheet declares. A route that uses no Nave CSS and imports one this way is
-  named too, since the build cannot tell that it registers none. The warning says to load it with
-  a `<link>` in the root layout instead.
+  named too, since the build cannot tell that it registers none. The warning says to load it with a
+  `<link>` in the root layout instead. A file that replaces the root layout, such as `global-error`
+  or an `error` above it, needs that `<link>` itself.
+
+On the terms above, an inversion in a layout or the page stops the build, unless a `template`,
+`loading` or slot stylesheet that registers one of Nave's layers, or that the build cannot read
+whole, may come ahead of it: that route gets the warning. An `error`, `forbidden`, `global-error`,
+`not-found` or `unauthorized` file outside a slot never prevents the stop, because an ordinary page
+load does not link its stylesheet.
 
 If the build cannot read one of the files in which Next.js lists routes' stylesheets, it checks
 none of the routes in that file, whatever CSS they use, and warns once, naming each such file and
@@ -122,6 +132,11 @@ What it does not check:
 
 - The Pages Router. Its recipe is an inline statement in `pages/_document`, which the build does
   not see, so a check would stop a build whose order is right.
+- A page that fails on the server on Next.js 16.5.1, `global-error` and `global-not-found`. The
+  check judges pages whose stylesheets Next.js links. When a page throws or calls `notFound()` with
+  no Suspense boundary above it, Next.js 16.5.1 links none, and the browser adds them in no fixed
+  order; the recipe linked above says how to keep Nave's order there. `global-error` and
+  `global-not-found` are documents of their own, without the root layout.
 - CSS that reaches a page after it loads, on client-side navigation or through `next/dynamic`. The
   build reads each route as it loads on its own, and where Next.js puts that later CSS was not
   measured.
@@ -137,15 +152,7 @@ check does not run. Set that flag in the config `withNave()` wraps: a wrapper ou
 that sets it is not seen. A route handler has no page whose stylesheets Next.js would list, so it
 is not checked and stops nothing: an app whose App Router holds only route handlers passes, with
 that flag set too. An inversion stops the build under both values, and a route that passes in
-silence still passes. The rest of the list above stays unchecked under both: the Pages Router, CSS
-that reaches a page after it loads, and `next dev`.
-
-Under `'error'`, a `template`, boundary or slot at the app's root that brings a stylesheet stops
-every build, since it puts every route under the warning for such stylesheets. Import that
-stylesheet from the root layout as well, after `@navecss/core/layers`; a CSS Module the boundary
-uses for its class names stays imported there too. That stylesheet then loads with the root layout
-on every route. Or give the boundary no stylesheet of its own, and style it with `cx()` or with
-classes from a stylesheet the root layout imports.
+silence still passes. The rest of the list above stays unchecked under both.
 
 An app whose Nave CSS only the Pages Router loads, with App Router pages that load none of it,
 stops too, since no App Router page registers all seven. Import `@navecss/core/layers`, which holds

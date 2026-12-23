@@ -24,6 +24,7 @@ const COPIED = [
   'layer-order',
   'layer-order-manifest-data',
   'layer-order-manifests',
+  'layer-order-placement',
   'layer-order-stops',
   'layer-order-texts',
   'options',

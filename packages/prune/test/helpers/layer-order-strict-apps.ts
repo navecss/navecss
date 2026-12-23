@@ -1,6 +1,6 @@
 /**
  * The apps the real-build rows of `uncheckedLayerOrder` build: a route registering some of Nave's
- * layers, a CSS Module imported by `loading`, apps with a stylesheet in each root boundary, the
+ * layers, a `loading` with a CSS Module that registers one, apps with a stylesheet in each root boundary, the
  * Pages Router apps, and the apps of a build with no record from `@navecss/prune/postcss`. Not a
  * test file and registers no tests. It reaches no browser.
  */
@@ -19,6 +19,13 @@ function withoutRootFiles(app: NextApp): void {
 }
 
 const HEADER = "import { Header } from './header'"
+
+/**
+ * A root layout of `imports` that renders no header.
+ */
+function withoutHeader(imports: readonly string[]): string {
+  return layoutOf(imports).replace('<Header />', '')
+}
 
 /**
  * An app with two root layouts, as route groups: `/` has Nave's CSS, and `/plain` registers the
@@ -43,61 +50,72 @@ export function writeSomeLayers(app: NextApp, isFixed = false): void {
   })
 }
 
-const LOADING_CSS = '.root {\n  color: red;\n}\n'
+/**
+ * A page that opens with Nave's order statement and holds the probes, in `directory`.
+ */
+function navePage(directory: string): string {
+  const up = '../'.repeat(directory.split('/').length - 1) || './'
+  return `import '@navecss/core/layers'\nimport '${up}app.css'\nimport { Header } from '${up}header'\n\nexport default function Page() {\n  return (\n    <main>\n      <Header />\n    </main>\n  )\n}\n`
+}
 
 /**
- * An app whose `/shop` route has a `loading` that imports a CSS Module, or, with `isFixed`, a
- * layout that imports the module in place of `loading`. `module` is the module's text and
- * `layout` the root layout's imports.
+ * The root layout of `/shop`'s app: no Nave stylesheet (`none`), Nave's order statement first
+ * (`layers`), or a stylesheet that registers `overrides` ahead of Nave's layers (`inverted`).
  */
-export function writeShop(
-  app: NextApp,
-  options: { isFixed?: boolean; layout?: readonly string[]; module?: string } = {},
-): void {
-  const { isFixed = false, layout = ["import './app.css'", HEADER], module = LOADING_CSS } = options
-  const loading = isFixed
-    ? 'export default function Loading() {\n  return <p>loading</p>\n}\n'
-    : "import styles from './loading.module.css'\n\nexport default function Loading() {\n  return <p className={styles.root}>loading</p>\n}\n"
-  app.write({
+export type ShopRoot = 'inverted' | 'layers' | 'none'
+
+const SHOP_ROOTS: Readonly<Record<ShopRoot, readonly string[]>> = {
+  inverted: ["import './early.css'", "import './app.css'"],
+  layers: ["import '@navecss/core/layers'"],
+  none: [],
+}
+
+/**
+ * An app whose `/shop` route has a page that opens with Nave's order statement, and a `loading`
+ * that imports a CSS Module registering `components.consumer`. `root` is the root layout.
+ */
+export function shopFiles(root: ShopRoot): Record<string, string> {
+  return {
     ...HEADER_FILES,
-    'app/layout.jsx': layoutOf(layout),
-    'app/shop/page.jsx': PAGE,
-    'app/shop/loading.jsx': loading,
-    'app/shop/loading.module.css': module,
-    ...(isFixed && {
-      'app/shop/layout.jsx':
-        "import './loading.module.css'\n\nexport default function ShopLayout({ children }) {\n  return children\n}\n",
-    }),
-  })
+    'app/early.css': '@layer overrides {\n  .early {\n    color: red;\n  }\n}\n',
+    'app/layout.jsx': withoutHeader(SHOP_ROOTS[root]),
+    'app/shop/page.jsx': navePage('app/shop'),
+    'app/shop/loading.jsx':
+      "import styles from './loading.module.css'\n\nexport default function Loading() {\n  return <p className={styles.root}>loading</p>\n}\n",
+    'app/shop/loading.module.css':
+      '@layer components.consumer {\n  .root {\n    color: red;\n  }\n}\n',
+  }
 }
 
-export const OVERRIDES_MODULE = '@layer overrides {\n  .root {\n    color: red;\n  }\n}\n'
+const ROOT_BOUNDARIES = ['error', 'loading', 'not-found'] as const
 
 /**
- * The root boundaries, each with an id and a class from `style` (`styles.x` of its CSS Module, or
- * a plain class name), and, for the modules, the module's text.
+ * The root boundaries, each with an id and a class of the CSS Module it imports. The class is in
+ * `layer`, or in none.
  */
-function boundaryFiles(kind: 'global' | 'module'): Record<string, string> {
-  const use = kind === 'module' ? '{styles.x}' : '"bx"'
-  const importOf = (file: string): string =>
-    kind === 'module' ? `import styles from './${file}.module.css'\n` : ''
-  const files: Record<string, string> = {
-    'app/error.jsx': `'use client'\n${importOf('error')}\nexport default function Error() {\n  return <p id="b-error" className=${use}>error</p>\n}\n`,
-    'app/loading.jsx': `${importOf('loading')}\nexport default function Loading() {\n  return <p id="b-loading" className=${use}>loading</p>\n}\n`,
-    'app/not-found.jsx': `${importOf('not-found')}\nexport default function NotFound() {\n  return <p id="b-missing" className=${use}>missing</p>\n}\n`,
-  }
-  if (kind === 'module') {
-    for (const name of ['error', 'loading', 'not-found']) {
-      files[`app/${name}.module.css`] = '.x {\n  color: red;\n}\n'
-    }
-  } else {
-    files['app/boundaries.css'] = '.bx {\n  color: red;\n}\n'
-  }
-  return files
+export function rootBoundaryFiles(layer?: string): Record<string, string> {
+  const rule = '.x {\n  color: red;\n}\n'
+  const css = layer === undefined ? rule : `@layer ${layer} {\n${rule}}\n`
+  const use = '{styles.x}'
+  return Object.fromEntries(
+    ROOT_BOUNDARIES.flatMap((name) => [
+      [
+        `app/${name}.jsx`,
+        `${name === 'error' ? "'use client'\n" : ''}import styles from './${name}.module.css'\n\nexport default function Boundary() {\n  return <p id="b-${name}" className=${use}>${name}</p>\n}\n`,
+      ],
+      [`app/${name}.module.css`, css],
+    ]),
+  )
 }
 
-export type Order = 'bad' | 'good'
-export type Move = 'move-1' | 'move-2' | 'written'
+/**
+ * The shapes of a root-boundary app. `quiet-good` and `quiet-bad`: the boundaries' modules register
+ * no layer, and the root layout imports Nave's stylesheets first, or after the probes'.
+ * `registering`: the modules register `components.consumer`, the root layout imports no Nave
+ * stylesheet and each page opens with Nave's order statement. `fixed`: `registering` with that
+ * statement first in the root layout.
+ */
+export type BoundaryShape = 'fixed' | 'quiet-bad' | 'quiet-good' | 'registering'
 export type Size = 'twelve' | 'two'
 
 /**
@@ -117,37 +135,34 @@ export function requestOf(route: string): string {
   return route.replace('[id]', 'x')
 }
 
+const BOUNDARY_ROOTS: Readonly<Record<BoundaryShape, string>> = {
+  fixed: withoutHeader(["import '@navecss/core/layers'"]),
+  'quiet-bad': layoutOf([HEADER, "import './app.css'"]),
+  'quiet-good': layoutOf(["import './app.css'", HEADER]),
+  registering: withoutHeader([]),
+}
+
 /**
- * The files of a root-boundary app (a CSS Module in each of a root `error`, `loading` and
- * `not-found`, each module's class used by its boundary), in the shape a move gives it.
- * `written`: as is. `move-1`: the boundaries as they are, and the root layout imports the same
- * three modules too, after Nave's layers. `move-2`: the boundaries import no stylesheet, and take
- * their class from a stylesheet the root layout imports.
+ * The files of a root-boundary app of the given size: a CSS Module in each of a root `error`,
+ * `loading` and `not-found`, each module's class used by its boundary.
  */
-export function boundaryApp(order: Order, size: Size, move: Move): Record<string, string> {
-  const sheet = ["import './app.css'", HEADER]
-  const imports = order === 'good' ? sheet : [HEADER, "import './app.css'"]
-  const modules = ['error', 'loading', 'not-found'].map((name) => `import './${name}.module.css'`)
-  const extra: Record<Move, string[]> = {
-    'move-1': modules,
-    'move-2': ["import './boundaries.css'"],
-    written: [],
+export function boundaryApp(shape: BoundaryShape, size: Size): Record<string, string> {
+  const isQuiet = shape === 'quiet-bad' || shape === 'quiet-good'
+  const pageIn = (directory: string): string => (isQuiet ? PAGE : navePage(directory))
+  const directories = ['app']
+  if (size === 'two') directories.push('app/about')
+  for (let index = 1; size === 'twelve' && index <= 11; index += 1) {
+    const directory = index === 2 || index === 3 ? `app/(group)/r${index}` : `app/r${index}`
+    directories.push(index === 4 ? `${directory}/[id]` : directory)
   }
-  const layout = [...imports, ...extra[move]]
-  const files: Record<string, string> = {
+  return {
     ...HEADER_FILES,
-    'app/layout.jsx': layoutOf(layout),
-    ...boundaryFiles(move === 'move-2' ? 'global' : 'module'),
+    'app/layout.jsx': BOUNDARY_ROOTS[shape],
+    ...rootBoundaryFiles(isQuiet ? undefined : 'components.consumer'),
+    ...Object.fromEntries(
+      directories.map((directory) => [`${directory}/page.jsx`, pageIn(directory)]),
+    ),
   }
-  if (size === 'two') {
-    files['app/about/page.jsx'] = PAGE
-    return files
-  }
-  for (let index = 1; index <= 11; index += 1) {
-    const dir = index === 2 || index === 3 ? `app/(group)/r${index}` : `app/r${index}`
-    files[`${index === 4 ? `${dir}/[id]` : dir}/page.jsx`] = PAGE
-  }
-  return files
 }
 
 /**
@@ -167,13 +182,6 @@ export function renderingRoutes(): Record<string, string> {
  * The rows of an app whose PostCSS config does not list `@navecss/prune/postcss`.
  */
 export type NoRecordRow = 'a' | 'b' | 'c' | 'd'
-
-/**
- * A root layout of `imports` that renders no header.
- */
-function withoutHeader(imports: readonly string[]): string {
-  return layoutOf(imports).replace('<Header />', '')
-}
 
 /**
  * The CSS of the no-record rows of an App Router app: a route registering only

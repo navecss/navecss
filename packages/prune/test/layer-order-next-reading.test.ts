@@ -53,7 +53,7 @@ const NOT_CHECKED = /the layer order was not checked on/u
  */
 const FIX = {
   some: "the first import of each one's root layout",
-  other: "import that stylesheet from the route's layout",
+  other: "the first import of each route's root layout",
   external: '<link rel="stylesheet"',
   missing: 'Run next build again',
 } as const
@@ -183,23 +183,39 @@ describe('AC-layer-order-guard-15: the whole-reading condition', () => {
     })
 
     it.each([
-      ['template', 'template'],
-      ['loading', 'loading'],
-      ['error', 'error'],
-      ['not-found', 'not-found'],
-      ['a parallel-route slot', '@modal/page'],
+      ['template', 'template', [OVERRIDES_FILE, LAYERS_FILE]],
+      ['loading boundary', 'loading', [OVERRIDES_FILE, LAYERS_FILE]],
+      ['parallel-route slot', '@modal/page', [OVERRIDES_FILE, LAYERS_FILE]],
+      ['error boundary', 'error', [LAYERS_FILE]],
+      ['not-found boundary', 'not-found', [LAYERS_FILE]],
     ])(
-      'AC-layer-order-guard-15: row d, a %s that lists a stylesheet warns and does not fail',
-      async (_kind, name) => {
-        const route = withEntry(routeListing('shop', [OVERRIDES_FILE, LAYERS_FILE]), name, [
-          BOUNDARY_FILE,
-        ])
+      'AC-layer-order-guard-15: row d, a %s whose stylesheet registers a layer warns and does not fail',
+      async (_kind, name, page) => {
+        const route = withEntry(routeListing('shop', page), name, [CONSUMER_FILE])
         const printed = await run(shape, [good(), route])
 
         const warning = expectWarned(printed)
         expect(warning).toContain(`1 App Router route: /shop (app/shop/${name})`)
-        expect(warning).toContain("import that stylesheet from the route's layout")
+        expect(warning).toContain(
+          "Make @navecss/core/layers the first import of each route's root layout.",
+        )
+        expect(warning).toContain(
+          "open that stylesheet with @import url('@navecss/core/layers'); too",
+        )
         expectOnlyFix(warning, 'other')
+      },
+    )
+
+    it.each(['error', 'not-found'])(
+      'AC-layer-order-guard-15: row d, the same %s beside a page out of order fails as row a and lists nothing',
+      async (name) => {
+        const inverted = routeListing('shop', [OVERRIDES_FILE, LAYERS_FILE])
+        const printed = await run(shape, [good(), withEntry(inverted, name, [CONSUMER_FILE])])
+
+        expect(expectStopped(printed, '/shop', 'overrides', OVERRIDES_FILE)).toContain(
+          'the first import of app/layout',
+        )
+        expect(printed.warnings).toEqual([])
       },
     )
 
@@ -214,13 +230,11 @@ describe('AC-layer-order-guard-15: the whole-reading condition', () => {
       )
     })
 
-    it('AC-layer-order-guard-15: row d, a route with no Nave CSS whose loading boundary lists a stylesheet is listed once under the other-entry reason and never stops the build', async () => {
+    it('AC-layer-order-guard-15: row d, a route with no Nave CSS whose loading boundary lists a stylesheet with no layer passes and prints nothing', async () => {
       const route = withEntry(routeListing('shop', [PLAIN_FILE]), 'loading', [BOUNDARY_FILE])
       const printed = await run(shape, [good(), route])
 
-      const warning = expectWarned(printed)
-      expect(warning).toContain(`1 App Router route: /shop (app/shop/loading)`)
-      expectOnlyFix(warning, 'other')
+      expect(printed).toEqual(SILENT)
     })
 
     it('AC-layer-order-guard-15: row m, a route whose only stylesheet opens with an external @import and registers none of the seven warns once with the external reason and never fails', async () => {
@@ -434,7 +448,7 @@ describe('AC-layer-order-guard-15: the whole-reading condition', () => {
           routeListing('lost', [FIRST_FILE, OVERRIDES_FILE, LAYERS_FILE]),
           routeListing('some', [OVERRIDES_FILE, CONSUMER_FILE]),
           withEntry(routeListing('other', [OVERRIDES_FILE, LAYERS_FILE]), 'loading', [
-            BOUNDARY_FILE,
+            CONSUMER_FILE,
           ]),
           routeListing('ext', [EXTERNAL_FILE, LAYERS_FILE]),
         ],
@@ -701,7 +715,7 @@ describe('AC-layer-order-guard-34: a route whose manifest lists no stylesheet pa
   })
 })
 
-describe('AC-layer-order-guard-47: an entry of another kind that lists no stylesheet is ignored', () => {
+describe('AC-layer-order-guard-47: an entry of another kind that lists no stylesheet, or only one that registers none of Nave’s names, is ignored', () => {
   describe.each(SHAPES)('%s keys', (shape) => {
     it.each(['template', 'loading', 'error', 'not-found', '@modal/page'])(
       'AC-layer-order-guard-47: a %s entry with entryCSSFiles [] passes silently',
@@ -714,9 +728,19 @@ describe('AC-layer-order-guard-47: an entry of another kind that lists no styles
     )
 
     it.each(['template', 'loading', 'error', 'not-found', '@modal/page'])(
-      'AC-layer-order-guard-47: control, the same %s entry listing a stylesheet warns once, naming the route and the entry, and does not fail',
+      'AC-layer-order-guard-47: a %s entry whose stylesheet registers no layer passes silently',
       async (name) => {
         const route = withEntry(routeListing('shop', [PLAIN_FILE]), name, [BOUNDARY_FILE])
+        const printed = await run(shape, [good(), route])
+
+        expect(printed).toEqual(SILENT)
+      },
+    )
+
+    it.each(['template', 'loading', 'error', 'not-found', '@modal/page'])(
+      'AC-layer-order-guard-47: control, the same %s entry whose stylesheet registers a layer, ahead of a page that registers all seven, warns once, naming the route and the entry, and does not fail',
+      async (name) => {
+        const route = withEntry(routeListing('shop', [LAYERS_FILE]), name, [CONSUMER_FILE])
         const printed = await run(shape, [good(), route])
 
         const warning = expectWarned(printed)

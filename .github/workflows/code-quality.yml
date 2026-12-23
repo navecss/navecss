@@ -26,9 +26,10 @@ name: code-quality
 # own job, so 60 is about twice that with room for a cold cache, and a row's own budget (up to
 # 900 s) can still end inside the job. `test:build` gets 90: its builds run one after another, its
 # longest recent run took 39 minutes, and a slower runner went past the 45 it had, so 90 is about
-# twice its longest run. `test:browser` gets 60: it runs
-# core's browser files (about 17 minutes) and prune's real Next.js builds read in Chromium, four
-# cells of builds on top of them, so 60 leaves room for both on a cold cache; one hung browser
+# twice its longest run. `test:browser` gets 120: it runs core's browser files (about 17 minutes)
+# and prune's real Next.js builds read in Chromium, four cells of builds on top of them. It took 42
+# of the 60 minutes it had before the rows of a stylesheet outside a route's layouts and page, which
+# are about 250 builds more, so 120 leaves room for them on a cold cache; one hung browser
 # row's own budget (up to twenty minutes for one Astro row) still ends inside the job, so that it
 # fails naming the row, and several hung rows can still outlast it.
 # `scripts-test` gets 20 so that a slowed-down pattern fails on its own scaling assertion rather
@@ -204,7 +205,7 @@ jobs:
     # 1.64.1 downloads needs libicu 74 (Ubuntu 24.04) and will not start without it. Move this
     # when Playwright ships a WebKit for the newer image.
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 

@@ -1,0 +1,1910 @@
+{
+  "base": "cb82f1469509410829685dd2f3b6a66b872db7f4",
+  "script": "sha256-4b5c66ff2075b5387dce5e9fb21f4f4dd0409985cc05e540309a74edaa40d494",
+  "builds": {
+    "row a | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row a | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row a | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row a | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row b | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row b | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row b | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row b | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row c | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row c | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row c | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row c | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row e | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row e | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row e | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row e | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row f | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row f | turbopack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row f | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row f | webpack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row f2 | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row f2 | turbopack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row f2 | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row f2 | webpack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row g | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (static/chunks/good-first.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row g | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (static/chunks/good-first.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row g | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (static/chunks/good-first.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row g | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (static/chunks/good-first.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row h | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row h | turbopack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row h | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row h | webpack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row i | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 3 App Router routes: /one (static/chunks/a1b2.css), /three (static/chunks/a1b2.css), /two (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row i | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 3 App Router routes: /one (static/chunks/a1b2.css), /three (static/chunks/a1b2.css), /two (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row i | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 3 App Router routes: /one (static/chunks/a1b2.css), /three (static/chunks/a1b2.css), /two (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row i | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 3 App Router routes: /one (static/chunks/a1b2.css), /three (static/chunks/a1b2.css), /two (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row j | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /some. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        },
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 2 App Router routes: /gone (static/chunks/a1b2.css), /lost (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row j | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /some. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        },
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 2 App Router routes: /gone (static/chunks/a1b2.css), /lost (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 2 problems, listed above.",
+        "stack": "Nave stopped the build: 2 problems, listed above."
+      }
+    },
+    "row j | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /some. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        },
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 2 App Router routes: /gone (static/chunks/a1b2.css), /lost (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row j | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /some. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        },
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 2 App Router routes: /gone (static/chunks/a1b2.css), /lost (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 2 problems, listed above.",
+        "stack": "Nave stopped the build: 2 problems, listed above."
+      }
+    },
+    "row k | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row k | turbopack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row k | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row k | webpack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row l | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row l | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row l | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row l | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row m | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row m | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row m | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row m | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row m2 | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row m2 | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row m2 | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row m2 | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row m3 missing | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row m3 missing | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row m3 missing | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row m3 missing | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (static/chunks/a1b2.css). Next.js lists a stylesheet for each that is not in .next, ahead of Nave's layers if the route uses them at all, so the build cannot read the order past it. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Run next build again, and if this repeats, report it to @navecss/prune with this output and your Next.js version. Meanwhile, uncheckedLayerOrder: 'warn' lets the build pass with this as a warning. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row m3 external | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row m3 external | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "row m3 external | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "row m3 external | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop (https://fonts.example.com/inter.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "every route in order | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "every route in order | turbopack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "every route in order | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "every route in order | webpack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "an inverted route beside one that registers some layers | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /b. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        },
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /a are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "an inverted route beside one that registers some layers | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /a are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        },
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /b. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 2 problems, listed above.",
+        "stack": "Nave stopped the build: 2 problems, listed above."
+      }
+    },
+    "an inverted route beside one that registers some layers | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on 1 App Router route: /b. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        },
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /a are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "an inverted route beside one that registers some layers | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /a are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        },
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /b. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 2 problems, listed above.",
+        "stack": "Nave stopped the build: 2 problems, listed above."
+      }
+    },
+    "an inverted route under experimental.inlineCss | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "an inverted route under experimental.inlineCss | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on any App Router route: this config sets experimental.inlineCss, and with it the check does not run. The check is built for the stylesheets the App Router links, and with this option, which Next.js marks experimental, Next.js writes their CSS into the page inside <style> instead of linking them. Remove experimental.inlineCss, or set uncheckedLayerOrder: 'warn', under which the check does not run and prints nothing. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "an inverted route under experimental.inlineCss | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "an inverted route under experimental.inlineCss | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on any App Router route: this config sets experimental.inlineCss, and with it the check does not run. The check is built for the stylesheets the App Router links, and with this option, which Next.js marks experimental, Next.js writes their CSS into the page inside <style> instead of linking them. Remove experimental.inlineCss, or set uncheckedLayerOrder: 'warn', under which the check does not run and prints nothing. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "a manifest that cannot be read | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on the App Router routes in 1 file under .next that the build could not read: server/app/shop/page_client-reference-manifest.js. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Report it to @navecss/prune with this output: this build ran Next.js 16.2.0. Nothing checks the order on those routes: keep @navecss/core/layers the first import of each root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "a manifest that cannot be read | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on the App Router routes in 1 file under .next from which the build could read no route: server/app/shop/page_client-reference-manifest.js. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Report it to @navecss/prune with this output: this build ran Next.js 16.2.0. Until a release of @navecss/prune reads files like these, builds on Next.js 16.2.0 stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order on those routes: keep @navecss/core/layers the first import of each App Router root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "a manifest that cannot be read | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): the layer order was not checked on the App Router routes in 1 file under .next that the build could not read: server/app/shop/page_client-reference-manifest.js. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Report it to @navecss/prune with this output: this build ran Next.js 16.2.0. Nothing checks the order on those routes: keep @navecss/core/layers the first import of each root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "a manifest that cannot be read | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on the App Router routes in 1 file under .next from which the build could read no route: server/app/shop/page_client-reference-manifest.js. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Report it to @navecss/prune with this output: this build ran Next.js 16.2.0. Until a release of @navecss/prune reads files like these, builds on Next.js 16.2.0 stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order on those routes: keep @navecss/core/layers the first import of each App Router root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "lists that read as empty, with atoms | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers, so the order was checked on no App Router route. If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report. Otherwise, the layer order could not be read for Next.js 16.2.0: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "lists that read as empty, with atoms | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the order was checked on no App Router route: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers. If the build also stopped on App Router files it could not read, start there: the routes in them were not read at all. If only your Pages Router loads Nave's CSS, and no App Router route does, import @navecss/core/layers first in each App Router root layout: every App Router page then registers all seven, and this stop no longer applies. Otherwise, the layer order could not be read for Next.js 16.2.0: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, builds on it stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "lists that read as empty, with atoms | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.warn",
+          "text": "withNave(): this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers, so the order was checked on no App Router route. If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report. Otherwise, the layer order could not be read for Next.js 16.2.0: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "lists that read as empty, with atoms | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the order was checked on no App Router route: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers. If the build also stopped on App Router files it could not read, start there: the routes in them were not read at all. If only your Pages Router loads Nave's CSS, and no App Router route does, import @navecss/core/layers first in each App Router root layout: every App Router page then registers all seven, and this stop no longer applies. Otherwise, the layer order could not be read for Next.js 16.2.0: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, builds on it stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "the Pages Router alone | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "the Pages Router alone | turbopack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "the Pages Router alone | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "the Pages Router alone | webpack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "no record, with atoms | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): no record from @navecss/prune/postcss in this build, so no atom was trimmed and no cx() call was checked. In your PostCSS config's plugins, put '@navecss/prune/postcss': {} in place of '@navecss/core/postcss', or add it if neither is there."
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "no record, with atoms | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): no record from @navecss/prune/postcss in this build, so no atom was trimmed and no cx() call was checked. In your PostCSS config's plugins, put '@navecss/prune/postcss': {} in place of '@navecss/core/postcss', or add it if neither is there."
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "no record, with atoms | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): no record from @navecss/prune/postcss in this build, so no atom was trimmed and no cx() call was checked. In your PostCSS config's plugins, put '@navecss/prune/postcss': {} in place of '@navecss/core/postcss', or add it if neither is there."
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "no record, with atoms | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): no record from @navecss/prune/postcss in this build, so no atom was trimmed and no cx() call was checked. In your PostCSS config's plugins, put '@navecss/prune/postcss': {} in place of '@navecss/core/postcss', or add it if neither is there."
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "no record and no atom, some layers | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "no record and no atom, some layers | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "no record and no atom, some layers | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "no record and no atom, some layers | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /shop. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "no record and no atom, inverted | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "no record and no atom, inverted | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "no record and no atom, inverted | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "no record and no atom, inverted | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the layers on route /shop are out of Nave's order: @layer overrides is registered in static/chunks/overrides.css before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "no record and no CSS of Nave | turbopack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "no record and no CSS of Nave | turbopack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "no record and no CSS of Nave | webpack | default": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "no record and no CSS of Nave | webpack | opt-in": {
+      "calls": [],
+      "outcome": {
+        "kind": "resolved"
+      }
+    },
+    "options other than the recorded ones | turbopack | default": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the options given to withNave() changed after @navecss/prune/postcss read them, so this build cannot tell whether the atoms it ships match them. Delete .next/cache and run next build again."
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "options other than the recorded ones | turbopack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the options given to withNave() changed after @navecss/prune/postcss read them, so this build cannot tell whether the atoms it ships match them. Delete .next/cache and run next build again."
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "options other than the recorded ones | webpack | default": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the options given to withNave() changed after @navecss/prune/postcss read them, so this build cannot tell whether the atoms it ships match them. Delete .next/cache and run next build again."
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    },
+    "options other than the recorded ones | webpack | opt-in": {
+      "calls": [
+        {
+          "channel": "console.error",
+          "text": "withNave(): the options given to withNave() changed after @navecss/prune/postcss read them, so this build cannot tell whether the atoms it ships match them. Delete .next/cache and run next build again."
+        }
+      ],
+      "outcome": {
+        "kind": "threw",
+        "message": "Nave stopped the build: 1 problem, listed above.",
+        "stack": "Nave stopped the build: 1 problem, listed above."
+      }
+    }
+  },
+  "apps": {
+    "good | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "good | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "good | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "good | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "good | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "good | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "good | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "good | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "jsfirst | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "jsfirst | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "jsfirst | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "jsfirst | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "jsfirst | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "jsfirst | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "jsfirst | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "jsfirst | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "tokensfirst | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "tokensfirst | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "tokensfirst | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "tokensfirst | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "tokensfirst | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "tokensfirst | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "tokensfirst | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "tokensfirst | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "coreonly | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "coreonly | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "coreonly | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "coreonly | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "coreonly | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "coreonly | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "coreonly | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "coreonly | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "pagecss | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "pagecss | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "pagecss | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "pagecss | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "pagecss | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "pagecss | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "pagecss | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "pagecss | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "nested | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "nested | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "nested | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "nested | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "nested | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "nested | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "nested | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "nested | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "other | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "other | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "other | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "other | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "other | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "other | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "other | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "other | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "bad | turbopack, newest | default": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad | turbopack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad | webpack, newest | default": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad | webpack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad | turbopack, 16.2.0 | default": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad | turbopack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad | webpack, 16.2.0 | default": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad | webpack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "group | turbopack, newest | default": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/(shop)/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "group | turbopack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/(shop)/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "group | webpack, newest | default": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/(shop)/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "group | webpack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/(shop)/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "group | turbopack, 16.2.0 | default": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/(shop)/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "group | turbopack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/(shop)/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "group | webpack, 16.2.0 | default": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/(shop)/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "group | webpack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): the layers on route / are out of Nave's order: @layer overrides is registered in <sheet> before Nave's layers are. Make @navecss/core/layers, or a stylesheet that opens with @import url('@navecss/core/layers');, the first import of app/(shop)/layout. An inline <style> does not fix this: on the App Router, Next.js places its stylesheets ahead of it. Or open each stylesheet of yours that declares @layer overrides with @import url('@navecss/core/layers');. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "boundaries with no CSS | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "boundaries with no CSS | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "boundaries with no CSS | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "boundaries with no CSS | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "boundaries with no CSS | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "boundaries with no CSS | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "boundaries with no CSS | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "boundaries with no CSS | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "bad under experimental.inlineCss | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "bad under experimental.inlineCss | turbopack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on any App Router route: this config sets experimental.inlineCss, and with it the check does not run. The check is built for the stylesheets the App Router links, and with this option, which Next.js marks experimental, Next.js writes their CSS into the page inside <style> instead of linking them. Remove experimental.inlineCss, or set uncheckedLayerOrder: 'warn', under which the check does not run and prints nothing. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad under experimental.inlineCss | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "bad under experimental.inlineCss | webpack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on any App Router route: this config sets experimental.inlineCss, and with it the check does not run. The check is built for the stylesheets the App Router links, and with this option, which Next.js marks experimental, Next.js writes their CSS into the page inside <style> instead of linking them. Remove experimental.inlineCss, or set uncheckedLayerOrder: 'warn', under which the check does not run and prints nothing. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad under experimental.inlineCss | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "bad under experimental.inlineCss | turbopack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on any App Router route: this config sets experimental.inlineCss, and with it the check does not run. The check is built for the stylesheets the App Router links, and with this option, which Next.js marks experimental, Next.js writes their CSS into the page inside <style> instead of linking them. Remove experimental.inlineCss, or set uncheckedLayerOrder: 'warn', under which the check does not run and prints nothing. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "bad under experimental.inlineCss | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "bad under experimental.inlineCss | webpack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on any App Router route: this config sets experimental.inlineCss, and with it the check does not run. The check is built for the stylesheets the App Router links, and with this option, which Next.js marks experimental, Next.js writes their CSS into the page inside <style> instead of linking them. Remove experimental.inlineCss, or set uncheckedLayerOrder: 'warn', under which the check does not run and prints nothing. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "the Pages Router loads Nave’s CSS and the App Router none | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers, so the order was checked on no App Router route. If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report. Otherwise, the layer order could not be read for Next.js 16.5.1: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+      ],
+      "stdout": []
+    },
+    "the Pages Router loads Nave’s CSS and the App Router none | turbopack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the order was checked on no App Router route: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers. If the build also stopped on App Router files it could not read, start there: the routes in them were not read at all. If only your Pages Router loads Nave's CSS, and no App Router route does, import @navecss/core/layers first in each App Router root layout: every App Router page then registers all seven, and this stop no longer applies. Otherwise, the layer order could not be read for Next.js 16.5.1: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, builds on it stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "the Pages Router loads Nave’s CSS and the App Router none | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers, so the order was checked on no App Router route. If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report. Otherwise, the layer order could not be read for Next.js 16.5.1: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+      ],
+      "stdout": []
+    },
+    "the Pages Router loads Nave’s CSS and the App Router none | webpack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the order was checked on no App Router route: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers. If the build also stopped on App Router files it could not read, start there: the routes in them were not read at all. If only your Pages Router loads Nave's CSS, and no App Router route does, import @navecss/core/layers first in each App Router root layout: every App Router page then registers all seven, and this stop no longer applies. Otherwise, the layer order could not be read for Next.js 16.5.1: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, builds on it stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "the Pages Router loads Nave’s CSS and the App Router none | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers, so the order was checked on no App Router route. If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report. Otherwise, the layer order could not be read for Next.js 16.2.0: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+      ],
+      "stdout": []
+    },
+    "the Pages Router loads Nave’s CSS and the App Router none | turbopack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the order was checked on no App Router route: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers. If the build also stopped on App Router files it could not read, start there: the routes in them were not read at all. If only your Pages Router loads Nave's CSS, and no App Router route does, import @navecss/core/layers first in each App Router root layout: every App Router page then registers all seven, and this stop no longer applies. Otherwise, the layer order could not be read for Next.js 16.2.0: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, builds on it stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "the Pages Router loads Nave’s CSS and the App Router none | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers, so the order was checked on no App Router route. If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report. Otherwise, the layer order could not be read for Next.js 16.2.0: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+      ],
+      "stdout": []
+    },
+    "the Pages Router loads Nave’s CSS and the App Router none | webpack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the order was checked on no App Router route: this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers. If the build also stopped on App Router files it could not read, start there: the routes in them were not read at all. If only your Pages Router loads Nave's CSS, and no App Router route does, import @navecss/core/layers first in each App Router root layout: every App Router page then registers all seven, and this stop no longer applies. Otherwise, the layer order could not be read for Next.js 16.2.0: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, builds on it stop here; uncheckedLayerOrder: 'warn' lets them pass with this as a warning, and nothing then checks the order: keep @navecss/core/layers the first import of each App Router root layout. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "the Pages Router alone | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "the Pages Router alone | turbopack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "the Pages Router alone | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "the Pages Router alone | webpack, newest | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "the Pages Router alone | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "the Pages Router alone | turbopack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "the Pages Router alone | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "the Pages Router alone | webpack, 16.2.0 | opt-in": {
+      "exit": 0,
+      "stderr": [],
+      "stdout": []
+    },
+    "an external stylesheet ahead of the layers | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): the layer order was not checked on 1 App Router route: / (<external>/ext.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+      ],
+      "stdout": []
+    },
+    "an external stylesheet ahead of the layers | turbopack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: / (<external>/ext.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "an external stylesheet ahead of the layers | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): the layer order was not checked on 1 App Router route: / (<external>/ext.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+      ],
+      "stdout": []
+    },
+    "an external stylesheet ahead of the layers | webpack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: / (<external>/ext.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "an external stylesheet ahead of the layers | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): the layer order was not checked on 1 App Router route: / (<external>/ext.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+      ],
+      "stdout": []
+    },
+    "an external stylesheet ahead of the layers | turbopack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: / (<external>/ext.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "an external stylesheet ahead of the layers | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): the layer order was not checked on 1 App Router route: / (<external>/ext.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs"
+      ],
+      "stdout": []
+    },
+    "an external stylesheet ahead of the layers | webpack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: / (<external>/ext.css). Each imports a stylesheet from another site with an @import ahead of Nave's layers, if the route uses them at all, and the build cannot read which layers that stylesheet declares. Next.js can move such an @import above @navecss/core/layers and the order statement, whatever order your CSS writes them in. Load that stylesheet with <link rel=\"stylesheet\" href=\"...\"> in the root layout's <head> instead of the @import: Next.js renders it after its own stylesheets, and the build then checks the route. See \"Layer order on Next.js\" in the @navecss/core README: https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "a route that registers some layers | turbopack, newest | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): the layer order was not checked on 1 App Router route: /plain. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+      ],
+      "stdout": []
+    },
+    "a route that registers some layers | turbopack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /plain. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "a route that registers some layers | webpack, newest | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): the layer order was not checked on 1 App Router route: /plain. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+      ],
+      "stdout": []
+    },
+    "a route that registers some layers | webpack, newest | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /plain. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "a route that registers some layers | turbopack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): the layer order was not checked on 1 App Router route: /plain. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+      ],
+      "stdout": []
+    },
+    "a route that registers some layers | turbopack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /plain. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    },
+    "a route that registers some layers | webpack, 16.2.0 | default": {
+      "exit": 0,
+      "stderr": [
+        "withNave(): the layer order was not checked on 1 App Router route: /plain. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list a route's stylesheets, so the build stops only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order"
+      ],
+      "stdout": []
+    },
+    "a route that registers some layers | webpack, 16.2.0 | opt-in": {
+      "exit": 1,
+      "stderr": [
+        "withNave(): with uncheckedLayerOrder: 'error', the build stops because the layer order was not checked on 1 App Router route: /plain. Their stylesheets, as Next.js lists them, register some of Nave's seven layers and not all, and a list like that may not be whole. Next.js does not document the files that list an App Router route's stylesheets, so the build checks the order only on a list it read whole. Make @navecss/core/layers the first import of each one's root layout: the order then holds, and the build checks it. See \"Layer order\" in the @navecss/prune README: https://github.com/navecss/navecss/tree/main/packages/prune#layer-order",
+        "⨯ Failed to run runAfterProductionCompile: Nave stopped the build: 1 problem, listed above.",
+        "[Error: Nave stopped the build: 1 problem, listed above.]"
+      ],
+      "stdout": []
+    }
+  }
+}

@@ -20,6 +20,7 @@ import {
   layoutOf,
   PLAIN_CONFIG,
 } from '../helpers/layer-order-next-apps.ts'
+import { shopFiles } from '../helpers/layer-order-strict-apps.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { endedBy, isStopBuild } from '../helpers/next-stop.ts'
@@ -224,35 +225,6 @@ describe.skipIf(SKIP !== undefined)(
   },
 )
 
-const SHOP_PAGE = 'export default function Page() {\n  return <main />\n}\n'
-const LOADING_CSS = '.root {\n  color: red;\n}\n'
-const LOADING = (isImporting: boolean): string =>
-  `${isImporting ? "import styles from './loading.module.css'\n\n" : ''}export default function Loading() {\n  return <p${isImporting ? ' className={styles.root}' : ''}>loading</p>\n}\n`
-
-/**
- * An app whose `/shop` route has a `loading` that imports a CSS Module, or, when `isFixed`, a
- * layout that imports it in place of `loading`. The root layout is `layout`, and `module` is the
- * CSS Module's text.
- */
-function shopFiles(options: {
-  isFixed: boolean
-  layout: readonly string[]
-  module: string
-}): Record<string, string> {
-  const { isFixed, layout, module } = options
-  return {
-    ...HEADER_FILES,
-    'app/layout.jsx': layoutOf(layout),
-    'app/shop/page.jsx': SHOP_PAGE,
-    'app/shop/loading.jsx': LOADING(!isFixed),
-    'app/shop/loading.module.css': module,
-    ...(isFixed && {
-      'app/shop/layout.jsx':
-        "import './loading.module.css'\n\nexport default function ShopLayout({ children }) {\n  return children\n}\n",
-    }),
-  }
-}
-
 describe.skipIf(SKIP !== undefined)(
   `AC-layer-order-guard-41: the fixes the Next warnings print make the warning go away${suffix}`,
   () => {
@@ -303,14 +275,9 @@ describe.skipIf(SKIP !== undefined)(
       )
 
       it(
-        `AC-layer-order-guard-41: ${cell.name}: (b) a CSS Module imported by loading warns once, and the same module imported from the route's layout clears it`,
+        `AC-layer-order-guard-41: ${cell.name}: (b) a loading CSS Module that registers components.consumer, under a root layout with no Nave stylesheet, warns once, and Nave's layers first in the root layout clears it`,
         async () => {
-          const layout = ["import './app.css'", HEADER]
-          const as = await buildWith(
-            cell,
-            shopFiles({ isFixed: false, layout, module: LOADING_CSS }),
-            false,
-          )
+          const as = await buildWith(cell, shopFiles('none'), false)
           expect(as.code, as.output).toBe(0)
           const lines = checkLines(as.output)
           expect(lines, as.output).toHaveLength(1)
@@ -318,12 +285,7 @@ describe.skipIf(SKIP !== undefined)(
             'the layer order was not checked on 1 App Router route: /shop (app/shop/loading)',
           )
 
-          const fixed = await buildWith(
-            cell,
-            shopFiles({ isFixed: true, layout, module: LOADING_CSS }),
-            true,
-            '/shop',
-          )
+          const fixed = await buildWith(cell, shopFiles('layers'), true, '/shop')
           expect(fixed.code, fixed.output).toBe(0)
           expect(hasCheckOutput(fixed.output), fixed.output).toBe(false)
           expect(fixed.verdict).toBe('holds')
@@ -332,31 +294,16 @@ describe.skipIf(SKIP !== undefined)(
       )
 
       it(
-        `AC-layer-order-guard-41: ${cell.name}: control: a loading CSS Module that registers overrides warns as written, and after the fix fails the build as an inversion`,
+        `AC-layer-order-guard-41: ${cell.name}: control: a root layout that registers overrides ahead of Nave's layers, under the same loading, fails the build as an inversion`,
         async () => {
-          const module = '@layer overrides {\n  .root {\n    color: red;\n  }\n}\n'
-          const layout = ["import './app.css'", HEADER]
-          const as = await buildWith(cell, shopFiles({ isFixed: false, layout, module }), false)
-          expect(as.code, as.output).toBe(0)
-          expect(checkLines(as.output), as.output).toHaveLength(1)
-          expect(checkLines(as.output)[0]).toContain('app/shop/loading')
-
-          // The fix hands the route to the check: the module is imported by the root layout,
-          // ahead of Nave's layers, where the check reads it whole.
-          const files = {
-            ...shopFiles({ isFixed: true, layout, module }),
-            'app/layout.jsx': layoutOf([
-              "import './shop/loading.module.css'",
-              "import './app.css'",
-              HEADER,
-            ]),
-          }
-          const fixed = await buildWith(cell, files, false)
-          expect(isStopBuild(fixed, cell), `${endedBy(fixed)}\n${fixed.output}`).toBe(true)
-          expect(checkLines(fixed.output)[0]).toContain('@layer overrides is registered in')
-          const display = await browserOf(cell, files)
-          // The overrides probe sits in the layer the module registered first, so it loses.
-          expect(display.overrides).toBe('none')
+          const run = await buildWith(cell, shopFiles('inverted'), false)
+          expect(isStopBuild(run, cell), `${endedBy(run)}\n${run.output}`).toBe(true)
+          const lines = checkLines(run.output)
+          expect(lines[0]).toContain('@layer overrides is registered in')
+          expect(lines.some((line) => line.includes('the layers on route /shop are out of'))).toBe(
+            true,
+          )
+          expect(run.output).not.toContain('the layer order was not checked')
         },
         TIMEOUT,
       )

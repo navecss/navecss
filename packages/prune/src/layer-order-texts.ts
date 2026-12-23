@@ -53,12 +53,15 @@ export function nextSomeLayers(routes: readonly string[]): string {
 }
 
 /**
- * Next, one warning per reason: a stylesheet from an entry that is not a layout or the page. Each
- * route is listed with the entry, such as `/shop (app/shop/loading)`. An entry that lists no
- * stylesheet is ignored, whatever its kind, so it never puts a route here.
+ * Next, one warning per reason: an entry that is neither a layout nor the page has a stylesheet that
+ * registers one of Nave's names or their parents, and the layouts above the entry do not register
+ * all seven first, outside any condition. Each route is listed with every entry that would put it
+ * here alone, such as `/shop (app/shop/loading)`. An entry whose stylesheet is missing or imports
+ * from another site is listed under that reason instead. An entry above the root layout needs both
+ * fixes, since the first one alone does not reach it.
  */
 export function nextOtherEntry(routes: readonly string[]): string {
-  return `withNave(): the layer order was not checked on ${routesOf(routes)}. Each has a stylesheet from a template, a loading, error or not-found boundary, or a parallel-route slot, and where Next.js links such a stylesheet is not known to this package, so it checks only routes whose stylesheets all come from their layouts and page. To have one checked, import that stylesheet from the route's layout instead. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+  return `withNave(): the layer order was not checked on ${routesOf(routes)}. Each entry beside a route is neither a layout nor the page, and has a stylesheet that registers one of Nave's layers (a bare @layer tokens or @layer components counts). The layouts above that entry, if any, do not register all seven first, outside any condition, so the order can depend on where Next.js links that stylesheet, which the build cannot read. Make @navecss/core/layers the first import of each route's root layout. If the entry is above the root layout, as app/template is above app/(shop)/layout, open that stylesheet with @import url('@navecss/core/layers'); too. The stylesheet then cannot change the order, and the build checks the route. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 }
 
 /**

@@ -107,6 +107,29 @@ const EXCLUSION_FACTS: readonly Fact[] = [
     drop: '- The Pages Router. Its recipe is an inline statement in `pages/_document`, which the build does\n  not see, so a check would stop a build whose order is right.\n',
   },
   {
+    name: 'a page that fails on the server on Next.js 16.5.1, with the reason',
+    isPresent: (section) =>
+      hasBlock(
+        section,
+        'a page that fails on the server on next.js 16.5.1',
+        'judges pages whose stylesheets next.js links',
+        'next.js 16.5.1 links none',
+      ),
+    drop: '- A page that fails on the server on Next.js 16.5.1, `global-error` and `global-not-found`. The\n  check judges pages whose stylesheets Next.js links. ',
+  },
+  {
+    name: '`global-error`, with the reason',
+    isPresent: (section) =>
+      hasBlock(section, '`global-error`', 'documents of their own, without the root layout'),
+    drop: '`global-error` and\n  `global-not-found` are documents of their own, without the root layout.',
+  },
+  {
+    name: '`global-not-found`, with the reason',
+    isPresent: (section) =>
+      hasBlock(section, '`global-not-found`', 'documents of their own, without the root layout'),
+    drop: '`global-error` and\n  `global-not-found` are documents of their own, without the root layout.',
+  },
+  {
     name: 'client-side navigation, with the reason',
     isPresent: (section) =>
       hasBlock(section, 'client-side navigation', 'after it loads', 'was not measured'),
@@ -211,17 +234,24 @@ const CHECK_FACTS: readonly Fact[] = [
     drop: "Next.js lists a route's stylesheets in files it writes for its own use, not in a documented API,\nso the build stops only on what it could read whole: ",
   },
   {
-    name: 'a route whose stylesheets all exist, import nothing from another site and come from its layouts or page, and register none of Nave’s layers, or only the two token layers, passes and prints nothing',
+    name: 'a route read whole whose layers keep the order passes and prints nothing',
     isPresent: (section) =>
       hasBlock(
         section,
-        'a route whose stylesheets all exist',
-        'come from its layouts or its page, and register none of',
-        'uses no nave css',
-        'it passes, and nothing is printed',
-        'meet the same terms and register only the two token layers',
+        "a route read whole whose layers keep nave's order passes, and nothing is printed",
       ),
-    drop: "A route whose stylesheets all exist,\nimport nothing from another site and come from its layouts or its page, and register none of\nNave's layers, one with no stylesheet included, uses no Nave CSS: it passes, and nothing is\nprinted. So does a route whose stylesheets meet the same terms and register only the two token\nlayers. ",
+    drop: "A route read whole whose layers keep Nave's order passes, and nothing is printed. ",
+  },
+  {
+    name: 'a route whose stylesheets all exist, import nothing from another site and register none of Nave’s layers, or only the two token layers from its layouts or page, passes and prints nothing',
+    isPresent: (section) =>
+      hasBlock(
+        section,
+        'route whose stylesheets all exist, import nothing from another site and register none of',
+        'uses no nave css: it passes, and nothing is printed',
+        'meet the same terms and register only the two token layers, from its layouts or its page',
+      ),
+    drop: "A\nroute whose stylesheets all exist, import nothing from another site and register none of Nave's\nlayers, one with no stylesheet included, uses no Nave CSS: it passes, and nothing is printed. So\ndoes a route whose stylesheets meet the same terms and register only the two token layers, from its\nlayouts or its page. ",
   },
   {
     name: 'any other route warns, one warning per reason that lists the routes',
@@ -230,30 +260,54 @@ const CHECK_FACTS: readonly Fact[] = [
     drop: 'For any other route the build warns, in one warning\nper reason that lists the routes, and goes on. ',
   },
   {
-    name: 'the reason: a stylesheet from a template, loading, error or not-found boundary or a parallel-route slot',
+    name: 'the reason: a stylesheet that registers a layer of Nave’s, in a template, a boundary, a slot or any other entry, whose place the build cannot read',
     isPresent: (section) =>
       hasBlock(
         section,
+        "a stylesheet that registers one of nave's layers",
         '`template`',
         '`loading`',
         '`error`',
         '`not-found`',
         'parallel-route slot',
-        'was not measured',
+        'neither a layout nor the page',
+        'after the layouts above that entry, and the build cannot read where',
       ),
-    drop: '- A stylesheet from a `template`, a `loading`, `error` or `not-found` boundary or a parallel-route\n  slot, because where Next.js links that stylesheet was not measured. A boundary that brings no\n  stylesheet changes nothing.\n',
+    drop: 'Next.js links that stylesheet\n  after the layouts above that entry, and the build cannot read where. ',
   },
   {
-    name: 'a template, boundary or slot at the app’s root puts every route under that reason, and the build stops on none',
+    name: 'the two cases in which that stylesheet is ignored',
     isPresent: (section) =>
       hasBlock(
         section,
-        "at the app's root",
-        'is part of every route',
-        'puts every route here',
-        'the build stops on none',
+        'it is ignored if those layouts register all seven first, outside any condition',
+        "so is one that opens with `@import url('@navecss/core/layers');`",
+        'if the layouts and the page also register all seven first, or none',
       ),
-    drop: "A template, boundary or slot at the app's root, such as `app/error`\n  or `app/template`, is part of every route, so a stylesheet it brings puts every route here, and\n  the build stops on none.",
+    drop: 'It is ignored if those\n  layouts register all seven first, outside any condition. ',
+  },
+  {
+    name: 'the fix, and its second half for an entry above the root layout',
+    isPresent: (section) =>
+      hasBlock(
+        section,
+        'the warning names the entry, and this clears it: make `@navecss/core/layers` the first import of the root layout',
+        'does not reach an entry above the root layout',
+        'open its stylesheet with that `@import` too',
+      ),
+    drop: 'That import does not reach an entry above the root layout, as\n  `app/template` is above `app/(shop)/layout`: open its stylesheet with that `@import` too.',
+  },
+  {
+    name: 'which entries can keep an inversion a warning, and which never do',
+    isPresent: (section) =>
+      hasBlock(
+        section,
+        'an inversion in a layout or the page stops the build, unless',
+        'may come ahead of it: that route gets the warning',
+        'outside a slot never prevents the stop',
+        'an ordinary page load does not link its stylesheet',
+      ),
+    drop: 'An `error`, `forbidden`, `global-error`,\n`not-found` or `unauthorized` file outside a slot never prevents the stop, because an ordinary page\nload does not link its stylesheet.',
   },
   {
     name: 'the reason: an @import of another site’s stylesheet ahead of Nave’s layers, with the <link> fix',
@@ -394,7 +448,7 @@ describe('AC-layer-order-guard-23 (prune README): the exclusions and the residua
     expect(residualProblems(moved)).toContain('the residual, right after it')
   })
 
-  it('states the five Next.js exclusions, each with its reason', () => {
+  it('states each Next.js exclusion, each with its reason', () => {
     expect(problemsOf(EXCLUSION_FACTS, section)).toEqual([])
   })
 
@@ -435,9 +489,17 @@ const BEHAVIOUR_ROWS: readonly (readonly [RegExp, string])[] = [
 
 /**
  * What the docs name that no behaviour row shows. The test lists them: client-side navigation,
- * `next/dynamic` and CSS a page's scripts add after it loads.
+ * `next/dynamic`, CSS a page's scripts add after it loads, a page that fails on the server on
+ * Next.js 16.5.1, `global-error` and `global-not-found`.
  */
-const DOCS_ONLY = ['client-side navigation', '`next/dynamic`', "page's scripts add after it loads"]
+const DOCS_ONLY = [
+  'client-side navigation',
+  '`next/dynamic`',
+  "page's scripts add after it loads",
+  'a page that fails on the server on next.js 16.5.1',
+  '`global-error`',
+  '`global-not-found`',
+]
 
 const DOCS_ONLY_ROW = 'docs only'
 
@@ -465,9 +527,10 @@ function testTitles(): string[] {
 }
 
 describe('AC-layer-order-guard-24 (Next.js rows): each exclusion is shown as behaviour or listed as docs only', () => {
-  it('the list holds four items, and each has a behaviour row or is docs only', () => {
+  it('the list holds five items, and each has a behaviour row or is docs only', () => {
     expect(notCheckedItems(section).map((item) => subjectOf(item))).toEqual([
       'AC-layer-order-guard-17',
+      DOCS_ONLY_ROW,
       DOCS_ONLY_ROW,
       'AC-layer-order-guard-36',
       'AC-layer-order-guard-39',

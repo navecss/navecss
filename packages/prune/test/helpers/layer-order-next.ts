@@ -154,6 +154,15 @@ export async function nextBuild(build: BuildSpec): Promise<Project> {
   const project = makeProject({ 'app/page.tsx': pageCalling("'flex'") }, build.directory)
   const result = await runAtomic(project, [], { options: OPTIONS })
   writeBuildCss(project, result.css)
+  writeBuilt(project, build)
+  return project
+}
+
+/**
+ * Writes what the build writes for its routes: the stylesheets of `SHEETS` with its own over them,
+ * the manifest of each route, and the `next` the project resolves.
+ */
+export function writeBuilt(project: Project, build: BuildSpec): void {
   const sheets = Object.entries({ ...SHEETS, ...build.sheets })
   for (const [file, text] of sheets) writeBuildFile(project, file, text)
   for (const route of build.routes) writeManifest(project, build, route)
@@ -161,7 +170,6 @@ export async function nextBuild(build: BuildSpec): Promise<Project> {
   if (version !== false) {
     project.install('next', { 'package.json': JSON.stringify({ name: 'next', version }) })
   }
-  return project
 }
 
 /**

@@ -42,7 +42,7 @@ const ONE_PROBLEM = 'Nave stopped the build: 1 problem, listed above.'
 const BUILD_LEVEL = /the layer order could not be read for Next\.js (\S+):/u
 const PER_REASON_FIXES = [
   "the first import of each one's root layout",
-  "import that stylesheet from the route's layout",
+  "the first import of each route's root layout",
   '<link rel="stylesheet"',
   'Run next build again',
 ]

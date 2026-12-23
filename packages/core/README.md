@@ -109,8 +109,9 @@ import { Header } from './header'
 ```
 
 Next.js links a route's stylesheets in the order they are imported: the root layout's first,
-then each nested layout's, then the page's. So the first import of the root layout comes first on
-every route.
+then each nested layout's, then the page's. So on every page whose stylesheets Next.js links, the
+first import of the root layout comes first, unless a file above that layout, such as `app/template`
+where the root layout is `app/(shop)/layout`, brings a stylesheet of its own.
 
 Load a stylesheet from another site, such as a font provider's, with a `<link>` in your root
 layout, never with an `@import` in your CSS:
@@ -130,6 +131,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   )
 }
 ```
+
+A file that replaces the root layout, such as `global-error`, needs that `<link>` itself.
 
 Next.js renders that `<link>` after its own stylesheets, so no layer it declares can come before
 Nave's. An `@import` of the same URL can come before them, and no order inside your CSS prevents
@@ -159,8 +162,15 @@ layer with `@import url('@navecss/core/layers');`, CSS Modules included:
 }
 ```
 
-That stylesheet then registers Nave's seven layers before its own, wherever Next.js puts it.
-Components copied from `@navecss/base-ui`'s registry already open with the statement.
+That stylesheet then registers Nave's seven layers before its own on every page whose stylesheets
+Next.js links. Components copied from `@navecss/base-ui`'s registry already open with the statement.
+
+On Next.js 16.5.1, one kind of page has no such links. When a page throws or calls `notFound()` on
+the server with no Suspense boundary above it (a `loading` file adds one), the browser adds the
+stylesheets itself, in no fixed order, and one of yours can come before the root layout's. A CSS
+Module that opens with the `@import` still keeps Nave's order there. A plain stylesheet that does
+can still lose it, so open a plain one with the order statement itself, as the Pages Router example
+below writes it.
 
 On the Pages Router, put the statement in an inline `<style>`, first in the `<Head>` of
 `pages/_document`. There it comes before the stylesheets:

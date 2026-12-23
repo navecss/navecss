@@ -13,7 +13,6 @@ import type { Mutations, Variant } from './layer-order-next-variant.ts'
 import { nextInversion as realNextInversion } from '../src/layer-order-texts.ts'
 import { remedyProblems } from './helpers/layer-order-next-remedy.ts'
 import {
-  BOUNDARY_FILE,
   CONSUMER_FILE,
   deleteSheet,
   FIRST_FILE,
@@ -52,16 +51,18 @@ const CHAIN = 'const chain = chainNames.map((entry) => ({ entry, files: listed.g
 
 const F_PARTIAL: Mutations = {
   'layer-order': [
-    ['? { stylesheet: file, unreadable: true, mark: MISSING }', "? { stylesheet: file, css: '' }"],
-    [
-      'readImport: (url) => ({ mark: SCHEME.test(url) ? EXTERNAL : MISSING }),',
-      "readImport: () => ({ stylesheet: 'imported.css', css: '' }),",
-    ],
-    ['if (route.others.length > 0) {', 'if (route.others.length < 0) {'],
     [
       "if (result.outcome === 'inverted' && result.count === 'all') {",
       "if (result.outcome === 'inverted') {",
     ],
+  ],
+  'layer-order-placement': [
+    ['? { stylesheet: file, unreadable: true, mark: MISSING }', "? { stylesheet: file, css: '' }"],
+    [
+      'readImport: (url: string) => ({ mark: SCHEME.test(url) ? EXTERNAL : MISSING }),',
+      "readImport: () => ({ stylesheet: 'imported.css', css: '' }),",
+    ],
+    ['const placed = placedOf(route, sheets)', 'const placed: Placed[] = []'],
   ],
 }
 
@@ -71,8 +72,9 @@ const MUTANTS: Readonly<Record<string, Mutations>> = {
     'layer-order': [
       [
         CANNOT_TELL_ENTRY,
-        `const lost = entriesOf(route, built, reads).find((entry) => 'unreadable' in entry)
-  if (lost !== undefined) return { kind: 'listed', reason: 'missing', label: lost.stylesheet }
+        `const files = route.chain.flatMap((entry) => entry.files)
+  const lost = files.find((file) => 'unreadable' in sheets.entryOf(file))
+  if (lost !== undefined) return { kind: 'listed', reason: 'missing', label: lost }
   ${CANNOT_TELL_ENTRY}`,
       ],
     ],
@@ -101,6 +103,10 @@ const MUTANTS: Readonly<Record<string, Mutations>> = {
   'F-warn-kind': {
     'layer-order-manifests': [
       ['.filter((entry) => entry.files.length > 0)', '.filter(() => true)'],
+    ],
+    // An entry that lists nothing is ignored twice over: here, and as one that registers no layer.
+    'layer-order-placement': [
+      ['if (own.every((file) => !sheets.isRegistering(file))) return []', ''],
     ],
   },
   'F-all': {
@@ -203,7 +209,7 @@ describe('AC-layer-order-guard-15: the scratch feeders', () => {
         const routes = [
           good(),
           withEntry(routeListing('shop', [OVERRIDES_FILE, LAYERS_FILE]), 'loading', [
-            BOUNDARY_FILE,
+            CONSUMER_FILE,
           ]),
         ]
 
@@ -315,7 +321,7 @@ describe('AC-layer-order-guard-15: the scratch feeders', () => {
       })
     })
 
-    describe('F-warn-kind (warns on every entry of another kind, listing or not)', () => {
+    describe('F-warn-kind (warns on every entry of another kind, listing or not, quiet or not)', () => {
       it('AC-layer-order-guard-15: it reds row f2', async () => {
         const routes = [good(), withEntry(routeListing('shop', [PLAIN_FILE]), 'loading', [])]
 
