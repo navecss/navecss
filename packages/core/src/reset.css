@@ -259,7 +259,7 @@ pre {
  * border: none clears the UA default first — Chrome leaves border-bottom-width: 1px,
  * border-left-width: 1px and border-bottom-style: inset when only border-top is set,
  * rendering a three-sided box under the token-coloured top border. border-top then
- * normalises to a single 1px line.
+ * normalises to a single line, as wide as the token.
  */
 hr {
   border: none;

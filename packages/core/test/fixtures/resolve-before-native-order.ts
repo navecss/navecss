@@ -2,7 +2,8 @@
  * What `resolve()` returns for every built-in atom at the commit before atoms were expanded in
  * place, written once from that commit's `src/directive/resolve.ts` and `src/atoms.ts`, which this
  * change leaves byte-identical. Each atom is one line of JSON. The test that reads it fails if an
- * atom's body moves.
+ * atom's body moves. `focusRing`'s two lengths were rewritten here by hand when they came to follow the
+ * root font size.
  */
 const SERIALIZED: Record<string, string> = {
   flex: '{"declarations":[{"prop":"display","value":"flex"}],"blocks":[]}',
@@ -43,7 +44,7 @@ const SERIALIZED: Record<string, string> = {
   interactive:
     '{"declarations":[{"prop":"cursor","value":"pointer"},{"prop":"-webkit-user-select","value":"none"},{"prop":"user-select","value":"none"},{"prop":"-webkit-tap-highlight-color","value":"transparent"}],"blocks":[]}',
   focusRing:
-    '{"declarations":[{"prop":"outline","value":"none"}],"blocks":[{"kind":"pseudo","selector":":focus-visible","declarations":[{"prop":"outline-style","value":"solid"},{"prop":"outline-width","value":"var(--nave-border-width-focus, 2px)"},{"prop":"outline-color","value":"var(--nave-color-border-focus, currentColor)"},{"prop":"outline-offset","value":"2px"}]}]}',
+    '{"declarations":[{"prop":"outline","value":"none"}],"blocks":[{"kind":"pseudo","selector":":focus-visible","declarations":[{"prop":"outline-style","value":"solid"},{"prop":"outline-width","value":"var(--nave-border-width-focus, round(down, max(2px, 0.125rem), 1px))"},{"prop":"outline-color","value":"var(--nave-color-border-focus, currentColor)"},{"prop":"outline-offset","value":"round(down, max(2px, 0.125rem), 1px)"}]}]}',
   disabledState: String.raw`{"declarations":[],"blocks":[{"kind":"pseudo","selector":":disabled, [aria-disabled=\"true\"]","declarations":[{"prop":"color","value":"var(--nave-color-content-disabled)"},{"prop":"border-color","value":"var(--nave-color-border-disabled)"},{"prop":"pointer-events","value":"none"}]}]}`,
   rounded:
     '{"declarations":[{"prop":"border-radius","value":"var(--nave-radius-control)"}],"blocks":[]}',

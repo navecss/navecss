@@ -17,6 +17,7 @@ import { expandText } from '../../src/directive/expand-text.ts'
 import { navePlugin as lightningAdapter } from '../../src/lightningcss.ts'
 import { navePlugin } from '../../src/postcss.ts'
 import { LIGHTNING_RELEASES } from '../helpers/lightningcss-releases.ts'
+import { withoutLeadingZeros } from '../helpers/ring-length.ts'
 import { runHook } from '../helpers/vite-hook.ts'
 
 const FOCUS_VISIBLE = atoms.focusRing.pseudos[':focus-visible']
@@ -91,9 +92,9 @@ function assertPseudoRuleSurvives(
   const marker = `&${pseudo}`
   const match = /\{([^}]*)\}/.exec(output.slice(output.indexOf(marker) + marker.length))
   expect(match, `expected a "${marker}" rule with declarations in:\n${output}`).not.toBeNull()
-  const body = match![1]!.replaceAll(/\s+/g, ' ')
+  const body = withoutLeadingZeros(match![1]!.replaceAll(/\s+/g, ' '))
   for (const [prop, value] of Object.entries(declarations)) {
-    expect(body).toContain(`${prop}: ${value}`)
+    expect(body).toContain(withoutLeadingZeros(`${prop}: ${value}`))
   }
 }
 

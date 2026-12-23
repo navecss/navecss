@@ -30,6 +30,7 @@ read 2026-09-23). The features the default rendering depends on, latest first:
 | Feature                                         | Baseline since | Engines                              |
 | ----------------------------------------------- | -------------- | ------------------------------------ |
 | Relative colour syntax (`oklch(from var(…) …)`) | September 2024 | Chrome 125, Firefox 128, Safari 18   |
+| `round()`                                       | May 2024       | Chrome 125, Firefox 118, Safari 17.2 |
 | `light-dark()`                                  | May 2024       | Chrome 123, Firefox 120, Safari 17.5 |
 | CSS nesting                                     | December 2023  | Chrome 120, Firefox 117, Safari 17.2 |
 | `oklch()`                                       | May 2023       | Chrome 111, Firefox 113, Safari 15.4 |
@@ -44,6 +45,10 @@ desktop Safari's. The token layer also registers some custom properties with
 `@property` (Baseline July 2024, inside the same floor) for type checking and
 transitions; without it those properties still work, unregistered, so it is not
 on the list.
+
+- **Correction (2026-12-23):** `round()` joins the table: Nave's border widths and focus ring offset
+  use it. Its Chrome version equals the floor, so the floor does not move, and relative colour
+  syntax still sets the Firefox and Safari versions.
 
 Relative colour syntax is load-bearing, not decorative. Most of the semantic
 colours the token layer emits (surfaces, content, borders and their

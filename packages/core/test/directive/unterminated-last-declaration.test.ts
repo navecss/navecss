@@ -22,6 +22,7 @@ import { runExpand } from '../../src/expand-command.ts'
 import { navePlugin as lightningAdapter } from '../../src/lightningcss.ts'
 import { navePlugin } from '../../src/postcss.ts'
 import { LIGHTNING_RELEASES } from '../helpers/lightningcss-releases.ts'
+import { RING_BLOCK } from '../helpers/ring-length.ts'
 import { runHook } from '../helpers/vite-hook.ts'
 
 interface Row {
@@ -253,26 +254,23 @@ describe('a rule whose last declaration has no semicolon keeps that declaration 
 })
 
 describe('the shapes that were already correct stay as they were', () => {
-  const RING =
-    '&:focus-visible { outline-style: solid; outline-width: var(--nave-border-width-focus, 2px); outline-color: var(--nave-color-border-focus, currentColor); outline-offset: 2px }'
-
   it.each([
     [
       'a last declaration that has its semicolon',
       '.x { @nave focusRing; color: red; }',
-      `.x { outline: none; ${RING} & { color: red; } }`,
+      `.x { outline: none; ${RING_BLOCK} & { color: red; } }`,
     ],
     [
       'a nested rule as the last item',
       '.x { @nave focusRing; &:hover { color: blue } }',
-      `.x { outline: none; ${RING} &:hover { color: blue } }`,
+      `.x { outline: none; ${RING_BLOCK} &:hover { color: blue } }`,
     ],
     [
       'a directive that is itself the last item',
       '.x { color: red; @nave focusRing }',
-      `.x { color: red; outline: none; ${RING} }`,
+      `.x { color: red; outline: none; ${RING_BLOCK} }`,
     ],
-    ['an empty remainder', '.x { @nave focusRing; }', `.x { outline: none; ${RING} }`],
+    ['an empty remainder', '.x { @nave focusRing; }', `.x { outline: none; ${RING_BLOCK} }`],
   ])('%s gains no semicolon', (_name, css, expected) => {
     expect(norm(expandText(css, {}).css)).toBe(norm(expected))
   })
@@ -280,7 +278,7 @@ describe('the shapes that were already correct stay as they were', () => {
   it('input that ends before the rule closes is still closed once', () => {
     const { css } = expandText('.x { @nave focusRing; color: red', {})
 
-    expect(norm(css)).toBe(norm(`.x { outline: none; ${RING} & { color: red; }`))
+    expect(norm(css)).toBe(norm(`.x { outline: none; ${RING_BLOCK} & { color: red; }`))
   })
 })
 

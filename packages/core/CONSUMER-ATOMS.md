@@ -121,9 +121,9 @@ Compiles to:
     outline: none;
     &:focus-visible {
       outline-style: solid;
-      outline-width: var(--nave-border-width-focus, 2px);
+      outline-width: var(--nave-border-width-focus, round(down, max(2px, 0.125rem), 1px));
       outline-color: var(--nave-color-border-focus, currentColor);
-      outline-offset: 2px;
+      outline-offset: round(down, max(2px, 0.125rem), 1px);
     }
     & {
       transition-property: color, background-color, border-color, opacity, box-shadow;
