@@ -8,7 +8,21 @@ import { atoms as coreAtoms } from '@navecss/core/atoms'
 
 import type { FlatDeclaration } from './stylesheet.ts'
 
-export const THUMB = 'nave-base-ui-slider-thumb'
+import {
+  BAND,
+  BAND_RULE,
+  BAR_RULE,
+  RING_INSET,
+  RING_LENGTH,
+  RING_PROPERTY,
+  RING_READ,
+  RING_WIDTH,
+  THUMB,
+  THUMB_RULE,
+  VERTICAL_BAR_RULE,
+} from './ring-forms.ts'
+
+export { THUMB } from './ring-forms.ts'
 
 const T2_NAMES = [
   'button',
@@ -61,13 +75,15 @@ export const NEW_CLASSES: readonly string[] = [
 ].map((name) => `nave-base-ui-${name}`)
 
 /**
- * The Slider thumb's focus rule: the four longhands with their fallbacks, as the signature fixes them.
+ * The Slider thumb's focus rule: the four longhands, and the private property the width reads, which
+ * carries its fallback.
  */
 export const THUMB_RING: Readonly<Record<string, string>> = {
+  [RING_PROPERTY]: RING_WIDTH,
   'outline-style': 'solid',
-  'outline-width': 'var(--nave-border-width-focus, 2px)',
+  'outline-width': RING_READ,
   'outline-color': 'var(--nave-color-border-focus, currentColor)',
-  'outline-offset': '2px',
+  'outline-offset': RING_LENGTH,
 }
 
 /**
@@ -131,14 +147,12 @@ export const isFocusRingBase = (item: FlatDeclaration): boolean =>
 
 /**
  * The two insets that size the Slider thumb's focus bar, by the selector of the rule they sit in.
- * They read the focus width token, so they carry its fallback.
+ * They read the focus width through the private property the bar's own rule sets.
  */
 const THUMB_BAR_INSETS: Readonly<Record<string, string>> = {
-  '&:has(:focus-visible)::before': 'inset-inline',
-  '&[data-orientation="vertical"]:has(:focus-visible)::before': 'inset-block',
+  [BAR_RULE]: 'inset-inline',
+  [VERTICAL_BAR_RULE]: 'inset-block',
 }
-
-const THUMB_BAR_INSET_VALUE = 'calc(-1 * (var(--nave-border-width-focus, 2px) + 2px))'
 
 /**
  * Whether a declaration is one of the Slider thumb's two focus bar insets.
@@ -147,12 +161,24 @@ export const isThumbBarInset = (item: FlatDeclaration): boolean =>
   item.owner === THUMB &&
   item.selectors.length === 2 &&
   THUMB_BAR_INSETS[item.selectors[1] ?? ''] === item.property &&
-  item.value === THUMB_BAR_INSET_VALUE
+  item.value === RING_INSET
 
 /**
  * Whether a declaration belongs to the Slider thumb's focus rule.
  */
 export const isThumbRingDeclaration = (item: FlatDeclaration): boolean =>
   item.owner === THUMB &&
-  item.selectors[1] === '&:has(:focus-visible)' &&
+  item.selectors[1] === THUMB_RULE &&
   THUMB_RING[item.property] === item.value
+
+/**
+ * Whether a declaration gives the private ring width its value in one of the three rules that read
+ * it: the Slider thumb's ring, its bar and the active option's band. The bar's vertical rule styles
+ * the same `::before`, so it reads what the bar's own rule set.
+ */
+export const isRingWidthSetter = (item: FlatDeclaration): boolean =>
+  item.property === RING_PROPERTY &&
+  item.value === RING_WIDTH &&
+  item.selectors.length === 2 &&
+  ((item.owner === THUMB && [BAR_RULE, THUMB_RULE].includes(item.selectors[1] ?? '')) ||
+    (item.owner === BAND && item.selectors[1] === BAND_RULE))

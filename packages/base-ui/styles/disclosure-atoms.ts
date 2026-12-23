@@ -3,7 +3,7 @@ Disclosure (Accordion, Collapsible) and Tabs.
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { borderSm, motionOff, reducedMotion, V } from './shared.ts'
+import { borderSm, motionOff, reducedMotion, ringRoom, V } from './shared.ts'
 
 const tabBar = `${V('border-width-lg')} solid ${V('color-content-primary')}`
 
@@ -11,7 +11,7 @@ const disclosurePanel = (heightVariable: string): AtomDefinition => ({
   declarations: {
     'box-sizing': 'border-box',
     overflow: 'hidden',
-    'padding-inline': V('spacing-control-xs'),
+    'padding-inline': ringRoom(4, 'spacing-control-xs'),
     height: `var(${heightVariable})`,
     'transition-property': 'height',
     'transition-duration': V('motion-duration-base'),
@@ -19,7 +19,7 @@ const disclosurePanel = (heightVariable: string): AtomDefinition => ({
   },
   pseudos: {
     '&[data-starting-style], &[data-ending-style]': { height: '0' },
-    '& > :first-child': { 'margin-block-start': V('spacing-control-xs') },
+    '& > :first-child': { 'margin-block-start': ringRoom(4, 'spacing-control-xs') },
     '& > :last-child': { 'margin-block-end': V('spacing-content-md') },
   },
   media: { [reducedMotion]: { pseudos: { '&': motionOff } } },
@@ -70,7 +70,7 @@ export const disclosureAtoms: Record<string, AtomDefinition> = {
     declarations: {
       position: 'relative',
       display: 'flex',
-      gap: V('spacing-control-sm'),
+      gap: ringRoom(4, 'spacing-control-sm'),
       'border-block-end': borderSm,
     },
     pseudos: {

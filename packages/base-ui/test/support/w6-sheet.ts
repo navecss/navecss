@@ -5,10 +5,9 @@
  */
 import { atoms } from '@navecss/core/atoms'
 
+import { readLength, topLevelWords } from './length-px.ts'
 import { type FlatDeclaration, flatten } from './stylesheet.ts'
 import { declaredTokens, workspaceTokensCss } from './tokens.ts'
-
-const PX_PER_REM = 16
 
 /**
 The declarations of one class, every rule and nesting of it, in order.
@@ -17,25 +16,13 @@ export const declarationsOf = (css: string, cls: string): FlatDeclaration[] =>
   flatten(css).filter(({ owner }) => owner === cls)
 
 /**
-A length with the built tokens substituted for its `var()`s (a fallback only where the token is
-not declared), in pixels.
+A length with the built tokens read for its `var()`s (a fallback only where the token is not
+declared), in pixels at a 16px root.
  */
 export const pixels = (
   value: string,
   tokens: ReadonlyMap<string, string> = builtTokens(),
-): number => {
-  const substituted = value.replaceAll(
-    /var\((--[\w-]+)(?:,\s*([^)]*))?\)/g,
-    (_, name: string, fallback: string | undefined) => tokens.get(name) ?? fallback ?? '',
-  )
-  const resolved = substituted === value ? value : substituted
-  const match = /^(-?\d*\.?\d+)(px|rem)$/.exec(resolved.trim())
-  if (match === null) {
-    throw new Error(`${value} does not resolve to a length (got ${resolved})`)
-  }
-  const amount = Number(match[1])
-  return match[2] === 'rem' ? amount * PX_PER_REM : amount
-}
+): number => readLength(value, tokens)
 
 /**
 The custom properties the workspace's built tokens declare.
@@ -59,4 +46,4 @@ The pixel values of every word of a declaration of the class (`padding: 6px 8px`
 export const wordsInPixels = (css: string, cls: string, property: string): number[] =>
   declarationsOf(css, cls)
     .filter((item) => item.property === property && item.selectors.length === 1)
-    .flatMap(({ value }) => value.split(/\s+/).map((word) => pixels(word)))
+    .flatMap(({ value }) => topLevelWords(value).map((word) => pixels(word)))

@@ -12,8 +12,15 @@ import {
   motionOff,
   placeholder,
   reducedMotion,
+  ringRoom,
   V,
 } from './shared.ts'
+
+/**
+ * The resting padding of a control whose invalid border is wider: what the border gains, so that
+ * the padding can give it up and nothing inside moves.
+ */
+const absorbedBorder = `calc(${V('border-width-mark')} - ${V('border-width-sm')})`
 
 const choiceBase = (radius: string): Declarations => ({
   'box-sizing': 'border-box',
@@ -145,7 +152,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
     declarations: {
       display: 'flex',
       'flex-direction': 'column',
-      gap: V('spacing-control-sm'),
+      gap: ringRoom(4, 'spacing-control-sm'),
     },
   },
   baseUiSwitch: {
@@ -156,7 +163,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
       flex: 'none',
       'inline-size': switchWidth,
       'block-size': V('size-icon-md'),
-      padding: V('border-width-sm'),
+      padding: absorbedBorder,
       border: borderControl,
       'border-radius': V('radius-full'),
       'background-color': 'transparent',
@@ -167,7 +174,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
     pseudos: {
       '&[aria-invalid="true"]': {
         ...invalidBoundary,
-        padding: `calc(2 * ${V('border-width-sm')} - ${V('border-width-mark')})`,
+        padding: '0',
       },
       '&[aria-disabled="true"]': disabledControl,
       '&::before': {
@@ -197,7 +204,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
     },
     pseudos: {
       '[aria-checked="true"] > &': {
-        'margin-inline-start': `calc(2 * ${V('size-icon-md')} - 4 * ${V('border-width-sm')} - ${V('size-icon-sm')})`,
+        'margin-inline-start': `calc(2 * ${V('size-icon-md')} - 2 * ${V('border-width-mark')} - ${V('size-icon-sm')})`,
         'border-width': `calc(${V('size-icon-sm')} / 2)`,
       },
     },
@@ -214,7 +221,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
       'min-block-size': V('size-control-md'),
       border: borderControl,
       'border-radius': V('radius-control'),
-      padding: `calc(${V('border-width-mark')} - ${V('border-width-sm')})`,
+      padding: absorbedBorder,
       'background-color': 'transparent',
       color: V('color-content-primary'),
     },

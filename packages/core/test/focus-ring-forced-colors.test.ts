@@ -71,9 +71,26 @@ function collectDeclarations(
   return found
 }
 
+const STEPPED = /^round\(down, max\(([\d.]+)px, [\d.]+rem\), ([\d.]+)px\)$/
+
 /**
- * Every `--nave-border-width-focus` declaration in a tokens stylesheet, in px (NaN when the
- * value is not a px length). Walks every rule, not only the first match, so a later `:root`
+ * The least a length can be at any root font size, in px: a px length is itself, and the stepped
+ * form is its px floor rounded down to the step. NaN for any other value, so that a length with no
+ * px floor, which a small root font size could take to nothing, fails the comparison.
+ */
+function leastPx(value: string): number {
+  const text = value.trim()
+  const literal = /^([\d.]+)px$/.exec(text)
+  if (literal) return Number(literal[1]!)
+  const stepped = STEPPED.exec(text)
+  if (!stepped) return NaN
+  const step = Number(stepped[2]!)
+  return Math.floor(Number(stepped[1]!) / step) * step
+}
+
+/**
+ * Every `--nave-border-width-focus` declaration in a tokens stylesheet, as the least it can be in
+ * px (NaN when it has no px floor). Walks every rule, not only the first match, so a later `:root`
  * block (e.g. under `@media (prefers-contrast: more)`) is not missed. `@property` descriptors
  * (`syntax`, `inherits`, `initial-value`) are declarations too, and `walkDecls` visits them;
  * they are excluded here only because their names never match `--nave-border-width-focus`, the
@@ -82,8 +99,7 @@ function collectDeclarations(
 function focusWidthsPx(css: string): number[] {
   const widths: number[] = []
   postcss.parse(css).walkDecls('--nave-border-width-focus', (decl) => {
-    const px = /^([\d.]+)px$/.exec(decl.value.trim())
-    widths.push(px ? Number(px[1]!) : NaN)
+    widths.push(leastPx(decl.value))
   })
   return widths
 }
@@ -163,7 +179,8 @@ describe('dist/atomic.css — focusRing forced-colors indicator', () => {
   // `outline-style` is `none`. (A wrong-typed value in a registered property never gets that far:
   // the property resets to its registered initial value first.) The fallbacks themselves are
   // pinned so that the degraded ring cannot quietly become an author-picked colour or a hairline:
-  // the colour falls back to `currentColor`, the element's own text colour, and the width to 2px.
+  // the colour falls back to `currentColor`, the element's own text colour, and the width to the
+  // expression the offset uses, never under 2px.
   it('draws a ring when the tokens are missing: longhands, never the outline shorthand', () => {
     const decls = collectDeclarations(
       root,
@@ -192,9 +209,9 @@ describe('dist/atomic.css — focusRing forced-colors indicator', () => {
     const color = decls.find((d) => /^outline-color$/i.test(d.prop))?.value ?? ''
 
     expect(color).toMatch(/^var\(--nave-color-border-focus,\s*currentColor\)$/i)
-    const fallbackPx = /^var\(--nave-border-width-focus,\s*([\d.]+)px\)$/.exec(width)
-    expect(fallbackPx, 'the width fallback must be a px length').not.toBeNull()
-    expect(Number(fallbackPx![1]!)).toBeGreaterThanOrEqual(2)
+    const fallback = /^var\(--nave-border-width-focus,\s*(.+)\)$/.exec(width)?.[1]
+    expect(fallback, 'the width must have a fallback').toBeDefined()
+    expect(leastPx(fallback!)).toBeGreaterThanOrEqual(2)
   })
 
   // Absence assertion, the class the instance test in test/browser/ cannot
@@ -248,8 +265,7 @@ describe('dist/atomic.css — focusRing forced-colors indicator', () => {
     const offsetDecls = decls.filter((d) => /^outline-offset$/i.test(d.prop))
 
     expect(offsetDecls, `${FOCUS_RING_CLASS} must declare outline-offset`).toHaveLength(1)
-    // eslint-disable-next-line unicorn/prefer-number-coercion -- the value is a length such as `2px`: parseFloat reads the leading number, Number() would give NaN
-    expect(Number.parseFloat(offsetDecls[0]!.value)).toBeGreaterThan(0)
+    expect(leastPx(offsetDecls[0]!.value)).toBeGreaterThan(0)
   })
 
   it("--nave-border-width-focus resolves to at least 2px in the built tokens: below that, the ring's area margin over SC 2.4.13 turns negative as components grow", () => {
@@ -288,4 +304,20 @@ describe('dist/atomic.css — focusRing forced-colors indicator', () => {
 
     expect(focusWidthsPx(fixture)).toEqual([2, 1])
   })
+
+  it.each([
+    ['2px', 2],
+    ['round(down, max(2px, 0.125rem), 1px)', 2],
+    ['round(down, max(1.5px, 0.125rem), 1px)', 1],
+    ['round(down, max(3px, 0.125rem), 2px)', 2],
+  ])('reads the least %s can be as %dpx (control)', (value, expected) => {
+    expect(leastPx(value)).toBe(expected)
+  })
+
+  it.each(['0.125rem', 'max(0.125rem, 1em)', 'round(down, 0.125rem, 1px)'])(
+    'does not read %s as a length with a floor (control)',
+    (value) => {
+      expect(leastPx(value)).toBeNaN()
+    },
+  )
 })

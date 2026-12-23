@@ -61,6 +61,11 @@ live under `dev.navecss.theming`, which is where the format puts vendor data and
 requires tools to preserve it. The adjacency keys stay dotted: they sit inside
 `$extensions` and are therefore not names in the format's own sense.
 
+- **Correction (2026-12-23):** `$extensions` also holds `dev.navecss.pixelStep`, on a token whose
+  size must not fall below its size at a 16px root. `$value` keeps one number and one unit, as the
+  format requires, and the build emits `round(down, max(<px>, <rem>), <step>)` from the two. A
+  tool that ignores the key reads the plain `rem`, with no smallest size.
+
 **4. The resolved artifact is renamed, not rebuilt.** `dist/tokens.resolved.json`
 becomes `dist/palette-record.json` and says in its own bytes that it is a record
 of what the build produced and is not meant to be read as a token document. Two

@@ -48,8 +48,8 @@
     },
     "packages/base-ui": {
       // The published-floor rows read the release installed under `navecss-tokens-floor` by its
-      // path (`node_modules/navecss-tokens-floor/dist/tokens.css`), never by an import, so knip's
-      // static analysis finds no use of the devDependency that installs it. It is the point of
+      // path (`node_modules/navecss-tokens-floor/dist/tokens.css`), where knip's static analysis
+      // finds no use of the devDependency that installs it. Only the engine tests import it. It is the point of
       // the alias: the tokens release the peer range names, next to the workspace one.
       "ignoreDependencies": ["navecss-tokens-floor"],
     },

@@ -59,12 +59,13 @@ const isRule = (node: Container): node is Rule => node.type === 'rule'
 const isAtRule = (node: Container): node is AtRule => node.type === 'atrule'
 
 /**
-Every declaration of a stylesheet, in document order.
+Every declaration of a stylesheet, in document order. The descriptors of an `@property` rule are not declarations, so they are not in it.
  */
 export const flatten = (css: string): FlatDeclaration[] => {
   const found: FlatDeclaration[] = []
   postcss.parse(css).walkDecls((node) => {
     const chain = ancestors(node)
+    if (chain.some((item) => isAtRule(item) && item.name === 'property')) return
     const selectors = chain.filter((item) => isRule(item)).map((item) => item.selector)
     found.push({
       atRules: chain.filter((item) => isAtRule(item)).map((item) => `@${item.name} ${item.params}`),

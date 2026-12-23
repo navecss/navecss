@@ -5,6 +5,7 @@ import { expandText } from '../../src/directive/expand-text.ts'
 import { findSurvivors } from '../../src/directive/find-survivors.ts'
 import { tokenize } from '../../src/directive/tokenizer.ts'
 import { assertScalesLinearly, cpuMillisecondsPerCall } from '../helpers/perf-scaling.ts'
+import { RING_BLOCK } from '../helpers/ring-length.ts'
 
 /**
  * Collapses whitespace runs so assertions don't pin the exact spacing expandText happens to choose.
@@ -275,10 +276,8 @@ describe('AC-directive-core-07 — expander-only rows, Syntax 3 recovery', () =>
 describe('nested frames left open at EOF each close only their own level, never a deeper one twice', () => {
   it('expands each level where its directive is and closes nothing it did not open', () => {
     const { css } = expandText('.a { @nave focusRing; .b { @nave focusRing; .c {')
-    const ring =
-      '&:focus-visible { outline-style: solid; outline-width: var(--nave-border-width-focus, 2px); outline-color: var(--nave-color-border-focus, currentColor); outline-offset: 2px }'
 
-    expect(css).toBe(`.a { outline: none; ${ring} .b { outline: none; ${ring} .c {`)
+    expect(css).toBe(`.a { outline: none; ${RING_BLOCK} .b { outline: none; ${RING_BLOCK} .c {`)
   })
 
   it('closes a dangling string once, not once per still-open ancestor frame, and still terminates its declaration', () => {

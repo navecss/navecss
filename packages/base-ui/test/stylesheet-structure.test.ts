@@ -15,9 +15,11 @@ import {
   DRAFTS_FEEDBACK,
   expectedSheet,
   NEW_CLASSES_FEEDBACK,
+  RING_REGISTRATION,
   stateKeyFeedback,
 } from './support/feedback-states.ts'
-import { focusRingClasses, THUMB } from './support/focus.ts'
+import { focusRingClasses, isRingWidthSetter, THUMB } from './support/focus.ts'
+import { RING_PROPERTY, RING_WIDTH, THUMB_RULE } from './support/ring-forms.ts'
 import { attributeReads, selectorNodes } from './support/selector.ts'
 import { flatten, flattenRules, readStylesheet, splitSelectorList } from './support/stylesheet.ts'
 import { firstOrderStatement, workspaceTokensCss } from './support/tokens.ts'
@@ -93,8 +95,13 @@ const forbiddenViolations = (root: Root): string[] => {
   root.walkRules((rule) => {
     if (/:root|\bhtml\b/.test(rule.selector)) problems.push(`selector ${rule.selector}`)
   })
+  // The one custom property a rule may set is the private width of the ring, in the three rules that
+  // read it.
+  const customProperties = flatten(root.toString())
+    .filter((item) => item.property.startsWith('--') && !isRingWidthSetter(item))
+    .map((item) => `custom property ${item.property}`)
+  problems.push(...customProperties)
   root.walkDecls((decl) => {
-    if (decl.prop.startsWith('--')) problems.push(`custom property ${decl.prop}`)
     // A property name is ASCII case-insensitive, so `Z-INDEX` is a z-index too.
     const property = decl.prop.toLowerCase()
     if (property === 'isolation') problems.push(`property ${decl.prop} in ${whereIs(decl)}`)
@@ -106,19 +113,27 @@ const forbiddenViolations = (root: Root): string[] => {
 }
 
 /**
- * What AC-18's first scenario asserts, as the list of what is wrong.
+ * Whether a node is the registration of the ring's private width, byte for byte.
+ */
+const isRingRegistration = (node: ChildNode): boolean =>
+  `\n${node.toString()}\n` === RING_REGISTRATION
+
+/**
+ * What AC-18's first scenario asserts, as the list of what is wrong. One node outside the layer is
+ * admitted: the registration of the ring's private width, once.
  */
 const componentsOnlyViolations = (css: string): string[] => {
   const root = postcss.parse(css)
   const [first, ...rest] = root.nodes.filter((node) => node.type !== 'comment')
+  const registration = rest.find((node) => isRingRegistration(node))
   const stray = rest
-    .filter((node) => !isLayerBlock(node))
+    .filter((node) => !isLayerBlock(node) && node !== registration)
     .map(() => 'a top-level node is not an @layer components.nave block')
   return [...orderViolations(first), ...stray, ...forbiddenViolations(root)]
 }
 
 describe('AC-base-ui-feedback-navigation-17, AC-base-ui-overlay-completion-20 and AC-base-ui-bridge-18: the stylesheet is components-only, its order statement is live and first, and it holds one z-index', () => {
-  it('has nothing in it but the order statement and components.nave blocks, and no forbidden construct', () => {
+  it("has nothing in it but the order statement, components.nave blocks and the ring's registration, and no forbidden construct", () => {
     expect(componentsOnlyViolations(readStylesheet())).toEqual([])
   })
 
@@ -143,6 +158,31 @@ describe('AC-base-ui-feedback-navigation-17, AC-base-ui-overlay-completion-20 an
     })
 
     expect(componentsOnlyViolations(moved)).not.toEqual([])
+  })
+
+  it.each([
+    [
+      'a second registration of the same property',
+      RING_REGISTRATION,
+      ['a top-level node is not an @layer components.nave block'],
+    ],
+    [
+      'the registration of another property',
+      `\n@property --x {\n  syntax: '*';\n  inherits: false;\n}\n`,
+      ['a top-level node is not an @layer components.nave block'],
+    ],
+    [
+      'the ring width set by a rule that does not read it',
+      `@layer components.nave { .${PREFIX}title { ${RING_PROPERTY}: ${RING_WIDTH} } }`,
+      [`custom property ${RING_PROPERTY}`],
+    ],
+    [
+      'the ring width set to another value where it is read',
+      `@layer components.nave { .${THUMB} { ${THUMB_RULE} { ${RING_PROPERTY}: 1px } } }`,
+      [`custom property ${RING_PROPERTY}`],
+    ],
+  ])('reds on %s (control)', (_name, plant, expected) => {
+    expect(componentsOnlyViolations(`${readStylesheet()}${plant}`)).toEqual(expected)
   })
 
   it('reds on a custom property, a z-index, an isolation, a :root rule and a keyframes (controls)', () => {

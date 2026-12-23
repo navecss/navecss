@@ -20,6 +20,7 @@ import {
   feedbackBlock,
   NEW_CLASSES_FEEDBACK,
   readOracle,
+  RING_REGISTRATION,
   sheetOverlay,
   withoutRing,
 } from './support/feedback-states.ts'
@@ -42,22 +43,22 @@ const INDEPENDENT_BUILD = 'independent-build.css'
 // The same agreed bytes built a second time, independently of this package's atoms: the parent
 // contract's stylesheet with the ghost keys and the 14 new rules in, before `focusRing` is composed
 // in. Held by hash so the copy cannot drift from what was agreed.
-const INDEPENDENT_BUILD_SHA256 = 'd481806ec84fca389799f7d20eb8d3ba174491b92cd9852376cabe85662b758b'
-const INDEPENDENT_BUILD_BYTES = 31_078
+const INDEPENDENT_BUILD_SHA256 = '264fda39cb315ffeb2c02c0b2580c5782ef757d34fb87526994e73df16346aa2'
+const INDEPENDENT_BUILD_BYTES = 31_799
 // Appendix C: the block of the 21 rules (C.1) and the whole sheet of the all-signed state (C.4),
 // each held by its full sha256. The golden below is this sheet with `focusRing` composed over
 // Table T2 as amended, written from the spec text by a script and not copied from a build.
-const BLOCK_SHA256 = '028c71ff36e6e4546bc4ad90a767a2fae8fb83ca00f5c4df235cb0309b298ad4'
-const BLOCK_BYTES = 6899
-const COMBINED_SHA256 = 'ab57114027b9e444f878089b74ee2990a49726613e9343c7f93233530e3e98ed'
-const COMBINED_BYTES = 37_977
-const GOLDEN_BYTES = 41_013
+const BLOCK_SHA256 = 'd53d8d60045a8013597137da7d27fa812cc2810a8aceb2ed2d547b7a16da87ea'
+const BLOCK_BYTES = 7032
+const COMBINED_SHA256 = '1346827393052dccc805340f645c686950758c926f8b21d17894af732bdb9dd7'
+const COMBINED_BYTES = 38_831
+const GOLDEN_BYTES = 42_954
 // The parent contract's stylesheet alone, which is what the independent build holds once the ghost
 // keys and the 14 new rules are taken out.
-const PARENT_STYLESHEET_SHA256 = '3d3641346edc88b17ce8918cc346f678537c212f250c22a766f424c6edc96eb4'
+const PARENT_STYLESHEET_SHA256 = 'edd5ce4f5ccf25fd577aa892830e3728c78ea847e164c2dca4aeefa5105b3019'
 
-// The golden is the combined package's sheet (Appendix C.4's all-signed 37,977 B plus the 15
-// `focusRing` blocks of Table T2 as amended, 41,013 B). It is written from the spec text by a
+// The golden is the combined package's sheet (Appendix C.4's all-signed 38,831 B plus the 15
+// `focusRing` blocks of Table T2 as amended, 42,954 B). It is written from the spec text by a
 // script and is never a copy of `dist/styles.css`: a change to the stylesheet that is intended is
 // a change to the spec's bytes first.
 
@@ -92,13 +93,20 @@ describe('AC-base-ui-bridge-41: the golden of the built stylesheet reds on drift
     expect(sha256(ringless.text)).toBe(COMBINED_SHA256)
   })
 
+  it("ends, after the layer block, with the registration of the ring's private width, once", () => {
+    const golden = fixture(GOLDEN)
+
+    expect(golden.endsWith(`\n}\n${RING_REGISTRATION}`)).toBe(true)
+    expect(golden.split('@property')).toHaveLength(2)
+  })
+
   it('is what dist/styles.css holds', async () => {
     expect(readStylesheet()).toBe(await buildStyles())
   })
 
   it('reds when a value in the arrow left rule changes, at that rule', () => {
     const golden = fixture(GOLDEN)
-    const drifted = golden.replace('right: -4px; rotate: -45deg', 'right: -5px; rotate: -45deg')
+    const drifted = golden.replace('right: -0.25rem; rotate: -45deg', 'right: -5px; rotate: -45deg')
 
     expect(drifted).not.toBe(golden)
     expect(driftAt(drifted, golden)).toBe('.nave-base-ui-arrow')
@@ -184,12 +192,12 @@ describe('AC-base-ui-feedback-navigation-06 and AC-base-ui-overlay-completion-06
   it('has the byte count and sha256 prefix Appendix C gives the all-signed state, focusRing left out (a check on the expected value)', () => {
     expect(Buffer.byteLength(expected)).toBe(COMBINED_BYTES)
     expect(sha256(expected)).toBe(COMBINED_SHA256)
-    expect(sha256(expected).slice(0, 16)).toBe('ab57114027b9e444')
+    expect(sha256(expected).slice(0, 16)).toBe('1346827393052dcc')
     expect(Buffer.byteLength(expectedOverlay)).toBe(INDEPENDENT_BUILD_BYTES)
-    expect(sha256(expectedOverlay).slice(0, 16)).toBe('d481806ec84fca38')
+    expect(sha256(expectedOverlay).slice(0, 16)).toBe('264fda39cb315ffe')
   })
 
-  it("holds Appendix C's block (6,899 B, 028c71ff), and appends it to the overlay sheet before the layer's closing brace", () => {
+  it("holds Appendix C's block (7,032 B, d53d8d60), and appends it to the overlay sheet before the layer's closing brace", () => {
     const block = feedbackBlock()
 
     expect(Buffer.byteLength(block)).toBe(BLOCK_BYTES)
@@ -492,7 +500,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
   const expected = expectedSheet()
   const expectedOverlay = sheetOverlay()
 
-  it('builds, with every feedback class left out of the atom map, the overlay sheet of 31,078 B, d481806e', async () => {
+  it('builds, with every feedback class left out of the atom map, the overlay sheet of 31,799 B, 264fda39', async () => {
     const without = await buildWithoutClasses(NEW_CLASSES_FEEDBACK)
     const ringless = withoutRing(without)
 

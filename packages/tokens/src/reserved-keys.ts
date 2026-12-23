@@ -31,10 +31,42 @@ const UNSUPPORTED_RESERVED_KEYS: readonly UnsupportedReservedKey[] = [
  * own conversion instruction, when `key` is one of `UNSUPPORTED_RESERVED_KEYS`; a no-op for
  * every other `$`-prefixed key, which `reader.ts`'s own generic refusal covers.
  */
-export function refuseUnsupportedReservedKey(key: string, at: string): void {
+function refuseUnsupportedReservedKey(key: string, at: string): void {
   const found = UNSUPPORTED_RESERVED_KEYS.find((entry) => entry.key === key)
   if (found === undefined) return
   throw new TypeError(
     `DTCG 2025.10 reader: "${at}" uses "${key}", which this reader does not support yet (${found.reason})`,
+  )
+}
+
+/**
+ * DTCG 2025.10's own reserved, `$`-prefixed metadata keys. A group or token key starting with
+ * `$` that is NOT one of these is either a typo of one, or an attempt to name a token or group
+ * "$something" — the format reserves the whole `$`-prefixed namespace for metadata, so neither
+ * reading is a group to descend into, and both used to vanish silently rather than being named.
+ */
+const RESERVED_METADATA_KEYS = new Set([
+  '$deprecated',
+  '$description',
+  '$extensions',
+  '$ref',
+  '$type',
+  '$value',
+])
+
+/**
+ * Throws when `key` (found at `at`, `key` included) is a `$`-prefixed key this reader does not
+ * recognise: named as "not supported yet" when `refuseUnsupportedReservedKey` recognises it
+ * (`$root`, `$extends`), the generic "not a valid token or group name" message otherwise. A
+ * no-op for a key in `RESERVED_METADATA_KEYS`. Shared between the reader's
+ * group-traversal loop and its `readTokenNode`, so a `$`-prefixed key gets the same message whichever side of a
+ * token/group node it is found on, rather than a second, independently drifting wording.
+ */
+export function assertRecognisedDollarKey(key: string, at: string): void {
+  if (RESERVED_METADATA_KEYS.has(key)) return
+  refuseUnsupportedReservedKey(key, at)
+  throw new TypeError(
+    `DTCG 2025.10 reader: "${at}" starts with "$", which DTCG 2025.10 ` +
+      'reserves for metadata — it is not a valid token or group name',
   )
 }

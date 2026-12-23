@@ -400,7 +400,7 @@ describe('AC-base-ui-feedback-navigation-50: the cleared final cleared sentences
 })
 
 describe("AC-base-ui-feedback-navigation-19: the unplaced branch carries unplaced alternative's sentences (README half)", () => {
-  it('carries S-U, not S-A before its remedy row, neither S-P3 nor S-Pp2, and the shipped 104 B sentence instead of D3', () => {
+  it('carries S-U, not S-A before its remedy row, neither S-P3 nor S-Pp2, and the shipped sentence instead of D3', () => {
     const unplaced = readmeInState(readme, UNPLACED)
     expect(unplaced).toContain(S.S_U_TOAST_AREA_UNPLACED.text)
     expect(unplaced).not.toContain(S.S_A_ANCHORED_NOT_STACKED.text)

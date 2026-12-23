@@ -44,8 +44,8 @@
  * sets of the same custom properties. Your own values win, but any property
  * your layer does not define falls back to Nave's without saying so, which
  * makes an incomplete token layer look complete. This entry imports no token
- * stylesheet, so what you supply is all there is, and each custom property is
- * registered exactly once.
+ * stylesheet, so what you supply is all there is, and no custom property is
+ * declared twice.
  *
  * Everything else is identical to the default entry: the same @layer order
  * statement, the same reset and atomic imports.

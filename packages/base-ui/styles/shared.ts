@@ -6,6 +6,57 @@ export type Declarations = Record<string, string>
 export const V = (name: string): string => `var(--nave-${name})`
 
 /**
+ * The focus ring's offset, and its width where no token gives one: 2px at a 16px root, growing with
+ * the root font size in whole pixels and never thinner. Core's `focusRing` atom declares the same.
+ */
+export const ringLength = 'round(down, max(2px, 0.125rem), 1px)'
+
+/**
+ * The ring's width as the parts that compute from it read it. A token of the wrong type would take
+ * a whole `calc()` with it, and the band or the bar it draws. This property is registered as a
+ * length, so there it falls back to its initial value instead.
+ */
+export const ringWidth = 'var(--_nave-ring-width)'
+
+/**
+ * Gives an element the ring width it reads. It is not inherited, so every element that reads it
+ * has to declare it.
+ */
+export const ringWidthSetter: Declarations = {
+  '--_nave-ring-width': `var(--nave-border-width-focus, ${ringLength})`,
+}
+
+/**
+ * Registers `ringWidth`. It belongs to no layer, so it goes after the layer block of each sheet
+ * that reads the property.
+ */
+export const ringWidthRule = `@property --_nave-ring-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2px;
+}
+`
+
+/**
+How far the ring reaches outside its control, as an inset.
+ */
+export const ringInset = `calc(-1 * (${ringWidth} + ${ringLength}))`
+
+/**
+ * A gap or a padding that leaves the focus ring room: a spacing token, and never less than `px` at
+ * a 16px root, in both units. It is never computed from the ring's width: a width of the wrong type
+ * would take the padding with it.
+ */
+export const ringRoom = (px: 4 | 6, space: string): string =>
+  `max(${String(px)}px, ${String(px / 16)}rem, ${V(space)})`
+
+/**
+ * The dialog's padding and its inset from the window: the spacing token, less on a narrow window at
+ * large text, where it would leave the content too little room.
+ */
+export const dialogInset = `min(${V('spacing-content-lg')}, max(24px, 6vw))`
+
+/**
 A boundary between surfaces: the quiet default border.
  */
 export const borderSm = `${V('border-width-sm')} solid ${V('color-border-default')}`

@@ -253,7 +253,8 @@ export const atoms = {
    *
    * Longhands with fallbacks, not an `outline` shorthand, which computes to `none` as a whole when
    * a `var()` in it has no usable value: no token layer, a missing property, or a wrong-typed value
-   * in an unregistered property. The fallbacks are 2px and `currentColor`, never a literal colour.
+   * in an unregistered property. The width falls back to the expression the offset uses, and the
+   * colour to `currentColor`, never a literal colour.
    */
   focusRing: {
     declarations: {
@@ -262,9 +263,9 @@ export const atoms = {
     pseudos: {
       ':focus-visible': {
         'outline-style': 'solid',
-        'outline-width': 'var(--nave-border-width-focus, 2px)',
+        'outline-width': 'var(--nave-border-width-focus, round(down, max(2px, 0.125rem), 1px))',
         'outline-color': 'var(--nave-color-border-focus, currentColor)',
-        'outline-offset': '2px',
+        'outline-offset': 'round(down, max(2px, 0.125rem), 1px)',
       },
     },
   },
