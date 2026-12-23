@@ -3,7 +3,15 @@
  * a `CLAUDE.md` that leads to `AGENTS.md`: webpack reads a declared directory whole, follows each
  * link as a directory, and records nothing about the stylesheet when one leads to a file.
  */
-import { mkdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
 
 import type { NextApp } from './next-app.ts'
@@ -11,6 +19,7 @@ import type { Cell } from './next-cells.ts'
 
 import { createNextApp } from './next-app.ts'
 import { nextRootOf } from './next-cells.ts'
+import { PACKAGE_ROOT } from './next-process.ts'
 
 /**
  * Where a link is: at the app's root, in `app/`, in `lib/` beside an imported module, in a linked
@@ -111,4 +120,38 @@ export async function createLinkedApp(
  */
 export function recordTime(app: NextApp): number {
   return statSync(path.join(app.dir, '.next/cache/navecss-prune.json')).mtimeMs
+}
+
+/**
+ * The one call through which the built wrapper changes webpack's config.
+ */
+const WRAPPER_CALL = /\w+\(result, webpack, dir\);/u
+
+/**
+ * Replaces the app's `@navecss/prune` with a real directory holding the built package, its
+ * `package.json` saying `version`, as a package manager installs a release. Returns the directory.
+ */
+export function installPackageCopy(app: NextApp, version: string): string {
+  const at = path.join(app.dir, 'node_modules/@navecss/prune')
+  rmSync(at, { recursive: true, force: true })
+  for (const built of ['dist', 'cjs']) {
+    cpSync(path.join(PACKAGE_ROOT, built), path.join(at, built), { recursive: true })
+  }
+  const manifest = JSON.parse(
+    readFileSync(path.join(PACKAGE_ROOT, 'package.json'), 'utf8'),
+  ) as object
+  writeFileSync(path.join(at, 'package.json'), JSON.stringify({ ...manifest, version }))
+  return at
+}
+
+/**
+ * Installs a copy as `installPackageCopy` does, whose wrapper leaves webpack's config as it is,
+ * like a release from before the wrapper changed it.
+ */
+export function installPackageLeavingWebpackAlone(app: NextApp, version: string): void {
+  const file = path.join(installPackageCopy(app, version), 'dist/with-nave.js')
+  const text = readFileSync(file, 'utf8')
+  const without = text.replace(WRAPPER_CALL, 'void 0;')
+  if (without === text) throw new Error(`no call to remove in ${file}`)
+  writeFileSync(file, without)
 }

@@ -8,6 +8,7 @@ import {
   lutimesSync,
   readdirSync,
   readFileSync,
+  renameSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
@@ -19,7 +20,13 @@ import type { LinkedApp, LinkPlace } from '../helpers/file-links.ts'
 import type { Run } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 
-import { component, createLinkedApp, recordTime } from '../helpers/file-links.ts'
+import {
+  component,
+  createLinkedApp,
+  installPackageCopy,
+  installPackageLeavingWebpackAlone,
+  recordTime,
+} from '../helpers/file-links.ts'
 import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells } from '../helpers/next-cells.ts'
 import { noteNextCrash, RETRY_ON_NEXT_CRASH } from '../helpers/next-crash.ts'
@@ -308,8 +315,35 @@ describe.skipIf(SKIP_REASON !== undefined)(
         const app = await linkedApp(WEBPACK_NEWEST, [])
         app.write({ 'lib/private.txt': 'private\n' })
         chmodSync(path.join(app.dir, 'lib/private.txt'), 0o000)
+        expect(
+          () => readFileSync(path.join(app.dir, 'lib/private.txt')),
+          'the file cannot be read, which a run as root can',
+        ).toThrow()
         const cold = await build(app, WEBPACK_NEWEST)
         expect(cold.code, cold.output).toBe(0)
+
+        await expectEditToShip(app, WEBPACK_NEWEST, {
+          atom: '.nave-grid',
+          edit: () => app.write({ 'lib/box.jsx': component('Box', 'grid') }),
+        })
+      },
+      TIMEOUT,
+    )
+
+    it(
+      'webpack, newest: AC-nextjs-used-atoms-45: with a next.config.ts, the first warm build after an upgrade of this package ships an edit',
+      async () => {
+        const app = await linkedApp(WEBPACK_NEWEST, ['root'])
+        renameSync(path.join(app.dir, 'next.config.mjs'), path.join(app.dir, 'next.config.ts'))
+        installPackageLeavingWebpackAlone(app, '0.8.0')
+        const cold = await build(app, WEBPACK_NEWEST)
+        expect(cold.code, cold.output).toBe(0)
+        const written = recordTime(app)
+        const unchanged = await build(app, WEBPACK_NEWEST)
+        expect(unchanged.code, unchanged.output).toBe(0)
+        expect(recordTime(app), 'the copy does not run the plugin again').toBe(written)
+
+        installPackageCopy(app, '0.8.1')
 
         await expectEditToShip(app, WEBPACK_NEWEST, {
           atom: '.nave-grid',

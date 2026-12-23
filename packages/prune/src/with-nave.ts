@@ -15,7 +15,7 @@ import type { Webpack } from './webpack-snapshot.ts'
 import { encodeHandoff, HANDOFF_VARIABLE } from './handoff.ts'
 import { checkBuild } from './hook.ts'
 import { assertNaveOptions, assertPageExtensions } from './options.ts'
-import { addLostSnapshotPlugin } from './webpack-snapshot.ts'
+import { guardAgainstStaleStylesheet } from './webpack-snapshot.ts'
 
 /**
  * The constant `cx.dynamic()` reads its map from when a bundler defines it.
@@ -104,9 +104,11 @@ function withName(list: readonly string[] | undefined, name: string): string[] {
 
 /**
  * The config with Nave's settings in it: the hand-off, the define, `transpilePackages`, and a
- * `webpack` function that passes webpack's project directory on and adds one plugin to webpack
- * (`webpack-snapshot.ts`). It sets `turbopack: {}` unless the config has a `turbopack` key,
- * because Next.js refuses a Turbopack build whose config has a `webpack` function and none.
+ * `webpack` function that passes webpack's project directory on, adds one plugin to webpack and
+ * adds this package's version to the version of webpack's saved cache, so that webpack does not
+ * serve a stale stylesheet (`webpack-snapshot.ts`). It sets `turbopack: {}` unless the config has
+ * a `turbopack` key, because Next.js refuses a Turbopack build whose config has a `webpack`
+ * function and none.
  */
 function wrapConfig(
   config: ConfigShape,
@@ -144,7 +146,8 @@ function wrapConfig(
       const { dir, webpack } = context
       if (dir !== undefined) setHandoff(config, options, { dir, isBundlerDir: true }, phase)
       const result = user ? user(webpackConfig, context) : webpackConfig
-      if (dir !== undefined && webpack !== undefined) addLostSnapshotPlugin(result, webpack, dir)
+      if (dir !== undefined && webpack !== undefined)
+        guardAgainstStaleStylesheet(result, webpack, dir)
       return result
     },
   }
