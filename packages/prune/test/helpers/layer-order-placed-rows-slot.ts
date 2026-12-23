@@ -71,6 +71,27 @@ const unreadable = (dir: string): Said => ({
 })
 
 /**
+ * The rows where no page shares the URL of a slot's page.
+ */
+function noSharedPageRows(): Rows {
+  return {
+    m: slotFixture(
+      'two slots and no page',
+      withRoot([], [ownPage('@side/only', INVERTED), ownPage('@other/only', INVERTED)]),
+      [stopOf('/only', 'app/layout')],
+    ),
+    n: slotFixture(
+      'a page of another URL below the folder that holds the slot',
+      withRoot(
+        [],
+        [{ dir: 'shop', entries: { 'shop/page': IN_ORDER } }, ownPage('@side/only', INVERTED)],
+      ),
+      [stopOf('/only', 'app/layout')],
+    ),
+  }
+}
+
+/**
  * The rows, by their letters.
  */
 export function slotRows(): Rows {
@@ -123,10 +144,6 @@ export function slotRows(): Rows {
       pair('(b)/shop', IN_ORDER, '(a)/@side/shop', INVERTED),
       [stopOf('/shop', 'app/layout')],
     ),
-    m: slotFixture(
-      'two slots and no page',
-      withRoot([], [ownPage('@side/only', INVERTED), ownPage('@other/only', INVERTED)]),
-      [stopOf('/only', 'app/layout')],
-    ),
+    ...noSharedPageRows(),
   }
 }

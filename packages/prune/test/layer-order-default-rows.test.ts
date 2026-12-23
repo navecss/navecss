@@ -135,6 +135,8 @@ describe('the listing names each entry that would list the route on its own', ()
     d: 'a route folder named error is judged as any other',
     e: 'an inversion of some of the seven stops nothing when only a failure file follows',
     f: 'a folder name that holds an @ is not a slot',
+    g: 'with no entry to place, layouts out of order with some of the seven keep that reason',
+    h: 'of two stylesheets not read, the first gives the reason',
   })
 
   it.each(SHAPES)(
@@ -221,6 +223,7 @@ describe('a slot’s page is judged with the page it is shown beside', () => {
     k: 'the slot’s page may be in a route group',
     l: 'a page outside the folder that holds the slot does not set it aside',
     m: 'two slots that no page shares print one stop',
+    n: 'a page of another URL does not set it aside',
   })
 })
 

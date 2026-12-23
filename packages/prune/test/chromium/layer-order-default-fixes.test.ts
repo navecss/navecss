@@ -310,7 +310,8 @@ describe.skipIf(SKIP !== undefined)(
           await withGuarded(cell, filesOf(batch), 'absent', async ({ run, said }, app) => {
             expect(run.code, both(run)).toBe(0)
             expectListed(run, listed)
-            expect(said.error.stops.map((text) => listedIn(text).length)).toContain(listed.length)
+            expect(said.error.stops).toHaveLength(1)
+            expectText(said.error.stops[0]!, listed, nextOtherEntryStop)
             const read = batch.filter(
               (placed) =>
                 placed.route.startsWith('/second-') ||

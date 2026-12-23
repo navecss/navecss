@@ -245,7 +245,7 @@ const MUTANTS: readonly {
     name: 'D-slot-dropped',
     what: 'it is never judged',
     mutations: inCheck(JUDGED, `const routes = reading.routes.filter((route) => !${PAGE_OF_SLOT})`),
-    reds: () => slot('g', 'h', 'l', 'm'),
+    reds: () => slot('g', 'h', 'l', 'm', 'n'),
   },
   {
     name: 'D-slot-unread',
@@ -265,6 +265,14 @@ const MUTANTS: readonly {
       ],
     },
     reds: () => slot('l'),
+  },
+  {
+    name: 'D-slot-any-url',
+    what: 'it is set aside for a page of any URL',
+    mutations: {
+      'layer-order-manifests': [['page.route === slot.route &&', 'page !== undefined &&']],
+    },
+    reds: () => slot('n'),
   },
   {
     name: 'D-slot-silent',

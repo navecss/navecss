@@ -23,6 +23,7 @@ import {
   fixture,
   INVERTED,
   LOAD_KINDS,
+  MISSING_FILE,
   otherOf,
   placeRows,
   SHEETS,
@@ -65,6 +66,35 @@ const NAMED_ENTRIES: RouteSpec['entries'] = {
   'shop/error': [BOUNDARY_FILE],
   'shop/not-found': [sheet('settled')],
   'shop/@side/page': [CONSUMER_FILE],
+}
+
+/**
+ * Which reason a route gets when its layouts are out of order with only some of the seven and a
+ * stylesheet is missing.
+ */
+function someOfSevenRows(): Rows {
+  return {
+    g: [
+      fixture(
+        'out of order with some of the seven, then a missing file, and no entry to place',
+        'shop',
+        { layout: [OVERRIDES_FILE, CONSUMER_FILE], 'shop/page': [MISSING_FILE] },
+        [{ kind: 'some', listed: ['/shop'] }],
+      ),
+    ],
+    h: [
+      fixture(
+        'out of order with some of the seven, then a missing file, then a layer',
+        'shop',
+        {
+          layout: [OVERRIDES_FILE, CONSUMER_FILE],
+          template: [MISSING_FILE],
+          'shop/loading': [sheet('bare')],
+        },
+        [{ kind: 'missing', listed: [`/shop (${MISSING_FILE})`] }],
+      ),
+    ],
+  }
 }
 
 /**
@@ -117,6 +147,7 @@ export function namedRows(): Rows {
         [],
       ),
     ],
+    ...someOfSevenRows(),
   }
 }
 

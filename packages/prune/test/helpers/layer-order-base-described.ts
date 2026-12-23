@@ -41,6 +41,9 @@ const MAKERS: Readonly<Record<string, Described>> = {
   'external link': { like: ['good'] },
   'external link-precedence': { like: ['good'] },
   'external statement-first': { like: ['good'] },
+  'named g: out of order with some of the seven, then a missing file, and no entry to place': {
+    like: ['row e', 'row b'],
+  },
   'helper boundaryApp': { by: ['judged'] },
   'helper deleteAllManifests': { by: ['page manifest'] },
   'helper deleteOwnManifests': { by: ['page manifest'] },
