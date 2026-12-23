@@ -3,6 +3,7 @@
  * to keep that file under the project's file-length lint.
  */
 import type {
+  Node,
   AtRule as PostCSSAtRule,
   Container as PostCSSContainer,
   Document as PostCSSDocument,
@@ -78,4 +79,44 @@ export function writtenText(
   raws: { raw: string; value: string } | undefined,
 ): string {
   return raws?.value === cleaned ? raws.raw.trim() : cleaned
+}
+
+/**
+ * The outermost style rule that holds `inner`, `inner` itself when none does.
+ */
+export function outermostRule<T extends Rule | PostCSSAtRule>(inner: T): Rule | T {
+  let outer: Rule | T = inner
+  let node: unknown = inner.parent
+  while (node !== undefined && node !== null) {
+    const container = node as { parent?: unknown; type: string }
+    if (container.type === 'rule') outer = node as Rule
+    node = container.parent
+  }
+  return outer
+}
+
+/**
+ * `node` itself when PostCSS handed a plugin its proxy, which is another object than the one its
+ * parent lists.
+ */
+export function unproxied(node: Node): Node {
+  return (node as Node & { readonly proxyOf?: Node }).proxyOf ?? node
+}
+
+/**
+ * `items`, each sitting at a node under `root` and at the character `index` of it, in the order of
+ * the tree: by node, top to bottom, then by the place within it. A node with no `source` sits
+ * where it is, and line numbers are not asked: they say nothing across two files. The tree is
+ * numbered only when there is something to order.
+ */
+export function inDocumentOrder<
+  T extends { readonly index: number | undefined; readonly node: Node },
+>(root: PostCSSContainer, items: readonly T[]): readonly T[] {
+  if (items.length < 2) return items
+  const order = new Map<Node, number>()
+  root.walk((node) => {
+    order.set(unproxied(node), order.size)
+  })
+  const numberOf = (item: T): number => order.get(unproxied(item.node)) ?? order.size
+  return items.toSorted((a, b) => numberOf(a) - numberOf(b) || (a.index ?? 0) - (b.index ?? 0))
 }

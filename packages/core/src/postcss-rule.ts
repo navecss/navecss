@@ -23,11 +23,16 @@ import {
   throwMalformedAtom,
 } from './postcss-at-rule.ts'
 import { insertEmissions, wrapRun } from './postcss-emit.ts'
-import { isInsideKeyframes, writtenText } from './postcss-node-utils.ts'
+import { numberDirectives } from './postcss-fold.ts'
+import {
+  inDocumentOrder,
+  isInsideKeyframes,
+  outermostRule,
+  writtenText,
+} from './postcss-node-utils.ts'
 import {
   isLastDirectiveUnder,
   isRuleDirective,
-  outermostRule,
   rulesAboveDirectives,
 } from './postcss-rule-nesting.ts'
 import { reportWarning } from './postcss-warn.ts'
@@ -130,23 +135,16 @@ function pendingWarnings(warnings: readonly PlanWarning[], table: NodeTable): Pe
 }
 
 /**
- * Where a warning sits in the stylesheet, a node with no source last.
+ * Reports the order warnings of the tree under `root`, before any node is replaced, in the order
+ * their nodes sit in it. They never fail a build and are not governed by `onUnknown`; under
+ * Turbopack they are printed, not attached.
  */
-function placeOf(warning: PendingWarning): readonly [number, number] {
-  if (warning.node.source === undefined) return [Number.MAX_SAFE_INTEGER, 0]
-  const { column, line } = warning.node.positionInside(warning.index ?? 0)
-  return [line, column]
-}
-
-/**
- * Reports order warnings, before any node is replaced, in the order they sit in the stylesheet.
- * They never fail a build and are not governed by `onUnknown`; under Turbopack they are printed,
- * not attached.
- */
-function reportInSourceOrder(warnings: readonly PendingWarning[], ctx: RuleContext): void {
-  const placed = warnings.map((warning) => ({ warning, place: placeOf(warning) }))
-  const ordered = placed.toSorted((a, b) => a.place[0] - b.place[0] || a.place[1] - b.place[1])
-  for (const { warning } of ordered) {
+function reportInDocumentOrder(
+  root: Rule,
+  warnings: readonly PendingWarning[],
+  ctx: RuleContext,
+): void {
+  for (const warning of inDocumentOrder(root, warnings)) {
     reportWarning(warning.node, ctx.result, warning.text, {
       index: warning.index,
       isOrder: true,
@@ -252,11 +250,13 @@ function planTree(root: Rule, ctx: RuleContext): Planned[] {
 
 /**
  * Expands `root` and every style rule under it. The warnings of the whole tree are reported
- * together, in source order, before the first node is replaced.
+ * together, in the order of the tree, before the first node is replaced.
  */
 function handleRuleTree(root: Rule, ctx: RuleContext): void {
+  numberDirectives(ctx.fold, root)
   const planned = planTree(root, ctx)
-  reportInSourceOrder(
+  reportInDocumentOrder(
+    root,
     planned.flatMap(({ plan, table }) => pendingWarnings(plan.warnings, table)),
     ctx,
   )

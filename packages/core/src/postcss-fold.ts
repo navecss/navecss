@@ -1,99 +1,88 @@
 /**
- * The fold, for the PostCSS adapter: under `'error'`,
- * every diagnostic in one stylesheet becomes one thrown report instead of
- * one throw per directive. Split out of `postcss.ts` to keep that file
- * under the project's file-length lint.
+ * The fold, for the PostCSS adapter: under `'error'`, every diagnostic in one stylesheet becomes
+ * one thrown report instead of one throw per directive.
  */
-import type { AtRule as PostCSSAtRule } from 'postcss'
+import type { CssSyntaxError, Node, AtRule as PostCSSAtRule, Rule } from 'postcss'
 
-import { foldLocated, type LocatedText, PROCESSED_BECAUSE } from './directive/fold.ts'
+import { foldLocated, isBareFold, type LocatedText } from './directive/fold.ts'
+import { outermostRule, unproxied } from './postcss-node-utils.ts'
+import { framedNode, placeOf, withNoFileNote } from './postcss-place.ts'
 
-export interface FoldEntry {
+interface FoldEntry {
   readonly atRule: PostCSSAtRule
   readonly text: string
   readonly index: number | undefined
 }
 
 /**
- * `entry`'s own position, the same way `OnceExit` positions the throw
- * itself — except when `entry.atRule` has no `source` at all (an at-rule
- * an earlier plugin appended programmatically, never parsed), where
- * `positionBy` itself throws (it reads `this.source.input`). There is no
- * real position to report then, so `fallbackLine` — the entry's own index,
- * passed in by the caller — stands in: enough to sort without crashing,
- * and to keep a sourceless entry's relative order stable against the rest.
+ * One stylesheet's problems, and where each directive sits among the others.
  */
-function positionOf(entry: FoldEntry, fallbackLine: number): { column: number; line: number } {
-  if (!entry.atRule.source) return { column: 0, line: fallbackLine }
-  return entry.atRule.positionBy(entry.index === undefined ? {} : { index: entry.index })
+export interface Fold {
+  /**
+  Each at-rule read so far, numbered in the order of the stylesheet.
+   */
+  readonly order: Map<Node, number>
+  readonly entries: FoldEntry[]
 }
 
 /**
- * `entries`, in source order (line, then column): `fold.push()` happens in
- * whatever order the diagnostics were produced in, which is not always
- * source order — a directive with more than one problem in its own prelude
- * can otherwise report a LATER one as "the first problem" (AC-16 says the
- * fold covers every directive, not that it covers them in the order they
- * happened to be visited).
+ * An empty fold, for one stylesheet.
  */
-export function sortFoldBySourceOrder(entries: readonly FoldEntry[]): FoldEntry[] {
-  return entries
-    .map((entry, originalIndex) => ({ entry, originalIndex }))
-    .toSorted((a, b) => {
-      const pa = positionOf(a.entry, a.originalIndex)
-      const pb = positionOf(b.entry, b.originalIndex)
-      return pa.line - pb.line || pa.column - pb.column
-    })
-    .map(({ entry }) => entry)
+export function createFold(): Fold {
+  return { order: new Map(), entries: [] }
 }
 
 /**
- * `origin()` of `input` at `position`: where PostCSS itself places a thrown error, through the
- * previous source map. `undefined` when the map leads to a source index it does not list, where
- * `origin()` throws instead of answering.
+ * Numbers the at-rules of the outermost style rule around `node` (`node` itself when there is
+ * none), top to bottom. Called before anything in it is replaced: PostCSS visits those one after
+ * another down the stylesheet, so the numbers follow it, while a directive is out of the tree by
+ * the time the report is made and its line number says nothing across two files.
  */
-function originOf(
-  input: NonNullable<PostCSSAtRule['source']>['input'],
-  position: { column: number; line: number },
-): ReturnType<typeof input.origin> | undefined {
-  try {
-    return input.origin(position.line, position.column)
-  } catch {
-    return undefined
+export function numberDirectives(fold: Fold, node: Rule | PostCSSAtRule): void {
+  if (fold.order.has(unproxied(node))) return
+  const add = (atRule: Node): void => {
+    const key = unproxied(atRule)
+    if (!fold.order.has(key)) fold.order.set(key, fold.order.size)
   }
+  const outer = outermostRule(node)
+  if (outer.type === 'atrule') add(outer)
+  outer.walkAtRules(add)
 }
 
 /**
- * `entry`'s text placed the way PostCSS places the thrown report's own frame: mapped back through
- * the previous source map when it reaches the position, and otherwise at the processed position,
- * in the file PostCSS names for it, with the reason. An entry with no source (an at-rule an earlier
- * plugin added, which carries no `source`) has no position: it is placed in `<css input>`, the name
- * PostCSS gives such a node, and marked as having none.
+ * The problems in the order of the stylesheet: directive by directive, then by where in the
+ * directive each one is, which is not always the order they were found in.
  */
-function placed(entry: FoldEntry, fallbackLine: number): LocatedText {
-  const position = positionOf(entry, fallbackLine)
-  const input = entry.atRule.source?.input
-  if (input === undefined) {
-    return { text: entry.text, ...position, file: '<css input>', unpositioned: true }
-  }
-  const processed = { text: entry.text, ...position, file: input.file ?? '<css input>' }
-  if (input.map === undefined) return { ...processed, processedBecause: PROCESSED_BECAUSE.noMap }
-  const origin = originOf(input, position)
-  if (origin === undefined) return { ...processed, processedBecause: PROCESSED_BECAUSE.noFile }
-  if (origin === false) return { ...processed, processedBecause: PROCESSED_BECAUSE.notCovered }
-  return {
-    text: entry.text,
-    line: origin.line,
-    column: origin.column,
-    file: origin.file ?? origin.url,
-    processedBecause: undefined,
-  }
+function inStylesheetOrder({ entries, order }: Fold): FoldEntry[] {
+  const numberOf = (entry: FoldEntry): number => order.get(unproxied(entry.atRule)) ?? order.size
+  return entries.toSorted((a, b) => numberOf(a) - numberOf(b) || (a.index ?? 0) - (b.index ?? 0))
 }
 
 /**
- * The fold's report for `entries` (already in source order): the shared layout, each entry placed
- * where PostCSS would place it.
+ * `entry`'s text and place. An entry whose at-rule carries no `source` has no position: it is
+ * placed in `<css input>`, the name PostCSS gives such a node, and marked as having none.
  */
-export function foldMessage(entries: readonly FoldEntry[]): string {
-  return foldLocated(entries.map((entry, i) => placed(entry, i)))
+function placed({ atRule, index, text }: FoldEntry): LocatedText {
+  const place = placeOf(atRule, index)
+  if (place === undefined) {
+    return { text, line: 0, column: 0, file: '<css input>', unpositioned: true }
+  }
+  return { text, ...place }
+}
+
+/**
+ * The one error for every problem in `fold`, positioned at the first; `undefined` when there is
+ * none.
+ */
+export function foldError(fold: Fold): CssSyntaxError | undefined {
+  const ordered = inStylesheetOrder(fold)
+  const [first] = ordered
+  if (first === undefined) return undefined
+  const { atRule, index } = first
+  const located = ordered.map((entry) => placed(entry))
+  const report = foldLocated(located)
+  return framedNode(atRule, index).error(
+    isBareFold(located) ? withNoFileNote(report, placeOf(atRule, index)) : report,
+    index === undefined ? {} : { index },
+  )
 }

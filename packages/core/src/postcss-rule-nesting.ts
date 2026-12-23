@@ -1,7 +1,7 @@
 /**
  * Where a `@nave` directive sits among the rules around it, for the PostCSS host: whether it is
- * the last one that expands a rule, and which rule is the outermost one around it. Split out of
- * `postcss-rule.ts` to keep that file under the project's file-length lint.
+ * the last one that expands a rule, and which rules it sits under. Split out of `postcss-rule.ts`
+ * to keep that file under the project's file-length lint.
  */
 import type { ChildNode, AtRule as PostCSSAtRule, Rule } from 'postcss'
 
@@ -41,20 +41,6 @@ export function isLastDirectiveUnder(root: Rule, atRule: PostCSSAtRule): boolean
     if (parent === root) return true
     node = parent
   }
-}
-
-/**
- * The outermost style rule that holds `rule`, `rule` itself when none does.
- */
-export function outermostRule(rule: Rule): Rule {
-  let outer = rule
-  let node: unknown = rule.parent
-  while (node !== undefined && node !== null) {
-    const container = node as { parent?: unknown; type: string }
-    if (container.type === 'rule') outer = node as Rule
-    node = container.parent
-  }
-  return outer
 }
 
 /**
