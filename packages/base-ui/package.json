@@ -213,7 +213,7 @@
     "prepublishOnly": "node ../../scripts/check-no-orphaned-chunks.mjs && pnpm run check:pack"
   },
   "devDependencies": {
-    "@base-ui/react": "1.9.0",
+    "@base-ui/react": "1.10.0",
     "@navecss/core": "workspace:*",
     "@navecss/eslint-plugin": "workspace:*",
     "@navecss/stylelint-config": "workspace:*",
