@@ -263,8 +263,10 @@ export type SeedNormalization = 'chroma-reduced' | 'mapped-to-black' | 'mapped-t
  * maps to exactly white (`{l: 1, c: 0, h: 0}`), and one at or below 0 maps to exactly black
  * (`{l: 0, c: 0, h: 0}`), before any chroma reduction is attempted. Every other out-of-gamut
  * seed (lightness strictly inside (0, 1)) keeps the original constant-lightness, constant-hue
- * chroma reduction. The trigger is unchanged: only a seed that is ITSELF outside sRGB is
- * normalized — `oklch(1 0 0)` and `oklch(0 0 0)` are already in gamut and are left alone.
+ * chroma reduction: to `maxChroma`, or, for a seed under `maxChroma` but in the gap that
+ * function describes, to the highest chroma below the gap. The trigger is unchanged: only a
+ * seed that is ITSELF outside sRGB is normalized — `oklch(1 0 0)` and `oklch(0 0 0)` are
+ * already in gamut and are left alone.
  */
 export function normalizeSeed(seed: Oklch): {
   normalization: SeedNormalization
@@ -280,7 +282,7 @@ export function normalizeSeed(seed: Oklch): {
   return {
     normalization: 'chroma-reduced',
     normalized: true,
-    seed: { l: seed.l, c: Math.min(seed.c, cap), h: seed.h },
+    seed: { l: seed.l, c: Math.min(stepBelowGamutGap(seed, cap), cap), h: seed.h },
   }
 }
 

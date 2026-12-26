@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { isOklchInGamut, maxChroma } from '../../src/theming/color-math.ts'
+import { isOklchInGamut, maxChroma, normalizeSeed } from '../../src/theming/color-math.ts'
 import { runPipeline } from '../../src/theming/pipeline.ts'
 import {
   ADVERSARIAL_SEEDS,
@@ -16,6 +16,13 @@ import { parseSeed } from '../../src/theming/seed-ingest.ts'
 import { STEP_TABLE } from '../../src/theming/step-table.ts'
 
 const TEAL = { l: 0.7859, c: 0.1316, h: 186.17 }
+
+/**
+ * The numbers from `from` to `to`, `by` apart, both ends included.
+ */
+function range(from: number, to: number, by: number): number[] {
+  return Array.from({ length: Math.round((to - from) / by) + 1 }, (_, i) => from + i * by)
+}
 
 describe('AC-theming-03 covers: R3', () => {
   it('two seeds sharing hue and s but differing in (unclamped) lightness generate identical ramps', () => {
@@ -78,6 +85,45 @@ describe('AC-theming-06 covers: R5', () => {
     const second = generateRamp(first.seedRecord.usedSeed)
     expect(second.seedRecord.normalized).toBe(false)
     expect(second.seedRecord.usedSeed).toEqual(first.seedRecord.usedSeed)
+  })
+
+  // Next to the sRGB blue corner, raising chroma leaves sRGB and enters it again. A seed in that
+  // gap is under `maxChroma` and out of sRGB at the same time.
+  it('a seed in a gap in sRGB is normalized to a lower chroma inside sRGB, once', () => {
+    const inGap = { l: 0.29, c: 0.172, h: 264.065 }
+    expect(isOklchInGamut(inGap)).toBe(false)
+    expect(inGap.c).toBeLessThan(maxChroma(inGap.l, inGap.h))
+
+    const { normalization, usedSeed } = generateRamp(inGap).seedRecord
+    expect(normalization).toBe('chroma-reduced')
+    expect(isOklchInGamut(usedSeed)).toBe(true)
+    expect(usedSeed.c).toBeLessThan(inGap.c)
+    expect(usedSeed.l).toBe(inGap.l)
+    expect(usedSeed.h).toBe(inGap.h)
+
+    const second = generateRamp(usedSeed).seedRecord
+    expect(second.normalization).toBe('none')
+    expect(second.usedSeed).toEqual(usedSeed)
+  })
+
+  it('every out-of-sRGB seed around the blue corner is normalized into sRGB, once', () => {
+    const chromas = range(0.05, 0.33, 0.004)
+    const seeds = range(264, 264.25, 0.01)
+      .flatMap((h) => range(0.1, 0.6, 0.02).map((l) => ({ h, l })))
+      .flatMap(({ h, l }) => chromas.map((c) => ({ l, c, h })))
+      .filter((seed) => !isOklchInGamut(seed))
+
+    for (const seed of seeds) {
+      const at = `oklch(${seed.l} ${seed.c} ${seed.h})`
+      const { seed: used } = normalizeSeed(seed)
+      expect(isOklchInGamut(used), at).toBe(true)
+      expect(used.c, at).toBeLessThan(seed.c)
+      expect(used, at).toEqual({ ...seed, c: used.c })
+      expect(normalizeSeed(used).normalized, at).toBe(false)
+    }
+    // The grid has to reach the gap, or it shows nothing about it.
+    const inGap = seeds.filter((seed) => seed.c < maxChroma(seed.l, seed.h))
+    expect(inGap.length).toBeGreaterThan(100)
   })
 })
 
