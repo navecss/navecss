@@ -130,7 +130,9 @@ export const compare = async (
           differences: old.flatMap((value, index) =>
             value === now[index] ? [] : [`${places[index]!}\n    ${value}\n    ${now[index]!}`],
           ),
-          unsupported: old.filter((value) => value === 'not supported').length,
+          unsupported: old.filter(
+            (value, index) => value === 'not supported' && now[index] === value,
+          ).length,
           where: `${engine} at ${String(width)}px`,
         })
       }

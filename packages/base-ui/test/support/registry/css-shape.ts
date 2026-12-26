@@ -81,6 +81,7 @@ const isNeededRegistration = (
   node.type === 'atrule' &&
   node.name === 'property' &&
   node.params === RING_PROPERTY &&
+  node.nodes !== undefined &&
   (block?.toString() ?? '').includes(RING_READ)
 
 const statementProblems = (

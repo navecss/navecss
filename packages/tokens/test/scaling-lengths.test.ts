@@ -272,10 +272,15 @@ describe('AC-scaling-lengths-14 covers: R10 (a px length in tokens.json fails)',
 const exportProblems = (
   exported: Readonly<Record<string, number | string>>,
   sheet: ReadonlyMap<string, string>,
-): string[] =>
-  Object.entries(exported)
+): string[] => [
+  ...Object.entries(exported)
     .filter(([name, value]) => sheet.get(name) !== String(value))
-    .map(([name, value]) => `${name}: ${value} is not ${sheet.get(name)}`)
+    .map(([name, value]) => `${name}: ${value} is not ${sheet.get(name)}`),
+  ...sheet
+    .keys()
+    .filter((name) => !name.startsWith('--nave-color-') && !Object.hasOwn(exported, name))
+    .map((name) => `${name} is not exported`),
+]
 
 const loadExport = async (): Promise<Record<string, number | string>> => {
   const module_ = (await import(pathToFileURL(path.join(DIST, 'tokens.js')).href)) as {
@@ -311,5 +316,11 @@ describe('AC-scaling-lengths-17 covers: R11 (the JavaScript export says what the
     expect(exportProblems(copy, declared)).toEqual([
       '--nave-border-width-focus: 0.125rem is not round(down, max(2px, 0.125rem), 1px)',
     ])
+  })
+
+  it('names a token the export lacks (control)', async () => {
+    const { '--nave-spacing-content-md': _, ...copy } = await loadExport()
+
+    expect(exportProblems(copy, declared)).toEqual(['--nave-spacing-content-md is not exported'])
   })
 })

@@ -63,7 +63,7 @@ requires tools to preserve it. The adjacency keys stay dotted: they sit inside
 
 - **Correction (2026-12-23):** `$extensions` also holds `dev.navecss.pixelStep`, on a token whose
   size must not fall below its size at a 16px root. `$value` keeps one number and one unit, as the
-  format requires, and the build emits `round(down, max(<px>, <rem>), <step>)` from the two. A
+  format requires, and the build emits `round(down, max(<n>px, <n>rem), <step>px)` from the two. A
   tool that ignores the key reads the plain `rem`, with no smallest size.
 
 **4. The resolved artifact is renamed, not rebuilt.** `dist/tokens.resolved.json`

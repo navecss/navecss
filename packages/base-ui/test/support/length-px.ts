@@ -121,7 +121,7 @@ export function readLength(value: string, tokens: ReadonlyMap<string, string>): 
 }
 
 /**
- * The words of a value separated by spaces outside every parenthesis.
+ * The words of a value separated by whitespace outside every parenthesis.
  */
 export const topLevelWords = (value: string): string[] => {
   const words: string[] = []
@@ -130,7 +130,7 @@ export const topLevelWords = (value: string): string[] => {
   for (const char of value) {
     if (char === '(') depth += 1
     else if (char === ')') depth -= 1
-    if (char === ' ' && depth === 0) {
+    if (depth === 0 && /\s/.test(char)) {
       if (current !== '') words.push(current)
       current = ''
     } else current += char

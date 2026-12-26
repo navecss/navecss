@@ -177,6 +177,7 @@ export const isThumbRingDeclaration = (item: FlatDeclaration): boolean =>
  * the same `::before`, so it reads what the bar's own rule set.
  */
 export const isRingWidthSetter = (item: FlatDeclaration): boolean =>
+  isOwnRoot(item) &&
   item.property === RING_PROPERTY &&
   item.value === RING_WIDTH &&
   item.selectors.length === 2 &&

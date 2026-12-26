@@ -26,7 +26,7 @@ describe('AC-base-ui-registry-08: every module opens with the header, then the o
     )
   })
 
-  it('every module is the header, the order statement, then the components.consumer block, and nothing else but the registration a module that reads the ring width needs', () => {
+  it('every module is the header, the order statement, then the components.consumer block, and nothing else; only a module that reads the ring width also ends with its registration', () => {
     expect(moduleShapeProblems(loadRegistry())).toEqual([])
   })
 

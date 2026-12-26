@@ -38,7 +38,7 @@ Font sizes, control and icon sizes, spacing, radii and shadows are in `rem`, so 
 
 If your page sets `html { font-size: 62.5% }`, `1rem` is 10px, so `--nave-spacing-content-md` is 10px rather than 16px. On such a page, set the `rem` tokens you use in `@layer overrides` to their pixel size divided by 10, as in `--nave-spacing-content-md: 1.6rem`.
 
-An override needs a unit, on zero too: write `0px`, not `0`.
+An override of one of these sizes needs a unit, on zero too: write `0px`, not `0`.
 
 ## The format this reads
 

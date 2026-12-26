@@ -94,7 +94,7 @@ const blockProblems = (block: string | undefined): string[] => {
     ...expected
       .entries()
       .filter(([name]) => values.has(name))
-      .filter(([name, value]) => Math.abs(remOf(values.get(name)!) - remOf(value) * 1.6) > 1e-9)
+      .filter(([name, value]) => !(Math.abs(remOf(values.get(name)!) - remOf(value) * 1.6) <= 1e-9))
       .map(([name]) => `${name} is ${values.get(name)}`),
   ]
 }
@@ -116,6 +116,9 @@ describe('AC-scaling-lengths-18 covers: R12 (the override block for a 62.5% root
     const added = block!.replace('  :root {\n', '  :root {\n    --nave-font-size-md: 1.6rem;\n')
     const wrong = block!.replace('--nave-radius-card: 1.2rem', '--nave-radius-card: 1.25rem')
 
+    const unitless = block!.replace('--nave-radius-card: 1.2rem', '--nave-radius-card: 1.2')
+
+    expect(blockProblems(unitless)).toEqual(['--nave-radius-card is 1.2'])
     expect(blockProblems(dropped)).toEqual(['lacks --nave-radius-sm'])
     expect(blockProblems(added)).toEqual(['holds --nave-font-size-md'])
     expect(blockProblems(wrong)).toEqual(['--nave-radius-card is 1.25rem'])

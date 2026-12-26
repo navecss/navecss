@@ -168,12 +168,29 @@ describe(
       const run = spawnSync(
         process.execPath,
         [BIN, 'build', `--seed=${SEED}`, `--source=${file}`, `--out=${outDir}`],
-        { cwd: path.dirname(file), encoding: 'utf8' },
+        {
+          cwd: path.dirname(file),
+          encoding: 'utf8',
+          // Vitest cannot interrupt a synchronous child, so the child's own limit bounds a hang.
+          // A killed child has no exit code, which the status check below reports.
+          killSignal: 'SIGKILL',
+          timeout: buildBudget(1),
+        },
       )
 
       expect(run.status).toBe(1)
       expect(run.stderr).toMatch(rule)
       expect(run.stderr).toContain('"gauge.probe"')
+      expect(existsSync(outDir)).toBe(false)
+    })
+
+    it('refuses a step of its own on an alias to a token that has one', async () => {
+      const alias = stepped('{gauge.target}', 1)
+      const { file, outDir } = written(sourceWith({ probe: alias, target: ONE_STEP }))
+      const refusal = build({ outDir, seed: SEED, source: file })
+
+      await expect(refusal).rejects.toThrow(VALUE_RULE)
+      await expect(refusal).rejects.toThrow(/"gauge\.probe"/)
       expect(existsSync(outDir)).toBe(false)
     })
 

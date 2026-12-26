@@ -149,7 +149,7 @@ const main = async (): Promise<number> => {
     const sides = [sideOf(root, before), sideOf(REPO, after)] as const
     const control = await compare(...sides, pairSheets(before, planted(after)).pairs)
     const noticed = control.filter(({ differences }) =>
-      differences.some((line) => line.includes('9px')),
+      differences.some((line) => line.includes('-arrow') && line.includes('inline-size: 9px')),
     )
     if (noticed.length !== control.length) {
       say('CONTROL FAILED: an arrow 9px wide was not reported in every engine')

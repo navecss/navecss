@@ -177,6 +177,11 @@ describe('AC-base-ui-feedback-navigation-17, AC-base-ui-overlay-completion-20 an
       [`custom property ${RING_PROPERTY}`],
     ],
     [
+      'the ring width set where it is read, under a selector with another class',
+      `@layer components.nave { .${THUMB}.x { ${THUMB_RULE} { ${RING_PROPERTY}: ${RING_WIDTH} } } }`,
+      [`custom property ${RING_PROPERTY}`],
+    ],
+    [
       'the ring width set to another value where it is read',
       `@layer components.nave { .${THUMB} { ${THUMB_RULE} { ${RING_PROPERTY}: 1px } } }`,
       [`custom property ${RING_PROPERTY}`],

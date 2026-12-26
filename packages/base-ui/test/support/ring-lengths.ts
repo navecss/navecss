@@ -257,7 +257,7 @@ const isRingRegistration = ({ descriptors, name }: PropertyRule): boolean =>
  */
 export const pxProblems = (css: string): string[] => [
   ...declarationsOf(css)
-    .filter(({ value }) => /[\d.]px\b/.test(value))
+    .filter(({ value }) => /[\d.]px\b/i.test(value))
     .filter((item) => ADMITTED_PX.every(({ isAt }) => !isAt(item)))
     .map((item) => said(item)),
   ...propertyRules(css)
