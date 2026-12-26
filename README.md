@@ -463,15 +463,17 @@ one most teams want.
 Changing this changes everything Nave derives from it. The contrast of the
 resulting palette follows from what you set, and checking it is yours.
 
-The colour you pass is an input, not one of the colours you get back. Nave takes
-its hue from your seed, and how strong the colour is. The lightness comes from
-Nave: every step has a fixed one, the same for every seed. So your accents carry
-your hue, and the exact colour you typed is not among them.
+The colour you pass is an input, not the colour of your buttons and links. Nave
+takes its hue from your seed, and how strong the colour is. The lightness comes
+from Nave: every step has a fixed one, the same for every seed. So your accents
+carry your hue, but do not expect the exact colour you typed among them. The
+build does write a coloured seed down, as `--nave-color-tint`, which is where
+your greys take their hue from.
 
 Where you need that exact colour, in a logo for example, keep it in a custom
-property of your own. To put it on the primary button, override that slot, its
-states and the text colour that sits on it at
-[rung 2](#rung-2-override-a-semantic-slot).
+property of your own, so that re-pointing the tint later does not change it. To
+put it on the primary button, override that slot, its states and the text colour
+that sits on it at [rung 2](#rung-2-override-a-semantic-slot).
 
 The primary button shows this most. In the light scheme it is a dark step of
 your hue with a white label, however light your seed is. Most hues read there as
@@ -645,11 +647,12 @@ build wrote for your seed, and the dark scheme then does not change.
 
 What this costs: a bright button stands out less against a white page than the
 dark one it replaces. The primary button has no visible border, so its fill is
-all that sets it apart from the page. And links and the focus ring stay on the
-dark steps, so the button and the links no longer share one colour.
+all that sets it apart from the page. And links and the focus ring keep the
+colours the build wrote, so in the light scheme the button and the links no
+longer share one colour.
 
-Remove this block before you re-seed. It pins the button, and a new seed will
-not move it.
+Remove this block before you re-seed or re-point the tint. Neither will move the
+fixed colours you put in it.
 
 ### Rung 3: override a step
 

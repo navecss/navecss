@@ -16,7 +16,7 @@
  * against: the README is the only place this repository carries that line, and a constant
  * typed here would be a second copy checked against nothing but itself.
  *
- * FIVE ACCESSIBILITY CONSTRAINTS, SIX ACCESSIBILITY TESTS. The re-theming notice, its
+ * FIVE ACCESSIBILITY CONSTRAINTS, SEVEN ACCESSIBILITY TESTS. The re-theming notice, its
  * separately cleared worked-example transcription variant, the worked
  * example's empty caption slot, rung 5's `validate` scope sentence, and the standing rule that
  * a conformance parenthetical never leaves a prose sentence.
@@ -36,7 +36,7 @@
  * canon checked against nothing but itself, which is worse than no check because it reads as
  * one. Its
  * one mechanically checkable standing rule, the conformance parenthetical never leaving a
- * prose sentence, IS covered (test 6).
+ * prose sentence, IS covered (the `(supports SC ...)` test).
  *
  * `RETHEMING_NOTICE` is read out of `copy-lint.ts` rather than re-typed, so this guard cannot
  * drift into checking a string that is no longer the cleared one — the cost
@@ -66,7 +66,7 @@ function fold(text) {
 }
 
 /**
- * `text` with HTML comments removed, reached ONLY through `visibleOccurrences` and test 5 (see
+ * `text` with HTML comments removed, reached ONLY through `visibleOccurrences` and the rung 5 test (see
  * the split below; it is a PRESENCE-side helper and nothing else). `fold()` counts BYTES, so a
  * notice wrapped in `<!-- ... -->` folds to a string that still CONTAINS the notice, and the
  * guard whose entire purpose is that notice reports it present while no reader can see it
@@ -251,7 +251,7 @@ test("the worked example's separately-cleared notice variant appears exactly onc
 // The "bright brand colour" example at rung 2 has the reader put in colours of their own, so it
 // carries the canonical notice rather than the variant above. Rung 2 already has one instance
 // beside its first override block, which keeps the per-rung floor green if this one is lost.
-test('the bright brand colour example carries the canonical re-theming notice', () => {
+test('the bright brand colour example carries the re-theming notice, sets the label and prints no colour', () => {
   const example = bodyOf(
     rung2Lines,
     sectionRange(
@@ -265,6 +265,25 @@ test('the bright brand colour example carries the canonical re-theming notice', 
     visibleOccurrences(example, RETHEMING_NOTICE) >= 1,
     'the bright brand colour example must carry the re-theming notice, visible to a reader',
   )
+  // A bright fill under Nave's white label is the mistake this example exists to prevent, and a
+  // colour written here would be a value Nave prints for pasting without having checked it. So
+  // every declaration must take both its values from the reader's own `--brand` properties: an
+  // allow-list, because a list of colour spellings cannot name them all.
+  const css = fold(/```css\n([\s\S]*?)```/.exec(example)?.[1] ?? '')
+  assert.match(
+    css,
+    /--nave-color-on-action-primary:/,
+    'the bright brand colour example must override the label as well as the fill',
+  )
+  const declarations = [...css.matchAll(/(--nave-[\w-]+):\s*([^;}]*)/g)]
+  assert.ok(declarations.length > 0, 'the bright brand colour example must declare --nave-* values')
+  for (const [, name, value] of declarations) {
+    assert.match(
+      value.trim(),
+      /^light-dark\(var\(--brand[\w-]*\), var\(--brand[\w-]*\)\)$/,
+      `${name} must be light-dark() of two --brand properties: the reader supplies the colours`,
+    )
+  }
 })
 
 test('the worked example carries no "tested against ..." caption', () => {
@@ -367,7 +386,7 @@ function blockAround(lines, index) {
  * functions) renders these tokens") made the count invariant disagree with itself and redded
  * this guard with "every conformance parenthetical must be locatable on a raw line", which
  * points its reader at the wrong thing entirely. The standing rule governs the CONFORMANCE
- * parenthetical (the standing rule stated above test 6);
+ * parenthetical (the standing rule stated at the top of this file);
  * it says nothing about the
  * English verb.
  *
