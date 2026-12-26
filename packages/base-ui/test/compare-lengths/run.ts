@@ -4,12 +4,12 @@
  * and reset, and the tokens, in Chromium, Firefox and WebKit at two window widths.
  * AC-scaling-lengths-07, 08 and 22.
  *
- *   pnpm run compare:lengths [--base <commit>] [--keep]
+ *   pnpm run compare:lengths [--keep]
  *
  * It checks the older commit out into a temporary worktree and builds it there, so there is no
  * recorded "before" to go stale. Build this branch first. It installs packages and takes a few
- * minutes, so it is run for a change to a length and not in `ci:check`. `--base` names another
- * commit to compare with; `--keep` leaves the worktree in place and prints where it is.
+ * minutes, so it is run for a change to a length and not in `ci:check`. `--keep` leaves the
+ * worktree in place and prints where it is.
  *
  * Before the comparison it runs itself with one arrow size changed to 9px, and stops if that run
  * finds nothing. The exit code is 0 only when that control reports a difference, every declaration
@@ -23,10 +23,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
-import { compare, type Reading, type Side } from './compare-lengths/measure.ts'
-import { type Pairing, pairSheets, sheetsOf, tokensOf } from './compare-lengths/sheets.ts'
+import { compare, type Reading, type Side } from './measure.ts'
+import { type Pairing, pairSheets, sheetsOf, tokensOf } from './sheets.ts'
 
-const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
+const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..')
 
 const STYLESHEET = 'base-ui styles.css'
 const RING_WIDTH = '--_nave-ring-width'
@@ -35,11 +35,16 @@ const say = (line: string): void => {
   process.stdout.write(`${line}\n`)
 }
 
+/**
+ * NOSONAR on the two spawn lines below (rule S4036, PATH-resolved executable): `git` and `pnpm` come
+ * from PATH on purpose, because the older commit has to be built with the tools this checkout is
+ * built with. Neither the command nor an argument comes from the command line.
+ */
 const git = (...args: readonly string[]): string =>
-  execFileSync('git', args, { cwd: REPO, encoding: 'utf8' }).trim()
+  execFileSync('git', args, { cwd: REPO, encoding: 'utf8' }).trim() // NOSONAR
 
 const run = (cwd: string, command: string, ...args: readonly string[]): void => {
-  execFileSync(command, args, { cwd, stdio: ['ignore', 'ignore', 'inherit'] })
+  execFileSync(command, args, { cwd, stdio: ['ignore', 'ignore', 'inherit'] }) // NOSONAR
 }
 
 /**
@@ -132,10 +137,8 @@ const planted = (sheets: ReadonlyMap<string, string>): Map<string, string> => {
 }
 
 const main = async (): Promise<number> => {
-  const { values } = parseArgs({
-    options: { base: { type: 'string' }, keep: { type: 'boolean' } },
-  })
-  const base = git('rev-parse', values.base ?? git('merge-base', 'HEAD', 'origin/main'))
+  const { values } = parseArgs({ options: { keep: { type: 'boolean' } } })
+  const base = git('merge-base', 'HEAD', 'origin/main')
   const head = git('rev-parse', 'HEAD')
   const edits = git('status', '--porcelain', '--untracked-files=no') === '' ? '' : ' with edits'
   say(`before: ${base}`)
