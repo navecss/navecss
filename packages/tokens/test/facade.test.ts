@@ -895,6 +895,36 @@ describe('AC-token-build-35 covers: R35 (in-process: resolvedSeed is the RESOLVE
     },
   )
 
+  // Rounding the reported seed can put it back outside sRGB, so building from it moved it again.
+  it.each([
+    ['outside sRGB', 'oklch(0.6 0.9 20)'],
+    ['outside sRGB, light', 'oklch(0.93 0.3 141.337)'],
+    ['outside sRGB, dark', 'oklch(0.13 0.2 303.21)'],
+    ['in the gap next to the blue corner', 'oklch(0.37 0.24 264.183)'],
+    ['a hex on the edge of sRGB', '#f04100'],
+  ])(
+    'the reported seed is exactly the one used, and building from it changes nothing: %s, %s',
+    { timeout: buildBudget(2) },
+    async (_, seed) => {
+      const read = (dir: string, file: string): string => readFileSync(path.join(dir, file), 'utf8')
+      const firstOut = path.join(scratchDir(), 'out')
+      const againOut = path.join(scratchDir(), 'out')
+
+      const first = await build({ seed, outDir: firstOut })
+      const again = await build({ seed: first.resolvedSeed, outDir: againOut })
+      const { resolved } = (
+        JSON.parse(read(firstOut, 'build-record.json')) as {
+          seeds: { primary: { resolved: Record<'c' | 'h' | 'l', number> } }
+        }
+      ).seeds.primary
+
+      expect(first.resolvedSeed).toBe(`oklch(${resolved.l} ${resolved.c} ${resolved.h})`)
+      expect(again.seedNormalization).toBe('none')
+      expect(again.resolvedSeed).toBe(first.resolvedSeed)
+      expect(read(againOut, 'tokens.css')).toBe(read(firstOut, 'tokens.css'))
+    },
+  )
+
   it(
     "seedNormalization is 'chroma-reduced' when gamut normalisation moved the primary seed's chroma to fit sRGB",
     { timeout: buildBudget(1) },

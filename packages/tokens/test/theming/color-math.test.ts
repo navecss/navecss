@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   contrastRatio,
   formatOklch,
+  formatOklchExact,
   isOklchInGamut,
   maxChroma,
   normalizeSeed,
@@ -17,6 +18,7 @@ import {
   MARGIN,
   NON_TEXT_FLOOR,
 } from '../../src/theming/contrast.ts'
+import { parseSeed } from '../../src/theming/seed-ingest.ts'
 import { CHROMATIC_MAPPING } from '../../src/theming/semantics.ts'
 import { stepLightness } from '../../src/theming/step-table.ts'
 
@@ -60,6 +62,13 @@ function shippedLightStep(slot: string): number {
     )
   }
   return ref.step
+}
+
+/**
+ * Numbers between 0 and `end`, `by` apart, offset so that none is a round number.
+ */
+function upTo(end: number, by: number): number[] {
+  return Array.from({ length: Math.floor(end / by) }, (_, i) => (i + 0.37) * by)
 }
 
 // Supports AC-theming-04, AC-theming-06, AC-theming-09: cross-checked against the SIGNED
@@ -184,6 +193,23 @@ describe('color-math (validates against the signed threshold table)', () => {
 
   it('formatOklch renders a valid oklch() literal', () => {
     expect(formatOklch({ l: 0.7859, c: 0.1316, h: 186.17 })).toBe('oklch(0.7859 0.1316 186.17)')
+  })
+
+  it('formatOklchExact renders a literal that reads back as the same colour, so a normalized seed stays put', () => {
+    const seeds = [...upTo(360, 7.3), 264.065, 264.18]
+      .flatMap((h) => upTo(1, 0.043).map((l) => ({ h, l })))
+      .flatMap(({ h, l }) => [0.15, 0.172, 0.24, 0.4].map((c) => ({ l, c, h })))
+      .filter((seed) => !isOklchInGamut(seed))
+    expect(seeds.length).toBeGreaterThan(1000)
+
+    for (const seed of seeds) {
+      const { seed: used } = normalizeSeed(seed)
+      const readBack = parseSeed(formatOklchExact(used)).value
+      expect(readBack).toEqual(used)
+      expect(normalizeSeed(readBack).normalized, formatOklchExact(used)).toBe(false)
+    }
+    const tiny = { l: 0.5, c: 1e-7, h: 20 }
+    expect(parseSeed(formatOklchExact(tiny)).value).toEqual(tiny)
   })
 
   it('the brand teal seed renders as a teal (high G, high-ish B, low R) in sRGB', () => {

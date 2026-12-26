@@ -298,6 +298,15 @@ export function formatOklch(c: Oklch): string {
 }
 
 /**
+ * Formats an OKLCH triple as a CSS `oklch()` literal at full precision, so reading it back gives
+ * the same triple. For a value a person may feed in again: `formatOklch` can round a colour at
+ * the edge of sRGB to one just outside it.
+ */
+export function formatOklchExact(c: Oklch): string {
+  return `oklch(${c.l} ${c.c} ${c.h})`
+}
+
+/**
  *
  */
 function roundTo(n: number, d: number): number {
