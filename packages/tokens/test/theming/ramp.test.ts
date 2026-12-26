@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { isOklchInGamut, maxChroma, normalizeSeed } from '../../src/theming/color-math.ts'
 import { runPipeline } from '../../src/theming/pipeline.ts'
@@ -16,6 +16,7 @@ import { parseSeed } from '../../src/theming/seed-ingest.ts'
 import { STEP_TABLE } from '../../src/theming/step-table.ts'
 
 const TEAL = { l: 0.7859, c: 0.1316, h: 186.17 }
+const DANGER = { l: 0.6357, c: 0.2072, h: 15.02 }
 
 /**
  * The numbers from `from` to `to`, `by` apart, both ends included.
@@ -54,8 +55,7 @@ describe('AC-theming-03 covers: R3', () => {
 
 describe('AC-theming-04 covers: R4, R6', () => {
   it('every generated step of every shipped default seed is within 0.95 * maxChroma and in sRGB gamut', () => {
-    const dangerSeed = { l: 0.6357, c: 0.2072, h: 15.02 }
-    for (const seed of [TEAL, dangerSeed]) {
+    for (const seed of [TEAL, DANGER]) {
       const ramp = generateRamp(seed)
       for (const step of ramp.steps) {
         expect(isOklchInGamut({ l: step.l, c: step.c, h: step.h })).toBe(true)
@@ -65,11 +65,45 @@ describe('AC-theming-04 covers: R4, R6', () => {
 })
 
 describe('AC-theming-05 covers: R4', () => {
+  afterEach(() => {
+    vi.doUnmock('../../src/theming/color-math.ts')
+    vi.resetModules()
+  })
+
   it('a perturbed env curve requesting more than the ceiling fails loud before any step is trusted', () => {
     const badEnv = new Map(DEFAULT_ENV)
     badEnv.set(600, 0.99) // deliberately violates the hard 0.95 ceiling
     expect(() => generateRamp(TEAL, badEnv)).toThrow(/0\.95/)
   })
+
+  // The ceiling is a share of `maxChroma`, so it cannot catch a `maxChroma` that is too high. The
+  // fault is at step 600's lightness only: the same factor at every lightness would cancel out,
+  // because the seed's intensity is divided by `maxChroma` too.
+  it.each([
+    { name: 'primary', seed: TEAL },
+    { name: 'danger', seed: DANGER },
+  ])(
+    'a $name step under the ceiling but outside sRGB fails, naming step and hue',
+    async ({ seed }) => {
+      const faultyLightness = STEP_TABLE.find(({ step }) => step === 600)!.l
+      vi.resetModules()
+      vi.doMock('../../src/theming/color-math.ts', async () => {
+        const actual = await vi.importActual<{ maxChroma: typeof maxChroma }>(
+          '../../src/theming/color-math.ts',
+        )
+        return {
+          ...actual,
+          maxChroma: (l: number, h: number) =>
+            actual.maxChroma(l, h) * (l === faultyLightness ? 1.5 : 1),
+        }
+      })
+      const faulty = await import('../../src/theming/ramp.ts')
+
+      expect(() => faulty.generateRamp(seed)).toThrow(
+        `Step 600 of the scale at hue ${seed.h} is out of sRGB gamut`,
+      )
+    },
+  )
 })
 
 describe('AC-theming-06 covers: R5', () => {
@@ -87,43 +121,17 @@ describe('AC-theming-06 covers: R5', () => {
     expect(second.seedRecord.usedSeed).toEqual(first.seedRecord.usedSeed)
   })
 
-  // Next to the sRGB blue corner, raising chroma leaves sRGB and enters it again. A seed in that
-  // gap is under `maxChroma` and out of sRGB at the same time.
-  it('a seed in a gap in sRGB is normalized to a lower chroma inside sRGB, once', () => {
-    const inGap = { l: 0.29, c: 0.172, h: 264.065 }
-    expect(isOklchInGamut(inGap)).toBe(false)
-    expect(inGap.c).toBeLessThan(maxChroma(inGap.l, inGap.h))
-
-    const { normalization, usedSeed } = generateRamp(inGap).seedRecord
-    expect(normalization).toBe('chroma-reduced')
-    expect(isOklchInGamut(usedSeed)).toBe(true)
-    expect(usedSeed.c).toBeLessThan(inGap.c)
-    expect(usedSeed.l).toBe(inGap.l)
-    expect(usedSeed.h).toBe(inGap.h)
-
-    const second = generateRamp(usedSeed).seedRecord
-    expect(second.normalization).toBe('none')
-    expect(second.usedSeed).toEqual(usedSeed)
-  })
-
-  it('every out-of-sRGB seed around the blue corner is normalized into sRGB, once', () => {
-    const chromas = range(0.05, 0.33, 0.004)
-    const seeds = range(264, 264.25, 0.01)
-      .flatMap((h) => range(0.1, 0.6, 0.02).map((l) => ({ h, l })))
-      .flatMap(({ h, l }) => chromas.map((c) => ({ l, c, h })))
-      .filter((seed) => !isOklchInGamut(seed))
-
-    for (const seed of seeds) {
-      const at = `oklch(${seed.l} ${seed.c} ${seed.h})`
-      const { seed: used } = normalizeSeed(seed)
-      expect(isOklchInGamut(used), at).toBe(true)
-      expect(used.c, at).toBeLessThan(seed.c)
-      expect(used, at).toEqual({ ...seed, c: used.c })
-      expect(normalizeSeed(used).normalized, at).toBe(false)
-    }
-    // The grid has to reach the gap, or it shows nothing about it.
-    const inGap = seeds.filter((seed) => seed.c < maxChroma(seed.l, seed.h))
-    expect(inGap.length).toBeGreaterThan(100)
+  it.each([
+    { l: 0.6, c: 0.9, h: 20 },
+    { l: 0.95, c: 0.2, h: 150 },
+    { l: 0.15, c: 0.3, h: 300 },
+  ])('oklch($l $c $h), not in a gap in sRGB, is normalized to exactly maxChroma', (seed) => {
+    expect(seed.c).toBeGreaterThan(maxChroma(seed.l, seed.h))
+    expect(normalizeSeed(seed)).toEqual({
+      normalization: 'chroma-reduced',
+      normalized: true,
+      seed: { ...seed, c: maxChroma(seed.l, seed.h) },
+    })
   })
 })
 
@@ -179,7 +187,7 @@ describe('AC-theming-08 covers: R7', () => {
     for (const { step } of STEP_TABLE) flatEnv.set(step, 0.1)
     const seeds = {
       primary: TEAL,
-      danger: { l: 0.6357, c: 0.2072, h: 15.02 },
+      danger: DANGER,
       declaredTintHue: 186.17,
     }
 
@@ -278,12 +286,30 @@ describe('AC-theming-45 covers: R7, R4', () => {
 // Next to the sRGB blue corner, raising chroma at a fixed lightness and hue leaves sRGB and then
 // enters it again. At step 700 that happens between these hues, and a saturated blue seed asks
 // for a chroma inside the gap.
-describe('a blue seed whose requested chroma falls in a gap in sRGB', () => {
+describe('AC-theming-57 covers: R3, R4, R5 (a blue seed or step in a gap in sRGB)', () => {
   const GAP_HUES = { from: 264.131, to: 264.204 }
 
   it.each(['#002dff', '#002dfe', '#0030ff'])('%s generates a ramp inside sRGB', (hex) => {
     for (const step of generateRamp(parseSeed(hex).value).steps) {
       expect(isOklchInGamut(step), `step ${step.step}`).toBe(true)
+    }
+  })
+
+  it('#002dff takes the highest chroma below the gap at step 700 and the formula elsewhere', () => {
+    const { seedRecord, steps } = generateRamp(parseSeed('#002dff').value)
+    const { s, usedSeed } = seedRecord
+
+    for (const { step, l, c, h } of steps) {
+      const at = `step ${step}`
+      const available = maxChroma(l, usedSeed.h)
+      const requested = s * DEFAULT_ENV.get(step)! * available
+      const expected = step === 700 ? 0.2289 : requested
+      const tolerance = step === 700 ? 1e-4 : 0
+
+      expect(Math.abs(c - expected), at).toBeLessThanOrEqual(tolerance)
+      expect(c, at).toBeLessThanOrEqual(ENV_CEILING * available)
+      expect(l, at).toBe(STEP_TABLE.find((row) => row.step === step)!.l)
+      expect(h, at).toBe(usedSeed.h)
     }
   })
 
@@ -305,5 +331,43 @@ describe('a blue seed whose requested chroma falls in a gap in sRGB', () => {
     for (const { step, l, c } of ramp.steps) {
       expect(c).toBe(ramp.seedRecord.s * DEFAULT_ENV.get(step)! * maxChroma(l, h))
     }
+  })
+
+  // A seed in the gap is under `maxChroma` and out of sRGB at the same time.
+  it('a seed in a gap in sRGB is normalized to the highest chroma below the gap, once', () => {
+    const inGap = { l: 0.29, c: 0.172, h: 264.065 }
+    expect(isOklchInGamut(inGap)).toBe(false)
+    expect(inGap.c).toBeLessThan(maxChroma(inGap.l, inGap.h))
+
+    const { normalization, usedSeed } = generateRamp(inGap).seedRecord
+    expect(normalization).toBe('chroma-reduced')
+    expect(isOklchInGamut(usedSeed)).toBe(true)
+    expect(Math.abs(usedSeed.c - 0.1713)).toBeLessThanOrEqual(1e-4)
+    expect(usedSeed.l).toBe(inGap.l)
+    expect(usedSeed.h).toBe(inGap.h)
+
+    const second = generateRamp(usedSeed).seedRecord
+    expect(second.normalization).toBe('none')
+    expect(second.usedSeed).toEqual(usedSeed)
+  })
+
+  it('every out-of-sRGB seed around the blue corner is normalized into sRGB, once', () => {
+    const chromas = range(0.05, 0.33, 0.004)
+    const seeds = range(264, 264.25, 0.01)
+      .flatMap((h) => range(0.1, 0.6, 0.02).map((l) => ({ h, l })))
+      .flatMap(({ h, l }) => chromas.map((c) => ({ l, c, h })))
+      .filter((seed) => !isOklchInGamut(seed))
+
+    for (const seed of seeds) {
+      const at = `oklch(${seed.l} ${seed.c} ${seed.h})`
+      const { seed: used } = normalizeSeed(seed)
+      expect(isOklchInGamut(used), at).toBe(true)
+      expect(used.c, at).toBeLessThan(seed.c)
+      expect(used, at).toEqual({ ...seed, c: used.c })
+      expect(normalizeSeed(used).normalized, at).toBe(false)
+    }
+    // The grid has to reach the gap, or it shows nothing about it.
+    const inGap = seeds.filter((seed) => seed.c < maxChroma(seed.l, seed.h))
+    expect(inGap.length).toBeGreaterThan(100)
   })
 })
