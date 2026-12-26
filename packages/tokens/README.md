@@ -85,6 +85,8 @@ regenerates the whole token layer from that colour, into a directory you commit.
 
 Changing this changes everything Nave derives from it. The contrast of the resulting palette follows from what you set, and checking it is yours.
 
+The seed sets the hue, and how strong the colour is. Each step's lightness is fixed, the same for every seed, so do not expect to find the exact colour you pass among the colours in the output.
+
 Two subcommands, four flags, and no configuration file: the build discovers no
 configuration — it searches no directory and reads no config file.
 

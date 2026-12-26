@@ -248,6 +248,25 @@ test("the worked example's separately-cleared notice variant appears exactly onc
   )
 })
 
+// The "bright brand colour" example at rung 2 has the reader put in colours of their own, so it
+// carries the canonical notice rather than the variant above. Rung 2 already has one instance
+// beside its first override block, which keeps the per-rung floor green if this one is lost.
+test('the bright brand colour example carries the canonical re-theming notice', () => {
+  const example = bodyOf(
+    rung2Lines,
+    sectionRange(
+      rung2Lines,
+      rung2Headings,
+      /^#### Worked example: a bright brand colour on the button$/,
+      4,
+    ),
+  )
+  assert.ok(
+    visibleOccurrences(example, RETHEMING_NOTICE) >= 1,
+    'the bright brand colour example must carry the re-theming notice, visible to a reader',
+  )
+})
+
 test('the worked example carries no "tested against ..." caption', () => {
   // The caption slot is empty at 0.1.0: no sentence claims the worked-example values were
   // tested against anything. Adding one is exactly the mutation this
