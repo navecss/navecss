@@ -24,8 +24,8 @@ const MANIFEST_SUFFIX = '_client-reference-manifest.js'
 const CHAIN_KINDS = new Set(['layout', 'page'])
 
 /**
- * One entry of a route's manifest: the entry, project-relative and without its extension, such as
- * `app/shop/layout`, and the files it lists, relative to the build directory.
+ * One entry of a route's manifest: the entry, project-relative and without its page extension, such
+ * as `app/shop/layout`, and the files it lists, relative to the build directory.
  */
 export interface ManifestEntry {
   readonly entry: string
@@ -185,9 +185,14 @@ function routesIn(file: string, place: Place): RouteManifest[] {
  * Reads every manifest file the build wrote, each once.
  * @param dir The project directory.
  * @param distDir The build directory, relative to the project.
+ * @param pageExtensions The config's `pageExtensions`, absent when it sets none.
  */
-export function readManifestFiles(dir: string, distDir: string): ManifestReading {
-  const place = { appDirectory: appDirectoryOf(dir), dir }
+export function readManifestFiles(
+  dir: string,
+  distDir: string,
+  pageExtensions?: readonly string[],
+): ManifestReading {
+  const place = { appDirectory: appDirectoryOf(dir), dir, pageExtensions }
   const app = path.join(dir, distDir, 'server/app')
   const reading: ManifestReading = { routes: [], unread: [] }
   for (const file of manifestFiles(app)) {
@@ -226,7 +231,12 @@ export function judgedRoutes(routes: readonly RouteManifest[]): RouteManifest[] 
  * Every App Router route the build wrote a manifest for, in path order of the manifests.
  * @param dir The project directory.
  * @param distDir The build directory, relative to the project.
+ * @param pageExtensions The config's `pageExtensions`, absent when it sets none.
  */
-export function routeManifests(dir: string, distDir: string): RouteManifest[] {
-  return readManifestFiles(dir, distDir).routes
+export function routeManifests(
+  dir: string,
+  distDir: string,
+  pageExtensions?: readonly string[],
+): RouteManifest[] {
+  return readManifestFiles(dir, distDir, pageExtensions).routes
 }

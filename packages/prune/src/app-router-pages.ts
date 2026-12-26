@@ -10,7 +10,7 @@ import { appDirectoryOf } from './layer-order-manifest-lists.ts'
 /**
  * The extensions Next.js reads a page with when the config sets no `pageExtensions`.
  */
-const DEFAULT_PAGE_EXTENSIONS = ['tsx', 'ts', 'jsx', 'js']
+export const DEFAULT_PAGE_EXTENSIONS = ['tsx', 'ts', 'jsx', 'js']
 
 /**
  * Whether the project's App Router directory (`app`, or `src/app` when there is no `app`) holds a
