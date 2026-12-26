@@ -66,9 +66,9 @@ function fold(text) {
 }
 
 /**
- * `text` with HTML comments removed, reached ONLY through `visibleOccurrences` and the rung 5 test (see
- * the split below; it is a PRESENCE-side helper and nothing else). `fold()` counts BYTES, so a
- * notice wrapped in `<!-- ... -->` folds to a string that still CONTAINS the notice, and the
+ * `text` with HTML comments removed, reached ONLY through `visibleOccurrences`, the bright brand
+ * colour test and the rung 5 test (see the split below; it is a PRESENCE-side helper and nothing
+ * else). `fold()` counts BYTES, so a notice wrapped in `<!-- ... -->` folds to a string that still CONTAINS the notice, and the
  * guard whose entire purpose is that notice reports it present while no reader can see it
  * (measured 436/0 GREEN before this change). Commenting a paragraph out is the most ordinary
  * thing a copy edit does, so this is a FALSE GREEN on the signed constraint rather than an
@@ -266,21 +266,28 @@ test('the bright brand colour example carries the re-theming notice, sets the la
     'the bright brand colour example must carry the re-theming notice, visible to a reader',
   )
   // A bright fill under Nave's white label is the mistake this example exists to prevent, and a
-  // colour written here would be a value Nave prints for pasting without having checked it. So
-  // every declaration must take both its values from the reader's own `--brand` properties: an
-  // allow-list, because a list of colour spellings cannot name them all.
-  const css = fold(/```css\n([\s\S]*?)```/.exec(example)?.[1] ?? '')
-  assert.match(
-    css,
-    /--nave-color-on-action-primary:/,
-    'the bright brand colour example must override the label as well as the fill',
+  // colour written here would be a value Nave prints for pasting without having checked it. So the
+  // block declares exactly these four slots, each taking both values from the reader's own
+  // `--brand` properties: an allow-list, because a list of colour spellings cannot name them all.
+  // CSS comments and line wraps are ignored.
+  const fences = [...visible(example).matchAll(/```[^\n]*\n([\s\S]*?)```/g)]
+  assert.equal(fences.length, 1, 'the bright brand colour example must hold exactly one code block')
+  const css = fold(fences[0][1].replaceAll(/\/\*[\s\S]*?\*\//g, ' '))
+  const declarations = [...css.matchAll(/(?<=[{;] ?)([\w-]+) ?: ?([^;{}]*)/g)]
+  assert.deepEqual(
+    declarations.map(([, name]) => name),
+    [
+      '--nave-color-action-primary',
+      '--nave-color-action-primary-hover',
+      '--nave-color-action-primary-active',
+      '--nave-color-on-action-primary',
+    ],
+    'the example must override the fill, its two states and the label, and declare nothing else',
   )
-  const declarations = [...css.matchAll(/(--nave-[\w-]+):\s*([^;}]*)/g)]
-  assert.ok(declarations.length > 0, 'the bright brand colour example must declare --nave-* values')
   for (const [, name, value] of declarations) {
     assert.match(
-      value.trim(),
-      /^light-dark\(var\(--brand[\w-]*\), var\(--brand[\w-]*\)\)$/,
+      value.replaceAll(/ ?([(),]) ?/g, '$1'),
+      /^light-dark\(var\(--brand[\w-]*\),var\(--brand[\w-]*\)\)$/,
       `${name} must be light-dark() of two --brand properties: the reader supplies the colours`,
     )
   }
