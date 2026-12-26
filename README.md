@@ -802,9 +802,9 @@ MIT © Nave Contributors
 
 ## Brand and name
 
-The MIT licence covers the code. The "Nave" and "NaveCSS" names and the Nave mark are trademarks of
-the project and are not covered by it: see [TRADEMARKS.md](./TRADEMARKS.md). Short version: yes, say
-you are built with NaveCSS and show the mark unmodified; no, do not make it your own logo.
+The MIT licence covers the code. The "NaveCSS" name and the Nave mark are trademarks of the project
+and are not covered by it: see [TRADEMARKS.md](./TRADEMARKS.md). Short version: yes, say you are
+built with NaveCSS and show the mark unmodified; no, do not make it your own logo.
 
 NaveCSS is not affiliated with, endorsed by or sponsored by Vercel or the Next.js project.
 
