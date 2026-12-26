@@ -55,7 +55,7 @@ import { test } from 'node:test'
 
 import { RETHEMING_NOTICE } from '../packages/tokens/src/theming/copy-lint.ts'
 import { TRANSCRIPTION_VARIANT } from '../packages/tokens/test/theming/cleared-copy.ts'
-import { bodyOf, headingLines, readReadme, sectionRange } from './readme-sections.mjs'
+import { bodyOf, fences, headingLines, readReadme, sectionRange } from './readme-sections.mjs'
 
 const README = readReadme()
 const README_LINES = README.split('\n')
@@ -66,9 +66,9 @@ function fold(text) {
 }
 
 /**
- * `text` with HTML comments removed, reached ONLY through `visibleOccurrences`, the bright brand
- * colour test and the rung 5 test (see the split below; it is a PRESENCE-side helper and nothing
- * else). `fold()` counts BYTES, so a notice wrapped in `<!-- ... -->` folds to a string that still CONTAINS the notice, and the
+ * `text` with HTML comments removed, reached ONLY through `visibleOccurrences` and the rung 5 test
+ * (see the split below; it is a PRESENCE-side helper and nothing else). `fold()` counts BYTES, so a
+ * notice wrapped in `<!-- ... -->` folds to a string that still CONTAINS the notice, and the
  * guard whose entire purpose is that notice reports it present while no reader can see it
  * (measured 436/0 GREEN before this change). Commenting a paragraph out is the most ordinary
  * thing a copy edit does, so this is a FALSE GREEN on the signed constraint rather than an
@@ -270,9 +270,9 @@ test('the bright brand colour example carries the re-theming notice, sets the la
   // block declares exactly these four slots, each taking both values from the reader's own
   // `--brand` properties: an allow-list, because a list of colour spellings cannot name them all.
   // CSS comments and line wraps are ignored.
-  const fences = [...visible(example).matchAll(/```[^\n]*\n([\s\S]*?)```/g)]
-  assert.equal(fences.length, 1, 'the bright brand colour example must hold exactly one code block')
-  const css = fold(fences[0][1].replaceAll(/\/\*[\s\S]*?\*\//g, ' '))
+  const blocks = fences(example)
+  assert.equal(blocks.length, 1, 'the bright brand colour example must hold exactly one code block')
+  const css = fold(blocks[0].content.replaceAll(/\/\*[\s\S]*?\*\//g, ' '))
   const declarations = [...css.matchAll(/(?<=[{;] ?)([\w-]+) ?: ?([^;{}]*)/g)]
   assert.deepEqual(
     declarations.map(([, name]) => name),
