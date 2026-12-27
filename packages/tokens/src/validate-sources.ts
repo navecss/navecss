@@ -101,9 +101,10 @@ export async function validate(options: TokensValidateOptions): Promise<TokensVa
       computeMissing(manifest, kind, await readFile(file, 'utf8'), { path: file }),
     ),
   )
+  const [missingFromFirst = [], ...missingFromOthers] = missingByFile
   // A name is declared by none of the files when each of them misses it.
-  const notDeclared = missingByFile.reduce((names, missing) =>
-    names.filter((name) => missing.includes(name)),
+  const notDeclared = missingFromFirst.filter((name) =>
+    missingFromOthers.every((names) => names.includes(name)),
   )
   // A name the theming half emits unconditionally was never "missing" in
   // R4/AC-token-build-04's sense — only the genuinely-missing subset drives the exit code.
