@@ -88,6 +88,12 @@ const noSpace: Builder = (app, bundler) =>
     ? { bundler, exit: 1, log: 'Error: ENOSPC: no space left on device, write' }
     : working(app, bundler)
 
+// Webpack fails a build that should pass; its control still fails as it should.
+const webpackBreaks: Builder = (app, bundler) =>
+  bundler === 'webpack' && !isControl(app)
+    ? { bundler, exit: 1, log: 'Error: this version of Next.js has a known vulnerability' }
+    : working(app, bundler)
+
 const run = (app: string, builder: Builder): { lines: string[]; problems: string[] } => {
   const lines: string[] = []
   const problems = check(app, builder, (line) => {
@@ -176,6 +182,27 @@ describe('AC-base-ui-bridge-53: the release-time check writes its app and judges
     expect(run(newApp(), noSpace).problems).toEqual([
       "control, turbopack: the build failed without any of 0.2.0's errors",
       "control, webpack: the build failed without any of 0.2.0's errors",
+    ])
+  })
+
+  it('prints the output of a build that fails when it should pass, after its exit line', () => {
+    expect(run(newApp(), webpackBreaks).lines).toEqual([
+      'turbopack: next build exit 0',
+      'webpack: next build exit 1',
+      'Error: this version of Next.js has a known vulnerability',
+      'control, turbopack: next build exit 1 (non-zero expected)',
+      'control, webpack: next build exit 1 (non-zero expected)',
+    ])
+  })
+
+  it('prints the output of a control build that fails for another reason', () => {
+    expect(run(newApp(), noSpace).lines).toEqual([
+      'turbopack: next build exit 0',
+      'webpack: next build exit 0',
+      'control, turbopack: next build exit 1 (non-zero expected)',
+      'Error: ENOSPC: no space left on device, write',
+      'control, webpack: next build exit 1 (non-zero expected)',
+      'Error: ENOSPC: no space left on device, write',
     ])
   })
 })
