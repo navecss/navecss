@@ -54,11 +54,27 @@ function entryOf(key: string, dir: string, appDirectory: string): string | undef
 }
 
 /**
- * Where a page's manifest is read for: the project and its App Router directory.
+ * Where a page's manifest is read for: the project, its App Router directory and the config's
+ * `pageExtensions`, absent when it sets none.
  */
 export interface Place {
   readonly appDirectory: string
   readonly dir: string
+  readonly pageExtensions?: readonly string[] | undefined
+}
+
+/**
+ * The entry without what a page extension leaves of itself in its key. Next.js drops only what
+ * follows a file's last dot, so with `page.jsx` in `pageExtensions` it keys `app/layout.page.jsx`
+ * as `app/layout.page`, which is the layout `app/layout`. An entry with any other ending is kept.
+ */
+function withoutExtension(entry: string, pageExtensions: readonly string[]): string {
+  const { dir, base } = path.posix.parse(entry)
+  const [name = '', ...rest] = base.split('.')
+  const isLeft = pageExtensions.some(
+    (extension) => extension.includes('.') && path.posix.parse(extension).name === rest.join('.'),
+  )
+  return isLeft ? `${dir}/${name}` : entry
 }
 
 /**
@@ -75,7 +91,7 @@ function isListed(value: unknown): value is Readonly<Record<string, readonly unk
  * to a list, or some key lists a file and no key names an entry of that directory. With no file
  * listed, that last shape cannot be told from a page with no CSS, so it is read as one.
  * @param manifest The page's manifest, as data.
- * @param place Where the project and its App Router directory are.
+ * @param place Where the project and its App Router directory are, and its page extensions.
  */
 export function listedIn(manifest: unknown, place: Place): Map<string, string[]> | undefined {
   const byKey = (manifest as { entryCSSFiles?: unknown } | null)?.entryCSSFiles
@@ -83,7 +99,8 @@ export function listedIn(manifest: unknown, place: Place): Map<string, string[]>
   const listed = new Map<string, string[]>()
   for (const [key, list] of Object.entries(byKey)) {
     const entry = entryOf(key, place.dir, place.appDirectory)
-    if (entry !== undefined) listed.set(entry, filesOf(list))
+    if (entry === undefined) continue
+    listed.set(withoutExtension(entry, place.pageExtensions ?? []), filesOf(list))
   }
   const isListing = Object.values(byKey).some((list) => list.length > 0)
   return isListing && listed.size === 0 ? undefined : listed
