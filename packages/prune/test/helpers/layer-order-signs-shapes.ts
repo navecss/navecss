@@ -42,6 +42,11 @@ interface Rewrite {
 const REMOVED = Symbol('no entryCSSFiles')
 
 /**
+ * Whether a key is that of an entry Next.js brings itself.
+ */
+const isNextOwn = (key: string): boolean => key.includes('/node_modules/')
+
+/**
  * The lists with the value of the page's own entry replaced.
  */
 const withPageValue =
@@ -82,6 +87,13 @@ const REWRITES: Readonly<Record<string, readonly Rewrite[]>> = {
     { what: 'a string beside lists', how: withPageValue(LAYERS_FILE) },
     { what: 'an object beside lists', how: withPageValue({ path: LAYERS_FILE, inlined: false }) },
     { what: 'null beside lists', how: withPageValue(null) },
+    {
+      what: 'a string for an entry that is not the page beside lists',
+      how: (lists) =>
+        Object.fromEntries(
+          Object.entries(lists).map(([key, list]) => [key, isNextOwn(key) ? LAYERS_FILE : list]),
+        ),
+    },
   ],
   e: [
     {
@@ -251,6 +263,20 @@ export function emptyRows(appDirectory: AppDirectory): SignRows {
       how: {
         what: 'every list empty',
         how: (lists) => Object.fromEntries(Object.keys(lists).map((key) => [key, []])),
+      },
+      name: 'empty',
+    }),
+    // What Turbopack writes for a page with no CSS whose layouts have none either: no key of its own.
+    rowOf({
+      ...common,
+      how: {
+        what: 'only the empty lists of Next.js’s own entries',
+        how: (lists) =>
+          Object.fromEntries(
+            Object.keys(lists)
+              .filter((key) => isNextOwn(key))
+              .map((key) => [key, []]),
+          ),
       },
       name: 'empty',
     }),

@@ -43,7 +43,12 @@ export interface Compared {
 }
 
 const INVERSION = 'withNave(): the layers on route '
-const LAYER_ORDER =
+
+/**
+ * How every text of the layer order check opens under either value, an inversion apart. One that
+ * opened otherwise would be left out of the comparison.
+ */
+export const LAYER_ORDER =
   /^withNave\(\): (?:with uncheckedLayerOrder|the layer order |this build's CSS )/u
 
 /**

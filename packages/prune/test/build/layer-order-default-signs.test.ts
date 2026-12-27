@@ -2,19 +2,20 @@
  * What the layer order check says when it reads nothing from a page, on real `next build` runs of the
  * four cells: a build limited by `--debug-build-paths` to the Pages Router wrote no page's manifest,
  * which the check names with that flag as the likely cause, and no real build's stylesheet lists have
- * a shape the check does not read, in `app` and in `src/app`.
+ * a shape the check does not read, in `app` and in `src/app`, until the keys of a page's file are
+ * rewritten.
  */
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import type { NextApp } from '../helpers/next-app.ts'
-import type { Cell } from '../helpers/next-cells.ts'
+import type { Bundler, Cell } from '../helpers/next-cells.ts'
 
 import { readManifestFiles } from '../../src/layer-order-manifests.ts'
 import { nextNoManifestStop } from '../../src/layer-order-stops.ts'
 import { nextNoManifest } from '../../src/layer-order-texts.ts'
-import { readManifestFile } from '../helpers/layer-order-manifest-files.ts'
+import { readManifestFile, writeManifestFile } from '../helpers/layer-order-manifest-files.ts'
 import { CX } from '../helpers/layer-order-probes.ts'
 import {
   both,
@@ -136,8 +137,8 @@ const ROOT_LAYOUT =
   'export default function RootLayout({ children }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  )\n}\n'
 
 /**
- * Two root layouts in route groups, `(main)` with Nave's CSS and `(bare)` with none, so `/bare` lists
- * no stylesheet, and a `global-error` with a stylesheet of its own over both.
+ * Two root layouts in route groups, `(main)` with Nave's CSS and `(bare)` with none, and a
+ * `global-error` over both, whose own stylesheet is listed for `/bare` too.
  */
 const GROUPS: Readonly<Record<string, string>> = {
   '(main)/globals.css': SETUP_CSS,
@@ -149,6 +150,15 @@ const GROUPS: Readonly<Record<string, string>> = {
   'global-error.jsx':
     '\'use client\'\n\nimport \'./global-error.css\'\n\nexport default function GlobalError() {\n  return (\n    <html lang="en">\n      <body className="failed">failed</body>\n    </html>\n  )\n}\n',
 }
+
+/**
+ * The same without the `global-error`, so no entry of `/bare` has CSS. Turbopack then writes its
+ * manifest with the empty lists of Next.js's own entries and no key of the project's, and webpack
+ * still lists the stylesheet of the other root layout.
+ */
+const NO_GLOBAL_ERROR: Readonly<Record<string, string>> = Object.fromEntries(
+  Object.entries(GROUPS).filter(([file]) => !file.startsWith('global-error.')),
+)
 
 /**
  * `/panel`, whose only page is in a slot.
@@ -170,8 +180,9 @@ const NO_CSS: Readonly<Record<string, string>> = {
 }
 
 /**
- * The builds, each with the files of its App Router directory and how many pages it has. Each app is
- * `apps/web` below the directory Turbopack takes as its root, as in a monorepo.
+ * The builds, each with the files of its App Router directory, how many pages it has and the bundlers
+ * that list no stylesheet for one of them. Each app is `apps/web` below the directory Turbopack takes
+ * as its root, as in a monorepo.
  */
 const REAL_BUILDS: Readonly<
   Record<
@@ -181,15 +192,22 @@ const REAL_BUILDS: Readonly<
       readonly distDir?: string
       readonly files: Readonly<Record<string, string>>
       readonly pages: number
+      readonly unlistedBy?: readonly Bundler[]
     }
   >
 > = {
-  'a route group, a route with no CSS, a global-error, an edge page and a page only in a slot': {
-    files: { ...GROUPS, ...SLOT_ONLY, ...EDGE },
-    pages: 4,
+  'a route group, a page with no CSS under a global-error with some, an edge page and a page only in a slot':
+    {
+      files: { ...GROUPS, ...SLOT_ONLY, ...EDGE },
+      pages: 4,
+    },
+  'no CSS at all': { files: NO_CSS, pages: 1, unlistedBy: ['turbopack', 'webpack'] },
+  "output: 'export', and a route with no CSS in any entry": {
+    config: "{ output: 'export' }",
+    files: NO_GLOBAL_ERROR,
+    pages: 2,
+    unlistedBy: ['turbopack'],
   },
-  'no CSS at all': { files: NO_CSS, pages: 1 },
-  "output: 'export'": { config: "{ output: 'export' }", files: GROUPS, pages: 2 },
   "output: 'standalone', a custom distDir and cacheComponents": {
     config: "{ output: 'standalone', distDir: 'built', cacheComponents: true }",
     distDir: 'built',
@@ -218,6 +236,35 @@ function shapeProblems(file: string, appDirectory: string): string[] {
   })
 }
 
+/**
+ * Whether a page's manifest file lists a stylesheet under any key.
+ */
+const isListing = (file: string): boolean =>
+  Object.values(readManifestFile(file)).some(({ entryCSSFiles: lists = {} }) =>
+    Object.values(lists).some((list) => (list as unknown[]).length > 0),
+  )
+
+/**
+ * The files the check reads no route from once a page's manifest file has every key of the project
+ * rewritten to be relative to it, which neither bundler does. The file is put back.
+ */
+function unreadOnceRewritten(app: NextApp, distDir: string, file: string): readonly string[] {
+  const original = readFileSync(file)
+  const rewritten = Object.entries(readManifestFile(file)).map(([page, { entryCSSFiles = {} }]) => {
+    const lists = Object.entries(entryCSSFiles).map(([key, list]) => [
+      key.replace(/^.*\/apps\/web\//u, ''),
+      list,
+    ])
+    return [page, { entryCSSFiles: Object.fromEntries(lists) as unknown }]
+  })
+  writeManifestFile(file, Object.fromEntries(rewritten) as Record<string, unknown>)
+  try {
+    return readManifestFiles(app.dir, distDir).unread
+  } finally {
+    writeFileSync(file, original)
+  }
+}
+
 describe.skipIf(SKIP_REASON !== undefined)(
   `AC-layer-order-default-19: no real build is called unreadable${suffix}`,
   () => {
@@ -225,7 +272,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       describe.each(['app', 'src/app'])(`${cell.name}, %s`, (appDirectory) => {
         it.each(Object.entries(REAL_BUILDS))(
           `AC-layer-order-default-19: %s: every page's manifest passes the three shape tests and none is named`,
-          async (name, { config, distDir = '.next', files, pages }) => {
+          async (_name, { config, distDir = '.next', files, pages, unlistedBy = [] }) => {
             const app = createNextApp(configOf('default', config), {
               nextRoot: await nextRootOf(cell),
             })
@@ -245,8 +292,19 @@ describe.skipIf(SKIP_REASON !== undefined)(
               expect(manifests.flatMap((file) => shapeProblems(file, appDirectory))).toEqual([])
               expect(readManifestFiles(app.dir, distDir).unread).toEqual([])
 
+              const isUnlisted = unlistedBy.includes(cell.bundler)
+              const listing = manifests.filter((file) => isListing(file))
+              expect(listing).toHaveLength(isUnlisted ? pages - 1 : pages)
+
+              // Control: each file that lists a stylesheet is named once its keys are rewritten.
+              for (const file of listing) {
+                expect(unreadOnceRewritten(app, distDir, file)).toEqual([
+                  path.relative(path.join(app.dir, distDir), file),
+                ])
+              }
+
               // Control: a reader that takes a list of nothing for a shape it does not read.
-              if (name !== 'no CSS at all') return
+              if (!isUnlisted) return
               const { checkLayerOrder } = await loadStrictVariant({
                 'layer-order-manifest-lists': [
                   ['return isListing && listed.size === 0 ?', 'return !isListing ?'],

@@ -11,7 +11,7 @@ import type { NaveOptions } from '../src/options.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
-import { hookMetadata, writeBuildOutput } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildCss, writeBuildOutput } from './helpers/build-output.ts'
 import { makeProject, PAGE_WITH_PROP, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
 import { recordOf } from './helpers/project.ts'
@@ -83,7 +83,7 @@ function rendering(...names: string[]): string {
 
 /**
  * A project the plugin has run over, with `files` and the packages named installed, and the CSS
- * it left written as the build's output.
+ * it left written as the build's output, with a page's manifest when `files` has an App Router page.
  */
 async function builtProject(files: Record<string, string>, packages: string[]): Promise<Project> {
   const project = makeProject(files)
@@ -91,7 +91,8 @@ async function builtProject(files: Record<string, string>, packages: string[]): 
   vi.spyOn(console, 'error').mockImplementation(() => {})
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   const result = await runAtomic(project, [], { options: OPTIONS })
-  writeBuildOutput(project, result.css)
+  const write = 'app/page.tsx' in files ? writeBuildOutput : writeBuildCss
+  write(project, result.css)
   return project
 }
 
@@ -122,7 +123,7 @@ describe('AC-nextjs-used-atoms-39: a package that calls cx.dynamic() for the Pag
     const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = await runAtomic(project, [], { options })
-    writeBuildOutput(project, result.css)
+    writeBuildCss(project, result.css)
     errors.mockClear()
 
     await expect(
@@ -175,7 +176,7 @@ describe('AC-nextjs-used-atoms-39: a build that stops on the rule does not also 
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = await runAtomic(project, [], { options })
-    writeBuildOutput(project, result.css)
+    writeBuildCss(project, result.css)
     // Control: the record reads no use and lists the package, so the case was reached.
     expect(recordOf(project).readsNoUse).toBe(true)
     expect(recordOf(project).pagesDynamicPackages).toEqual(['dyn-pages'])
@@ -195,7 +196,7 @@ describe('AC-nextjs-used-atoms-39: a build that stops on the rule does not also 
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const result = await runAtomic(project, [], { options })
-    writeBuildOutput(project, result.css)
+    writeBuildCss(project, result.css)
     warnings.mockClear()
 
     await checkBuild(hookMetadata(project), options, { transpilePackages: ['dyn-pages'] })

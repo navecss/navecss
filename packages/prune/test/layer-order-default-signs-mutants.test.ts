@@ -113,7 +113,7 @@ async function redLetters(name: Mutant, table: Record<string, SignRows>): Promis
 /**
  * The rows of a project with a page, whose build is then named.
  */
-const WITH_PAGE = ['a', 'b', 'e', 'f', 'h', 'j', 'k']
+const WITH_PAGE = ['a', 'b', 'e', 'f', 'h', 'j', 'k', 'm', 'n', 'o', 'p']
 
 describe('a build with no page’s manifest', () => {
   it('AC-layer-order-default-13: D-any-manifest, any manifest file of the project’s own taken for a page’s, reds the app of handlers alone', async () => {

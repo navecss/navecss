@@ -1,15 +1,26 @@
 /**
- * The builds that hold no page's manifest, a manifest of something other than a page, or a page's
- * manifest that gives no route, with what the check says of each. Not a test file and registers no
- * tests.
+ * The builds that hold no page's manifest, a manifest of something other than a page, a page's
+ * manifest that gives no route, or one the check could read in part, with what the check says of
+ * each. Not a test file and registers no tests.
  */
+
+import path from 'node:path'
 
 import type { KeyShape } from './layer-order-next.ts'
 import type { Said } from './layer-order-placed.ts'
 import type { SignRow, SignRows } from './layer-order-signs.ts'
 import type { Project } from './project.ts'
 
-import { goodRoute, nextBuild, routeListing, writeBuildFile } from './layer-order-next.ts'
+import { writeManifestFile } from './layer-order-manifest-files.ts'
+import {
+  goodRoute,
+  LAYERS_FILE,
+  nextBuild,
+  OVERRIDES_FILE,
+  PLAIN_FILE,
+  routeListing,
+  writeBuildFile,
+} from './layer-order-next.ts'
 import {
   deleteOwnManifests,
   emptiedBuild,
@@ -168,4 +179,44 @@ export function routelessRows(): Record<string, SignRows> {
       },
     ],
   }
+}
+
+/**
+ * Makes a build of a route read whole beside `/shop`, whose file sets the pages `pagesOf` gives.
+ * `keyOf` is the absolute key of an entry of the App Router directory.
+ */
+function besidePages(
+  pagesOf: (keyOf: (entry: string) => string) => Record<string, unknown>,
+): SignRow['make'] {
+  return beside((project) => {
+    const pages = pagesOf((entry) => path.join(project.dir, 'app', entry))
+    writeManifestFile(path.join(project.dir, '.next/server/app/shop', MANIFEST), pages)
+  })
+}
+
+/**
+ * Files that could be read in part, beside a route read whole: one with a page whose lists have an
+ * unknown shape gives no route at all, and one key that names an entry of the App Router directory
+ * is enough for a page's lists to be read, whichever key lists the files.
+ */
+export function wholeFileRows(): SignRows {
+  return [
+    {
+      name: 'a file of two pages, one out of order and one whose lists have an unknown shape',
+      make: besidePages((keyOf) => ({
+        '/shop/page': { entryCSSFiles: { [keyOf('shop/page')]: [OVERRIDES_FILE, LAYERS_FILE] } },
+        '/shop/two/page': { entryCSSFiles: 'moved' },
+      })),
+      says: [unreadOf('shop')],
+    },
+    {
+      name: 'a file listed outside the App Router directory beside an entry inside it that lists none',
+      make: besidePages((keyOf) => ({
+        '/shop/page': {
+          entryCSSFiles: { [keyOf('shop/page')]: [], '/elsewhere/page': [PLAIN_FILE] },
+        },
+      })),
+      says: [],
+    },
+  ]
 }
