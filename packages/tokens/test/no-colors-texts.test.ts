@@ -70,11 +70,11 @@ describe('AC-non-color-tokens-11: the texts of this package are the reviewed one
     const rows = readme.split('\n').filter((line) => line.startsWith('| `@navecss/tokens/'))
     const headings = readme.split('\n').filter((line) => line.startsWith('## '))
     const section = headings.indexOf('## Your own colours')
+    const cssRow = rows.findIndex((row) => row.includes('/css` '))
 
     expect(readOwn('dist/no-colors.css').startsWith('/*\n * Nave Design System, every')).toBe(true)
-    expect(rows.findIndex((row) => row.includes('/no-colors`'))).toBe(
-      rows.findIndex((row) => row.includes('/css` ')) + 1,
-    )
+    expect(cssRow).toBeGreaterThanOrEqual(0)
+    expect(rows.findIndex((row) => row.includes('/no-colors`'))).toBe(cssRow + 1)
     expect(headings.slice(section - 1, section + 2)).toEqual([
       '## Theming',
       '## Your own colours',

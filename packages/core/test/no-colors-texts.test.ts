@@ -24,6 +24,10 @@ interface Passage {
    * What comes right after the passage.
    */
   readonly follows: string
+  /**
+   * The passage sits inside a paragraph, which the file wraps, so it is read unwrapped.
+   */
+  readonly isInParagraph?: true
   readonly length: number
   readonly opening: string
   /**
@@ -85,6 +89,7 @@ const PASSAGES: Readonly<Record<string, Passage>> = {
     digest: '7e6af020134155de',
     file: CORE_README,
     follows: '',
+    isInParagraph: true,
     length: 88,
     opening: 'For `@navecss/tokens/no-colors`, link',
     precedes: '',
@@ -94,10 +99,8 @@ const PASSAGES: Readonly<Record<string, Passage>> = {
 const unwrapped = (text: string): string => text.replaceAll('\n', ' ')
 
 describe('AC-non-color-tokens-11: the texts of core and of the repository are the reviewed ones', () => {
-  it.each(Object.entries(PASSAGES))('AC-non-color-tokens-11: %s', (name, passage) => {
-    const { digest, file, follows, length, opening, precedes } = passage
-    // Core's README wraps its prose, so a passage that sits inside a paragraph is read unwrapped.
-    const isInParagraph = name.endsWith('expand links')
+  it.each(Object.entries(PASSAGES))('AC-non-color-tokens-11: %s', (_name, passage) => {
+    const { digest, file, follows, isInParagraph, length, opening, precedes } = passage
     const text = isInParagraph ? unwrapped(readTracked(file)) : readTracked(file)
 
     expect(text.split(opening)).toHaveLength(2)

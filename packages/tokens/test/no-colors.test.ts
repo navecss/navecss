@@ -271,6 +271,23 @@ describe('AC-non-color-tokens-04: the sheet says nothing about the palette', () 
   })
 })
 
+describe('AC-non-color-tokens-04: what the palette check reads', () => {
+  it('AC-non-color-tokens-04: control, a colour in a last declaration with no semicolon is reported', () => {
+    const planted = `${readSheet()}\n.a { --nave-focus-ring-color: navy }`
+
+    expect(paletteProblems(planted)).toEqual(['--nave-focus-ring-color holds navy'])
+  })
+
+  it.each(['rgb(0 0 0 / 0)', 'rgba(0, 0, 0, 0)', 'oklch(0 0 0 / 0)'])(
+    'AC-non-color-tokens-04: a shadow may hold %s, black with no opacity',
+    (colour) => {
+      const planted = withRootLine(readSheet(), `--nave-shadow-raised: 0 0 1px ${colour};`)
+
+      expect(paletteProblems(planted)).toEqual([])
+    },
+  )
+})
+
 describe('AC-non-color-tokens-05: shadows, type, opacity and stacking order are in the sheet', () => {
   it.each(['shadow', 'font', 'opacity', 'layer'])(
     'AC-non-color-tokens-05: every public token of the %s group is declared',

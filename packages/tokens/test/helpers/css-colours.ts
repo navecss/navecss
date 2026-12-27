@@ -44,6 +44,6 @@ export function coloursIn(value: string): string[] {
  * Whether a colour is black with an alpha below 1, in the `rgb()` or `oklch()` spelling.
  */
 export const isBlackWithAlpha = (colour: string): boolean =>
-  /^(?:rgba?\(\s*0[\s,]+0[\s,]+0\s*[/,]|oklch\(\s*0%?\s+0\s+(?:0|none)\s*\/)\s*(?:0?\.\d+|\d{1,2}(?:\.\d+)?%)\s*\)$/i.test(
+  /^(?:rgba?\(\s*0[\s,]+0[\s,]+0\s*[/,]|oklch\(\s*0%?\s+0\s+(?:0|none)\s*\/)\s*(?:0|0?\.\d+|\d{1,2}(?:\.\d+)?%)\s*\)$/i.test(
     colour,
   )

@@ -70,7 +70,8 @@ export function placedDeclarations(css: string): PlacedDeclaration[] {
   const open: string[] = []
   for (const [, text = '', end] of withoutComments(css).matchAll(/([^;{}]*)([;{}])/g)) {
     const declaration = /^([\w-]+)\s*:\s*([\s\S]+)$/.exec(text.trim())
-    if (end === ';' && declaration) {
+    // A rule's last declaration may leave its semicolon out.
+    if (end !== '{' && declaration) {
       const value = declaration[2]!.replaceAll(/\s+/g, ' ')
       found.push({ blocks: [...open], property: declaration[1]!, value })
     }
