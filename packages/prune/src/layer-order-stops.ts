@@ -61,8 +61,8 @@ export function nextMissingFileStop(routes: readonly string[], dist: string): st
 
 /**
  * Next, under `uncheckedLayerOrder: 'error'`: `nextUnreadableManifest` as a reason the build stops,
- * listing the same files. No edit to the app clears it, so it names the default as the way to build
- * until a release reads such files.
+ * listing the same files. An edit to the app rarely clears it, so it names the default as the way to
+ * build until a release reads such files.
  */
 export function nextUnreadableManifestStop(
   files: readonly string[],
