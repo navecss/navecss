@@ -13,8 +13,10 @@ import postcss from 'postcss'
 
 import type { Graph } from './graph-types.ts'
 
+import { resolverConfigs } from './config-chain.ts'
+import { configPathsOf, specifiersFor } from './config-paths.ts'
 import { digestOf } from './digest.ts'
-import { configFileIn } from './resolve.ts'
+import { firstResolved } from './resolve.ts'
 import { isStylesheetFile } from './source-files.ts'
 
 /**
@@ -82,14 +84,13 @@ function isFile(file: string): boolean {
  * CSS loaders read a bare specifier.
  */
 function createStylesheetResolver(dir: string): (importer: string, url: string) => string[] {
-  const configFile = configFileIn(dir)
+  const configPaths = configPathsOf(resolverConfigs(dir))
   const factories = CONDITION_SETS.map(
     (conditionNames) =>
       new ResolverFactory({
         conditionNames,
         mainFields: ['style', 'main'],
         extensions: ['.css'],
-        ...(configFile && { tsconfig: { configFile, references: 'auto' } }),
       }),
   )
   return (importer, url) => {
@@ -99,8 +100,9 @@ function createStylesheetResolver(dir: string): (importer: string, url: string) 
     const found = new Set<string>()
     const relative = path.resolve(directory, specifier)
     if (isFile(relative)) found.add(relative)
+    const specifiers = specifiersFor(configPaths, importer, specifier)
     for (const factory of factories) {
-      const resolved = factory.sync(directory, specifier).path
+      const resolved = firstResolved(factory, directory, specifiers)?.path
       if (resolved !== undefined) found.add(resolved)
     }
     return [...found].filter((file) => isStylesheetFile(file))

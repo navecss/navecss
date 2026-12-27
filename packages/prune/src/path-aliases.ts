@@ -24,7 +24,7 @@ interface CompilerOptions {
 /**
  * The `compilerOptions` of a parsed config, or none.
  */
-function compilerOptionsOf(config: unknown): CompilerOptions {
+export function compilerOptionsOf(config: unknown): CompilerOptions {
   if (typeof config !== 'object' || config === null) return {}
   const options = (config as { compilerOptions?: unknown }).compilerOptions
   return typeof options === 'object' && options !== null ? options : {}
@@ -54,11 +54,18 @@ function rootDirectoryOf(configs: readonly ConfigFile[], definer: ConfigFile): s
 }
 
 /**
+ * The text with each `${configDir}` in it replaced by `root`.
+ */
+export function expandConfigDir(text: string, root: string): string {
+  return text.replaceAll(CONFIG_DIR, () => root)
+}
+
+/**
  * A `paths` target as absolute path patterns: the one `${configDir}` makes absolute, or the target
  * relative to each of the `bases`.
  */
 function absoluteTargets(target: string, bases: readonly string[], root: string): string[] {
-  const expanded = target.replaceAll(CONFIG_DIR, () => root)
+  const expanded = expandConfigDir(target, root)
   return path.isAbsolute(expanded) ? [expanded] : bases.map((base) => path.resolve(base, expanded))
 }
 
@@ -92,7 +99,7 @@ export function pathAliasesOf(configs: readonly ConfigFile[]): PathAlias[] {
  * What a `*` in the pattern stands for in the specifier, `''` for a pattern with none that the
  * specifier equals, or `undefined` when the pattern does not match.
  */
-function capturedBy(pattern: string, specifier: string): string | undefined {
+export function capturedBy(pattern: string, specifier: string): string | undefined {
   const star = pattern.indexOf('*')
   if (star === -1) return pattern === specifier ? '' : undefined
   const prefix = pattern.slice(0, star)
@@ -108,7 +115,7 @@ function capturedBy(pattern: string, specifier: string): string | undefined {
  * The target with its first `*` replaced by what the pattern captured, as written; a target with
  * no `*` as it is.
  */
-function substituted(target: string, captured: string): string {
+export function substituted(target: string, captured: string): string {
   const star = target.indexOf('*')
   return star === -1 ? target : `${target.slice(0, star)}${captured}${target.slice(star + 1)}`
 }

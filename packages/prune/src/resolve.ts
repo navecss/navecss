@@ -6,18 +6,18 @@
  */
 import type { LocatedProblem } from '@navecss/core/collect'
 
-import { existsSync, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import path from 'node:path'
 import { ResolverFactory } from 'oxc-resolver'
 
-import type { PathAlias } from './path-aliases.ts'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
 import { resolverConfigs, unreadableConfig } from './config-chain.ts'
+import { configPathsOf, specifiersFor } from './config-paths.ts'
 import { configProblem } from './graph-parts.ts'
-import { aliasCandidates, pathAliasesOf } from './path-aliases.ts'
+import { pathAliasesOf } from './path-aliases.ts'
 import { emptyInputs, noteResolution } from './resolution-inputs.ts'
-import { isDependencyPath, relativeTo } from './source-files.ts'
+import { isDependencyPath, isPathSpecifier, relativeTo } from './source-files.ts'
 
 const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json']
 
@@ -76,24 +76,9 @@ export interface Resolution {
 export interface Resolver {
   readonly resolve: (importer: string, specifier: string, isRequire: boolean) => Resolution
   /**
-   * The problem with the project's config when neither the resolver nor TypeScript's rules can
-   * read it: none, or one.
+   * The problem with the project's config when the build cannot read it: none, or one.
    */
   readonly configProblems: readonly LocatedProblem[]
-}
-
-/**
- * Whether a specifier names a path rather than a package or an alias.
- */
-function isRelativeSpecifier(specifier: string): boolean {
-  return specifier.startsWith('.') || path.isAbsolute(specifier)
-}
-
-/**
- * The config file `paths` are read from: `tsconfig.json`, else `jsconfig.json`.
- */
-export function configFileIn(dir: string): string | undefined {
-  return ['tsconfig.json', 'jsconfig.json'].map((name) => path.join(dir, name)).find(existsSync)
 }
 
 interface SetResolver {
@@ -106,22 +91,10 @@ interface SetResolver {
 }
 
 /**
- * Whether the resolver can load the config: it resolves the config file itself only if it can. It
- * cannot read an `extends` that names a path beside a directory of that name, which TypeScript
- * reads as the file with `.json`.
+ * A resolver per condition set and module system. None is given the project's config, which
+ * `specifiersFor` applies.
  */
-function canLoadConfig(configFile: string): boolean {
-  const factory = new ResolverFactory({
-    extensions: ['.json'],
-    tsconfig: { configFile, references: 'auto' },
-  })
-  return factory.sync(path.dirname(configFile), `./${path.basename(configFile)}`).path !== undefined
-}
-
-/**
- * A resolver per condition set and module system, with the config for the files it governs.
- */
-function resolversFor(configFile: string | undefined, modes: readonly Mode[]): SetResolver[] {
+function resolversFor(modes: readonly Mode[]): SetResolver[] {
   return CONDITION_SETS.flatMap((set) =>
     [false, true].map((isRequire) => ({
       isRequire,
@@ -136,27 +109,25 @@ function resolversFor(configFile: string | undefined, modes: readonly Mode[]): S
           ? { mainFields: ['browser', 'module', 'main'], aliasFields: [['browser']] }
           : { mainFields: ['module', 'main'] }),
         builtinModules: true,
-        ...(configFile && { tsconfig: { configFile, references: 'auto' } }),
       }),
     })),
   )
 }
 
 /**
- * Resolves a specifier the way the config's `paths` and `baseUrl` send it, for a resolver given no
- * config: through the first alias target that exists, else as the specifier is written.
+ * What the first of `specifiers` that resolves from `directory` resolves to: a file or a Node
+ * built-in, or `undefined` when none does.
  */
-function syncThroughAliases(
+export function firstResolved(
   factory: ResolverFactory,
   directory: string,
-  aliases: readonly PathAlias[],
-  specifier: string,
-): ReturnType<ResolverFactory['sync']> {
-  for (const candidate of aliasCandidates(aliases, specifier)) {
-    const found = factory.sync(directory, candidate)
-    if (found.path !== undefined) return found
+  specifiers: readonly string[],
+): ReturnType<ResolverFactory['sync']> | undefined {
+  for (const specifier of specifiers) {
+    const found = factory.sync(directory, specifier)
+    if (found.path !== undefined || found.builtin) return found
   }
-  return factory.sync(directory, specifier)
+  return undefined
 }
 
 /**
@@ -183,26 +154,26 @@ export function withoutQuery(file: string): string {
 }
 
 /**
- * Resolves the specifier with every resolver of the module system, each under its condition set.
+ * Resolves the first of the specifiers that resolves with every resolver of the module system, each
+ * under its condition set.
  */
 function resolveAcross(
   resolvers: readonly SetResolver[],
   request: {
-    readonly aliases: readonly PathAlias[]
     readonly directory: string
     readonly isRequire: boolean
-    readonly specifier: string
+    readonly specifiers: readonly string[]
   },
 ): Omit<Resolution, 'isConfigCause'> {
-  const { aliases, directory, isRequire, specifier } = request
+  const { directory, isRequire, specifiers } = request
   const files = new Set<string>()
   const filesInMode = new Set<string>()
   let isBuiltin = false
   for (const resolver of resolvers) {
     if (resolver.isRequire !== isRequire) continue
-    const found = syncThroughAliases(resolver.factory, directory, aliases, specifier)
-    if (found.builtin) isBuiltin = true
-    else if (found.path !== undefined) {
+    const found = firstResolved(resolver.factory, directory, specifiers)
+    if (found?.builtin) isBuiltin = true
+    else if (found?.path !== undefined) {
       const file = withoutQuery(found.path)
       files.add(file)
       if (resolver.isInMode) filesInMode.add(file)
@@ -223,13 +194,9 @@ export function createResolver(
   const configs = resolverConfigs(dir)
   for (const { file } of configs) inputs.files.add(file)
   const aliases = pathAliasesOf(configs)
-  const configFile = configFileIn(dir)
-  // A config the resolver cannot load is read through the chain, by TypeScript's rules, and the
-  // resolver is given none.
-  const isLoaded = configFile === undefined || canLoadConfig(configFile)
-  const unreadable = isLoaded ? undefined : unreadableConfig(configs)
-  const project = resolversFor(isLoaded ? configFile : undefined, modes)
-  const dependency = resolversFor(undefined, modes)
+  const configPaths = configPathsOf(configs)
+  const unreadable = unreadableConfig(configs)
+  const resolvers = resolversFor(modes)
   const cache = new Map<string, Resolution>()
   return {
     configProblems:
@@ -242,12 +209,11 @@ export function createResolver(
       const key = `${isProject}\0${isRequire}\0${directory}\0${specifier}`
       const known = cache.get(key)
       if (known) return known
-      const isNamed = isProject && !isRelativeSpecifier(specifier)
-      const found = resolveAcross(isProject ? project : dependency, {
-        aliases: isNamed && !isLoaded ? aliases : [],
+      const isNamed = isProject && !isPathSpecifier(specifier)
+      const found = resolveAcross(resolvers, {
         directory,
         isRequire,
-        specifier,
+        specifiers: specifiersFor(configPaths, importer, specifier),
       })
       const resolution = {
         ...found,

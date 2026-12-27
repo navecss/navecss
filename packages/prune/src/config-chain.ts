@@ -1,117 +1,68 @@
 /**
- * The files the resolver reads its config from: `tsconfig.json`, else `jsconfig.json`, and every
- * config either names, through `extends` and `references`. A file the resolver looked for and did
- * not find is in the list all the same, since creating it changes the resolution; a directory is
- * never in it, since a bundler cannot depend on one as a file.
+ * The files the project's config is read from: `tsconfig.json`, else `jsconfig.json`, and every
+ * config either names, through `extends` and `references`. A file that was looked for and not found
+ * is in the list all the same, since creating it can change what an import resolves to; a directory
+ * is never in it, since a bundler cannot depend on one as a file.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
-import { createRequire } from 'node:module'
 import path from 'node:path'
+import { ResolverFactory } from 'oxc-resolver'
 
-const CONFIG_NAMES = ['tsconfig.json', 'jsconfig.json']
+import { parseConfig } from './config-text.ts'
+
+const CONFIG_NAMES = ['tsconfig.json', 'jsconfig.json'] as const
 
 /**
- * The index after the string that starts at `start`.
+ * Whether a path is a file.
  */
-function stringEnd(text: string, start: number): number {
-  let index = start + 1
-  while (index < text.length && text[index] !== '"') index += text[index] === '\\' ? 2 : 1
-  return Math.min(index + 1, text.length)
+function isFile(file: string): boolean {
+  return statSync(file, { throwIfNoEntry: false })?.isFile() === true
+}
+
+type FindPackageConfig = (from: string, value: string) => string | undefined
+
+/**
+ * Finds the config a package provides, by TypeScript's rules: the file its `tsconfig` field names,
+ * else its `tsconfig.json`, or, for a path in the package, that file, through `exports` when it has
+ * them. A package that gives none of those is tried by its `main`. What it reads is kept, so each
+ * read of a chain makes its own.
+ */
+function createPackageConfigFinder(): FindPackageConfig {
+  const factories = ['tsconfig', 'main'].map(
+    (field) =>
+      new ResolverFactory({
+        conditionNames: ['require', 'types', 'node', 'import'],
+        extensions: ['.json'],
+        mainFields: [field],
+        mainFiles: ['tsconfig'],
+      }),
+  )
+  return (from, value) =>
+    factories
+      .map((factory) => factory.sync(path.dirname(from), value).path)
+      .find((file) => file !== undefined)
 }
 
 /**
- * The index after the comment that starts at `index`, or `undefined` when none does.
+ * The paths an `extends` value could name from the config at `from`: a relative path as written and
+ * with `.json`, and the `tsconfig.json` in it when neither is a file, or the file a package of that
+ * name provides.
  */
-function commentEnd(text: string, index: number): number | undefined {
-  if (text.startsWith('//', index)) {
-    const end = text.indexOf('\n', index)
-    return end === -1 ? text.length : end
-  }
-  if (text.startsWith('/*', index)) {
-    const end = text.indexOf('*/', index + 2)
-    return end === -1 ? text.length : end + 2
-  }
-  return undefined
-}
-
-/**
- * `text` without its comments, which a tsconfig allows.
- */
-function withoutComments(text: string): string {
-  let plain = ''
-  let index = 0
-  while (index < text.length) {
-    const skipped = commentEnd(text, index)
-    const end = text[index] === '"' ? stringEnd(text, index) : (skipped ?? index + 1)
-    if (skipped === undefined) plain += text.slice(index, end)
-    index = end
-  }
-  return plain
-}
-
-/**
- * Whether the first character of `text` after `index` that is not white space closes an array or
- * an object.
- */
-function isBeforeClosing(text: string, index: number): boolean {
-  let next = index + 1
-  while (next < text.length && text[next]?.trim() === '') next += 1
-  return text[next] === ']' || text[next] === '}'
-}
-
-/**
- * `text` without the commas that sit before a closing bracket or brace, which a tsconfig allows,
- * and leaving every string as written.
- */
-function withoutTrailingCommas(text: string): string {
-  let plain = ''
-  let index = 0
-  while (index < text.length) {
-    const end = text[index] === '"' ? stringEnd(text, index) : index + 1
-    if (text[index] !== ',' || !isBeforeClosing(text, index)) plain += text.slice(index, end)
-    index = end
-  }
-  return plain
-}
-
-/**
- * `text` without the byte order mark that Windows editors put in front of a file.
- */
-function withoutByteOrderMark(text: string): string {
-  return text.startsWith('\u{FEFF}') ? text.slice(1) : text
-}
-
-/**
- * The value of a tsconfig, which allows a byte order mark, comments and trailing commas, or
- * `undefined` when the text is not one.
- */
-function parseConfig(text: string): unknown {
-  try {
-    const plain = withoutComments(withoutByteOrderMark(text))
-    return JSON.parse(withoutTrailingCommas(plain)) as unknown
-  } catch {
-    return undefined
-  }
-}
-
-/**
- * The paths an `extends` value could name from the config at `from`: a relative path as written
- * and with `.json`, or the file a package of that name provides.
- */
-function extendsCandidates(from: string, value: string): string[] {
+function extendsCandidates(
+  from: string,
+  value: string,
+  findPackageConfig: FindPackageConfig,
+): string[] {
   if (value.startsWith('.') || path.isAbsolute(value)) {
     const target = path.resolve(path.dirname(from), value)
-    return target.endsWith('.json') ? [target] : [target, `${target}.json`]
+    if (target.endsWith('.json')) return [target]
+    const files = [target, `${target}.json`]
+    return files.some((file) => isFile(file))
+      ? files
+      : [...files, path.join(target, CONFIG_NAMES[0])]
   }
-  const require = createRequire(from)
-  for (const specifier of [value, `${value}/tsconfig.json`]) {
-    try {
-      return [require.resolve(specifier)]
-    } catch {
-      // Not that file: try the next form.
-    }
-  }
-  return []
+  const found = findPackageConfig(from, value)
+  return found === undefined ? [] : [found]
 }
 
 /**
@@ -133,17 +84,31 @@ function referencedConfig(from: string, reference: unknown): string[] {
 }
 
 /**
- * The configs a config names: those it extends and the projects it references.
+ * The `extends` values of a config, in order.
  */
-function namedConfigs(file: string, config: unknown): string[] {
+function extendsOf(config: unknown): string[] {
   if (typeof config !== 'object' || config === null) return []
-  const { extends: extended, references } = config as Record<string, unknown>
-  return [
-    ...listOf(extended).flatMap((value) =>
-      typeof value === 'string' ? extendsCandidates(file, value) : [],
-    ),
-    ...listOf(references).flatMap((reference) => referencedConfig(file, reference)),
-  ]
+  return listOf((config as { extends?: unknown }).extends).filter(
+    (value) => typeof value === 'string',
+  )
+}
+
+/**
+ * The config files the projects a config references are built from.
+ */
+function referencesOf(file: string, config: unknown): string[] {
+  if (typeof config !== 'object' || config === null) return []
+  return listOf((config as { references?: unknown }).references).flatMap((reference) =>
+    referencedConfig(file, reference),
+  )
+}
+
+/**
+ * One `extends` value of a config, and the file it names, or `undefined` when it names none.
+ */
+interface ExtendedConfig {
+  readonly value: string
+  readonly file: string | undefined
 }
 
 export interface ConfigFile {
@@ -152,6 +117,10 @@ export interface ConfigFile {
    * The parsed config, or `undefined` for a file that is not there or is not a config.
    */
   readonly config: unknown
+  /**
+   * What the config extends, in order.
+   */
+  readonly extended: readonly ExtendedConfig[]
 }
 
 /**
@@ -176,23 +145,38 @@ function readConfig(file: string): unknown {
 /**
  * Adds the config file and everything it names, recursively, to `found`.
  */
-function addChain(found: Map<string, ConfigFile>, file: string): void {
+function addChain(
+  found: Map<string, ConfigFile>,
+  file: string,
+  findPackageConfig: FindPackageConfig,
+): void {
   if (found.has(file) || isDirectory(file)) return
   const config = readConfig(file)
-  found.set(file, { file, config })
-  for (const next of namedConfigs(file, config)) addChain(found, next)
+  const named = extendsOf(config).map((value) => ({
+    value,
+    candidates: extendsCandidates(file, value, findPackageConfig),
+  }))
+  const extended = named.map(({ value, candidates }) => ({
+    value,
+    file: candidates.find((one) => isFile(one)),
+  }))
+  found.set(file, { file, config, extended })
+  const extendedFiles = named.flatMap(({ candidates }) => candidates)
+  for (const next of [...extendedFiles, ...referencesOf(file, config)]) {
+    addChain(found, next, findPackageConfig)
+  }
 }
 
 /**
- * The config files the resolver reads for the project in `dir`, absolute, each with its parsed
- * value: the one it uses, and the `tsconfig.json` ahead of a `jsconfig.json` or of nothing, which
- * is not there.
+ * The config files read for the project in `dir`, absolute, each with its parsed value: the one it
+ * uses, and the `tsconfig.json` ahead of a `jsconfig.json` or of nothing, which is not there.
  */
 export function resolverConfigs(dir: string): ConfigFile[] {
   const found = new Map<string, ConfigFile>()
+  const findPackageConfig = createPackageConfigFinder()
   for (const name of CONFIG_NAMES) {
     const file = path.join(dir, name)
-    addChain(found, file)
+    addChain(found, file, findPackageConfig)
     if (existsSync(file)) break
   }
   return found.values().toArray()
@@ -210,53 +194,40 @@ export interface UnreadableConfig {
 }
 
 /**
- * Whether a path is a file.
+ * The config the project uses, of the ones read for it, or `undefined` when it has none.
  */
-function isFile(file: string): boolean {
-  return statSync(file, { throwIfNoEntry: false })?.isFile() === true
+export function projectConfig(configs: readonly ConfigFile[]): ConfigFile | undefined {
+  return configs.find(({ file }) => isFile(file))
 }
 
 /**
- * The first config of the chain that is there and cannot be read as JSON.
+ * The project's config and every config it extends, directly or not. The ones it only references are
+ * left out: Next.js does not read them, so a build does not fail on one.
  */
-function unparsedConfig(configs: readonly ConfigFile[]): UnreadableConfig | undefined {
-  const found = configs.find(({ file, config }) => config === undefined && isFile(file))
-  return found && { file: found.file, reason: 'it could not be read as JSON' }
+function extendsChain(configs: readonly ConfigFile[]): ConfigFile[] {
+  const chain = new Set<ConfigFile>()
+  const add = (config: ConfigFile | undefined): void => {
+    if (config === undefined || chain.has(config)) return
+    chain.add(config)
+    for (const { file } of config.extended) add(configs.find((one) => one.file === file))
+  }
+  add(projectConfig(configs))
+  return [...chain]
 }
 
 /**
- * The first `extends` of a config that names no config the chain read.
- */
-function unreadExtends(
-  file: string,
-  config: unknown,
-  read: ReadonlySet<string>,
-): UnreadableConfig | undefined {
-  if (typeof config !== 'object' || config === null) return undefined
-  const value = listOf((config as { extends?: unknown }).extends).find(
-    (extended): extended is string =>
-      typeof extended === 'string' &&
-      extendsCandidates(file, extended).every((candidate) => !read.has(candidate)),
-  )
-  return value === undefined
-    ? undefined
-    : { file, reason: `extends '${value}' names no config file it can read` }
-}
-
-/**
- * The first `extends` of the chain, in order, that names no config the chain read.
- */
-function unresolvedExtends(configs: readonly ConfigFile[]): UnreadableConfig | undefined {
-  const read = new Set(configs.filter(({ config }) => config !== undefined).map(({ file }) => file))
-  return configs
-    .map(({ file, config }) => unreadExtends(file, config, read))
-    .find((found) => found !== undefined)
-}
-
-/**
- * The config of the chain TypeScript's rules cannot read, or `undefined` when they read all of it:
- * a file that is not JSON, or an `extends` that names no file.
+ * The first config of the project's `extends` chain that cannot be read, or `undefined` when all of
+ * it can: a file that is not JSON, or an `extends` that names no file.
  */
 export function unreadableConfig(configs: readonly ConfigFile[]): UnreadableConfig | undefined {
-  return unparsedConfig(configs) ?? unresolvedExtends(configs)
+  const chain = extendsChain(configs)
+  const unparsed = chain.find(({ config }) => config === undefined)
+  if (unparsed) return { file: unparsed.file, reason: 'it could not be read as JSON' }
+  for (const { file, extended } of chain) {
+    const missing = extended.find((one) => one.file === undefined)
+    if (missing) {
+      return { file, reason: `extends '${missing.value}' names no config file it can read` }
+    }
+  }
+  return undefined
 }
