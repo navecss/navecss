@@ -10,9 +10,11 @@ import {
   goodRoute,
   LAYERS_FILE,
   nextBuild,
+  OPTIONS,
   PLAIN_FILE,
   routeListing,
 } from './helpers/layer-order-next.ts'
+import { compareValues, registerParity } from './helpers/layer-order-parity.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 
 const reads = vi.hoisted(() => ({ files: [] as string[] }))
@@ -27,6 +29,7 @@ vi.mock('node:fs', async (importOriginal) => {
 })
 
 registerIsolation()
+registerParity()
 
 describe('AC-layer-order-guard-15: a stylesheet that many routes list is read once', () => {
   it.each([1, 5, 40])('%i routes list the root stylesheet and it is read once', async (count) => {
@@ -46,5 +49,6 @@ describe('AC-layer-order-guard-15: a stylesheet that many routes list is read on
     expect(ofLayers, 'the reads of the shared stylesheet').toHaveLength(1)
     const ofPlain = reads.files.filter((file) => file.endsWith(PLAIN_FILE))
     expect(ofPlain, 'the reads of the second shared stylesheet').toHaveLength(1)
+    await compareValues({ options: OPTIONS, project })
   })
 })

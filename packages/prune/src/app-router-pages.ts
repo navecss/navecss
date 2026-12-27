@@ -5,7 +5,7 @@
 import { readdirSync } from 'node:fs'
 import path from 'node:path'
 
-import { appDirectoryOf } from './layer-order-manifests.ts'
+import { appDirectoryOf } from './layer-order-manifest-lists.ts'
 
 /**
  * The extensions Next.js reads a page with when the config sets no `pageExtensions`.

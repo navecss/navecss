@@ -14,6 +14,7 @@ import type { Variant } from './layer-order-next-variant.ts'
 
 import { nextExternalImport, nextMissingFile, nextSomeLayers } from '../src/layer-order-texts.ts'
 import { FIRST_FILE, FONTS_URL, SHAPES } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import {
   buildRow,
   DIST,
@@ -26,6 +27,7 @@ import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadVariant, removeVariants } from './layer-order-next-variant.ts'
 
 registerIsolation()
+registerParity()
 
 /**
  * The row without its doctoring, as the build writes it.

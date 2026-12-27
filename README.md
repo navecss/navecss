@@ -463,6 +463,25 @@ one most teams want.
 Changing this changes everything Nave derives from it. The contrast of the
 resulting palette follows from what you set, and checking it is yours.
 
+The colour you pass is an input, not the colour of your buttons and links. Nave
+takes its hue from your seed, and how strong the colour is. The lightness comes
+from Nave: every step has a fixed one, the same for every seed. So your accents
+carry your hue, but do not expect the exact colour you typed among them. The
+build does write a coloured seed down, as `--nave-color-tint`, which is where
+your greys take their hue from.
+
+Where you need that exact colour, in a logo for example, keep it in a custom
+property of your own, so that re-pointing the tint later does not change it. To
+put it on the primary button, override that slot, its states and the text colour
+that sits on it at [rung 2](#rung-2-override-a-semantic-slot).
+
+The primary button shows this most. In the light scheme it is a dark step of
+your hue with a white label, however light your seed is. Most hues read there as
+a deeper version of the same colour; orange, gold and yellow read as brown or
+olive. In the dark scheme the button stays bright. To put your own bright colour
+back on the button, use the override in
+[A bright brand colour on the button](#worked-example-a-bright-brand-colour-on-the-button).
+
 Commit what the build writes into that directory, then point your app at it
 instead of at ours:
 
@@ -553,6 +572,13 @@ and `--nave-color-action-secondary-active`. Overriding a fill alone keeps the
 states Nave generates, so under the pointer and while pressed the control takes
 Nave's colour, not yours.
 
+A fill also has a label on it, and the label does not follow your fill.
+`--nave-color-on-action-primary` and `--nave-color-on-feedback-danger` are white
+in the light scheme and near-black in the dark one. If you replace a dark fill
+with a light one, or a light one with a dark one, override that slot as well.
+The secondary button has no label slot of its own. Its label is
+`--nave-color-content-primary`, so choose a fill that colour can be read on.
+
 #### Worked example: neutral actions
 
 Say you want a monochrome interface but you are seeding with your brand colour,
@@ -594,6 +620,39 @@ the point of doing it this way rather than seeding grey.
 
 Remove this block before you re-seed or re-point the tint. It pins the action
 slots, and neither will move them.
+
+#### Worked example: a bright brand colour on the button
+
+Say your brand colour is a bright gold. You seed with it, and the primary button
+in the light scheme comes out olive-brown. To get the gold back, override the
+fill, its two states and its label with colours of your own:
+
+```css
+@layer overrides {
+  :root {
+    --nave-color-action-primary: light-dark(var(--brand), var(--brand-dark));
+    --nave-color-action-primary-hover: light-dark(var(--brand-hover), var(--brand-dark-hover));
+    --nave-color-action-primary-active: light-dark(var(--brand-active), var(--brand-dark-active));
+    --nave-color-on-action-primary: light-dark(var(--brand-label), var(--brand-dark-label));
+  }
+}
+```
+
+Changing this changes everything Nave derives from it. The contrast of the
+resulting palette follows from what you set, and checking it is yours.
+
+The eight `--brand` names are placeholders: Nave defines none of them, so put
+your own values there. For the dark scheme you can copy the four values the
+build wrote for your seed, and the dark scheme then does not change.
+
+What this costs: a bright button stands out less against a white page than the
+dark one it replaces. The primary button has no visible border, so its fill is
+all that sets it apart from the page. And links and the focus ring keep the
+colours the build wrote, so in the light scheme the button and the links no
+longer share one colour.
+
+Remove this block before you re-seed or re-point the tint. Neither will move the
+fixed colours you put in it.
 
 ### Rung 3: override a step
 
@@ -802,9 +861,9 @@ MIT © Nave Contributors
 
 ## Brand and name
 
-The MIT licence covers the code. The "Nave" and "NaveCSS" names and the Nave mark are trademarks of
-the project and are not covered by it: see [TRADEMARKS.md](./TRADEMARKS.md). Short version: yes, say
-you are built with NaveCSS and show the mark unmodified; no, do not make it your own logo.
+The MIT licence covers the code. The "NaveCSS" name and the Nave mark are trademarks of the project
+and are not covered by it: see [TRADEMARKS.md](./TRADEMARKS.md). Short version: yes, say you are
+built with NaveCSS and show the mark unmodified; no, do not make it your own logo.
 
 NaveCSS is not affiliated with, endorsed by or sponsored by Vercel or the Next.js project.
 

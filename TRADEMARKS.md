@@ -13,9 +13,10 @@ The [MIT licence](./LICENSE) covers the **code**. It says nothing about names or
 silence is not permission. Permissive code licences grant rights in software, not in marks, which
 is why projects that care about their identity publish a separate policy. This is ours.
 
-**"Nave", "NaveCSS" and the Nave compass mark are trademarks of the NaveCSS project, and they are
-not covered by the MIT licence.** They identify this project and where its code comes from. That is
-the only job they have, and every rule below follows from it.
+**"NaveCSS" and the Nave compass mark are trademarks of the NaveCSS project, and they are not
+covered by the MIT licence.** They identify this project and where its code comes from. That is the
+only job they have, and every rule below follows from it. The project also calls itself "Nave" for
+short; that word on its own is not claimed as a trademark.
 
 ## Yes
 

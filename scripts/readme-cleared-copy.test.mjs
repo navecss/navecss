@@ -16,7 +16,7 @@
  * against: the README is the only place this repository carries that line, and a constant
  * typed here would be a second copy checked against nothing but itself.
  *
- * FIVE ACCESSIBILITY CONSTRAINTS, SIX ACCESSIBILITY TESTS. The re-theming notice, its
+ * FIVE ACCESSIBILITY CONSTRAINTS, SEVEN ACCESSIBILITY TESTS. The re-theming notice, its
  * separately cleared worked-example transcription variant, the worked
  * example's empty caption slot, rung 5's `validate` scope sentence, and the standing rule that
  * a conformance parenthetical never leaves a prose sentence.
@@ -36,7 +36,7 @@
  * canon checked against nothing but itself, which is worse than no check because it reads as
  * one. Its
  * one mechanically checkable standing rule, the conformance parenthetical never leaving a
- * prose sentence, IS covered (test 6).
+ * prose sentence, IS covered (the `(supports SC ...)` test).
  *
  * `RETHEMING_NOTICE` is read out of `copy-lint.ts` rather than re-typed, so this guard cannot
  * drift into checking a string that is no longer the cleared one — the cost
@@ -55,7 +55,7 @@ import { test } from 'node:test'
 
 import { RETHEMING_NOTICE } from '../packages/tokens/src/theming/copy-lint.ts'
 import { TRANSCRIPTION_VARIANT } from '../packages/tokens/test/theming/cleared-copy.ts'
-import { bodyOf, headingLines, readReadme, sectionRange } from './readme-sections.mjs'
+import { bodyOf, fences, headingLines, readReadme, sectionRange } from './readme-sections.mjs'
 
 const README = readReadme()
 const README_LINES = README.split('\n')
@@ -66,8 +66,8 @@ function fold(text) {
 }
 
 /**
- * `text` with HTML comments removed, reached ONLY through `visibleOccurrences` and test 5 (see
- * the split below; it is a PRESENCE-side helper and nothing else). `fold()` counts BYTES, so a
+ * `text` with HTML comments removed, reached ONLY through `visibleOccurrences` and the rung 5 test
+ * (see the split below; it is a PRESENCE-side helper and nothing else). `fold()` counts BYTES, so a
  * notice wrapped in `<!-- ... -->` folds to a string that still CONTAINS the notice, and the
  * guard whose entire purpose is that notice reports it present while no reader can see it
  * (measured 436/0 GREEN before this change). Commenting a paragraph out is the most ordinary
@@ -248,6 +248,51 @@ test("the worked example's separately-cleared notice variant appears exactly onc
   )
 })
 
+// The "bright brand colour" example at rung 2 has the reader put in colours of their own, so it
+// carries the canonical notice rather than the variant above. Rung 2 already has one instance
+// beside its first override block, which keeps the per-rung floor green if this one is lost.
+test('the bright brand colour example carries the re-theming notice, sets the label and prints no colour', () => {
+  const example = bodyOf(
+    rung2Lines,
+    sectionRange(
+      rung2Lines,
+      rung2Headings,
+      /^#### Worked example: a bright brand colour on the button$/,
+      4,
+    ),
+  )
+  assert.ok(
+    visibleOccurrences(example, RETHEMING_NOTICE) >= 1,
+    'the bright brand colour example must carry the re-theming notice, visible to a reader',
+  )
+  // A bright fill under Nave's white label is the mistake this example exists to prevent, and a
+  // colour written here would be a value Nave prints for pasting without having checked it. So the
+  // block declares exactly these four slots, each taking both values from the reader's own
+  // `--brand` properties: an allow-list, because a list of colour spellings cannot name them all.
+  // CSS comments and line wraps are ignored.
+  const blocks = fences(example)
+  assert.equal(blocks.length, 1, 'the bright brand colour example must hold exactly one code block')
+  const css = fold(blocks[0].content.replaceAll(/\/\*[\s\S]*?\*\//g, ' '))
+  const declarations = [...css.matchAll(/(?<=[{;] ?)([\w-]+) ?: ?([^;{}]*)/g)]
+  assert.deepEqual(
+    declarations.map(([, name]) => name),
+    [
+      '--nave-color-action-primary',
+      '--nave-color-action-primary-hover',
+      '--nave-color-action-primary-active',
+      '--nave-color-on-action-primary',
+    ],
+    'the example must override the fill, its two states and the label, and declare nothing else',
+  )
+  for (const [, name, value] of declarations) {
+    assert.match(
+      value.replaceAll(/ ?([(),]) ?/g, '$1'),
+      /^light-dark\(var\(--brand[\w-]*\),var\(--brand[\w-]*\)\)$/,
+      `${name} must be light-dark() of two --brand properties: the reader supplies the colours`,
+    )
+  }
+})
+
 test('the worked example carries no "tested against ..." caption', () => {
   // The caption slot is empty at 0.1.0: no sentence claims the worked-example values were
   // tested against anything. Adding one is exactly the mutation this
@@ -348,7 +393,7 @@ function blockAround(lines, index) {
  * functions) renders these tokens") made the count invariant disagree with itself and redded
  * this guard with "every conformance parenthetical must be locatable on a raw line", which
  * points its reader at the wrong thing entirely. The standing rule governs the CONFORMANCE
- * parenthetical (the standing rule stated above test 6);
+ * parenthetical (the standing rule stated at the top of this file);
  * it says nothing about the
  * English verb.
  *

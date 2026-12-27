@@ -23,8 +23,10 @@ import {
   OVERRIDES_FILE,
   routeListing,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import {
   deleteAllManifests,
+  handlerApp,
   PLAIN_CSS,
   plantRouteHandlerManifest,
   projectOf,
@@ -47,6 +49,7 @@ import { settle } from './helpers/wrapper-config.ts'
 import { loadStrictVariant, removeStrictVariants } from './layer-order-strict-synth-variant.ts'
 
 registerIsolation()
+registerParity()
 
 afterAll(removeStrictVariants)
 
@@ -61,17 +64,21 @@ const SKIP = (list: string, call: string): Mutations => ({
   [ORDER]: [[`if (${list}.length > 0) warnings.push(${call})`, `void ${list}`]],
 })
 
-const NO_MANIFEST_TEST = 'if (!isWritten && hasAppRouterPage(dir, config.pageExtensions)) {'
+const NO_MANIFEST_TEST =
+  'if (!isWritten && hasAppRouterPage(dir, pageExtensions)) return missingManifestsOf(dir, value)'
 const INLINE_STOP = 'return { stops: isWritten ? [NEXT_INLINE_CSS_STOP] : [], warnings: [] }'
-const ENABLED = "return config.uncheckedLayerOrder === 'error'\n    ? stoppingOrderCheckOf"
+const DEFAULT = "uncheckedLayerOrder: value = 'warn' } = config"
 
 const MUTANTS: Readonly<Record<string, Mutations>> = {
   'S-default-strict': {
-    [HOOK]: [[ENABLED, "return config.uncheckedLayerOrder !== 'warn'\n    ? stoppingOrderCheckOf"]],
+    [HOOK]: [[DEFAULT, "uncheckedLayerOrder: value = 'error' } = config"]],
   },
   'S-written': {
     [HOOK]: [
-      [ENABLED, 'return config.uncheckedLayerOrder !== undefined\n    ? stoppingOrderCheckOf'],
+      [
+        DEFAULT,
+        "uncheckedLayerOrder: written } = config\n  const value = written === undefined ? 'warn' : 'error'",
+      ],
     ],
   },
   'S-skip-missing': SKIP('missing', 'nextMissingFile(missing, distDir)'),
@@ -87,8 +94,15 @@ const MUTANTS: Readonly<Record<string, Mutations>> = {
       ['return path.basename(file) === `page${MANIFEST_SUFFIX}`', 'return true'],
     ],
   },
-  'S-skip-no-manifest': { [HOOK]: [[NO_MANIFEST_TEST, 'if (Math.sign(0) > 0) {']] },
-  'S-no-manifest-any': { [HOOK]: [[NO_MANIFEST_TEST, 'if (!isWritten) {']] },
+  'S-handler-version': {
+    'layer-order-manifests': [
+      ['isOwnFile(app, file) && isPageFile(file))\n}', 'isOwnFile(app, file))\n}'],
+    ],
+  },
+  'S-skip-no-manifest': { [HOOK]: [[NO_MANIFEST_TEST, 'void hasAppRouterPage']] },
+  'S-no-manifest-any': {
+    [HOOK]: [[NO_MANIFEST_TEST, 'if (!isWritten) return missingManifestsOf(dir, value)']],
+  },
   'S-no-record-return': {
     [HOOK]: [["if (config.uncheckedLayerOrder !== 'error') return", 'return']],
   },
@@ -132,8 +146,8 @@ const MUTANTS: Readonly<Record<string, Mutations>> = {
   'S-inline-default': {
     [HOOK]: [
       [
-        'config.isInlineCss === true ? { stops: [], warnings: [] }',
-        'config.isInlineCss === true ? { stops: [NEXT_INLINE_CSS_STOP], warnings: [] }',
+        "if (isInlineCss && value === 'warn') return { stops: [], warnings: [] }",
+        "if (isInlineCss && value === 'warn') return { stops: [NEXT_INLINE_CSS_STOP], warnings: [] }",
       ],
     ],
   },
@@ -301,6 +315,19 @@ describe.each(SHAPES_RUN)('%s keys', (shape) => {
       expect(await runRecorded(project, STRICT)).toEqual(EMPTY)
       const mutant = await runRecorded(project, STRICT, variantOf('S-route-handler').checkBuild)
       expect(errorsOf(mutant)).toHaveLength(1)
+    })
+  })
+
+  describe('AC-layer-order-strict-10: an app with a route handler and no page', () => {
+    it('AC-layer-order-strict-10: S-handler-version, the build-level case read over any own manifest file, prints under both values where the real check prints nothing', async () => {
+      const project = await handlerApp(shape)
+
+      for (const config of [STRICT, {}]) {
+        expect(await runRecorded(project, config)).toEqual(EMPTY)
+        expect(
+          await runRecorded(project, config, variantOf('S-handler-version').checkBuild),
+        ).not.toEqual(EMPTY)
+      }
     })
   })
 

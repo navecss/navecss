@@ -5,14 +5,14 @@
  * test file and registers no tests.
  */
 import { replayLayerOrder } from '@navecss/core/collect'
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type { RouteManifest } from '../../src/layer-order-manifests.ts'
 import type { Verdict } from './layer-order-probes.ts'
 import type { NextApp } from './next-app.ts'
 
-import { readManifests } from '../../src/layer-order-manifest-data.ts'
+import { readManifestFile, writeManifestFile } from './layer-order-manifest-files.ts'
 import { STATEMENT } from './layer-order-next-apps.ts'
 
 /**
@@ -77,34 +77,6 @@ export function mChunk(texts: readonly { css: string }[]): Verdict {
 }
 
 /**
- * What the check reads of a manifest file: each page's `entryCSSFiles`, read as data as the check
- * reads it.
- */
-export function readManifestFile(
-  file: string,
-): Record<string, { entryCSSFiles?: Record<string, unknown> }> {
-  const manifests = readManifests(readFileSync(file, 'utf8'))
-  if (manifests === undefined) throw new Error(`the check cannot read ${file} as data`)
-  return manifests as Record<string, { entryCSSFiles?: Record<string, unknown> }>
-}
-
-/**
- * Writes a manifest file that sets `manifests`, the shape webpack's own file has: the registry
- * made sure of, then one assignment per page.
- */
-export function writeManifestFile(file: string, manifests: Record<string, unknown>): void {
-  mkdirSync(path.dirname(file), { recursive: true })
-  const sets = Object.entries(manifests).map(
-    ([page, manifest]) =>
-      `globalThis.__RSC_MANIFEST[${JSON.stringify(page)}]=${JSON.stringify(manifest)};`,
-  )
-  writeFileSync(
-    file,
-    ['globalThis.__RSC_MANIFEST=(globalThis.__RSC_MANIFEST||{});', ...sets].join(''),
-  )
-}
-
-/**
  * Every route manifest file of a build.
  */
 export function manifestPaths(app: NextApp): string[] {
@@ -117,14 +89,26 @@ export function manifestPaths(app: NextApp): string[] {
 }
 
 /**
- * Makes every route of the build read as having no entries: the key `entryCSSFiles` is renamed in
- * each manifest, as a release that moved the lists would.
+ * An entry's key in the other bundler's shape, naming nothing of the project.
+ */
+function otherBundlerKey(key: string): string {
+  if (key.startsWith('[project]/')) return key.replace('[project]', '/not/the/project')
+  return `[project]/renamed/${key.split(path.sep).filter(Boolean).join('/')}`
+}
+
+/**
+ * Gives every entry of the build's manifests a key in the other bundler's shape, which names nothing
+ * of the project, as a release that changed the keys would.
  */
 export function doctorManifests(app: NextApp): void {
   for (const file of manifestPaths(app)) {
-    writeFileSync(
-      file,
-      readFileSync(file, 'utf8').replaceAll('"entryCSSFiles"', '"entryCssFilesMoved"'),
-    )
+    const doctored = Object.entries(readManifestFile(file)).map(([page, manifest]) => {
+      const lists = Object.entries(manifest.entryCSSFiles ?? {})
+      const entryCSSFiles = Object.fromEntries(
+        lists.map(([key, list]) => [otherBundlerKey(key), list]),
+      )
+      return [page, { ...manifest, entryCSSFiles }]
+    })
+    writeManifestFile(file, Object.fromEntries(doctored) as Record<string, unknown>)
   }
 }

@@ -23,12 +23,14 @@ import { digestOf } from '../src/digest.ts'
 import { HANDOFF_VARIABLE } from '../src/handoff.ts'
 import { withNave } from '../src/index.ts'
 import { goodRoute } from './helpers/layer-order-next.ts'
+import { compareValues, registerParity } from './helpers/layer-order-parity.ts'
 import { builtOf } from './helpers/layer-order-strict-synth-builds.ts'
 import { EMPTY, recording } from './helpers/layer-order-strict-synth.ts'
 import { pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { DEFINE_KEY, handoffInEnv, PHASE, settle } from './helpers/wrapper-config.ts'
 
 registerIsolation()
+registerParity()
 
 const DIST = path.resolve(import.meta.dirname, '../dist')
 const REFUSAL = "uncheckedLayerOrder must be 'warn' or 'error'."
@@ -369,6 +371,7 @@ describe('AC-layer-order-strict-26: the option never reaches the PostCSS plugin 
       )
 
       expect(recorded).toEqual(EMPTY)
+      await compareValues({ options: { keep: ['flex'] }, project })
     },
   )
 
