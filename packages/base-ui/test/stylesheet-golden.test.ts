@@ -14,6 +14,8 @@ import { focusRingAtoms } from '../styles/atoms.ts'
 import { listDifference, parentStylesheet, sha256 } from './support/draft-states.ts'
 import { buildWithoutClasses } from './support/feedback-build.ts'
 import {
+  APPENDED_CLASSES,
+  appendedBlock,
   blockFor,
   blockRules,
   expectedSheet,
@@ -45,20 +47,21 @@ const INDEPENDENT_BUILD = 'independent-build.css'
 // in. Held by hash so the copy cannot drift from what was agreed.
 const INDEPENDENT_BUILD_SHA256 = '0c85d5e9f85d1ff054b94d0d1578a0f15db27cd7052b4d769d75f53fa7ddf248'
 const INDEPENDENT_BUILD_BYTES = 31_938
-// Appendix C: the block of the 21 rules (C.1) and the whole sheet of the all-signed state (C.4),
+// Appendix C: the block of the 21 rules (C.1) and the whole sheet of the all-signed state (C.4, with
+// the Listbox's rule after the block),
 // each held by its full sha256. The golden below is this sheet with `focusRing` composed over
 // Table T2 as amended, written from the spec text by a script and not copied from a build.
 const BLOCK_SHA256 = 'd53d8d60045a8013597137da7d27fa812cc2810a8aceb2ed2d547b7a16da87ea'
 const BLOCK_BYTES = 7032
-const COMBINED_SHA256 = 'b7c1444c4c98bcd52b932dba0216d0e342ea88f36a6ad2100f343a9dd3042088'
-const COMBINED_BYTES = 38_970
-const GOLDEN_BYTES = 43_093
+const COMBINED_SHA256 = '19eaecc268b227b43b5ebe67fb8fe53ee3743835a4d4545458f48c2d67122831'
+const COMBINED_BYTES = 39_533
+const GOLDEN_BYTES = 43_925
 // The parent contract's stylesheet alone, which is what the independent build holds once the ghost
 // keys and the 14 new rules are taken out.
 const PARENT_STYLESHEET_SHA256 = '79a484e13f8fd81424741070f8e812bf535a9214a39f65786b28e3c12625ee76'
 
-// The golden is the combined package's sheet (Appendix C.4's all-signed 38,970 B plus the 15
-// `focusRing` blocks of Table T2 as amended, 43,093 B). It is written from the spec text by a
+// The golden is the combined package's sheet (Appendix C.4's all-signed one with the Listbox's rule,
+// 39,533 B, plus the 16 `focusRing` blocks of Table T2 as amended, 43,925 B). It is written from the spec text by a
 // script and is never a copy of `dist/styles.css`: a change to the stylesheet that is intended is
 // a change to the spec's bytes first.
 
@@ -83,12 +86,12 @@ describe('AC-base-ui-bridge-41: the golden of the built stylesheet reds on drift
     expect(driftAt(await buildStyles(), fixture(GOLDEN))).toBeUndefined()
   })
 
-  it('has the golden at the size of the combined sheet with the ring on 15 classes, and holds the focusRing of exactly those', () => {
+  it('has the golden at the size of the combined sheet with the ring on 16 classes, and holds the focusRing of exactly those', () => {
     const golden = fixture(GOLDEN)
     const ringless = withoutRing(golden)
 
     expect(Buffer.byteLength(golden)).toBe(GOLDEN_BYTES)
-    expect(ringless.count).toBe(15)
+    expect(ringless.count).toBe(16)
     expect(ringless.text).toBe(expectedSheet())
     expect(sha256(ringless.text)).toBe(COMBINED_SHA256)
   })
@@ -192,19 +195,19 @@ describe('AC-base-ui-feedback-navigation-06 and AC-base-ui-overlay-completion-06
   it('has the byte count and sha256 prefix Appendix C gives the all-signed state, focusRing left out (a check on the expected value)', () => {
     expect(Buffer.byteLength(expected)).toBe(COMBINED_BYTES)
     expect(sha256(expected)).toBe(COMBINED_SHA256)
-    expect(sha256(expected).slice(0, 16)).toBe('b7c1444c4c98bcd5')
+    expect(sha256(expected).slice(0, 16)).toBe('19eaecc268b227b4')
     expect(Buffer.byteLength(expectedOverlay)).toBe(INDEPENDENT_BUILD_BYTES)
     expect(sha256(expectedOverlay).slice(0, 16)).toBe('0c85d5e9f85d1ff0')
   })
 
-  it("holds Appendix C's block (7,032 B, d53d8d60), and appends it to the overlay sheet before the layer's closing brace", () => {
+  it("holds Appendix C's block (7,032 B, d53d8d60), and appends it and the Listbox's rule to the overlay sheet before the layer's closing brace", () => {
     const block = feedbackBlock()
 
     expect(Buffer.byteLength(block)).toBe(BLOCK_BYTES)
     expect(sha256(block)).toBe(BLOCK_SHA256)
     expect(blockFor()).toBe(block)
     expect(expected.startsWith(expectedOverlay.slice(0, -2))).toBe(true)
-    expect(expected.slice(expectedOverlay.length - 2)).toBe(`${block}}\n`)
+    expect(expected.slice(expectedOverlay.length - 2)).toBe(`${appendedBlock()}}\n`)
   })
 
   it('has each of the 21 rules at the bytes and sha256 prefix Appendix C.2 gives', () => {
@@ -242,16 +245,16 @@ describe('AC-base-ui-feedback-navigation-06 and AC-base-ui-overlay-completion-06
     expect(firstListDifference(stray, expected)?.owner).toBe('nave-base-ui-title')
   })
 
-  it('composes focusRing on exactly the atoms Table T2 names, now also the Navigation Menu trigger', () => {
+  it('composes focusRing on exactly the atoms Table T2 names, the Navigation Menu trigger and the listbox included', () => {
     const classes = focusRingAtoms.map((name) => toClassName(name as AtomName))
 
     expect(new Set(classes)).toEqual(new Set(focusRingClasses))
     expect(classes).toHaveLength(focusRingClasses.length)
-    expect(focusRingClasses).toHaveLength(15)
+    expect(focusRingClasses).toHaveLength(16)
     expect(classes).toContain('nave-base-ui-navigation-menu-trigger')
   })
 
-  it("agrees with the render tests' Table T2 on the same 15 classes", () => {
+  it("agrees with the render tests' Table T2 on the same 16 classes", () => {
     expect(new Set(tablePFocusRingClasses)).toEqual(new Set(focusRingClasses))
   })
 
@@ -501,7 +504,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
   const expectedOverlay = sheetOverlay()
 
   it('builds, with every feedback class left out of the atom map, the overlay sheet of 31,938 B, 0c85d5e9', async () => {
-    const without = await buildWithoutClasses(NEW_CLASSES_FEEDBACK)
+    const without = await buildWithoutClasses(APPENDED_CLASSES)
     const ringless = withoutRing(without)
 
     expect(ringless.count).toBe(14)
@@ -512,18 +515,18 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
   it('is, with the new classes left out, a byte prefix of the built sheet up to the layer closing brace, and what follows is the block', async () => {
     const [sheet, without] = await Promise.all([
       buildStyles(),
-      buildWithoutClasses(NEW_CLASSES_FEEDBACK),
+      buildWithoutClasses(APPENDED_CLASSES),
     ])
 
-    expect(prefixProblems(withoutRing(sheet).text, withoutRing(without).text, blockFor())).toEqual(
-      [],
-    )
+    expect(
+      prefixProblems(withoutRing(sheet).text, withoutRing(without).text, appendedBlock()),
+    ).toEqual([])
   })
 
   it('has an identical per-class ordered list, in both builds, for every class of Appendix A and of overlay B.1 and B.2', async () => {
     const [sheet, without] = await Promise.all([
       buildStyles(),
-      buildWithoutClasses(NEW_CLASSES_FEEDBACK),
+      buildWithoutClasses(APPENDED_CLASSES),
     ])
     const classesOverlay = classLists(expectedOverlay).keys().toArray()
 
@@ -533,7 +536,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
     const sheetClasses = classLists(sheet).keys().toArray()
     const kept = classLists(without)
 
-    expect(sheetClasses.filter((name) => !kept.has(name))).toEqual(NEW_CLASSES_FEEDBACK)
+    expect(sheetClasses.filter((name) => !kept.has(name))).toEqual(APPENDED_CLASSES)
     expect(listDrift(sheet, expectedOverlay)).toEqual([])
   })
 
@@ -544,7 +547,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
     const forbidden = ['popup-fade', 'popup-motion', 'active-option']
     const ghostKey = '[data-nave-variant="ghost"][aria-expanded="true"]'
     const builtRules = [
-      ...blockRules(built.slice(built.indexOf('  .nave-base-ui-toast-viewport '))),
+      ...blockRules(built.slice(built.indexOf('  .nave-base-ui-toast-viewport '), -2)),
     ]
 
     expect(rules).toHaveLength(21)
@@ -555,7 +558,10 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
         )
         .map(([name]) => name),
     ).toEqual([])
-    expect(builtRules.map(([name]) => name.replace('nave-base-ui-', ''))).toEqual(names)
+    expect(builtRules.map(([name]) => name.replace('nave-base-ui-', ''))).toEqual([
+      ...names,
+      'listbox',
+    ])
     expect(
       builtRules
         .filter(
@@ -566,7 +572,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
   })
 
   it('does not red on the expected sheet against the overlay oracle with the block appended (control)', () => {
-    expect(prefixProblems(expected, expectedOverlay, feedbackBlock())).toEqual([])
+    expect(prefixProblems(expected, expectedOverlay, appendedBlock())).toEqual([])
     expect(listDrift(expected, expectedOverlay)).toEqual([])
   })
 
@@ -591,7 +597,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
     expect(viewport).not.toBe('')
     expect(moved).not.toBe(expected)
     expect(moved.length).toBe(expected.length)
-    expect(prefixProblems(moved, expectedOverlay, feedbackBlock())).toEqual([
+    expect(prefixProblems(moved, expectedOverlay, appendedBlock())).toEqual([
       'the sheet without the new classes is not a byte prefix',
     ])
   })
@@ -603,7 +609,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
     )
 
     expect(dropped).not.toBe(expected)
-    expect(prefixProblems(dropped, expectedOverlay, feedbackBlock())).toEqual([
+    expect(prefixProblems(dropped, expectedOverlay, appendedBlock())).toEqual([
       "what follows the prefix is not Appendix C's block",
     ])
   })

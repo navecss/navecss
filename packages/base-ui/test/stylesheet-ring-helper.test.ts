@@ -13,8 +13,8 @@ import { PACKAGE_DIR } from './support/stylesheet.ts'
 
 // The same figure as `COMBINED_SHA256` and `COMBINED_BYTES` in the golden's test: the all-signed
 // sheet without `focusRing`.
-const COMBINED_SHA256 = 'b7c1444c4c98bcd52b932dba0216d0e342ea88f36a6ad2100f343a9dd3042088'
-const COMBINED_BYTES = 38_970
+const COMBINED_SHA256 = '19eaecc268b227b43b5ebe67fb8fe53ee3743835a4d4545458f48c2d67122831'
+const COMBINED_BYTES = 39_533
 
 const golden = readFileSync(path.join(PACKAGE_DIR, 'test/fixtures/generated/styles.css'), 'utf8')
 
@@ -26,19 +26,19 @@ const declarationOnly = (css: string): string =>
   css.replaceAll(/&:focus-visible\{[^}]*\}\s/g, '').replaceAll(/outline: none; ?/g, '')
 
 describe('AC-native-apply-order-53: withoutRing reads the wrapped form as well as the inline one', () => {
-  it('turns the golden into the all-signed sheet without focusRing, on 15 classes', () => {
+  it('turns the golden into the all-signed sheet without focusRing, on 16 classes', () => {
     const ringless = withoutRing(golden)
 
-    expect(ringless.count).toBe(15)
+    expect(ringless.count).toBe(16)
     expect(ringless.text).toBe(expectedSheet())
     expect(Buffer.byteLength(ringless.text)).toBe(COMBINED_BYTES)
     expect(sha256(ringless.text)).toBe(COMBINED_SHA256)
   })
 
-  it('holds the outline in 14 wrapped rules and one inline declaration, and leaves neither behind', () => {
+  it('holds the outline in 15 wrapped rules and one inline declaration, and leaves neither behind', () => {
     const ringless = withoutRing(golden).text
 
-    expect(golden.match(/&\{ outline: none;\n {4}\} /g)).toHaveLength(14)
+    expect(golden.match(/&\{ outline: none;\n {4}\} /g)).toHaveLength(15)
     expect(golden.match(/ outline: none; /g)).toHaveLength(1)
     expect(ringless).not.toContain('outline: none')
     expect(ringless.match(EMPTY_WRAPPER)).toBeNull()
@@ -47,7 +47,7 @@ describe('AC-native-apply-order-53: withoutRing reads the wrapped form as well a
   it('reds when a helper strips only the declaration and leaves an empty wrapper (control)', () => {
     const scratch = declarationOnly(golden)
 
-    expect(scratch.match(EMPTY_WRAPPER)).toHaveLength(14)
+    expect(scratch.match(EMPTY_WRAPPER)).toHaveLength(15)
     expect(scratch).not.toBe(expectedSheet())
     expect(sha256(scratch)).not.toBe(COMBINED_SHA256)
   })

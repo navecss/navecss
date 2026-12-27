@@ -352,6 +352,14 @@ describe('AC-base-ui-overlay-completion-39: the README carries each listed item,
     expect(hasProseSentenceWith([/`@navecss\/base-ui` itself does not export it/])).toBe(true)
   })
 
+  it('names the Listbox, the Base UI version it needs, and what shows its selection', () => {
+    expect(prose).toContain('`@navecss/base-ui/listbox`')
+    expect(hasProseSentenceWith([/`ListboxPreview`/, /`@base-ui\/react` 1\.10 or later/])).toBe(
+      true,
+    )
+    expect(hasProseSentenceWith([/`Listbox\.ItemIndicator` in every item/])).toBe(true)
+  })
+
   it('has exactly one Combobox example, which puts Input inside InputGroup and never inside the popup', () => {
     expect(comboboxExamples).toHaveLength(1)
     const placements = inputPlacements(comboboxExamples[0]?.body ?? '', 'README.md')

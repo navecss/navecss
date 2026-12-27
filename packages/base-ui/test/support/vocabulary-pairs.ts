@@ -170,6 +170,13 @@ export const FEEDBACK_PAIRS: Table = {
 }
 
 /**
+The pairs the Listbox's rows assert (`test/render/listbox.test.ts`).
+ */
+export const LISTBOX_PAIRS: Table = {
+  list: pairs('listbox', 'aria-disabled', 'data-orientation'),
+}
+
+/**
 The pairs jsdom cannot produce, asserted by the Tier B rows of the criterion each names (AC-39's
 second scenario): an opening toast (`data-starting-style` is not set on `Toast.Root` in jsdom), a
 swiped toast, and an overflowing Viewport. Each is a pair of the stylesheet and each is asserted
@@ -201,4 +208,5 @@ export const ROW_PAIRS: Table = {
   ...LIST_PAIRS,
   ...POPUP_PAIRS,
   ...FEEDBACK_PAIRS,
+  ...LISTBOX_PAIRS,
 }

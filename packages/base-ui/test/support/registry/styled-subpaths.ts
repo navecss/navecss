@@ -24,7 +24,10 @@ export const manifestOf = (): {
  * The Base UI range a copy needs where it is not the manifest's: the components Base UI added after
  * the floor. Written out here, not read from the generator's list.
  */
-const LATER_RANGES: Readonly<Record<string, string>> = { 'password-field': '^1.10.0' }
+const LATER_RANGES: Readonly<Record<string, string>> = {
+  listbox: '^1.10.0',
+  'password-field': '^1.10.0',
+}
 
 /**
  * The peer ranges a subpath's copy needs: the manifest's, with Base UI's raised for a component the

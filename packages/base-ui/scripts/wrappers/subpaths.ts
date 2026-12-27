@@ -69,7 +69,7 @@ export type Subpath = (typeof SUBPATHS)[number]
  * Base UI does not have the module such a wrapper imports, so the package root does not re-export
  * it: only an app that imports the subpath needs that version.
  */
-export const LATER_SUBPATHS = { 'password-field': '1.10.0' } as const
+export const LATER_SUBPATHS = { listbox: '1.10.0', 'password-field': '1.10.0' } as const
 
 export type LaterSubpath = keyof typeof LATER_SUBPATHS
 
@@ -86,6 +86,7 @@ export const addedIn = (subpath: string): string | undefined =>
  * its name, and the wrapper keeps that name, so changing the import's prefix stays the whole change.
  */
 const PREVIEW_NAMES: Readonly<Record<string, string>> = {
+  listbox: 'ListboxPreview',
   'password-field': 'PasswordFieldPreview',
 }
 

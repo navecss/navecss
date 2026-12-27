@@ -119,6 +119,11 @@ export const readOracle = (name: string): string =>
 export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
+The Listbox's one rule, which ships last and in every state.
+ */
+export const listboxBlock = (): string => readOracle('listbox-block.css')
+
+/**
  * The all-signed overlay sheet, built independently of this package's atoms (31,938 B).
  */
 export const sheetOverlay = (): string => readOracle('independent-build.css')
@@ -145,15 +150,27 @@ export const blockFor = (unsigned: readonly DraftFeedback[] = []): string => {
     .join('')
 }
 
+/**
+ * What a sheet has after the overlay release's rules: the feedback block of the state, then the
+ * Listbox's rule.
+ */
+export const appendedBlock = (unsigned: readonly DraftFeedback[] = []): string =>
+  blockFor(unsigned) + listboxBlock()
+
+/**
+The classes of that text with every draft signed.
+ */
+export const APPENDED_CLASSES: readonly string[] = [...NEW_CLASSES_FEEDBACK, `${BASE}listbox`]
+
 const LAYER_CLOSE = '\n}\n'
 
 /**
- * A overlay sheet with the feedback block appended before the closing `}` of `@layer components.nave`:
- * the construction of Appendix C, textual and without `focusRing`.
+ * A overlay sheet with the feedback block and the Listbox's rule appended before the closing `}` of
+ * `@layer components.nave`: the construction of Appendix C, textual and without `focusRing`.
  */
 export const composeSheet = (sheet: string, unsigned: readonly DraftFeedback[] = []): string => {
   if (!sheet.endsWith(LAYER_CLOSE)) throw new Error('the sheet does not end with the layer block')
-  return `${sheet.slice(0, -2) + blockFor(unsigned)}}\n`
+  return `${sheet.slice(0, -2) + appendedBlock(unsigned)}}\n`
 }
 
 /**

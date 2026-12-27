@@ -1,0 +1,155 @@
+/**
+ * The Listbox's states as an engine paints them: the list's box, the highlight and the focus ring of
+ * an item, the ring on the list itself, the disabled look, and both orientations.
+ */
+/* eslint-disable unicorn/max-nested-calls -- a scene is a tree, written as the nested calls it renders */
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { userEvent } from 'vitest/browser'
+
+import { Input } from '../../dist/input/index.js'
+import { ListboxPreview as Listbox } from '../../dist/listbox/index.js'
+import {
+  byTestId,
+  el as h,
+  mount,
+  type Page,
+  settled,
+  stylesheet,
+  tokens,
+  useSheets,
+} from './support/page.ts'
+
+const FRUIT = ['apple', 'banana', 'cherry', 'damson', 'elderberry', 'fig'] as const
+
+const found = async (id: string): Promise<HTMLElement> =>
+  (await settled(() => byTestId(id))) as HTMLElement
+
+const boxOf = async (id: string): Promise<DOMRect> => {
+  const element = await found(id)
+  return element.getBoundingClientRect()
+}
+
+const styleOf = (element: Element, names: readonly string[]): Record<string, string> => {
+  const style = getComputedStyle(element)
+  return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name)]))
+}
+
+const isRinged = (element: Element): boolean => {
+  const { outlineStyle, outlineWidth } = getComputedStyle(element)
+  return outlineStyle === 'solid' && Number(outlineWidth.replace('px', '')) >= 2
+}
+
+describe('the Listbox in a browser', () => {
+  let removeSheets: (() => void) | undefined
+  let page: Page | undefined
+
+  beforeEach(() => {
+    removeSheets = useSheets(tokens, stylesheet)
+  })
+
+  afterEach(() => {
+    page?.dispose()
+    page = undefined
+    removeSheets?.()
+  })
+
+  const show = async (
+    root: Readonly<Record<string, unknown>> = {},
+    list: Readonly<Record<string, unknown>> = {},
+  ): Promise<HTMLElement> => {
+    page?.dispose()
+    page = mount(
+      h(
+        Listbox.Root,
+        { defaultValue: 'apple', ...root },
+        h(Listbox.Label, { 'data-testid': 'label' }, 'Fruit'),
+        h(
+          Listbox.List,
+          { 'data-testid': 'list', ...list },
+          ...FRUIT.map((value) =>
+            h(
+              Listbox.Item,
+              { 'data-testid': value, disabled: value === 'cherry', key: value, value },
+              value,
+            ),
+          ),
+        ),
+      ),
+    )
+    return found('list')
+  }
+
+  it('has the same border and corners as the Input', async () => {
+    const names = ['border-top-color', 'border-top-width', 'border-top-left-radius', 'font-size']
+    const list = styleOf(await show(), names)
+    page?.dispose()
+    page = mount(h(Input, { 'aria-label': 'Fruit', 'data-testid': 'input' }))
+    expect(list).toEqual(styleOf(await found('input'), names))
+  })
+
+  it('reaches the selected item with Tab, fills it and shows a focus ring on it', async () => {
+    await show()
+    const item = await found('apple')
+    const rest = getComputedStyle(item).backgroundColor
+    expect(isRinged(item)).toBe(false)
+    await userEvent.tab()
+    expect(document.activeElement).toBe(item)
+    expect(isRinged(item)).toBe(true)
+    expect(getComputedStyle(item).backgroundColor).not.toBe(rest)
+    await userEvent.keyboard('{ArrowDown}')
+    expect(document.activeElement).toBe(await found('banana'))
+    expect(isRinged(await found('banana'))).toBe(true)
+    expect(isRinged(item)).toBe(false)
+    expect(getComputedStyle(item).backgroundColor).toBe(rest)
+  })
+
+  it('keeps the whole ring of the focused item inside a list that scrolls', async () => {
+    const list = await show({}, { style: { blockSize: 96 } })
+    expect(list.scrollHeight).toBeGreaterThan(list.clientHeight)
+    await userEvent.tab()
+    for (const key of ['', '{End}', '{ArrowUp}', '{Home}']) {
+      if (key !== '') await userEvent.keyboard(key)
+      const item = document.activeElement as HTMLElement
+      const { outlineOffset, outlineWidth } = getComputedStyle(item)
+      const reach = Number(outlineOffset.replace('px', '')) + Number(outlineWidth.replace('px', ''))
+      const [ring, box] = [item.getBoundingClientRect(), list.getBoundingClientRect()]
+      const top = box.top + list.clientTop
+      expect(ring.top - reach, `top after ${key}`).toBeGreaterThanOrEqual(top - 0.5)
+      expect(ring.bottom + reach, `bottom after ${key}`).toBeLessThanOrEqual(
+        top + list.clientHeight + 0.5,
+      )
+    }
+  })
+
+  it('shows the ring on the list itself when its label is clicked', async () => {
+    const list = await show()
+    expect(isRinged(list)).toBe(false)
+    await userEvent.click(await found('label'))
+    const focused = document.activeElement
+    expect(list.contains(focused)).toBe(true)
+    expect(isRinged(focused!)).toBe(true)
+  })
+
+  it('dims a disabled item, and every item and the border of a disabled list', async () => {
+    const list = await show()
+    const names = ['border-top-color']
+    const [border, colour] = [styleOf(list, names), getComputedStyle(await found('apple')).color]
+    const dimmed = getComputedStyle(await found('cherry')).color
+    expect(dimmed).not.toBe(colour)
+    const disabled = await show({ disabled: true })
+    expect(styleOf(disabled, names)).not.toEqual(border)
+    for (const value of FRUIT) {
+      expect(getComputedStyle(await found(value)).color).toBe(dimmed)
+    }
+  })
+
+  it('stacks its items, and lays them in a row when it is horizontal', async () => {
+    await show()
+    const stacked = { first: await boxOf('apple'), second: await boxOf('banana') }
+    expect(stacked.second.top).toBeGreaterThanOrEqual(stacked.first.bottom)
+    await show({ orientation: 'horizontal' })
+    const row = { first: await boxOf('apple'), second: await boxOf('banana') }
+    expect(row.second.top).toBe(row.first.top)
+    expect(row.second.left).toBeGreaterThanOrEqual(row.first.right)
+  })
+})

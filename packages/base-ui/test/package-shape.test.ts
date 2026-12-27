@@ -29,13 +29,13 @@ describe("AC-base-ui-bridge-13, AC-base-ui-overlay-completion-43 and AC-base-ui-
 
   it('begins every part module with the directive', () => {
     const parts = built.filter((file) => kindOf(file.replace(/\.js$/, '')) === 'part')
-    expect(parts).toHaveLength(38)
+    expect(parts).toHaveLength(39)
     expect(parts.filter((file) => !hasDirective(readDist(file)))).toEqual([])
   })
 
   it('begins no other built module with the directive', () => {
     const others = built.filter((file) => kindOf(file.replace(/\.js$/, '')) !== 'part')
-    expect(others).toHaveLength(38)
+    expect(others).toHaveLength(39)
     expect(others.filter((file) => hasDirective(readDist(file)))).toEqual([])
   })
 
@@ -134,7 +134,7 @@ const importsOf = (code: string): string[] =>
     .toArray()
 
 /**
- * A subpath of Base UI that this package wraps: one of the 37 components (the seven of the feedback
+ * A subpath of Base UI that this package wraps: one of the 38 components (the seven of the feedback
  * and navigation release and the ones newer than the floor among them). Base UI exports more
  * besides its root and internals (21 at 1.8.0, 20 at the 1.3.0 floor: hooks, utilities and types,
  * and components this package does not wrap), and a wrapper has no reason to import any of them.
