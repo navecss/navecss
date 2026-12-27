@@ -46,15 +46,17 @@ export interface TokensValidateResult {
 }
 
 /**
- * What tells two files apart: the real path, so a symlink or another letter case on a disk that
- * ignores case is the same file. A path with none, such as a missing file or a pipe, is compared
- * as resolved.
+ * What tells two files apart: the kind the name gives and the real path. A symlink, or another
+ * letter case on a disk that ignores case, is the same file, unless the two names give different
+ * kinds: a `.css` symlink to a `.json` source leaves that source to be refused. A path with no real
+ * path, such as a missing file or a dangling symlink, is compared as resolved.
  */
 function identityOf(file: string): string {
+  const kind = detectSourceKind(file)
   try {
-    return realpathSync.native(file)
+    return `${kind}:${realpathSync.native(file)}`
   } catch {
-    return path.resolve(file)
+    return `${kind}:${path.resolve(file)}`
   }
 }
 

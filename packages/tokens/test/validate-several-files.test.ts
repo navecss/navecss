@@ -4,7 +4,16 @@
  * command runs as a process, over a copy of the built package.
  */
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -29,6 +38,9 @@ const contractColours = contract.filter((name) => name.startsWith('--nave-color-
 
 const declaring = (names: readonly string[]): string =>
   `@layer tokens.presets {\n  :root {\n${names.map((name) => `    ${name}: red;\n`).join('')}  }\n}\n`
+
+// The rows' projects are made in the temporary directory, so its disk is the one that counts.
+const isCaseIgnored = existsSync(tmpdir().toUpperCase())
 
 const project = { dir: '' }
 
@@ -196,6 +208,17 @@ describe(
       expect(refusalOf(last, 'folder.css')).toEqual(REFUSED)
     })
 
+    it('AC-non-color-tokens-09: a .json source is still refused when a .css symlink to it is given too', () => {
+      cpSync(path.join(PACKAGE_ROOT, 'tokens.json'), path.join(project.dir, 'theme.json'))
+      symlinkSync('theme.json', path.join(project.dir, 'alias.css'))
+
+      const first = validateFiles('theme.json', 'alias.css')
+      const last = validateFiles('alias.css', 'theme.json')
+
+      expect(refusalOf(first, 'theme.json')).toEqual(REFUSED)
+      expect(refusalOf(last, 'theme.json')).toEqual(REFUSED)
+    })
+
     it.each(['seed', 'out', 'overrides', 'source'])(
       'AC-non-color-tokens-09: build still refuses a repeated --%s',
       (flag) => {
@@ -264,6 +287,13 @@ describe(
 
         expect(once.status, once.stderr + once.stdout).toBe(0)
         expect(validateFiles(link, file)).toEqual(once)
+      },
+    )
+
+    it.runIf(isCaseIgnored)(
+      'AC-non-color-tokens-10: another letter case counts as the same file where the disk ignores case',
+      () => {
+        expect(validateFiles(COLOURS, COLOURS.toUpperCase())).toEqual(validateFiles(COLOURS))
       },
     )
 
