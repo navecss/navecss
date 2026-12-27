@@ -223,10 +223,11 @@ function bisectGamutEdge(l: number, h: number, outside: number, precision: numbe
 /**
  * The maximum chroma at a given lightness and hue that stays inside sRGB (R3's
  * `maxChroma(L, H)`), by bisection. The returned chroma is always in gamut, but not every chroma
- * below it has to be: next to the sRGB blue corner (hues of about 264), and at other hues too for
- * near-black colours, raising chroma leaves sRGB and then enters it again, and this can return the
- * top of the upper range. A caller that scales the result down towards that gap has to pass it
- * through `stepBelowGamutGap`.
+ * below it has to be: next to the sRGB blue corner (hues of about 264) raising chroma leaves sRGB
+ * and then enters it again, and for near-black colours at other hues it can fail the test of
+ * `isOklchInGamut`, which allows 0.0001 per channel, and then pass it again. Either way this can
+ * return the top of the upper range. A caller that scales the result down towards that gap has to
+ * pass it through `stepBelowGamutGap`.
  */
 export function maxChroma(l: number, h: number, precision = 1e-5): number {
   if (l <= 0 || l >= 1) return 0

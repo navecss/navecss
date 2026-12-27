@@ -180,7 +180,7 @@ describe('color-math (validates against the signed threshold table)', () => {
     expect(stepBelowGamutGap(negative, maxChroma(negative.l, negative.h))).toBe(-0.25)
   })
 
-  it('normalizeSeed moves a near-black seed in a gap in sRGB to the highest chroma below the gap', () => {
+  it('normalizeSeed moves a near-black seed in a gap of the gamut test to the highest chroma below the gap', () => {
     const inGap = { l: 0.0175, c: 0.02, h: 230.1 }
     expect(isOklchInGamut(inGap)).toBe(false)
     expect(inGap.c).toBeLessThan(maxChroma(inGap.l, inGap.h))
