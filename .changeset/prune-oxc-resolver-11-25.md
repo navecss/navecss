@@ -25,3 +25,6 @@ The plugin now also finds the file Next.js bundles, or watches for it, in these 
   config, or under a `baseUrl` written with `${configDir}`.
 - a config with a no-break space or other white space that TypeScript accepts and JSON does not,
   which was reported as unreadable.
+
+A `paths` target that ends in a slash, such as `./ui/`, names the directory, as it does in both
+bundlers. A config with a block comment that is never closed is now reported as unreadable.

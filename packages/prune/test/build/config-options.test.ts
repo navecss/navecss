@@ -3,7 +3,8 @@
  * `customConditions` and `moduleSuffixes` set, both bundlers take the file they take without them,
  * and the stylesheet holds the atoms of that file and not of the other. Then the aliases the
  * plugin applies itself: a declaration file as the only target, a package `extends` the two
- * bundlers take to different files, and an absolute alias, which only Turbopack applies.
+ * bundlers take to different files, a target that ends in a slash, and an absolute alias, which
+ * only Turbopack applies.
  */
 import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
@@ -85,6 +86,7 @@ const packageConfig = (pick: string): string =>
         '@pick/*': [`../../${pick}/*`],
         '/lib/*': ['../../lib/*'],
         'models/*': ['../../types/*.d.ts'],
+        '@dir/*': ['../../dir/*/'],
       },
     },
   })
@@ -98,12 +100,14 @@ function aliasedPage(isAbsoluteAliasApplied: boolean): string {
   return [
     "import { Pick } from '@pick/pick'",
     "import { User } from 'models/user'",
+    "import { Panel } from '@dir/panel'",
     card,
     'export default function Page() {',
     "  const user: User = { name: 'a' }",
     '  return (',
     '    <main title={user.name}>',
     '      <Pick />',
+    '      <Panel />',
     isAbsoluteAliasApplied ? '      <Card />' : '',
     '    </main>',
     '  )',
@@ -129,6 +133,8 @@ function writeAliasedApp(app: NextApp, isAbsoluteAliasApplied: boolean): void {
     'a/pick.jsx': componentWith('Pick', 'grid'),
     'b/pick.jsx': componentWith('Pick', 'block'),
     'lib/card.jsx': componentWith('Card', 'hidden'),
+    'dir/panel.jsx': componentWith('Panel', 'relative'),
+    'dir/panel/index.jsx': componentWith('Panel', 'flex'),
     'types/user.d.ts': 'export interface User {\n  name: string\n}\n',
     'app/page.tsx': aliasedPage(isAbsoluteAliasApplied),
   })
@@ -162,6 +168,10 @@ describe.skipIf(SKIP_REASON !== undefined)(
         const kept = ['grid', 'block', ...(isAbsoluteAliasApplied ? ['hidden'] : [])]
         const css = app.builtCss()
         expect(kept.filter((atom) => !css.includes(`.nave-${atom}`))).toEqual([])
+        // A target that ends in a slash names the directory, not the file beside it.
+        expect(html).toContain('class="nave-flex"')
+        expect(css).toContain('.nave-flex')
+        expect(css).not.toContain('.nave-relative')
       },
       TIMEOUT,
     )

@@ -209,6 +209,43 @@ describe('AC-nextjs-used-atoms-04: the targets of a paths entry', () => {
     expect(filesOf(withNull, '@/x')).toEqual(['x.ts'])
   })
 
+  it.each([
+    { form: 'a star', paths: { '@/*': ['./lib/*/'] }, specifier: '@/ui' },
+    { form: 'an exact key', paths: { '@ui': ['./lib/ui/'] }, specifier: '@ui' },
+    { form: '${configDir}', paths: { '@ui': ['${configDir}/lib/ui/'] }, specifier: '@ui' },
+    { form: 'a .. target', paths: { '@ui': ['./lib/sub/../ui/'] }, specifier: '@ui' },
+  ])('name a directory when they end in a slash, with $form', ({ paths, specifier }) => {
+    const project = projectWith(pathsOf(paths), ['lib/ui.ts', 'lib/ui/index.ts'])
+    expect(filesOf(project, specifier)).toEqual(['lib/ui/index.ts'])
+  })
+
+  it('do not reach a file when they end in a slash', () => {
+    const project = projectWith(pathsOf({ '@/*': ['./lib/*/'] }), ['lib/one.ts'])
+    expect(filesOf(project, '@/one')).toEqual([])
+  })
+
+  it.each([
+    { target: './', from: 'app/page.tsx' },
+    { target: './', from: 'page.tsx' },
+    { target: '/', from: 'app/page.tsx' },
+  ])('can be $target alone, for an import in $from', ({ target, from }) => {
+    const config = pathsOf({ root: [target] })
+    const project = projectWith(config, ['index.ts'])
+    expect(filesOf(project, 'root', from)).toEqual(target === '/' ? [] : ['index.ts'])
+  })
+
+  it('that end in a slash have both the directory and the files beside it watched', () => {
+    const project = projectWith(pathsOf({ '@/*': ['./lib/*/'] }), ['lib/ui/readme.txt'])
+    const inputs = emptyInputs()
+    const resolver = createResolver(project.dir, ['production'], inputs)
+    resolver.resolve(path.join(project.dir, 'app/page.tsx'), '@/ui', false)
+    const watched = inputs.stems
+      .values()
+      .map(({ directory, stem }) => `${path.relative(project.dir, directory)}:${stem}`)
+      .toArray()
+    expect(watched).toEqual(expect.arrayContaining(['lib:ui', 'lib/ui:index']))
+  })
+
   it('come before baseUrl, and are relative to it', () => {
     const config = pathsOf({ 'ui/*': ['./a/*'] }, { baseUrl: './src' })
     const project = projectWith(config, ['src/a/x.ts', 'src/ui/x.ts'])
