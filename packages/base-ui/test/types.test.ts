@@ -65,6 +65,26 @@ const EXPECTED_ERRORS: Readonly<Record<BaseUiVersion, readonly string[]>> = {
     'Menu.Input.State TS2694',
     'Menu.List.Props TS2694',
     'Menu.List.State TS2694',
+    // Base UI 1.10.0 gave the Menu's RadioGroup Props a type parameter, which the floor's does not
+    // take, and the Select's root a `HighlightEventDetails` and `HighlightEventReason`. Each has a
+    // flat name from the same subpath (`MenuRadioGroupProps<Value>`,
+    // `SelectRootHighlightEventDetails`).
+    'ContextMenu.RadioGroup.Props<any> TS2315',
+    'Menu.RadioGroup.Props<any> TS2315',
+    'Select.Root.HighlightEventDetails TS2694',
+    'Select.Root.HighlightEventReason TS2694',
+    // The Select's filtering parts, which Base UI 1.10.0 added as a preview, are left out as the
+    // Menu's are; their flat type names (`SelectInputProps`, `SelectFilter`) come through.
+    'Select.Clear.Props TS2694',
+    'Select.Clear.State TS2694',
+    'Select.Empty.Props TS2694',
+    'Select.Empty.State TS2694',
+    'Select.FilterProvider.ChangeEventDetails TS2694',
+    'Select.FilterProvider.ChangeEventReason TS2694',
+    'Select.FilterProvider.Props TS2694',
+    'Select.FilterProvider.State TS2694',
+    'Select.Input.Props TS2694',
+    'Select.Input.State TS2694',
   ],
   // Nothing: every type name the floor Base UI exports compiles through this package.
   floor: [],

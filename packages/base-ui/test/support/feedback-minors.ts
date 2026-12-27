@@ -83,6 +83,15 @@ const ALIAS_LOADERS: Readonly<Record<string, Loaders>> = {
     avatar: () => import('base-ui-react-1.8.0/avatar'),
     separator: () => import('base-ui-react-1.8.0/separator'),
   },
+  'base-ui-react-1.9.0': {
+    toast: () => import('base-ui-react-1.9.0/toast'),
+    'navigation-menu': () => import('base-ui-react-1.9.0/navigation-menu'),
+    'scroll-area': () => import('base-ui-react-1.9.0/scroll-area'),
+    meter: () => import('base-ui-react-1.9.0/meter'),
+    progress: () => import('base-ui-react-1.9.0/progress'),
+    avatar: () => import('base-ui-react-1.9.0/avatar'),
+    separator: () => import('base-ui-react-1.9.0/separator'),
+  },
 }
 
 export const loadersOf = (alias: string): Loaders => {
