@@ -1,6 +1,6 @@
 /**
- * Shared scaling assertion for a test that wants to rule out quadratic (or worse) behaviour
- * without pinning a wall-clock budget. A fixed millisecond budget passes on a fast, idle laptop
+ * Shared scaling assertions for a test that wants to rule out quadratic (or, for a subject that is
+ * quadratic by design, cubic) behaviour or worse without pinning a wall-clock budget. A fixed millisecond budget passes on a fast, idle laptop
  * and reds on a shared, coverage-instrumented CI runner purely from being slower, not from any
  * regression in the code under test — the ratio between two sizes of the same subject is stable
  * across machines in a way an absolute number never is.
@@ -59,7 +59,7 @@ export interface ScalingMeasurement {
    */
   fourNMs: number
   /**
-   * `fourNMs / nMs`: ~4 for a linear subject, ~16 for a quadratic one.
+   * `fourNMs / nMs`: ~4 for a linear subject, ~16 for a quadratic one, ~64 for a cubic one.
    */
   ratio: number
 }
@@ -72,7 +72,8 @@ function fastest(samples: readonly number[]): number {
   return Math.min(...samples)
 }
 
-const RATIO_BUDGET = 8
+const LINEAR_RATIO_BUDGET = 8
+const QUADRATIC_RATIO_BUDGET = 32
 
 /**
  * One pass: one throwaway warm-up run at `n`, then 3 measured runs at each of `n` and `4 * n`, taken
@@ -102,8 +103,7 @@ const MAX_ATTEMPTS = 3
 
 /**
  * Times `timeAt(n)` and `timeAt(4 * n)` (see `measureOnce`) and asserts the ratio of the two
- * fastest runs stays below 8, comfortably above the ~4 a linear subject produces and comfortably
- * below the ~16 a quadratic one does. `timeAt` builds and measures its own input at the given
+ * fastest runs stays below `budget`. `timeAt` builds and measures its own input at the given
  * size and returns the milliseconds the subject took (see `cpuMillisecondsSince`); keep the size
  * small enough that the `4 * n` run finishes in well under a second locally, since this function
  * runs it 3 times.
@@ -115,15 +115,36 @@ const MAX_ATTEMPTS = 3
  * not for the regression itself: the subject under test never runs a hot loop or does I/O of its
  * own between passes that could explain a repeated high ratio on its own terms.
  */
-export async function assertScalesLinearly(
+async function assertRatioBelow(
+  budget: number,
   timeAt: (size: number) => number | Promise<number>,
   n: number,
 ): Promise<ScalingMeasurement> {
   let last: ScalingMeasurement | undefined
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     last = await measureOnce(timeAt, n)
-    if (last.ratio < RATIO_BUDGET) return last
+    if (last.ratio < budget) return last
   }
-  expect(last!.ratio).toBeLessThan(RATIO_BUDGET)
+  expect(last!.ratio).toBeLessThan(budget)
   return last!
 }
+
+/**
+ * Asserts `timeAt` grows no faster than linearly from `n` to `4 * n` (see `assertRatioBelow`): the
+ * ratio stays below 8, comfortably above the ~4 a linear subject produces and comfortably below the
+ * ~16 a quadratic one does.
+ */
+export const assertScalesLinearly = (
+  timeAt: (size: number) => number | Promise<number>,
+  n: number,
+): Promise<ScalingMeasurement> => assertRatioBelow(LINEAR_RATIO_BUDGET, timeAt, n)
+
+/**
+ * Asserts `timeAt` grows no faster than the square of the size from `n` to `4 * n` (see
+ * `assertRatioBelow`), for a subject that is quadratic by design: the ratio stays below 32, twice
+ * the ~16 a quadratic subject produces and half the ~64 a cubic one does.
+ */
+export const assertScalesQuadratically = (
+  timeAt: (size: number) => number | Promise<number>,
+  n: number,
+): Promise<ScalingMeasurement> => assertRatioBelow(QUADRATIC_RATIO_BUDGET, timeAt, n)

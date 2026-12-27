@@ -15,6 +15,7 @@ import { replayLayerOrder } from '../src/collect.ts'
 import { layersStatement } from './helpers/astro-readme.ts'
 import { generatedCases } from './helpers/layer-order-worlds-cases.ts'
 import { allHeldOf, entriesOfCase, oracle } from './helpers/layer-order-worlds-oracle.ts'
+import { assertScalesQuadratically, cpuMillisecondsSince } from './helpers/perf-scaling.ts'
 
 const S = layersStatement()
 const BAD = `@layer components.consumer { .c {} }\n${S}`
@@ -27,11 +28,11 @@ const sheet = (stylesheet: string, css: string, conditions?: readonly string[]):
   conditions === undefined ? { stylesheet, css } : { stylesheet, css, conditions }
 
 /**
- * 400 blocks, each registering `name` under a width condition of its own, from `from`.
+ * `count` blocks, each registering `name` under a width condition of its own, from `from`.
  */
-const blocks = (name: string, from: number): string =>
+const blocks = (name: string, from: number, count: number): string =>
   Array.from(
-    { length: 400 },
+    { length: count },
     (_, index) => `@media (min-width: ${from + index}px) { @layer ${name} { .a {} } }`,
   ).join('\n')
 
@@ -171,14 +172,25 @@ function registeredOf(css: string): string[] {
 }
 
 describe('AC-layer-order-guard-48: the number of worlds judged grows with the square of the registrations', () => {
-  it('a page of 400 conditional overrides and 400 conditional components.consumer after a print statement reads in under five seconds, naming overrides', () => {
-    const css = `@media print { ${S} }\n${blocks('overrides', 0)}\n${blocks('components.consumer', 400)}`
-    const started = performance.now()
-    const result = replayLayerOrder([sheet('page.css', css)])
+  // Every conditional `overrides` makes a world with every conditional `components.consumer`, so the
+  // time grows with the square of the page. The larger page has 400 of each.
+  // The row's own timeout is long so that a reader that has become slower fails on the growth, which
+  // names the problem, and not on the clock.
+  it(
+    'a page of conditional overrides and as many conditional components.consumer after a print statement takes time that grows no faster than the square of their number, naming overrides',
+    { timeout: 600_000 },
+    async () => {
+      await assertScalesQuadratically((size) => {
+        const css = `@media print { ${S} }\n${blocks('overrides', 0, size)}\n${blocks('components.consumer', size, size)}`
+        const start = process.cpuUsage()
+        const result = replayLayerOrder([sheet('page.css', css)])
+        const elapsed = cpuMillisecondsSince(start)
 
-    expect(performance.now() - started).toBeLessThan(5000)
-    expect(result).toMatchObject({ outcome: 'inverted', layer: 'overrides' })
-  })
+        expect(result).toMatchObject({ outcome: 'inverted', layer: 'overrides' })
+        return elapsed
+      }, 100)
+    },
+  )
 })
 
 describe('AC-layer-order-guard-48: the reader agrees with every one of the 2^k worlds, on generated pages', () => {
