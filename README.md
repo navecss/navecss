@@ -283,9 +283,10 @@ beside `app.css`, not `src/theme.css`. Keep each output beside the files it
 imports, or write the paths for the output's place. A bare import, such as one
 of a package (the bundler route's `@import url('@navecss/core')`), is reported as
 an error, because a browser cannot load it, and nothing is written. For that
-import, link `@navecss/core/standalone` instead, as above, and for
-`@navecss/core/no-tokens`, link its own file, `dist/no-tokens.css`. For any
-other bare import, the error says what to do.
+import, link `@navecss/core/standalone` instead, as above.
+`@navecss/core/no-tokens` and `@navecss/tokens/no-colors` each have a file of
+their own to link, `dist/no-tokens.css` and `dist/no-colors.css`. For any other
+bare import, the error says what to do.
 
 The route has two costs. Its `app.css` is a second shape
 beside the bundler one, with no Nave import in it. And a link into
@@ -758,6 +759,14 @@ resulting palette follows from what you set, and checking it is yours.
   missing.
 - **Across 0.x: unbounded in 0.x, bounded at 1.0.** Pin an exact version and
   read the release notes.
+
+**If only the colours are yours**, import `@navecss/tokens/no-colors` and supply
+the colours yourself. It is Nave's token stylesheet without them, so type,
+spacing, sizes, borders, radii, shadows and motion keep Nave's values, and the
+generated palette is all you give up. Your file sets the colours and
+`color-scheme`. A colour it leaves out has no value, and your build does not
+report it. [Your own colours](packages/tokens/README.md#your-own-colours) has the
+imports, in the order they need, and the command that lists missing names.
 
 All seven rungs are supported and documented as supported. Rung 4's invocation
 surface is the one thing published as explicitly unstable, per its own row.
