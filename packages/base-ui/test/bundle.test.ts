@@ -469,9 +469,9 @@ describe("an unused part of the Password Field is dropped by the consumer's bund
           ),
         label: subpath,
         others: ['Group', 'Toggle', 'ToggleIndicator'],
+        used: pair.map((part) => `${subpath}/${part}`),
       }
-      const helper = await helperCost(DIST_DIR, subpath)
-      const { second, third } = await bundleProblems(subject, helper, DIST_DIR, subpath)
+      const { second, third } = await bundleProblems(subject, DIST_DIR, subpath)
       expect([...second, ...third]).toEqual([])
     },
   )
