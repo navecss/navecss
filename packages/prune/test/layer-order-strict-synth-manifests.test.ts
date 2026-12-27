@@ -27,6 +27,7 @@ import {
   writeBuildFile,
   writeManifest,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import {
   emptiedBuild,
   lockManifest,
@@ -53,6 +54,7 @@ import {
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 
 registerIsolation()
+registerParity()
 
 const DIST = '.next'
 const FILE = (dir: string): string => `server/app/${dir}/${MANIFEST}`
@@ -159,7 +161,7 @@ describe.each(SHAPES)('%s keys', (shape) => {
 
       expect(await runRecorded(project, STRICT)).toEqual(stoppedWith([manifestStop('shop')]))
       for (const [, config] of DEFAULT_SHAPES) {
-        expect(await runRecorded(project, config)).toEqual(EMPTY)
+        expect(await runRecorded(project, config)).toEqual(warnedWith([manifestWarning('shop')]))
       }
     })
 
@@ -228,11 +230,11 @@ describe.each(SHAPES)('%s keys', (shape) => {
     })
 
     it.each([
-      ['emptied', '16.2.0'],
-      ['renamed', '16.5.1'],
+      ['emptied', '16.2.0', []],
+      ['renamed', '16.5.1', ['one', 'two']],
     ] as const)(
-      'AC-layer-order-strict-10: entries %s stop once with the text for the version the project resolves (%s) and list no route',
-      async (how, version) => {
+      'AC-layer-order-strict-10: entries %s stop once with the text for the version the project resolves (%s) and list no route, beside the stop that names the files %j',
+      async (how, version, unread) => {
         const project = await nextBuild({ shape, routes: two(), version })
         for (const route of two()) {
           writeManifest(
@@ -246,10 +248,23 @@ describe.each(SHAPES)('%s keys', (shape) => {
         }
         const recorded = await runRecorded(project, STRICT)
 
-        expect(recorded).toEqual(stoppedWith([nextUnreadableVersionStop(version)], 1))
-        expect(errorsOf(recorded)[0]).not.toMatch(/\/one|\/two|\d+ App Router routes?:/u)
-        expect(errorsOf(recorded)[0]).toContain(`Next.js ${version}`)
-        expect(await runRecorded(project, {})).toEqual(warnedWith([nextUnreadableVersion(version)]))
+        const files = unread.map(FILE)
+        const isNamed = files.length > 0
+
+        expect(recorded).toEqual(
+          stoppedWith([
+            ...(isNamed ? [nextUnreadableManifestStop(files, DIST, version)] : []),
+            nextUnreadableVersionStop(version),
+          ]),
+        )
+        expect(errorsOf(recorded).at(-1)).not.toMatch(/\/one|\/two|\d+ App Router routes?:/u)
+        expect(errorsOf(recorded).at(-1)).toContain(`Next.js ${version}`)
+        expect(await runRecorded(project, {})).toEqual(
+          warnedWith([
+            ...(isNamed ? [nextUnreadableManifest(files, DIST, version)] : []),
+            nextUnreadableVersion(version),
+          ]),
+        )
       },
     )
 
@@ -275,7 +290,18 @@ describe.each(SHAPES)('%s keys', (shape) => {
     // vouches for every route whose list the build could read. The check takes `/b` as a route
     // that lists no stylesheet and `/a` registers all seven, so nothing fires.
     const routes = [goodRoute('a'), goodRoute('b')]
-    const DOCTORINGS: readonly (readonly [string, (dir: string) => unknown])[] = [
+    const BOTH_VALUES = [{}, STRICT]
+    const READS_AS_EMPTY: readonly (readonly [string, (dir: string) => unknown])[] = [
+      ['no entry in entryCSSFiles', () => ({})],
+      [
+        'an empty list for every entry',
+        (dir) => ({ '[project]/app/layout': [], [`[project]/app/${dir}/page`]: [] }),
+      ],
+    ]
+    /**
+     * Shapes the check does not take for a route with no stylesheet: it names their file.
+     */
+    const NAMED: readonly (readonly [string, (dir: string) => unknown])[] = [
       [
         'entries keyed for another project',
         () => ({ '/somewhere/else/app/b/page': [{ path: LAYERS_FILE, inlined: false }] }),
@@ -287,19 +313,21 @@ describe.each(SHAPES)('%s keys', (shape) => {
       ],
     ]
 
-    it.each(DOCTORINGS)(
-      'AC-layer-order-strict-32: a residual, %s on /b reads as no entries and the build resolves with nothing printed',
+    it.each(READS_AS_EMPTY)(
+      'AC-layer-order-strict-32: a residual, %s on /b reads as a route with no stylesheet and the build resolves with nothing printed under both values',
       async (_name, doctored) => {
         const plan = { shape, routes }
         const project = await nextBuild(plan)
         writeManifest(project, plan, routes[1]!, doctored('b'))
 
-        expect(await runRecorded(project, STRICT)).toEqual(EMPTY)
+        for (const config of BOTH_VALUES) {
+          expect(await runRecorded(project, config)).toEqual(EMPTY)
+        }
       },
     )
 
-    it.each(DOCTORINGS)(
-      'AC-layer-order-strict-32: control, %s on both routes stops with the build-level text',
+    it.each(READS_AS_EMPTY)(
+      'AC-layer-order-strict-32: control, %s on both routes gives the build-level warning, and its stop under the opt-in',
       async (_name, doctored) => {
         const plan = { shape, routes }
         const project = await nextBuild(plan)
@@ -309,6 +337,21 @@ describe.each(SHAPES)('%s keys', (shape) => {
         expect(await runRecorded(project, STRICT)).toEqual(
           stoppedWith([nextUnreadableVersionStop(NEXT_VERSION)]),
         )
+        expect(await runRecorded(project, {})).toEqual(
+          warnedWith([nextUnreadableVersion(NEXT_VERSION)]),
+        )
+      },
+    )
+
+    it.each(NAMED)(
+      'AC-layer-order-strict-32: %s on /b is a list the check does not read, and its file is named under both values',
+      async (_name, doctored) => {
+        const plan = { shape, routes }
+        const project = await nextBuild(plan)
+        writeManifest(project, plan, routes[1]!, doctored('b'))
+
+        expect(await runRecorded(project, STRICT)).toEqual(stoppedWith([manifestStop('b')]))
+        expect(await runRecorded(project, {})).toEqual(warnedWith([manifestWarning('b')]))
       },
     )
   })

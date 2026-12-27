@@ -4,16 +4,15 @@
  * a page that fails on the server. Each fact has a control: a scratch copy without it, or with a
  * removed sentence back, is reported by name.
  */
-import { existsSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import type { Changeset } from './helpers/layer-order-changeset.ts'
 import type { Fact, Removed } from './helpers/layer-order-placed-docs.ts'
 
-import {
-  changelogEntries,
-  shippedChangesetProse,
-} from '../../core/test/helpers/released-changeset.ts'
+import { shippedChangesetProse } from '../../core/test/helpers/released-changeset.ts'
+import { changesetOf } from './helpers/layer-order-changeset.ts'
 import {
   flat,
   missingFacts,
@@ -154,27 +153,6 @@ const GLOBAL_ERROR_ADVICE: Removed = {
   sentence: 'Import `@navecss/core/layers` first in your `global-error` file too.',
 }
 
-/**
- * What the next change of the check states, and these documents do not yet.
- */
-const NOT_YET: readonly Removed[] = [
-  {
-    subject: 'a build limited to some paths',
-    pattern: /--debug-build-paths/u,
-    sentence: 'A build limited with `--debug-build-paths` can leave every page out.',
-  },
-  {
-    subject: 'a file that gives no route is named by default',
-    pattern: /read no route|takes? no route/iu,
-    sentence: 'It names each file from which it could read no route.',
-  },
-  {
-    subject: 'a list in an unknown shape is named',
-    pattern: /shape this package does not know/iu,
-    sentence: 'It names a file whose list has a shape this package does not know.',
-  },
-]
-
 describe('AC-layer-order-default-11: the READMEs state the rule, the fix and the judged documents', () => {
   it('AC-layer-order-default-11: prune’s README states each fact', () => {
     expect(missingFacts(prune, PRUNE_FACTS)).toEqual([])
@@ -184,8 +162,8 @@ describe('AC-layer-order-default-11: the READMEs state the rule, the fix and the
     expect(missingFacts(core, CORE_FACTS)).toEqual([])
   })
 
-  it('AC-layer-order-default-11: neither README makes a statement the change removes, tells the reader to import the layers in global-error, or states what the next change adds', () => {
-    const all = [...REMOVED, ...CORE_REMOVED, GLOBAL_ERROR_ADVICE, ...NOT_YET]
+  it('AC-layer-order-default-11: neither README makes a statement the change removes or tells the reader to import the layers in global-error', () => {
+    const all = [...REMOVED, ...CORE_REMOVED, GLOBAL_ERROR_ADVICE]
 
     expect(statedAgain(prune, all)).toEqual([])
     expect(statedAgain(core, all)).toEqual([])
@@ -200,7 +178,7 @@ describe('AC-layer-order-default-11: the READMEs state the rule, the fix and the
         expect(missingFacts(without(text, fact), facts), fact.subject).toContain(fact.subject)
       }
     }
-    const all = [...REMOVED, ...CORE_REMOVED, GLOBAL_ERROR_ADVICE, ...NOT_YET]
+    const all = [...REMOVED, ...CORE_REMOVED, GLOBAL_ERROR_ADVICE]
     for (const { subject, sentence } of all) {
       expect(statedAgain(`${core} ${sentence}`, all), subject).toContain(subject)
     }
@@ -247,44 +225,22 @@ describe('AC-layer-order-default-11: ADR 0003 gains a dated correction and keeps
   })
 })
 
-interface Changeset {
-  readonly bumps: Readonly<Record<string, string>>
-  readonly text: string
-}
-
-/**
- * A changeset of the change, or, once a release has consumed it, the entry it wrote in the
- * package's changelog: its text, and the bump of each package it names.
- */
-function changesetOf(pending: string, directory: string, name: string, opens: string): Changeset {
-  const file = path.join(REPO_ROOT, pending)
-  const changelog = path.join(directory, 'CHANGELOG.md')
-  const text = flat(shippedChangesetProse(file, changelog, opens))
-  if (existsSync(file)) {
-    const front = /^---\n([\s\S]*?)\n---\n/u.exec(readFileSync(file, 'utf8'))?.[1] ?? ''
-    const bumps = front.matchAll(/^'(.+)': (\w+)$/gmu).map((match) => [match[1]!, match[2]!])
-    return { bumps: Object.fromEntries(bumps) as Record<string, string>, text }
-  }
-  const kind = changelogEntries(readFileSync(changelog, 'utf8')).find((entry) =>
-    entry.text.startsWith(opens),
-  )?.kind
-  return { bumps: { [name]: kind?.replace(' Changes', '').toLowerCase() ?? 'none' }, text }
-}
-
 const pruneChangeset = (): Changeset =>
-  changesetOf(
-    '.changeset/layer-order-judged-prune.md',
-    PACKAGE_DIR,
-    '@navecss/prune',
-    'The `next build` layer order check now judges App Router routes that have a stylesheet in a',
-  )
+  changesetOf(shippedChangesetProse, {
+    pending: '.changeset/layer-order-judged-prune.md',
+    directory: PACKAGE_DIR,
+    name: '@navecss/prune',
+    opens:
+      'The `next build` layer order check now judges App Router routes that have a stylesheet in a',
+  })
 const coreChangeset = (): Changeset =>
-  changesetOf(
-    '.changeset/layer-order-judged-core.md',
-    CORE_DIR,
-    '@navecss/core',
-    'The README\'s "Layer order on Next.js" no longer says that its recipe holds wherever Next.js puts a',
-  )
+  changesetOf(shippedChangesetProse, {
+    pending: '.changeset/layer-order-judged-core.md',
+    directory: CORE_DIR,
+    name: '@navecss/core',
+    opens:
+      'The README\'s "Layer order on Next.js" no longer says that its recipe holds wherever Next.js puts a',
+  })
 
 const PRUNE_CHANGES: readonly Fact[] = [
   {

@@ -13,6 +13,7 @@ import type { BuildSpec, KeyShape, RouteSpec } from './helpers/layer-order-next.
 import type { Project } from './helpers/project.ts'
 
 import { routeManifests } from '../src/layer-order-manifests.ts'
+import { nextUnreadableManifest, nextUnreadableVersion } from '../src/layer-order-texts.ts'
 import {
   BOUNDARY_FILE,
   CONSUMER_FILE,
@@ -34,9 +35,12 @@ import {
   writeBuildFile,
   writeManifest,
 } from './helpers/layer-order-next.ts'
-import { registerIsolation } from './helpers/plugin-fixtures.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
+import { builtOf } from './helpers/layer-order-strict-synth-builds.ts'
+import { pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
 
 registerIsolation()
+registerParity()
 
 const ONE_PROBLEM = 'Nave stopped the build: 1 problem, listed above.'
 const EXTERNAL_FILE = 'static/chunks/external.css'
@@ -475,7 +479,7 @@ describe('AC-layer-order-guard-15: key shapes the check cannot place', () => {
       ['an absolute path of another project', '/somewhere/else/app/shop/page'],
       ['a relative path', 'app/shop/page'],
     ])(
-      'AC-layer-order-guard-15: entries keyed by %s read as no entries, so only the build-level warning fires',
+      'AC-layer-order-guard-15: entries keyed by %s are a list the check does not read, so its file is named and the build-level warning fires beside it',
       async (_name, key) => {
         const route = routeListing('shop', [OVERRIDES_FILE, LAYERS_FILE])
         const spec: BuildSpec = { shape, routes: [route], version: '16.4.1' }
@@ -487,11 +491,14 @@ describe('AC-layer-order-guard-15: key shapes the check cannot place', () => {
 
         expect(printed.error).toBeUndefined()
         expect(printed.errors).toEqual([])
-        expect(printed.warnings).toHaveLength(1)
-        expect(printed.warnings[0]).toContain(
-          'the layer order could not be read for Next.js 16.4.1',
-        )
-        expect(printed.warnings[0]).not.toContain('/shop')
+        expect(printed.warnings).toEqual([
+          nextUnreadableManifest(
+            ['server/app/shop/page_client-reference-manifest.js'],
+            '.next',
+            '16.4.1',
+          ),
+          nextUnreadableVersion('16.4.1'),
+        ])
       },
     )
   })
@@ -660,11 +667,11 @@ describe('AC-layer-order-guard-16: a route reads its own chain, in layout order'
 
 describe('AC-layer-order-guard-34: a route whose manifest lists no stylesheet passes silently', () => {
   describe.each(SHAPES)('%s keys', (shape) => {
-    it('AC-layer-order-guard-34: a user route whose entryCSSFiles is empty passes silently', async () => {
+    it('AC-layer-order-guard-34: a user route whose entryCSSFiles holds no entry passes silently', async () => {
       const route = routeListing('shop', [OVERRIDES_FILE, LAYERS_FILE])
       const spec: BuildSpec = { shape, routes: [good(), route] }
       const project = await nextBuild(spec)
-      writeManifest(project, spec, route, [])
+      writeManifest(project, spec, route, {})
 
       expect(await runOrderCheck(project)).toEqual(SILENT)
     })
@@ -768,7 +775,8 @@ describe('AC-layer-order-guard-17: the Pages Router is not read, the App Router 
   it.each(SHAPES)(
     'AC-layer-order-guard-17: a Pages Router-only build (no App Router manifest, Nave atoms in its CSS) passes and prints nothing (%s)',
     async (shape) => {
-      const project = await nextBuild({ shape, routes: [] })
+      const files = { 'pages/index.tsx': pageCalling("'flex'") }
+      const project = await builtOf({ files, routes: [], shape })
       writeBuildFile(project, PAGES_MANIFEST, '{"/":"pages/index.js"}\n')
 
       expect(await runOrderCheck(project)).toEqual(SILENT)
