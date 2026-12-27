@@ -15,8 +15,7 @@ export function isFile(file: string): boolean {
 /**
  * The two ways Next.js's bundlers find the config a package `extends` names: webpack reads it as
  * TypeScript does, Turbopack takes `main`, or the `exports` entry under `require` or `node`, before
- * the package's `tsconfig.json`. Relative paths are given one
- * reading here.
+ * the package's `tsconfig.json`. Relative paths are given one reading here.
  */
 export const READINGS = ['typescript', 'turbopack'] as const
 

@@ -544,6 +544,43 @@ describe('AC-nextjs-used-atoms-04: white space that TypeScript reads and JSON do
   })
 })
 
+describe('AC-nextjs-used-atoms-04: where a comment in a config ends', () => {
+  it.each([
+    ['a line feed', '\n'],
+    ['a carriage return', '\r'],
+    ['a carriage return and a line feed', '\r\n'],
+    ['a line separator', '\u{2028}'],
+    ['a paragraph separator', '\u{2029}'],
+  ])('a line comment ends at %s', (_name, end) => {
+    const options = '"compilerOptions": { "paths": { "@/*": ["./*"] } }'
+    const text = ['// first', '{', '// second', options, '}'].join(end)
+    const project = projectWith(text, ['x.ts'])
+    expect(resolverOf(project).configProblems).toEqual([])
+    expect(filesOf(project, '@/x')).toEqual(['x.ts'])
+  })
+
+  const OPEN = `${JSON.stringify(ALIAS)} /* open`
+
+  it.each([
+    { where: 'the project config', config: OPEN, files: {}, at: 'tsconfig.json' },
+    {
+      where: 'an extended config',
+      config: { extends: './base.json' },
+      files: { 'base.json': OPEN },
+      at: 'base.json',
+    },
+    { where: 'a file that holds nothing else', config: '/* open', files: {}, at: 'tsconfig.json' },
+  ])('a block comment left open makes $where unreadable', ({ config, files, at }) => {
+    const problems = resolverOf(projectWith(config, [], files)).configProblems
+    expect(problems).toEqual([
+      expect.objectContaining({
+        file: at,
+        text: expect.stringContaining('could not be read as JSON') as unknown,
+      }),
+    ])
+  })
+})
+
 describe('AC-nextjs-used-atoms-04: a stylesheet reads the same aliases', () => {
   it('an @import through an alias of an extended config beside a directory of that name is followed', async () => {
     const project = projectWith({ extends: './base' }, [], {

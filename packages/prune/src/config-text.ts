@@ -13,16 +13,23 @@ function stringEnd(text: string, start: number): number {
 }
 
 /**
- * The index after the comment that starts at `index`, or `undefined` when none does.
+ * A character that ends a line, as TypeScript reads one.
+ */
+const LINE_END = /[\n\r\u{2028}\u{2029}]/gu
+
+/**
+ * The index after the comment that starts at `index`, or `undefined` when none does. A block
+ * comment that is never closed is an error: Next.js cannot parse the config.
  */
 function commentEnd(text: string, index: number): number | undefined {
   if (text.startsWith('//', index)) {
-    const end = text.indexOf('\n', index)
-    return end === -1 ? text.length : end
+    LINE_END.lastIndex = index
+    return LINE_END.exec(text)?.index ?? text.length
   }
   if (text.startsWith('/*', index)) {
     const end = text.indexOf('*/', index + 2)
-    return end === -1 ? text.length : end + 2
+    if (end === -1) throw new SyntaxError('a block comment is not closed')
+    return end + 2
   }
   return undefined
 }
