@@ -219,9 +219,28 @@ describe('AC-nextjs-used-atoms-04: the targets of a paths entry', () => {
     expect(filesOf(project, specifier)).toEqual(['lib/ui/index.ts'])
   })
 
-  it('do not reach a file when they end in a slash', () => {
-    const project = projectWith(pathsOf({ '@/*': ['./lib/*/'] }), ['lib/one.ts'])
-    expect(filesOf(project, '@/one')).toEqual([])
+  it.each([
+    { specifier: '@/one', file: 'lib/one.ts' },
+    { specifier: '@/f.js', file: 'lib/f.js' },
+    { specifier: '@/ui/index.js', file: 'lib/ui/index.js' },
+  ])(
+    'give the file $file when it is what is left and they end in a slash',
+    ({ specifier, file }) => {
+      const project = projectWith(pathsOf({ '@/*': ['./lib/*/'] }), [file])
+      expect(filesOf(project, specifier)).toEqual([file])
+    },
+  )
+
+  it.each([
+    { after: 'a later target', paths: { lib: ['./ui/', './other'] }, file: 'other.ts' },
+    {
+      after: 'the package of that name',
+      paths: { lib: ['./ui/'] },
+      file: 'node_modules/lib/index.js',
+    },
+  ])('give the file only after $after, when they end in a slash', ({ paths, file }) => {
+    const project = projectWith(pathsOf(paths), ['ui.ts', file])
+    expect(filesOf(project, 'lib')).toEqual([file])
   })
 
   it.each([

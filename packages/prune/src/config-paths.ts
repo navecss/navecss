@@ -149,12 +149,16 @@ function specifierOf(directory: string, target: string): string {
 
 /**
  * Where the `paths` entry that governs `name` sends it, in order, the targets that are declaration
- * files apart from the others.
+ * files apart from the others, and the targets that end in a slash once more without it.
  */
 function aliasTargets(
   paths: readonly PathAlias[],
   name: string,
-): { readonly declarations: string[]; readonly sources: string[] } {
+): {
+  readonly declarations: string[]
+  readonly sources: string[]
+  readonly unslashed: string[]
+} {
   const alias = governingAlias(paths, name)
   const captured = (alias && capturedBy(alias.pattern, name)) ?? ''
   const targets = alias?.targets ?? []
@@ -162,14 +166,18 @@ function aliasTargets(
     targets
       .filter((target) => target.endsWith('.d.ts') === isDeclaration)
       .map((target) => substituted(target, captured))
-  return { sources: substitute(false), declarations: substitute(true) }
+  const unslashed = targets
+    .filter((target) => target.endsWith('/'))
+    .map((target) => path.resolve(substituted(target, captured)))
+  return { sources: substitute(false), declarations: substitute(true), unslashed }
 }
 
 /**
  * The specifiers to try for `specifier` written in `importer`, in order, the first that resolves
  * being the one taken: each source target of the `paths` entry that governs it, the place `baseUrl`
- * gives it, the specifier as written, and last the entry's declaration targets, which hold no code
- * and are what is left when nothing else is there. A relative specifier, and any specifier in a
+ * gives it, and the specifier as written. What is left when nothing else is there comes last: the
+ * targets that end in a slash, without it, since Turbopack takes `./lib/f.js/` to the file, and then
+ * the entry's declaration targets, which hold no code. A relative specifier, and any specifier in a
  * dependency, is only tried as written. An absolute one can have an alias, which Turbopack follows
  * and webpack does not, and `baseUrl` never applies to it. Trying `baseUrl` ahead of a package of
  * the same name is Turbopack's order.
@@ -184,11 +192,11 @@ export function specifiersFor(
   const mark = specifier.slice(1).search(/[#?]/u)
   const name = mark === -1 ? specifier : specifier.slice(0, mark + 1)
   const query = specifier.slice(name.length)
-  const { sources, declarations } = aliasTargets(paths, name)
+  const { sources, declarations, unslashed } = aliasTargets(paths, name)
   if (baseUrl !== undefined && !path.isAbsolute(name)) sources.push(`${baseUrl}/${name}`)
   const directory = path.dirname(importer)
-  const [first, last] = [sources, declarations].map((targets) =>
+  const [first, files, last] = [sources, unslashed, declarations].map((targets) =>
     targets.map((target) => `${specifierOf(directory, target)}${query}`),
   )
-  return [...first!, specifier, ...last!]
+  return [...first!, specifier, ...files!, ...last!]
 }
