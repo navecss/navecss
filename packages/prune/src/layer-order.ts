@@ -22,6 +22,7 @@ import type { RouteManifest } from './layer-order-manifests.ts'
 import type { Stylesheets } from './layer-order-placement.ts'
 import type { ListedRoutes } from './layer-order-stops.ts'
 
+import { DEFAULT_PAGE_EXTENSIONS } from './app-router-pages.ts'
 import { hasPageManifest, judgedRoutes, readManifestFiles } from './layer-order-manifests.ts'
 import { EXTERNAL, isRegisteringAll, routeOrderOf, stylesheetsIn } from './layer-order-placement.ts'
 import { asStops, stopTwinsOf } from './layer-order-stops.ts'
@@ -61,16 +62,26 @@ type Verdict =
   | { readonly kind: 'stop'; readonly message: string }
 
 /**
+ * The project directory, and the config's `pageExtensions`, absent when it sets none.
+ */
+interface Project {
+  readonly dir: string
+  readonly pageExtensions?: readonly string[] | undefined
+}
+
+/**
  * The route's root layout: the first layout of its chain that lists a file, else the first that
  * exists on disk, else the App Router directory's own.
  */
-function rootLayoutOf(route: RouteManifest, dir: string): string {
+function rootLayoutOf(
+  route: RouteManifest,
+  { dir, pageExtensions = DEFAULT_PAGE_EXTENSIONS }: Project,
+): string {
   const layouts = route.chain.filter((entry) => entry.entry.endsWith('/layout'))
   const listed = layouts.find((entry) => entry.files.length > 0)
   if (listed !== undefined) return listed.entry
-  const extensions = ['.tsx', '.ts', '.jsx', '.js', '.mdx']
   const onDisk = layouts.find((entry) =>
-    extensions.some((extension) => existsSync(path.join(dir, `${entry.entry}${extension}`))),
+    pageExtensions.some((extension) => existsSync(path.join(dir, `${entry.entry}.${extension}`))),
   )
   return (onDisk ?? layouts[0])?.entry ?? 'app/layout'
 }
@@ -87,13 +98,13 @@ function cannotTell(result: Extract<LayerOrder, { outcome: 'cannot-tell' }>): Ve
 /**
  * What the check says of one route.
  */
-function verdictOf(route: RouteManifest, dir: string, sheets: Stylesheets): Verdict {
+function verdictOf(route: RouteManifest, project: Project, sheets: Stylesheets): Verdict {
   const { order: result, undecided } = routeOrderOf(route, sheets)
   if (undecided.length > 0) return { kind: 'listed', reason: 'other', label: undecided.join(', ') }
   if (result.outcome === 'cannot-tell') return cannotTell(result)
   if (result.outcome === 'inverted' && result.count === 'all') {
     const { stylesheet, layer } = result
-    const layout = rootLayoutOf(route, dir)
+    const layout = rootLayoutOf(route, project)
     const conditions = result.conditions ?? []
     return {
       kind: 'stop',
@@ -171,17 +182,20 @@ function warningsOf(listed: Listed, distDir: string): string[] {
  * @param distDir The build directory, relative to the project.
  * @param uncheckedLayerOrder `'error'` stops the build on every route or file the check prints a
  * warning for, instead of warning.
+ * @param pageExtensions The config's `pageExtensions`, absent when it sets none.
  */
 export function checkLayerOrder(
   dir: string,
   distDir: string,
   uncheckedLayerOrder: UncheckedLayerOrder = 'warn',
+  pageExtensions?: readonly string[],
 ): LayerOrderCheck {
-  const reading = readManifestFiles(dir, distDir)
+  const reading = readManifestFiles(dir, distDir, pageExtensions)
   const { unread } = reading
   const routes = judgedRoutes(reading.routes)
   const sheets = stylesheetsIn(path.join(dir, distDir))
-  const verdicts = routes.map((route) => ({ route, verdict: verdictOf(route, dir, sheets) }))
+  const project = { dir, pageExtensions }
+  const verdicts = routes.map((route) => ({ route, verdict: verdictOf(route, project, sheets) }))
   // Two slots can share a URL that no page has, and repeat each other's stop.
   const stops = [
     ...new Set(
