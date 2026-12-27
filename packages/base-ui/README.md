@@ -302,7 +302,7 @@ export default function PasswordInput() {
 }
 ```
 
-The field looks like Nave's Number Field: the border is on `PasswordField.Group`, so keep the input directly inside it. The toggle is as wide as an icon, so give it an icon and put its name in `aria-label`. Base UI marks the toggle as pressed while the password shows, so keep the same name in both states.
+The field looks like Nave's Number Field: the border is on `PasswordField.Group`, so keep the input directly inside it. The toggle is as wide as an icon, so give it an icon and put its name in `aria-label`, in the user's language. Base UI marks the toggle as pressed while the password shows, so keep the same name in both states.
 
 ### Listbox
 
