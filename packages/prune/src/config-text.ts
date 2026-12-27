@@ -43,6 +43,22 @@ function withoutComments(text: string): string {
 }
 
 /**
+ * A string, or one character of the white space TypeScript accepts and JSON does not.
+ */
+const STRING_OR_OTHER_SPACE =
+  /("(?:[^"\\]|\\.)*")|[\v\f\u{85}\u{A0}\u{1680}\u{2000}-\u{200B}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}]/gu
+
+/**
+ * `text` with that white space turned into plain spaces, and every string as written.
+ */
+function withPlainSpaces(text: string): string {
+  return text.replaceAll(
+    STRING_OR_OTHER_SPACE,
+    (_match, string: string | undefined) => string ?? ' ',
+  )
+}
+
+/**
  * Whether the first character of `text` after `index` that is not white space closes an array or
  * an object.
  */
@@ -80,7 +96,7 @@ function withoutByteOrderMark(text: string): string {
  */
 export function parseConfig(text: string): unknown {
   try {
-    const plain = withoutComments(withoutByteOrderMark(text))
+    const plain = withPlainSpaces(withoutComments(withoutByteOrderMark(text)))
     return plain.trim() === '' ? {} : (JSON.parse(withoutTrailingCommas(plain)) as unknown)
   } catch {
     return undefined

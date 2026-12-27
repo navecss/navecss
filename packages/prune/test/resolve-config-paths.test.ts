@@ -477,12 +477,33 @@ describe('AC-nextjs-used-atoms-04: the file an extends names', () => {
     expect(filesOf(project, '@/x')).toEqual(['x.ts'])
   })
 
-  it('is the tsconfig.json of a directory with no file of that name beside it', () => {
+  // A lenient reading: both bundlers refuse a directory here, so their build stops by itself.
+  it('is read from the tsconfig.json of a directory with no file of that name beside it', () => {
     const project = projectWith({ extends: './cfg' }, ['x.ts'], {
       'cfg/tsconfig.json': aliasUp('..'),
     })
     expect(resolverOf(project).configProblems).toEqual([])
     expect(filesOf(project, '@/x')).toEqual(['x.ts'])
+  })
+})
+
+describe('AC-nextjs-used-atoms-04: white space that TypeScript reads and JSON does not', () => {
+  const spaces =
+    '\v\f\u{85}\u{A0}\u{1680}\u{2000}\u{200B}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}\u{FEFF}'
+
+  it.each([...spaces].map((space) => ({ code: space.codePointAt(0)!.toString(16), space })))(
+    'is white space between tokens: U+$code',
+    ({ space }) => {
+      const text = `{${space}"compilerOptions":${space}{ "paths": { "@/*": ["./*",${space}] } } }`
+      const project = projectWith(text, ['x.ts'])
+      expect(resolverOf(project).configProblems).toEqual([])
+      expect(filesOf(project, '@/x')).toEqual(['x.ts'])
+    },
+  )
+
+  it('stays as written inside a string, after an escaped quote too', () => {
+    const config = pathsOf({ '@/*': ['./a"\u{A0}b/*'] })
+    expect(filesOf(projectWith(config, ['a"\u{A0}b/x.ts']), '@/x')).toEqual(['a"\u{A0}b/x.ts'])
   })
 })
 

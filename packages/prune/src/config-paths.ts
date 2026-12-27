@@ -114,7 +114,8 @@ export function configPathsOf(configs: readonly ConfigFile[]): ConfigPaths[] {
 
 /**
  * The entry that governs `name`: the one that equals it, else the one with the longest text before
- * its star, the first of them when several are as long.
+ * its star, the first of them when several are as long. An exact key ahead of a star key with the
+ * same text is webpack's choice.
  */
 function governingAlias(paths: readonly PathAlias[], name: string): PathAlias | undefined {
   const exact = paths.find(({ pattern }) => pattern === name)
@@ -156,11 +157,12 @@ function aliasTargets(
 
 /**
  * The specifiers to try for `specifier` written in `importer`, in order, the first that resolves
- * being the one the bundlers take: each source target of the `paths` entry that governs it, the
+ * being the one taken: each source target of the `paths` entry that governs it, the
  * place `baseUrl` gives it, the specifier as written, and last the entry's declaration targets,
  * which hold no code and are what is left when nothing else is there. A relative specifier, and any
  * specifier in a dependency, is only tried as written. An absolute one can have an alias, which
- * Turbopack follows and webpack does not, and `baseUrl` never applies to it.
+ * Turbopack follows and webpack does not, and `baseUrl` never applies to it. Trying `baseUrl` ahead
+ * of a package of the same name is Turbopack's order.
  */
 export function specifiersFor(
   { baseUrl, paths }: ConfigPaths,

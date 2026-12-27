@@ -26,7 +26,11 @@ const BROKEN = '{ "compilerOptions": '
  * A project that extends the package `cfg`, holding `manifest` and `files`, with a module `x` in
  * `a` and in `b`.
  */
-function extending(value: string, manifest: object, files: Record<string, string>): Project {
+function extending(
+  value: string | string[],
+  manifest: object,
+  files: Record<string, string>,
+): Project {
   const project = make({
     'tsconfig.json': JSON.stringify({ extends: value }),
     'a/x.ts': '',
@@ -124,6 +128,32 @@ describe('AC-nextjs-used-atoms-04: a package extends the two bundlers read diffe
     },
   ])('reads the file that works when $name, with no problem', ({ manifest, files, expected }) => {
     expect(reading(extending('cfg', manifest, files))).toEqual(only(expected))
+  })
+
+  it('follows both files of a tsconfig.json with a no-break space and main', () => {
+    const spaced = aliasTo('b').replace(':', ':\u{A0}')
+    const files = { 'a.json': aliasTo('a'), 'tsconfig.json': spaced }
+    expect(reading(extending('cfg', { main: './a.json' }, files))).toEqual(BOTH)
+  })
+
+  it.each([
+    { where: 'a config the project extends', value: './l.json', local: { extends: 'cfg' } },
+    { where: 'the second of a list', value: ['./l.json', 'cfg'], local: {} },
+  ])('follows both files of a package named by $where', ({ value, local }) => {
+    const files = { 'a.json': aliasTo('a'), 'tsconfig.json': aliasTo('b') }
+    const project = extending(value, { main: './a.json' }, files)
+    project.write({ 'l.json': JSON.stringify(local) })
+    expect(reading(project)).toEqual(BOTH)
+  })
+
+  it('still resolves a relative import when neither reading can read the package', () => {
+    const files = { 'a.json': BROKEN, 'tsconfig.json': BROKEN }
+    const project = extending('cfg', { main: './a.json' }, files)
+    const resolver = createResolver(project.dir, ['production'])
+    const from = path.join(project.dir, 'app/page.tsx')
+    expect(resolver.resolve(from, '../a/x', false).files).toEqual([
+      path.join(project.dir, 'a/x.ts'),
+    ])
   })
 
   it('reports a package neither reading can read', () => {

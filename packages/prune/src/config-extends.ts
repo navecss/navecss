@@ -15,7 +15,8 @@ export function isFile(file: string): boolean {
 /**
  * The two ways Next.js's bundlers find the config a package `extends` names: webpack reads it as
  * TypeScript does, Turbopack takes `main`, or the `exports` entry under `require` or `node`, before
- * the package's `tsconfig.json`. Relative paths are read the same way by both.
+ * the package's `tsconfig.json`. Relative paths are given one
+ * reading here.
  */
 export const READINGS = ['typescript', 'turbopack'] as const
 
@@ -69,7 +70,8 @@ export function createPackageConfigFinder(): FindPackageConfig {
 
 /**
  * The paths a relative or absolute `extends` value could name from the config at `from`: the path as
- * written and with `.json`, and the `tsconfig.json` in it when neither is a file.
+ * written and with `.json`, and the `tsconfig.json` in it when neither is a file. That last one is a
+ * lenient reading: both bundlers refuse a directory there, so their build stops by itself.
  */
 function pathCandidates(from: string, value: string): string[] {
   const target = path.resolve(path.dirname(from), value)

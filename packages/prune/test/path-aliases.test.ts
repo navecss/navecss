@@ -131,4 +131,15 @@ describe('the places the aliases list besides those beside the config', () => {
     const found = candidatesOf({ 'tsconfig.json': JSON.stringify(config) }, 'kit')
     expect(found).toEqual(expect.arrayContaining(listed))
   })
+
+  it.each([
+    { setting: 'baseUrl', options: { baseUrl: '${configDir}/src' } },
+    { setting: 'a paths target', options: { paths: { k: ['${configDir}/src/k'] } } },
+  ])('reads ${configDir} in $setting of an extended config as the project', ({ options }) => {
+    const files = {
+      'tsconfig.json': JSON.stringify({ extends: './cfg/b.json' }),
+      'cfg/b.json': JSON.stringify({ compilerOptions: options }),
+    }
+    expect(candidatesOf(files, 'k')).toContain('src/k')
+  })
 })

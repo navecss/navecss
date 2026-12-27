@@ -23,3 +23,5 @@ The plugin now also finds the file Next.js bundles, or watches for it, in these 
   reads.
 - `next dev` and the build check now notice a new file at an earlier alias target beside a linked
   config, or under a `baseUrl` written with `${configDir}`.
+- a config with a no-break space or other white space that TypeScript accepts and JSON does not,
+  which was reported as unreadable.
