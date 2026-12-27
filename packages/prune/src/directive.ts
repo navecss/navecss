@@ -44,14 +44,15 @@ export function hasNaveDirective(root: postcss.Root): boolean {
 }
 
 /**
- * Whether core's plugin has anything to do in the root: a `@nave` to expand, or an `@layer` that may
- * need the order statement.
+ * Whether core's plugin may have anything to do in the root: a `@nave` to expand, or an `@layer`
+ * that may need the order statement. PostCSS cuts a name at a backslash and leaves the rest in the
+ * params, so an at-rule cut there may be either, and core's plugin reads which.
  */
 export function isCorePluginNeeded(root: postcss.Root): boolean {
   let isNeeded = false
-  root.walkAtRules(/^(?:nave|layer)$/i, () => {
-    isNeeded = true
-    return false
+  root.walkAtRules(({ name, params, raws }) => {
+    isNeeded = /^(?:nave|layer)$/i.test(name) || (raws.afterName === '' && params.startsWith('\\'))
+    return isNeeded ? false : undefined
   })
   return isNeeded
 }

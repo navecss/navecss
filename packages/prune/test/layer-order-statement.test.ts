@@ -245,4 +245,14 @@ describe('the remover the layer order check’s real builds list after Nave’s 
     expect(afterCore).toEqual(sheets)
     expect(await outputsOf(sheets, { after: [orderRemover()] })).toEqual(sheets)
   })
+
+  it('takes it out of a stylesheet that holds the atomic layer too, which the plugin parses again', async () => {
+    const start = '@layer tokens.defaults, tokens.presets;\n@layer atomic {'
+    const sheet = `/* c */\n${start}\n  .nave-hidden {\n    display: none;\n  }\n}\n`
+    const [kept] = await outputsOf([sheet])
+    const [removed] = await outputsOf([sheet], { after: [orderRemover()] })
+
+    expect(kept).toContain(`${STATEMENT}${start}`)
+    expect(removed).toBe(kept!.replace(STATEMENT, ''))
+  })
 })

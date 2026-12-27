@@ -1121,7 +1121,8 @@ option for it.
 - **Which stylesheets.** One with an `@layer` rule that names one of the seven layers, the bare
   `tokens` or `components`, or a layer inside one of these, such as `components.consumer.card`. The
   rule counts inside `@media`, `@supports`, `@container` or a style rule too, and not inside a
-  layer of another name. Every other stylesheet gets none.
+  layer of another name. In a style rule it needs a block: browsers drop `@layer overrides;` there.
+  Every other stylesheet gets none.
 - **Where.** Just before the first such rule, or before the outermost rule around it. Your
   `@import`s stay first, and a layer of your own declared above that rule stays ahead of Nave's.
 - **If that rule is a list,** your own top-level layers in it keep their place among Nave's. Ahead of

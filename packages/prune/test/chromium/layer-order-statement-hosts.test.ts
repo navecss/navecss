@@ -21,13 +21,17 @@ import {
 } from '../helpers/layer-order-cssom.ts'
 import { PLAIN_CONFIG } from '../helpers/layer-order-next-apps.ts'
 import { HOST_FILES, PAGES_ROUTER_FILES } from '../helpers/layer-order-statement-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { createNextApp, isBesideNext, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells } from '../helpers/next-cells.ts'
 import { configOf, installOrderRemover, removedConfig } from '../helpers/order-remover.ts'
+import { skipReason } from '../helpers/preconditions.ts'
 
 const TIMEOUT = 900_000
 const CELLS = cells(['newest'])
-const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
+const SKIP =
+  SKIP_REASON ??
+  (HAS_CHROMIUM ? undefined : 'Chromium is not installed') ??
+  skipReason(isBesideNext('sass') ? undefined : 'sass is not installed beside next')
 
 const apps: NextApp[] = []
 afterEach(async () => {

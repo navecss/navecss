@@ -287,8 +287,8 @@ consumer's that declares a layer.
   CSS inverts the order, now holds only for what the plugins do not cover: a stylesheet neither of
   them processes, a layer entered through `@import … layer()`, layers in another site's stylesheet,
   and layers a PostCSS plugin listed after Nave's writes. That is why importing
-  `@navecss/core/layers` first remains what the consumer is asked to do. No layer is renamed,
-  reordered, removed or inserted.
+  `@navecss/core/layers` first remains what the consumer is asked to do. The seven names and their
+  order are as before.
 
 ## Alternatives considered
 

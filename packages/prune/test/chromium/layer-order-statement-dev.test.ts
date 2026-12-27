@@ -17,14 +17,18 @@ import { openPage, RETRY_ON_MANIFEST_READ } from '../helpers/dev-error-page.ts'
 import { isInNaveOrder, sheetOf, sheetsOf, statementsIn } from '../helpers/layer-order-cssom.ts'
 import { PLAIN_CONFIG } from '../helpers/layer-order-next-apps.ts'
 import { cssModule, HOST_FILES, sassModule } from '../helpers/layer-order-statement-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { createNextApp, isBesideNext, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells } from '../helpers/next-cells.ts'
 import { configOf, installOrderRemover, removedConfig } from '../helpers/order-remover.ts'
+import { skipReason } from '../helpers/preconditions.ts'
 import { until } from '../helpers/until.ts'
 
 const TIMEOUT = 900_000
 const CELLS = cells(['newest'])
-const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
+const SKIP =
+  SKIP_REASON ??
+  (HAS_CHROMIUM ? undefined : 'Chromium is not installed') ??
+  skipReason(isBesideNext('sass') ? undefined : 'sass is not installed beside next')
 
 const apps: NextApp[] = []
 afterEach(async () => {

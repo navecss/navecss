@@ -72,7 +72,12 @@ export const WHICH_ROWS: readonly StatementRow[] = [
   ),
   ...each(
     'c',
-    ['@LAYER components.consumer {}', String.raw`@layer comp\onents.consumer {}`],
+    [
+      '@LAYER components.consumer {}',
+      String.raw`@layer comp\onents.consumer {}`,
+      String.raw`@l\61yer components.consumer {}`,
+      String.raw`@media print { @LAYE\52  overrides {} }`,
+    ],
     whole,
   ),
   ...each(
@@ -91,6 +96,7 @@ export const WHICH_ROWS: readonly StatementRow[] = [
     '.a { @layer components.consumer; }',
     '@layer a b, components;',
     '@layer components . consumer;',
+    String.raw`@layer\62  components;`,
   ]),
   ...each('g', ['@layer Components.consumer {}', '@layer mine {}']),
   ...each('h', ['@import "a.css" layer(overrides);']),
@@ -179,6 +185,12 @@ export const LIST_ROWS: readonly StatementRow[] = [
     names: `Overrides, ${NAMES}`,
   },
   {
+    row: 'i',
+    css: String.raw`@l\61yer reset, vendor, atomic;`,
+    names:
+      'tokens.defaults, tokens.presets, reset, vendor, atomic, components.nave, components.consumer, overrides',
+  },
+  {
     row: 'j',
     css: '@layer tokens, reset, mine, atomic, components, overrides;',
     names:
@@ -207,6 +219,7 @@ export const SETTLED_ROWS: readonly StatementRow[] = [
     STATEMENT,
     `${STATEMENT}\n@layer components.consumer {}`,
     `@layer theme, ${NAMES}, utilities;`,
+    String.raw`@l\61yer ${NAMES};`,
     '@layer tokens.defaults, tokens.presets, mine, reset, atomic, components.nave, components.consumer, overrides;',
   ]),
   {

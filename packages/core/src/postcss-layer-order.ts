@@ -13,6 +13,7 @@ import { tokenize } from './directive/tokenizer.ts'
 import { isNaveName, isPlacedBefore, NAVE_LAYERS } from './layer-order-contract.ts'
 import { layerNames } from './layer-order-import.ts'
 import { foundIn, replayLayerOrder } from './layer-order.ts'
+import { atKeywordOf } from './postcss-at-keyword.ts'
 
 /**
  * Nave's seven layer names, in the contract's order.
@@ -34,7 +35,8 @@ function topOf(node: ChildNode): ChildNode {
 function anchorOf(root: Root): ChildNode | undefined {
   const read = new Set<ChildNode>()
   let anchor: ChildNode | undefined
-  root.walkAtRules(/^layer$/i, (rule) => {
+  root.walkAtRules((rule) => {
+    if (atKeywordOf(rule).name !== 'layer') return
     const top = topOf(rule)
     if (read.has(top)) return
     read.add(top)
@@ -100,7 +102,7 @@ function isSettled(list: AtRule): boolean {
  * Whether the node is an `@layer` list: a rule with names and no block.
  */
 const isLayerList = (node: ChildNode): node is AtRule =>
-  node.type === 'atrule' && node.name.toLowerCase() === 'layer' && node.nodes === undefined
+  node.type === 'atrule' && node.nodes === undefined && atKeywordOf(node).name === 'layer'
 
 /**
  * Writes the order statement into `root` when it registers one of Nave's layers, on the line of the
@@ -114,7 +116,7 @@ export function writeLayerOrder(root: Root, create: new (props: AtRuleProps) => 
   if (anchor === undefined) return
   const isList = isLayerList(anchor)
   if (isList && isSettled(anchor)) return
-  const names = isList ? namesFor(anchor.params) : IN_ORDER
+  const names = isList ? namesFor(atKeywordOf(anchor).prelude) : IN_ORDER
   const before = anchor.raw('before')
   const statement = new create({
     name: 'layer',

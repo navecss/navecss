@@ -46,7 +46,8 @@ interface PageGlobals {
 
 /**
  * Every stylesheet of the page, in document order. A rule under a media query that does not match
- * registers nothing, so it is left out.
+ * registers nothing, so it is left out. An `@import` a build left in is refused, since what it brings
+ * in is not read.
  */
 export function sheetsOf(page: Page): Promise<SheetReading[]> {
   return page.evaluate(() => {
@@ -63,6 +64,9 @@ export function sheetsOf(page: Page): Promise<SheetReading[]> {
           : inner
       })
     return [...document.styleSheets].map((sheet) => {
+      if ([...sheet.cssRules].some((rule) => rule.constructor.name === 'CSSImportRule')) {
+        throw new Error('a stylesheet of the page holds an @import, which is not read here')
+      }
       const marks = new Set<string>()
       const rules = layersIn(sheet.cssRules, marks)
       return { marks: [...marks], rules }
