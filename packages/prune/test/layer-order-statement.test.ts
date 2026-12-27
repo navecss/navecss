@@ -229,6 +229,22 @@ describe('AC-layer-order-statement-08: prune adds core’s statement on every pa
       })
     },
   )
+
+  it.each([
+    [String.raw`@n\61ve`, true, 'display: flex'],
+    [String.raw`@NA\56 e`, true, 'display: flex'],
+    [String.raw`@nav\65 x`, false, 'flex'],
+  ])(
+    'AC-layer-order-statement-08: a stylesheet with %s is recorded as holding a directive: %s',
+    async (name, hasDirective, declaration) => {
+      const project = makeProject()
+      const css = `.a {\n  ${name} flex;\n}\n`
+      const [result] = await runSheets(project, [{ css, file: CARD }])
+
+      expect(result!.css).toContain(declaration)
+      expect(sheetRecordOf(project)).toMatchObject({ hasDirective, problems: [] })
+    },
+  )
 })
 
 describe('the remover the layer order check’s real builds list after Nave’s plugin', () => {

@@ -25,12 +25,18 @@ const isWrittenAgainst = (node, next) => {
   return next.raws.before === '' && SEVEN.every((name) => names.has(name))
 }
 
-const isAdded = (node, next) =>
+const isAtomicBlock = (node) =>
+  node.type === 'atrule' &&
+  node.name === 'layer' &&
+  node.nodes !== undefined &&
+  node.params === 'atomic'
+
+const isAdded = (node, next, isParsedAgain) =>
   node.type === 'atrule' &&
   node.name === 'layer' &&
   node.nodes === undefined &&
   next !== undefined &&
-  (isAtSamePlace(node, next) || isWrittenAgainst(node, next))
+  (isAtSamePlace(node, next) || (isParsedAgain && isWrittenAgainst(node, next)))
 
 /**
  * The plugin.
@@ -38,9 +44,10 @@ const isAdded = (node, next) =>
 const orderRemover = () => ({
   postcssPlugin: 'order-remover',
   OnceExit(root) {
+    const isParsedAgain = root.nodes.some((node) => isAtomicBlock(node))
     root.each((node) => {
       const next = node.next()
-      if (!isAdded(node, next)) return
+      if (!isAdded(node, next, isParsedAgain)) return
       next.raws.before = node.raws.before
       node.remove()
     })

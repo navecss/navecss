@@ -31,31 +31,53 @@ export interface Expansion {
   readonly orderWarnings: readonly DirectiveFinding[]
 }
 
+const HEX_ESCAPE = String.raw`\\([\da-f]{1,6})(?:\r\n|\s)?`
+const NAME = new RegExp(String.raw`^(?:${HEX_ESCAPE}|\\[^\n\da-f]|[\w\-\u{80}-\u{10ffff}])+`, 'iu')
+const ESCAPE = new RegExp(String.raw`${HEX_ESCAPE}|\\(.)`, 'giu')
+
 /**
- * Whether the root holds a `@nave` at-rule, matched as core matches the name.
+ * The name of an at-rule in lower case, its escapes read as core reads them. PostCSS cuts a name at
+ * a backslash and leaves the rest in the params (`@n\61ve flex` is named `n`).
  */
-export function hasNaveDirective(root: postcss.Root): boolean {
+function nameOf({ name, params, raws }: postcss.AtRule): string {
+  if (raws.afterName !== '' || !params.startsWith('\\')) return name.toLowerCase()
+  const [written = name] = NAME.exec(`${name}${params}`) ?? []
+  return written
+    .replaceAll(ESCAPE, (_escape, hex: string | undefined, character: string) =>
+      hex === undefined ? character : characterOf(Number.parseInt(hex, 16)),
+    )
+    .toLowerCase()
+}
+
+/**
+ * The character a number in an escape stands for: the replacement character when it is none.
+ */
+const characterOf = (code: number): string =>
+  code === 0 || code > 0x10_ff_ff ? '\u{FFFD}' : String.fromCodePoint(code)
+
+/**
+ * Whether the root holds an at-rule of one of these names.
+ */
+function hasAtRule(root: postcss.Root, names: readonly string[]): boolean {
   let isFound = false
-  root.walkAtRules(/^nave$/i, () => {
-    isFound = true
-    return false
+  root.walkAtRules((rule) => {
+    isFound = names.includes(nameOf(rule))
+    return isFound ? false : undefined
   })
   return isFound
 }
 
 /**
- * Whether core's plugin may have anything to do in the root: a `@nave` to expand, or an `@layer`
- * that may need the order statement. PostCSS cuts a name at a backslash and leaves the rest in the
- * params, so an at-rule cut there may be either, and core's plugin reads which.
+ * Whether the root holds a `@nave` at-rule, matched as core matches the name.
  */
-export function isCorePluginNeeded(root: postcss.Root): boolean {
-  let isNeeded = false
-  root.walkAtRules(({ name, params, raws }) => {
-    isNeeded = /^(?:nave|layer)$/i.test(name) || (raws.afterName === '' && params.startsWith('\\'))
-    return isNeeded ? false : undefined
-  })
-  return isNeeded
-}
+export const hasNaveDirective = (root: postcss.Root): boolean => hasAtRule(root, ['nave'])
+
+/**
+ * Whether core's plugin has anything to do in the root: a `@nave` to expand, or an `@layer` that may
+ * need the order statement.
+ */
+export const isCorePluginNeeded = (root: postcss.Root): boolean =>
+  hasAtRule(root, ['nave', 'layer'])
 
 /**
  * Core's PostCSS plugin for one stylesheet, with the consumer's own atoms `extend`, already read.
