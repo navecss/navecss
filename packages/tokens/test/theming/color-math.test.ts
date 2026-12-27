@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest'
 import {
   contrastRatio,
   formatOklch,
+  formatOklchExact,
   isOklchInGamut,
   maxChroma,
   normalizeSeed,
   type Oklch,
   oklchToSrgb,
   srgbToOklch,
+  stepBelowGamutGap,
 } from '../../src/theming/color-math.ts'
 import {
   assertContrastFloors,
@@ -16,6 +18,7 @@ import {
   MARGIN,
   NON_TEXT_FLOOR,
 } from '../../src/theming/contrast.ts'
+import { parseSeed } from '../../src/theming/seed-ingest.ts'
 import { CHROMATIC_MAPPING } from '../../src/theming/semantics.ts'
 import { stepLightness } from '../../src/theming/step-table.ts'
 
@@ -59,6 +62,13 @@ function shippedLightStep(slot: string): number {
     )
   }
   return ref.step
+}
+
+/**
+ * Numbers between 0 and `end`, `by` apart, offset so that none is a round number.
+ */
+function upTo(end: number, by: number): number[] {
+  return Array.from({ length: Math.floor(end / by) }, (_, i) => (i + 0.37) * by)
 }
 
 // Supports AC-theming-04, AC-theming-06, AC-theming-09: cross-checked against the SIGNED
@@ -147,6 +157,39 @@ describe('color-math (validates against the signed threshold table)', () => {
     expect(isOklchInGamut({ l: 0.6, c: cap * 1.2, h: 40 })).toBe(false)
   })
 
+  it('stepBelowGamutGap moves a chroma out of a gap in sRGB, down to the edge below it', () => {
+    // At this lightness and hue, sRGB covers chroma 0 to about 0.2287 and 0.2442 to 0.2561.
+    const at = { l: 0.37, h: 264.18 }
+    const cap = maxChroma(at.l, at.h)
+    expect(cap).toBeCloseTo(0.2561, 4)
+    expect(isOklchInGamut({ ...at, c: 0.24 })).toBe(false)
+    const c = stepBelowGamutGap({ ...at, c: 0.24 }, cap)
+    expect(c).toBeCloseTo(0.2287, 4)
+    expect(isOklchInGamut({ ...at, c })).toBe(true)
+    expect(stepBelowGamutGap({ ...at, c: 0.2 }, cap)).toBe(0.2)
+    expect(stepBelowGamutGap({ ...at, c: 0.25 }, cap)).toBe(0.25)
+  })
+
+  it('stepBelowGamutGap leaves a colour out of gamut when the cap is wrong, for the caller to catch', () => {
+    expect(stepBelowGamutGap({ l: 0.6, c: 0.4, h: 40 }, 0.5)).toBe(0.4)
+  })
+
+  it('stepBelowGamutGap leaves a negative chroma as it came, for the caller to catch', () => {
+    const negative = { l: 0.45, c: -0.25, h: 264 }
+    expect(isOklchInGamut(negative)).toBe(false)
+    expect(stepBelowGamutGap(negative, maxChroma(negative.l, negative.h))).toBe(-0.25)
+  })
+
+  it('normalizeSeed moves a near-black seed in a gap of the gamut test to the highest chroma below the gap', () => {
+    const inGap = { l: 0.0175, c: 0.02, h: 230.1 }
+    expect(isOklchInGamut(inGap)).toBe(false)
+    expect(inGap.c).toBeLessThan(maxChroma(inGap.l, inGap.h))
+
+    const { seed: used } = normalizeSeed(inGap)
+    expect(isOklchInGamut(used)).toBe(true)
+    expect(Math.abs(used.c - 0.0113)).toBeLessThanOrEqual(1e-4)
+  })
+
   it('normalizeSeed reduces chroma at constant L and H, once, for an out-of-gamut seed', () => {
     const wild = { l: 0.6, c: 0.9, h: 20 } // far outside sRGB at any hue
     const { seed, normalized } = normalizeSeed(wild)
@@ -166,6 +209,23 @@ describe('color-math (validates against the signed threshold table)', () => {
 
   it('formatOklch renders a valid oklch() literal', () => {
     expect(formatOklch({ l: 0.7859, c: 0.1316, h: 186.17 })).toBe('oklch(0.7859 0.1316 186.17)')
+  })
+
+  it('formatOklchExact renders a literal that reads back as the same colour, so a normalized seed stays put', () => {
+    const seeds = [...upTo(360, 7.3), 264.065, 264.18]
+      .flatMap((h) => upTo(1, 0.043).map((l) => ({ h, l })))
+      .flatMap(({ h, l }) => [0.15, 0.172, 0.24, 0.4].map((c) => ({ l, c, h })))
+      .filter((seed) => !isOklchInGamut(seed))
+    expect(seeds.length).toBeGreaterThan(1000)
+
+    for (const seed of seeds) {
+      const { seed: used } = normalizeSeed(seed)
+      const readBack = parseSeed(formatOklchExact(used)).value
+      expect(readBack).toEqual(used)
+      expect(normalizeSeed(readBack).normalized, formatOklchExact(used)).toBe(false)
+    }
+    const tiny = { l: 0.5, c: 1e-7, h: 20 }
+    expect(parseSeed(formatOklchExact(tiny)).value).toEqual(tiny)
   })
 
   it('the brand teal seed renders as a teal (high G, high-ish B, low R) in sRGB', () => {

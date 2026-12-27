@@ -97,6 +97,9 @@ const FILES: Readonly<Record<string, Described>> = {
   'build/layer-order-next-modes.test.ts: 6 builds': {
     like: ['bad', 'bad under experimental.inlineCss'],
   },
+  'build/layer-order-next-output.test.ts: 1 build': {
+    like: ['good', 'jsfirst', 'tokensfirst', 'coreonly', 'pagecss', 'nested', 'other'],
+  },
   'build/layer-order-next-pages.test.ts: 1 build': {
     like: ['the Pages Router loads Nave’s CSS and the App Router none'],
   },

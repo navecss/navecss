@@ -246,7 +246,7 @@ afterAll(() => {
 })
 
 describe.each(TWO_VITES)(
-  'AC-layer-order-guard-08, -13 and -26: the check adds nothing to the output (Vite $vite)',
+  'AC-layer-order-guard-08, AC-layer-order-guard-13 and AC-layer-order-guard-26: the check adds nothing to the output (Vite $vite)',
   (combo) => {
     it.each([
       ['good', good],

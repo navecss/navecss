@@ -54,7 +54,7 @@ import { isOutPathConflict } from './out-path-conflict.ts'
 import { readOverrides } from './overrides.ts'
 import { findPackageRoot } from './package-root.ts'
 import { readManifest } from './read-manifest.ts'
-import { formatOklch } from './theming/color-math.ts'
+import { formatOklchExact } from './theming/color-math.ts'
 import { composeConsumerBuild } from './theming/consumer-build.ts'
 import { validateAgainstManifest } from './theming/core-contract.ts'
 import { shippedThemingPropertyNames } from './theming/emit.ts'
@@ -117,7 +117,8 @@ export interface TokensBuildOptions {
 export interface TokensBuildResult {
   /**
    * R35: the seed as RESOLVED — the post-normalisation seed the pipeline built from, never
-   * the raw input nor the pre-normalisation ingest value.
+   * the raw input nor the pre-normalisation ingest value. Unrounded, so building from it gives
+   * the same colours.
    */
   resolvedSeed: string
   /**
@@ -222,7 +223,7 @@ export async function build(options: TokensBuildOptions): Promise<TokensBuildRes
   }
 
   return {
-    resolvedSeed: formatOklch(theming.primaryRecord.usedSeed),
+    resolvedSeed: formatOklchExact(theming.primaryRecord.usedSeed),
     seedNormalization: theming.primaryRecord.normalization,
     files: allFiles
       .map((file) => path.relative(options.outDir, file.destination))

@@ -206,24 +206,52 @@ export function isOklchInGamut(c: Oklch): boolean {
 }
 
 /**
- * The maximum chroma at a given lightness and hue that stays inside sRGB (R3's
- * `maxChroma(L, H)`). Binary search: monotonic in chroma at fixed L, H (once
- * you leave the gamut you never re-enter it by raising chroma further), so a
- * simple bisection converges reliably and is the standard technique for this
- * exact problem (CSS Color 4 gamut mapping, colorjs.io's approach).
+ * Bisects between chroma 0 and `outside`, a chroma that is out of sRGB, and returns the in-gamut
+ * side of the edge it converges on.
  */
-export function maxChroma(l: number, h: number, precision = 1e-5): number {
-  if (l <= 0 || l >= 1) return 0
+function bisectGamutEdge(l: number, h: number, outside: number, precision: number): number {
   let lo = 0
-  let hi = 0.4 // generous upper bound; OKLCH sRGB chroma never approaches this
-  // hi must be out of gamut (or the search degenerates); grow it if not.
-  while (isOklchInGamut({ l, c: hi, h }) && hi < 2) hi *= 2
+  let hi = outside
   while (hi - lo > precision) {
     const mid = (lo + hi) / 2
     if (isOklchInGamut({ l, c: mid, h })) lo = mid
     else hi = mid
   }
   return lo
+}
+
+/**
+ * The maximum chroma at a given lightness and hue that stays inside sRGB (R3's
+ * `maxChroma(L, H)`), by bisection. The returned chroma is always in gamut, but not every chroma
+ * below it has to be: next to the sRGB blue corner (hues of about 264) raising chroma leaves sRGB
+ * and then enters it again, and for near-black colours at other hues it can fail the test of
+ * `isOklchInGamut`, which allows 0.0001 per channel, and then pass it again. Either way this can
+ * return the top of the upper range. A caller that scales the result down towards that gap has to
+ * pass it through `stepBelowGamutGap`.
+ */
+export function maxChroma(l: number, h: number, precision = 1e-5): number {
+  if (l <= 0 || l >= 1) return 0
+  let hi = 0.4 // generous upper bound; OKLCH sRGB chroma never approaches this
+  // hi must be out of gamut (or the search degenerates); grow it if not.
+  while (isOklchInGamut({ l, c: hi, h }) && hi < 2) hi *= 2
+  return bisectGamutEdge(l, h, hi, precision)
+}
+
+/**
+ * The chroma to use for `color`, given `cap`, the `maxChroma` at its lightness and hue. It is
+ * `color.c` unchanged, except when that falls in the gap `maxChroma` describes (out of gamut,
+ * under a `cap` that is in gamut): then it is the highest chroma below the gap.
+ *
+ * Any other out-of-gamut colour is returned as it came, so a caller's own gamut check still
+ * catches a wrong `cap`.
+ */
+export function stepBelowGamutGap(color: Oklch, cap: number, precision = 1e-5): number {
+  const isInGap =
+    color.c >= 0 &&
+    color.c < cap &&
+    !isOklchInGamut(color) &&
+    isOklchInGamut({ l: color.l, c: cap, h: color.h })
+  return isInGap ? bisectGamutEdge(color.l, color.h, color.c, precision) : color.c
 }
 
 /**
@@ -240,8 +268,10 @@ export type SeedNormalization = 'chroma-reduced' | 'mapped-to-black' | 'mapped-t
  * maps to exactly white (`{l: 1, c: 0, h: 0}`), and one at or below 0 maps to exactly black
  * (`{l: 0, c: 0, h: 0}`), before any chroma reduction is attempted. Every other out-of-gamut
  * seed (lightness strictly inside (0, 1)) keeps the original constant-lightness, constant-hue
- * chroma reduction. The trigger is unchanged: only a seed that is ITSELF outside sRGB is
- * normalized — `oklch(1 0 0)` and `oklch(0 0 0)` are already in gamut and are left alone.
+ * chroma reduction: to `maxChroma`, or, for a seed under `maxChroma` but in the gap that
+ * function describes, to the highest chroma below the gap. The trigger is unchanged: only a
+ * seed that is ITSELF outside sRGB is normalized — `oklch(1 0 0)` and `oklch(0 0 0)` are
+ * already in gamut and are left alone.
  */
 export function normalizeSeed(seed: Oklch): {
   normalization: SeedNormalization
@@ -257,7 +287,7 @@ export function normalizeSeed(seed: Oklch): {
   return {
     normalization: 'chroma-reduced',
     normalized: true,
-    seed: { l: seed.l, c: Math.min(seed.c, cap), h: seed.h },
+    seed: { l: seed.l, c: Math.min(stepBelowGamutGap(seed, cap), cap), h: seed.h },
   }
 }
 
@@ -270,6 +300,15 @@ Formats an OKLCH triple as a CSS `oklch()` literal, fixed to 4 significant decim
  */
 export function formatOklch(c: Oklch): string {
   return `oklch(${roundTo(c.l, 4)} ${roundTo(c.c, 4)} ${roundTo(c.h, 2)})`
+}
+
+/**
+ * Formats an OKLCH triple as a CSS `oklch()` literal at full precision, so reading it back gives
+ * the same triple, for a lightness from 0 to 1. For a value a person may feed in again:
+ * `formatOklch` can round a colour at the edge of sRGB to one just outside it.
+ */
+export function formatOklchExact(c: Oklch): string {
+  return `oklch(${c.l} ${c.c} ${c.h})`
 }
 
 /**
