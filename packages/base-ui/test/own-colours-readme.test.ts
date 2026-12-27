@@ -173,7 +173,7 @@ describe('AC-non-color-tokens-12: the README’s setup works as printed', () => 
     expect(layers).toEqual(
       expect.arrayContaining(['tokens.defaults', 'tokens.presets', 'reset', 'atomic']),
     )
-    expect(css).toContain('--nave-spacing-content-md')
+    expect(css).toMatch(/--nave-spacing-content-md:/)
     expect(css).toContain('--nave-color-surface-base')
   })
 

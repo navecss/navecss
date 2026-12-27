@@ -4,7 +4,7 @@
  * command runs as a process, over a copy of the built package.
  */
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
+import { cpSync, mkdirSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -105,6 +105,9 @@ describe(
         expect(run.status, run.stderr + run.stdout).toBe(0)
         expect(linesOf(run)[0]).toBe(readTogether(...files))
         expect(linesOf(run).at(-1)).toBe(SEVERAL_SCOPE)
+        // Every file is a stylesheet, so there is no second spelling of a name to explain.
+        expect(linesOf(run).filter((line) => line.startsWith('Contract names below'))).toEqual([])
+        expect(run.stdout).not.toContain('DTCG')
       }
     })
 
@@ -183,6 +186,16 @@ describe(
       expect(refusalOf(run, 'one.json')).toEqual(REFUSED)
     })
 
+    it('AC-non-color-tokens-09: a directory with a .css name is refused by name, first or last', () => {
+      mkdirSync(path.join(project.dir, 'folder.css'))
+
+      const first = validateFiles('folder.css', SHEET, COLOURS)
+      const last = validateFiles(SHEET, COLOURS, 'folder.css')
+
+      expect(refusalOf(first, 'folder.css')).toEqual(REFUSED)
+      expect(refusalOf(last, 'folder.css')).toEqual(REFUSED)
+    })
+
     it.each(['seed', 'out', 'overrides', 'source'])(
       'AC-non-color-tokens-09: build still refuses a repeated --%s',
       (flag) => {
@@ -236,6 +249,32 @@ describe(
         expect(validateFiles(file, file)).toEqual(once)
         expect(validateFiles(`./${file}`, file)).toEqual(once)
       }
+    })
+
+    it.each(['.json', '.css'])(
+      'AC-non-color-tokens-10: a symlink to a %s file counts as that file',
+      (extension) => {
+        const file = `theme${extension}`
+        const link = `link${extension}`
+        if (extension === '.css') write(file, declaring(contract))
+        else cpSync(path.join(PACKAGE_ROOT, 'tokens.json'), path.join(project.dir, file))
+        symlinkSync(file, path.join(project.dir, link))
+
+        const once = validateFiles(link)
+
+        expect(once.status, once.stderr + once.stdout).toBe(0)
+        expect(validateFiles(link, file)).toEqual(once)
+      },
+    )
+
+    it('AC-non-color-tokens-10: a directory given alone still fails as a read error', () => {
+      mkdirSync(path.join(project.dir, 'folder.css'))
+
+      const run = validateFiles('folder.css')
+
+      expect(run.status).toBe(1)
+      expect(run.stdout).toBe('')
+      expect(run.stderr).toContain('EISDIR')
     })
 
     it('AC-non-color-tokens-10: a repeated file is printed once, as it was first given', () => {

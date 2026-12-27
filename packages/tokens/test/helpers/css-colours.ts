@@ -23,10 +23,25 @@ rosybrown royalblue saddlebrown salmon sandybrown seagreen seashell sienna silve
 slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white
 whitesmoke yellow yellowgreen transparent currentcolor`.split(/\s+/)
 
+// A colour function is matched up to its opening bracket; `endOfArguments` finds where it closes.
 const COLOUR = new RegExp(
-  String.raw`(?<![\w-])(?:(?:${FUNCTIONS})\([^()]*(?:\([^()]*\)[^()]*)*\)|(?:${NAMES.join('|')})(?![\w-]))|#[\da-f]{3,8}(?![\w-])`,
+  String.raw`(?<![\w-])(?:(?:${FUNCTIONS})\(|(?:${NAMES.join('|')})(?![\w-]))|#[\da-f]{3,8}(?![\w-])`,
   'gi',
 )
+
+/**
+ * Where the arguments that start at `from` end, just past the closing bracket, however deeply
+ * brackets nest inside them. Unclosed arguments run to the end of the value.
+ */
+function endOfArguments(value: string, from: number): number {
+  let depth = 1
+  for (let at = from; at < value.length; at += 1) {
+    if (value[at] === '(') depth += 1
+    if (value[at] === ')') depth -= 1
+    if (depth === 0) return at + 1
+  }
+  return value.length
+}
 
 /**
  * The colours `value` holds, as written. Quoted strings are read past: a font may be named after a
@@ -34,10 +49,16 @@ const COLOUR = new RegExp(
  */
 export function coloursIn(value: string): string[] {
   const unquoted = value.replaceAll(/"[^"]*"|'[^']*'/g, '""')
-  return unquoted
-    .matchAll(COLOUR)
-    .map(([colour]) => colour)
-    .toArray()
+  const colours: string[] = []
+  let end = 0
+  for (const { 0: found, index } of unquoted.matchAll(COLOUR)) {
+    // What a function holds is part of that function's colour, not a colour of its own.
+    if (index < end) continue
+    end = index + found.length
+    if (found.endsWith('(')) end = endOfArguments(unquoted, end)
+    colours.push(unquoted.slice(index, end))
+  }
+  return colours
 }
 
 /**

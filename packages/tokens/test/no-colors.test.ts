@@ -264,6 +264,10 @@ describe('AC-non-color-tokens-04: the sheet says nothing about the palette', () 
     ['--nave-shadow-raised: 0 0 1px oklch(0 0 0);', '--nave-shadow-raised holds oklch(0 0 0)'],
     ['color-scheme: light dark;', 'sets color-scheme: light dark'],
     ['--nave-x: var(--nave-color-tint);', 'names --nave-color-tint'],
+    [
+      '--nave-focus-ring-color: rgb(calc(min(1, 2)) 0 0);',
+      '--nave-focus-ring-color holds rgb(calc(min(1, 2)) 0 0)',
+    ],
   ])('AC-non-color-tokens-04: control, %s is reported', (line, problem) => {
     const planted = withRootLine(readSheet(), line)
 

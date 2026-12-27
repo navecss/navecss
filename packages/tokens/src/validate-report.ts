@@ -58,6 +58,14 @@ const NAMESPACE_PREAMBLE =
   '--nave-color-surface-base). Your DTCG 2025.10 source names the same node with the "--nave-" ' +
   'prefix dropped and hyphens read as a dotted path (color.surface.base).'
 
+/**
+ * The preamble, for a report over one file or none. Several files are all stylesheets, so their
+ * names have one spelling and nothing to map.
+ */
+function preambleLines(sources: readonly string[]): string[] {
+  return sources.length > 1 ? [] : [NAMESPACE_PREAMBLE]
+}
+
 // One rendering for both callers: `validate`'s refusal and `build`'s advisory each compose
 // their own sentence around this fact rather than stating it twice, differently worded.
 /**
@@ -227,8 +235,9 @@ function formatSuppliedLines(supplied: readonly string[]): string[] {
  * rather than a 5th, so this stays within this file's own 4-parameter budget; every
  * pre-existing call site that never named it is unaffected because the field is optional on
  * every status variant. `coreVersionStatus.sources`, the files the names were read from, rides it
- * for the same reason: with more than one, the report opens by naming them and its scope line
- * speaks of the files; with one or none, neither changes.
+ * for the same reason: with more than one, the report opens by naming them, leaves out the line on
+ * how a DTCG source spells the names, and its scope line speaks of the files; with one or none,
+ * nothing changes.
  */
 export function formatValidateReport(
   manifest: CoreContractManifest,
@@ -276,7 +285,7 @@ export function formatValidateReport(
 
   return [
     ...openingLines(sources),
-    NAMESPACE_PREAMBLE,
+    ...preambleLines(sources),
     ...formatMissingLines(manifest, missing, coreStatus, supplied.length),
     ...formatSuppliedLines(supplied),
     scopeLine(sources),

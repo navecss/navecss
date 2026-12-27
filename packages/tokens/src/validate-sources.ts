@@ -7,7 +7,7 @@
  * Every path read here is one the caller named, or one R9 allows: see `facade.ts`'s header, which
  * also says why nothing bounds the caller's own.
  */
-import { existsSync } from 'node:fs'
+import { existsSync, realpathSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
@@ -46,14 +46,27 @@ export interface TokensValidateResult {
 }
 
 /**
+ * What tells two files apart: the real path, so a symlink or another letter case on a disk that
+ * ignores case is the same file. A path with none, such as a missing file or a pipe, is compared
+ * as resolved.
+ */
+function identityOf(file: string): string {
+  try {
+    return realpathSync.native(file)
+  } catch {
+    return path.resolve(file)
+  }
+}
+
+/**
  * The files to read, each once and spelled as it was first given.
  */
 function distinctSources(source: string | readonly string[]): string[] {
   const byPath = new Map<string, string>()
   const given = typeof source === 'string' ? [source] : source
   for (const file of given) {
-    const resolved = path.resolve(file)
-    if (!byPath.has(resolved)) byPath.set(resolved, file)
+    const identity = identityOf(file)
+    if (!byPath.has(identity)) byPath.set(identity, file)
   }
   if (byPath.size === 0) throw new UsageError('validate needs at least one source file.')
   return byPath.values().toArray()
@@ -79,6 +92,10 @@ function kindOf(sources: readonly string[]): ValidateSourceKind {
       )
     }
     if (!existsSync(file)) throw new UsageError(`no file found at "${file}"`)
+    // One file is left to fail on being read, with the message and exit code it always had.
+    if (sources.length > 1 && !statSync(file).isFile()) {
+      throw new UsageError(`"${file}" is not a regular file, so validate cannot read it.`)
+    }
     kind = detected
   }
   return kind
