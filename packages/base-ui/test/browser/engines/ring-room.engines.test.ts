@@ -297,7 +297,9 @@ describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () =
       /max\([46]px, [\d.]+rem, (var\(--nave-spacing-control-(?:xs|sm)\))\)/g,
       (_, spacing) => spacing,
     )
-    expect(plain).toMatch(/: var\(--nave-spacing-control-(?:xs|sm)\)/)
+    expect(plain).toContain(
+      'gap: var(--nave-spacing-control-sm); padding: var(--nave-spacing-control-sm);',
+    )
 
     const page = openScene(ringScene(), [new Map(TOKEN_SHEETS).get(name)!, atomic, plain])
 
