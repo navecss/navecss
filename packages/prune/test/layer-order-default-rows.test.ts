@@ -11,6 +11,7 @@ import type { Rows } from './helpers/layer-order-placed-rows.ts'
 
 import { checkLayerOrder } from '../src/layer-order.ts'
 import { SHAPES } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import {
   buildLevelRows,
   fixRows,
@@ -33,6 +34,7 @@ import { buildFixture, differences, expectedCheck } from './helpers/layer-order-
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 
 registerIsolation()
+registerParity()
 
 /**
  * Registers a test per row, each comparing every fixture of the row.

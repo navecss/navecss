@@ -22,6 +22,7 @@ import {
   routeListing,
   SHAPES,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
 import { builtOf, handlerApp } from './helpers/layer-order-strict-synth-builds.ts'
 import {
   buildRow,
@@ -36,6 +37,7 @@ import { pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadVariant, removeVariants } from './layer-order-next-variant.ts'
 
 registerIsolation()
+registerParity()
 
 afterAll(removeVariants)
 

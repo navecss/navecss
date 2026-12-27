@@ -6,7 +6,7 @@ import type { Project } from './helpers/project.ts'
 import { HANDOFF_VARIABLE } from '../src/handoff.ts'
 import { withNave } from '../src/index.ts'
 import { READS_NO_USE } from '../src/texts.ts'
-import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildCss, writeBuildOutput } from './helpers/build-output.ts'
 import {
   makeProject,
   PAGE_WITH_PROP,
@@ -72,7 +72,8 @@ async function hookOf(value: unknown): Promise<Hook> {
 }
 
 /**
- * A project the plugin has run over with `options`, and whose build CSS is written.
+ * A project the plugin has run over with `options`, and whose build CSS is written, with a page's
+ * manifest when `files` has an App Router page.
  */
 async function builtProject(
   files: Record<string, string>,
@@ -82,7 +83,8 @@ async function builtProject(
   const project = makeProject(files)
   setUp(project)
   const result = await runAtomic(project, [], { options })
-  writeBuildCss(project, result.css)
+  const write = 'app/page.tsx' in files ? writeBuildOutput : writeBuildCss
+  write(project, result.css)
   return project
 }
 

@@ -101,17 +101,21 @@ function ownManifestNames(app: NextApp): string[] {
 }
 
 const INLINE_BUILDS = [
-  ['AC-layer-order-strict-10', '', '{}'],
-  ['AC-layer-order-strict-18', ' and experimental.inlineCss', INLINE_CSS],
+  ['AC-layer-order-strict-10 and AC-layer-order-default-13', '', '{}'],
+  [
+    'AC-layer-order-strict-18 and AC-layer-order-default-13',
+    ' and experimental.inlineCss',
+    INLINE_CSS,
+  ],
 ] as const
 
 describe.skipIf(SKIP_REASON !== undefined)(
-  `AC-layer-order-strict-10: a Pages Router app with one route handler passes under the opt-in${suffix}`,
+  `AC-layer-order-strict-10: a Pages Router app with one route handler passes under both values${suffix}`,
   () => {
     for (const cell of cells()) {
       for (const [criterion, flag, inner] of INLINE_BUILDS) {
         it.each(['opt-in', 'default'] as const)(
-          `${criterion}: ${cell.name}: the handler app${flag}, %s, exits 0, the handler's manifest file written and no page's`,
+          `${criterion}: ${cell.name}: the handler app${flag}, %s, exits 0 and prints nothing from the check, the handler's manifest file written and no page's`,
           async (shape) => {
             const app = createNextApp(configOf(shape, inner), { nextRoot: await nextRootOf(cell) })
             try {
@@ -120,11 +124,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
 
               expect(run.code, both(run)).toBe(0)
               expect(ownManifestNames(app)).toEqual(['api/route_client-reference-manifest.js'])
-              // Under the default the build still warns, though the app has no App Router page.
-              const isWarned = shape === 'default' && inner === '{}'
-              expect(textLinesOf(run), both(run)).toEqual(
-                isWarned ? [nextUnreadableVersion(versionOf(app))] : [],
-              )
+              expect(textLinesOf(run), both(run)).toEqual([])
             } finally {
               await app.remove()
             }

@@ -10,6 +10,7 @@ import {
   normalizeSeed,
   type Oklch,
   type SeedNormalization,
+  stepBelowGamutGap,
 } from './color-math.ts'
 import { STEP_TABLE, stepLightness } from './step-table.ts'
 
@@ -145,7 +146,8 @@ export interface Ramp {
  * R3, R4, R31 "generate ramp" phase: `C(step) = s * env(step) * maxChroma(L(step), H(seed))`.
  * Fails loud (R4) if any generated step would exceed the 0.95 ceiling of locally available
  * chroma — reachable only via a hand-perturbed env (AC-theming-05), since R3's clamps and
- * R7's ceiling make it otherwise unreachable through the normal inputs.
+ * R7's ceiling make it otherwise unreachable through the normal inputs. A step whose chroma
+ * falls in a gap in sRGB takes the highest chroma below the gap (`stepBelowGamutGap`).
  */
 export function generateRamp(seed: Oklch, env: ReadonlyMap<number, number> = DEFAULT_ENV): Ramp {
   const seedRecord = decomposeSeed(seed)
@@ -168,16 +170,17 @@ export function generateRamp(seed: Oklch, env: ReadonlyMap<number, number> = DEF
     }
 
     const cap = maxChroma(l, hue)
-    const c = seedRecord.s * envValue * cap
+    const requested = seedRecord.s * envValue * cap
 
     const permitted = ENV_CEILING * cap
-    if (c > permitted + 1e-9) {
+    if (requested > permitted + 1e-9) {
       throw new Error(
-        `The scale at hue ${hue} step ${step} requested chroma ${c}, which exceeds the ` +
+        `The scale at hue ${hue} step ${step} requested chroma ${requested}, which exceeds the ` +
           `permitted ceiling ${permitted} (0.95 * maxChroma(${l}, ${hue})). Open an issue ` +
           'rather than raising the ceiling here.',
       )
     }
+    const c = stepBelowGamutGap({ l, c: requested, h: hue }, cap)
     if (!isOklchInGamut({ l, c, h: hue })) {
       throw new Error(
         `Step ${step} of the scale at hue ${hue} is out of sRGB gamut. Open an issue.`,

@@ -86,13 +86,13 @@ export function nextMissingFile(routes: readonly string[], dist: string): string
 }
 
 /**
- * Next, once per build: files that list the stylesheets of the project's own App Router routes,
- * which the build could not read, whatever the reason (a shape the reader does not take, a file it
- * could not open). Each is listed by its path under the build directory, such as
- * `server/app/shop/page_client-reference-manifest.js`, since the routes it holds are known only by
- * reading it. `version` is the Next.js version the build ran. The text never says to run the build
- * again, since the same Next.js writes the same shape on the next build, and never offers the
- * inline statement.
+ * Next, once per build: pages' files that list the stylesheets of the project's own App Router
+ * routes, and from which the build took no route: one it could not open or read as data, one whose
+ * list has a shape the reader does not take, and one that names no page. Each is listed by its path
+ * under the build directory, such as `server/app/shop/page_client-reference-manifest.js`, since the
+ * routes it holds are known only by reading it. `version` is the Next.js version the build ran. The
+ * text never says to run the build again, since the same Next.js writes the same shape on the next
+ * build, and never offers the inline statement.
  */
 export function nextUnreadableManifest(
   files: readonly string[],
@@ -100,7 +100,18 @@ export function nextUnreadableManifest(
   version: string,
 ): string {
   const count = `${files.length} ${files.length === 1 ? 'file' : 'files'}`
-  return `withNave(): the layer order was not checked on the App Router routes in ${count} under ${dist} that the build could not read: ${files.join(', ')}. ${NOT_DOCUMENTED} Report it to @navecss/prune with this output: this build ran Next.js ${version}. Nothing checks the order on those routes: keep @navecss/core/layers the first import of each root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+  return `withNave(): the layer order was not checked on the App Router routes in ${count} under ${dist} from which the build could read no route: ${files.join(', ')}. ${NOT_DOCUMENTED} Report it to @navecss/prune with this output: this build ran Next.js ${version}. Nothing checks the order on those routes: keep @navecss/core/layers the first import of each root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
+}
+
+/**
+ * Next, once per build: the project's App Router directory holds a `page` file, and the build wrote
+ * none of the project's own files that list a page's stylesheets. A route handler's file is not one
+ * of them. A Next.js release that moves or renames those files does this, and so does a build that
+ * `--debug-build-paths` limits to paths with no App Router page. `version` is the Next.js version
+ * the build ran.
+ */
+export function nextNoManifest(version: string): string {
+  return `withNave(): the layer order was not checked on any App Router route: your App Router has pages, and the build wrote none of the files in which Next.js lists their stylesheets where this package looks for them. ${NOT_DOCUMENTED} If --debug-build-paths limited this build to paths with no App Router page, that is why, and there is nothing to report: build without it to check them. Otherwise, report it to @navecss/prune with this output: this build ran Next.js ${version}. Until a release of @navecss/prune finds those files, nothing checks the order: keep @navecss/core/layers the first import of each App Router root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 }
 
 /**

@@ -6,27 +6,14 @@
  */
 import type { LayerOrderCheck, UncheckedLayerOrder } from '../../src/layer-order.ts'
 import type { BuildSpec, KeyShape, RouteSpec } from './layer-order-next.ts'
+import type { Reason } from './layer-order-reasons.ts'
 import type { Project } from './project.ts'
 
-import {
-  nextExternalImportStop,
-  nextMissingFileStop,
-  nextOtherEntryStop,
-  nextSomeLayersStop,
-  nextUnreadableManifestStop,
-  nextUnreadableVersionStop,
-} from '../../src/layer-order-stops.ts'
-import {
-  nextExternalImport,
-  nextInversion,
-  nextMissingFile,
-  nextOtherEntry,
-  nextSomeLayers,
-  nextUnreadableManifest,
-  nextUnreadableVersion,
-} from '../../src/layer-order-texts.ts'
+import { nextInversion } from '../../src/layer-order-texts.ts'
 import { checkLayerOrder } from '../../src/layer-order.ts'
 import { NEXT_VERSION, SHAPES, writeBuilt } from './layer-order-next.ts'
+import { countCompared } from './layer-order-parity.ts'
+import { saidIn, textOf } from './layer-order-reasons.ts'
 import { makeProject } from './plugin-fixtures.ts'
 
 const DIST = '.next'
@@ -42,7 +29,7 @@ export const SEVEN: readonly string[] = [
 ]
 export const STATEMENT = `@layer ${SEVEN.join(', ')};`
 
-export type Reason = 'external' | 'missing' | 'other' | 'some' | 'unreadable' | 'version'
+const SLOTS = { dist: DIST, version: NEXT_VERSION }
 
 /**
  * What the check says of a fixture: an inversion that stops the build, or a listing under a
@@ -87,40 +74,6 @@ export function buildFixture(fixture: Fixture, shape: KeyShape): Project {
   return project
 }
 
-const REASONS: Readonly<
-  Record<
-    Reason,
-    Record<UncheckedLayerOrder, (listed: readonly string[], version: string) => string>
-  >
-> = {
-  external: { warn: nextExternalImport, error: nextExternalImportStop },
-  missing: {
-    warn: (listed) => nextMissingFile(listed, DIST),
-    error: (listed) => nextMissingFileStop(listed, DIST),
-  },
-  other: { warn: nextOtherEntry, error: nextOtherEntryStop },
-  some: { warn: nextSomeLayers, error: nextSomeLayersStop },
-  unreadable: {
-    warn: (listed, version) => nextUnreadableManifest(listed, DIST, version),
-    error: (listed, version) => nextUnreadableManifestStop(listed, DIST, version),
-  },
-  version: {
-    warn: (_listed, version) => nextUnreadableVersion(version),
-    error: (_listed, version) => nextUnreadableVersionStop(version),
-  },
-}
-
-/**
- * The text of a reason under a value of the option, with its slots filled.
- */
-export function textOf(
-  reason: Reason,
-  value: UncheckedLayerOrder,
-  listed: readonly string[],
-): string {
-  return REASONS[reason][value](listed, NEXT_VERSION)
-}
-
 /**
  * What the check returns for a fixture that says `says`, under a value of the option.
  */
@@ -129,7 +82,7 @@ export function expectedCheck(says: readonly Said[], value: UncheckedLayerOrder)
     said.kind === 'inversion' ? [nextInversion({ ...said, conditions: [] })] : [],
   )
   const reasons = says.flatMap((said) =>
-    said.kind === 'inversion' ? [] : [textOf(said.kind, value, said.listed)],
+    said.kind === 'inversion' ? [] : [textOf(said.kind, value, said.listed, SLOTS)],
   )
   return value === 'warn'
     ? { stops: inversions, warnings: reasons }
@@ -182,25 +135,8 @@ export function differences(
     }
     remove()
   }
+  if (values.length > 1) countCompared(cases.length)
   return found
-}
-
-const LISTING = /on \d+ App Router routes?: (.*?)\. (?:Each|Their|Next\.js lists) /u
-
-/**
- * The reason and the slots of one text the check printed under a value of the option, read by
- * calling each reason's own text with the slots the text lists: a text that is none of them, byte
- * for byte, fails.
- */
-function saidIn(text: string, value: UncheckedLayerOrder): string {
-  const listed = LISTING.exec(text)?.[1]
-    ?.split(', /')
-    .map((route, index) => (index === 0 ? route : `/${route}`))
-  const reason = (Object.keys(REASONS) as Reason[]).find(
-    (name) => textOf(name, value, listed ?? []) === text,
-  )
-  if (reason === undefined) throw new Error(`no reason prints this under '${value}': ${text}`)
-  return `${reason}: ${(listed ?? []).join(' | ')}`
 }
 
 /**
@@ -219,8 +155,8 @@ export function paritySets(
   return {
     inversions: [inversions, underOptIn.stops.slice(0, inversions.length)],
     named: [
-      underDefault.warnings.map((text) => saidIn(text, 'warn')),
-      rest.map((text) => saidIn(text, 'error')),
+      underDefault.warnings.map((text) => saidIn(text, 'warn', SLOTS)),
+      rest.map((text) => saidIn(text, 'error', SLOTS)),
     ],
   }
 }

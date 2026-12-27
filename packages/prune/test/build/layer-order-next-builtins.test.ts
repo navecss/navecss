@@ -13,7 +13,7 @@ import type { NextApp } from '../helpers/next-app.ts'
 
 import { routeManifests } from '../../src/layer-order-manifests.ts'
 import { checkLayerOrder } from '../../src/layer-order.ts'
-import { readManifestFile, writeManifestFile } from '../helpers/layer-order-next-apps-readers.ts'
+import { readManifestFile, writeManifestFile } from '../helpers/layer-order-manifest-files.ts'
 import { checkLines, hasCheckOutput } from '../helpers/layer-order-next-apps.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
