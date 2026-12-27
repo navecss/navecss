@@ -231,9 +231,9 @@ describe('AC-layer-order-statement-08: prune adds core’s statement on every pa
   )
 
   it.each([
-    [String.raw`@n\61ve`, true, 'display: flex'],
-    [String.raw`@NA\56 e`, true, 'display: flex'],
-    [String.raw`@nav\65 x`, false, 'flex'],
+    [String.raw`@n\61ve`, true, 'display: flex;'],
+    [String.raw`@NA\56 e`, true, 'display: flex;'],
+    [String.raw`@nav\65 x`, false, String.raw`@nav\65 x flex;`],
   ])(
     'AC-layer-order-statement-08: a stylesheet with %s is recorded as holding a directive: %s',
     async (name, hasDirective, declaration) => {
@@ -241,7 +241,7 @@ describe('AC-layer-order-statement-08: prune adds core’s statement on every pa
       const css = `.a {\n  ${name} flex;\n}\n`
       const [result] = await runSheets(project, [{ css, file: CARD }])
 
-      expect(result!.css).toContain(declaration)
+      expect(result!.css).toBe(`.a {\n  ${declaration}\n}\n`)
       expect(sheetRecordOf(project)).toMatchObject({ hasDirective, problems: [] })
     },
   )

@@ -25,11 +25,13 @@ const isWrittenAgainst = (node, next) => {
   return next.raws.before === '' && SEVEN.every((name) => names.has(name))
 }
 
-const isAtomicBlock = (node) =>
-  node.type === 'atrule' &&
-  node.name === 'layer' &&
-  node.nodes !== undefined &&
-  node.params === 'atomic'
+const hasAtomicBlock = (root) => {
+  let isFound = false
+  root.walkAtRules('layer', ({ nodes, params }) => {
+    if (nodes !== undefined && params === 'atomic') isFound = true
+  })
+  return isFound
+}
 
 const isAdded = (node, next, isParsedAgain) =>
   node.type === 'atrule' &&
@@ -44,7 +46,7 @@ const isAdded = (node, next, isParsedAgain) =>
 const orderRemover = () => ({
   postcssPlugin: 'order-remover',
   OnceExit(root) {
-    const isParsedAgain = root.nodes.some((node) => isAtomicBlock(node))
+    const isParsedAgain = hasAtomicBlock(root)
     root.each((node) => {
       const next = node.next()
       if (!isAdded(node, next, isParsedAgain)) return
