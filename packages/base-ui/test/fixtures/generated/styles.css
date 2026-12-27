@@ -310,6 +310,7 @@
     } &{ outline: none;
     } &:focus-visible{ outline-style: solid; outline-width: var(--nave-border-width-focus, round(down, max(2px, 0.125rem), 1px)); outline-color: var(--nave-color-border-focus, currentColor); outline-offset: round(down, max(2px, 0.125rem), 1px);
     } }
+  .nave-base-ui-listbox-label { margin-block-end: var(--nave-spacing-control-xs); }
 }
 
 @property --_nave-ring-width {

@@ -33,7 +33,7 @@ const CLASSES: Readonly<Record<string, readonly string[]>> = {
   [`${TOP}.GroupLabel`]: ['nave-base-ui-group-label'],
   [`${TOP}.Item`]: ['nave-base-ui-item', 'nave-base-ui-item-highlight'],
   [`${TOP}.ItemIndicator`]: ['nave-base-ui-select-icon'],
-  [`${TOP}.Label`]: ['nave-base-ui-label'],
+  [`${TOP}.Label`]: ['nave-base-ui-label', 'nave-base-ui-listbox-label'],
   [`${TOP}.List`]: ['nave-base-ui-listbox'],
 }
 const STYLED = Object.keys(CLASSES)

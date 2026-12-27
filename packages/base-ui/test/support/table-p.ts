@@ -200,7 +200,7 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
     'Listbox.GroupLabel': ['group-label'],
     'Listbox.Item': ['item', 'item-highlight'],
     'Listbox.ItemIndicator': ['select-icon'],
-    'Listbox.Label': ['label'],
+    'Listbox.Label': ['label', 'listbox-label'],
     'Listbox.List': ['listbox'],
     'PasswordField.Group': ['number-field-group'],
     'PasswordField.Input': ['number-field-input'],
@@ -211,7 +211,7 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
 /**
 The one class that only a part newer than the floor takes.
  */
-const LATER_CLASS = `${BASE}listbox`
+const LATER_CLASSES: readonly string[] = [`${BASE}listbox`, `${BASE}listbox-label`]
 
 /**
  * Every class Table P names for a signature state, and the ones of the parts newer than the floor.
@@ -220,7 +220,7 @@ export const tablePClassesFor = (
   unsigned: readonly AnyDraft[] = [],
   scope: BackdropScope = 'i',
 ): ReadonlySet<string> =>
-  new Set([...tablePFor(unsigned, scope).values().toArray().flat(), LATER_CLASS])
+  new Set([...tablePFor(unsigned, scope).values().toArray().flat(), ...LATER_CLASSES])
 
 /**
 Part (as `Namespace.Part`, or the bare component) to its class names, in the shipping state:

@@ -24,4 +24,6 @@ export const listboxAtoms: Record<string, AtomDefinition> = {
       '[aria-disabled="true"]': { 'border-color': V('color-border-disabled') },
     },
   },
+  // `Listbox.Root` renders no element that could hold a gap, so the label has the space a field has.
+  baseUiListboxLabel: { declarations: { 'margin-block-end': V('spacing-control-xs') } },
 }

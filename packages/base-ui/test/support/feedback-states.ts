@@ -119,7 +119,7 @@ export const readOracle = (name: string): string =>
 export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
-The Listbox's one rule, which ships last and in every state.
+The Listbox's two rules, which ship last and in every state.
  */
 export const listboxBlock = (): string => readOracle('listbox-block.css')
 
@@ -152,7 +152,7 @@ export const blockFor = (unsigned: readonly DraftFeedback[] = []): string => {
 
 /**
  * What a sheet has after the overlay release's rules: the feedback block of the state, then the
- * Listbox's rule.
+ * Listbox's rules.
  */
 export const appendedBlock = (unsigned: readonly DraftFeedback[] = []): string =>
   blockFor(unsigned) + listboxBlock()
@@ -160,12 +160,16 @@ export const appendedBlock = (unsigned: readonly DraftFeedback[] = []): string =
 /**
 The classes of that text with every draft signed.
  */
-export const APPENDED_CLASSES: readonly string[] = [...NEW_CLASSES_FEEDBACK, `${BASE}listbox`]
+export const APPENDED_CLASSES: readonly string[] = [
+  ...NEW_CLASSES_FEEDBACK,
+  `${BASE}listbox`,
+  `${BASE}listbox-label`,
+]
 
 const LAYER_CLOSE = '\n}\n'
 
 /**
- * A overlay sheet with the feedback block and the Listbox's rule appended before the closing `}` of
+ * A overlay sheet with the feedback block and the Listbox's rules appended before the closing `}` of
  * `@layer components.nave`: the construction of Appendix C, textual and without `focusRing`.
  */
 export const composeSheet = (sheet: string, unsigned: readonly DraftFeedback[] = []): string => {

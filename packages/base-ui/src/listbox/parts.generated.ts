@@ -13,7 +13,7 @@ export declare namespace Root {
   export type HighlightEventReason = Base.Root.HighlightEventReason
   export type HighlightEventDetails = Base.Root.HighlightEventDetails
 }
-export const Label: typeof Base.Label = /*#__PURE__*/ (() => wrapPart(Base.Label, 'nave-base-ui-label'))()
+export const Label: typeof Base.Label = /*#__PURE__*/ (() => wrapPart(Base.Label, 'nave-base-ui-label nave-base-ui-listbox-label'))()
 export declare namespace Label {
   export type State = Base.Label.State
   export type Props = Base.Label.Props

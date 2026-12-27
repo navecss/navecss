@@ -6,6 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
+import { Field } from '../../dist/field/index.js'
 import { Input } from '../../dist/input/index.js'
 import { ListboxPreview as Listbox } from '../../dist/listbox/index.js'
 import {
@@ -151,6 +152,24 @@ describe('the Listbox in a browser', () => {
     for (const value of FRUIT) {
       expect(getComputedStyle(await found(value)).color).toBe(dimmed)
     }
+  })
+
+  it('has the space of a field between its label and the list', async () => {
+    const list = await show()
+    const label = await found('label')
+    const gap = list.getBoundingClientRect().top - label.getBoundingClientRect().bottom
+    page?.dispose()
+    page = mount(
+      h(
+        Field.Root,
+        {},
+        h(Field.Label, { 'data-testid': 'label' }, 'Fruit'),
+        h(Input, { 'data-testid': 'input' }),
+      ),
+    )
+    const [name, input] = [await boxOf('label'), await boxOf('input')]
+    expect(gap).toBeGreaterThan(0)
+    expect(gap).toBe(input.top - name.bottom)
   })
 
   it('keeps its height when an item with an icon is selected', async () => {
