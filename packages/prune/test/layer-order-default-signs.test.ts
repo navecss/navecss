@@ -18,6 +18,7 @@ import {
   pageFileRows,
   routelessRows,
   unrecordedRows,
+  wholeFileRows,
 } from './helpers/layer-order-signs-rows.ts'
 import {
   APP_DIRECTORIES,
@@ -112,6 +113,10 @@ describe.each(APP_DIRECTORIES)('lists in a shape the check does not read, %s', (
   it('AC-layer-order-default-19: a residual, a list that reads as empty beside a route that registers all seven passes in silence', async () => {
     expect(await signDifferences(emptyRows(appDirectory))).toEqual({})
   })
+})
+
+it('AC-layer-order-default-18: a file is read whole or not at all, and one key inside the App Router directory is enough', async () => {
+  expect(await signDifferences(wholeFileRows())).toEqual({})
 })
 
 it('AC-layer-order-default-18: the compact form Turbopack writes from Next.js 16.5.1 is named too, and control: it is read when unchanged', async () => {

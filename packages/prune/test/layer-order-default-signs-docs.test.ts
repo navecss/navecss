@@ -13,6 +13,7 @@ import { shippedChangesetProse } from '../../core/test/helpers/released-changese
 import * as stops from '../src/layer-order-stops.ts'
 import * as texts from '../src/layer-order-texts.ts'
 import { changesetOf } from './helpers/layer-order-changeset.ts'
+import { LAYER_ORDER } from './helpers/layer-order-parity.ts'
 import { flat, missingFacts, statedAgain, without } from './helpers/layer-order-placed-docs.ts'
 import { headingsOf, PACKAGE_DIR, readmeOf, sectionOf } from './support/readme.ts'
 
@@ -82,7 +83,8 @@ const NO_LONGER: readonly Removed[] = [
   },
   {
     subject: 'one of the three is named only under the opt-in',
-    pattern: /\bonly (?:under|with) `(?:uncheckedLayerOrder: )?'error'`/iu,
+    pattern:
+      /\bonly (?:under|with) `(?:uncheckedLayerOrder: )?'error'`|\bnamed\b(?=[^.]*\b(?:only|alone)\b)[^.]*`(?:uncheckedLayerOrder: )?'error'`/iu,
     sentence: "A file that names no page is named only under `'error'`.",
   },
   {
@@ -149,6 +151,11 @@ const CHANGES: readonly Fact[] = [
     words:
       "Under `uncheckedLayerOrder: 'error'`, a build that passed can now stop on a list whose shape this package does not know.",
   },
+  { subject: 'nothing stops by default', words: 'By default none of this stops a build.' },
+  {
+    subject: 'the other two already stopped under the opt-in',
+    words: 'The other two cases already stopped it.',
+  },
 ]
 
 const changeset = (): Changeset =>
@@ -179,6 +186,19 @@ describe('AC-layer-order-default-22: a prune minor that names the three signs an
 
 const LISTED = ['/sentinel-one (app/sentinel/loading)', '/sentinel-two (app/sentinel/@side/page)']
 const VERSION = '99.98.97-sentinel'
+
+/**
+ * Every warning of the check, by the function that writes it.
+ */
+const WARNINGS = {
+  nextExternalImport: texts.nextExternalImport(LISTED),
+  nextMissingFile: texts.nextMissingFile(LISTED, '.next'),
+  nextNoManifest: texts.nextNoManifest(VERSION),
+  nextOtherEntry: texts.nextOtherEntry(LISTED),
+  nextSomeLayers: texts.nextSomeLayers(LISTED),
+  nextUnreadableManifest: texts.nextUnreadableManifest(LISTED, '.next', VERSION),
+  nextUnreadableVersion: texts.nextUnreadableVersion(VERSION),
+}
 
 /**
  * Each text this check adds or changes under both values, with the slots it holds. A warning with
@@ -222,8 +242,11 @@ describe('AC-layer-order-default-23: every new or changed text has both forms, a
     },
   )
 
-  it('AC-layer-order-default-23: control, a warning with no stop is found', () => {
+  it('AC-layer-order-default-23: control, a warning with no stop, or a stop with no warning, is found', () => {
     for (const pair of Object.values(PAIRS)) {
+      expect(faultsOf({ ...pair, warning: '' })).toEqual(
+        pair.slots.map((slot) => `the warning lacks ${slot}`),
+      )
       expect(faultsOf({ ...pair, stop: undefined })).toContain(
         'the stop does not open with the option and its value',
       )
@@ -245,23 +268,21 @@ describe('AC-layer-order-default-23: every new or changed text has both forms, a
   })
 
   it('AC-layer-order-default-23: the warnings stay different, and the two that share the first step of their fix differ in their reason', () => {
-    const all = {
-      external: texts.nextExternalImport(LISTED),
-      missing: texts.nextMissingFile(LISTED, '.next'),
-      'no manifest': texts.nextNoManifest(VERSION),
-      other: texts.nextOtherEntry(LISTED),
-      some: texts.nextSomeLayers(LISTED),
-      unreadable: texts.nextUnreadableManifest(LISTED, '.next', VERSION),
-      version: texts.nextUnreadableVersion(VERSION),
-    }
     const STEP = 'Make @navecss/core/layers the first import of each'
-    const sharing = Object.entries(all).flatMap(([name, text]) =>
+    const sharing = Object.entries(WARNINGS).flatMap(([name, text]) =>
       text.includes(STEP) ? [name] : [],
     )
     const reasonOf = (text: string): string => text.slice(0, text.indexOf(STEP))
 
-    expect(new Set(Object.values(all)).size).toBe(Object.keys(all).length)
-    expect(sharing).toEqual(['other', 'some'])
-    expect(reasonOf(all.other)).not.toBe(reasonOf(all.some))
+    expect(new Set(Object.values(WARNINGS)).size).toBe(Object.keys(WARNINGS).length)
+    expect(sharing).toEqual(['nextOtherEntry', 'nextSomeLayers'])
+    expect(reasonOf(WARNINGS.nextOtherEntry)).not.toBe(reasonOf(WARNINGS.nextSomeLayers))
+  })
+
+  it('AC-layer-order-default-20: each warning opens in a way the comparison of the two values looks for, so it leaves none out', () => {
+    const written = Object.keys(texts).filter((name) => /^next(?!Inversion)/u.test(name))
+
+    expect(written.toSorted((a, b) => a.localeCompare(b))).toEqual(Object.keys(WARNINGS))
+    expect(Object.values(WARNINGS).filter((text) => !LAYER_ORDER.test(text))).toEqual([])
   })
 })

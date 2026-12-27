@@ -131,6 +131,35 @@ const COPIES: Readonly<Record<string, Copy>> = {
     files: { 'app/api/route.ts': HANDLER, 'app/layout.tsx': LAYOUT, 'src/app/page.tsx': PAGE },
     hasPage: false,
   },
+  m: { what: 'a page.ts', files: { 'app/page.ts': PAGE }, hasPage: true },
+  n: { what: 'a page.jsx', files: { 'app/page.jsx': PAGE }, hasPage: true },
+  o: { what: 'a page.js', files: { 'app/page.js': PAGE }, hasPage: true },
+  p: {
+    what: 'a page below a folder with an underscore in its name',
+    files: { 'app/my_shop/page.tsx': PAGE, 'app/layout.tsx': LAYOUT },
+    hasPage: true,
+  },
+  q: {
+    what: 'a page two folders below a private one',
+    files: { 'app/_lib/shop/page.tsx': PAGE, 'app/layout.tsx': LAYOUT },
+    hasPage: false,
+  },
+  r: {
+    what: 'a page.mdx with no pageExtensions',
+    files: { 'app/page.mdx': '# Home\n', 'app/api/route.ts': HANDLER },
+    hasPage: false,
+    prints: [markdownWarning(['app/page.mdx'])],
+  },
+  s: {
+    what: 'files that only end or open as a page does',
+    files: { 'app/homepage.tsx': PAGE, 'app/page.module.css': '', 'app/api/route.ts': HANDLER },
+    hasPage: false,
+  },
+  t: {
+    what: 'a folder named page.tsx',
+    files: { 'app/page.tsx/part.ts': LAYOUT, 'app/api/route.ts': HANDLER },
+    hasPage: false,
+  },
 }
 
 /**
