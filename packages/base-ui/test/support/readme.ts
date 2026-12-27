@@ -77,6 +77,12 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     text: 'In Base UI 1.8.0, 1.9.0 and 1.10.0, `Menu.LinkItem` has no disabled state: a `disabled` prop reaches the `<a>` as a plain attribute, the link still activates, and it does not take the disabled colour Nave gives the other menu items.',
   },
   {
+    bytes: 244,
+    name: 'filtering parts focus',
+    prefix: '5075387e562cfb8c',
+    text: 'With them, keyboard focus does not move to the items, so Nave draws no ring on the item that Enter will choose, only a faint background that disappears in forced colours. Give that item an outline or border of your own, on `[data-highlighted]`.',
+  },
+  {
     bytes: 632,
     name: 'spacing limits',
     prefix: '641e1193032f9b79',

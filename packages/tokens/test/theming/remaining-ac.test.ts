@@ -384,9 +384,11 @@ describe('AC-theming-39 covers: R34 (packages/tokens/README.md, round 22 rule)',
     // demanding a separate one.
   })
 
-  it('the validate act carries no notice instance: it transfers nothing and is owed nothing', () => {
-    const validateIndex = README.indexOf('navecss-tokens validate')
-    expect(validateIndex).toBeGreaterThan(-1)
+  it('no validate act carries a notice instance: it transfers nothing and is owed nothing', () => {
+    const validateIndexes = README.matchAll(/navecss-tokens validate/g)
+      .map(({ index }) => index)
+      .toArray()
+    expect(validateIndexes.length).toBeGreaterThan(0)
     // Bounded to the rest of THIS subsection, not to end-of-file: `validate` happening to be
     // the last of the four acts in today's README must not be why this check holds. A future
     // subsection appended after this one, carrying its own act and its own legitimate notice,
@@ -404,10 +406,12 @@ describe('AC-theming-39 covers: R34 (packages/tokens/README.md, round 22 rule)',
     // bound is "the rest of THIS subsection", so a `### ` sub-heading legitimately ends it;
     // narrowing the scope to `#{1,2}` would WIDEN the window past that sub-heading and could
     // change this assertion's verdict. Shared tracker, per-caller scope.
-    const sectionEnd =
-      headingOffsetsOutsideFences(README, 6).find((offset) => offset > validateIndex) ??
-      README.length
-    expect(README.slice(validateIndex, sectionEnd).indexOf(RETHEMING_NOTICE)).toBe(-1)
+    for (const validateIndex of validateIndexes) {
+      const sectionEnd =
+        headingOffsetsOutsideFences(README, 6).find((offset) => offset > validateIndex) ??
+        README.length
+      expect(README.slice(validateIndex, sectionEnd).indexOf(RETHEMING_NOTICE)).toBe(-1)
+    }
   })
 
   it('carries no transcription of the round-12 variant, wrapped or unwrapped (a different document, a different instance class)', () => {

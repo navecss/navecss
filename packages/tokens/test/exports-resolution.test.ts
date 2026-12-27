@@ -98,6 +98,12 @@ describe('the root export never resolves to a stylesheet', () => {
   it('`@navecss/tokens/css` resolves to the generated stylesheet', () => {
     expect(req.resolve('@navecss/tokens/css')).toBe(path.join(PACKAGE_ROOT, 'dist', 'tokens.css'))
   })
+
+  it('`@navecss/tokens/no-colors` resolves to the stylesheet without the colours', () => {
+    expect(req.resolve('@navecss/tokens/no-colors')).toBe(
+      path.join(PACKAGE_ROOT, 'dist', 'no-colors.css'),
+    )
+  })
 })
 
 describe('the JS entry names the stylesheet import a CSS tool would otherwise miss', () => {

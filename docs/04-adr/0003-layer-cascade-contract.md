@@ -87,6 +87,14 @@ declares no custom property and sets no `z-index`.
   layer, so the order is as before, and nothing else in the stylesheet may declare a custom
   property.
 
+- **Correction (2026-12-27):** `@navecss/tokens` ships a second stylesheet, `no-colors.css`, with the
+  same token values and no colours. It opens with the order statement and writes
+  `tokens.defaults`, which still has one writer. `tokens.presets` also holds values a project
+  writes by hand, such as its own colours beside that stylesheet. The names and their order are
+  as before. If a project's file names only `tokens.presets` and reaches the page before any order
+  statement, that layer is registered first and the new stylesheet's values win over it
+  (measured in Chromium, Firefox and WebKit).
+
 The top-level order is `tokens`, `reset`, `atomic`, `components`, `overrides`;
 the sublayers order within their parent as listed. Renaming, reordering,
 removing or inserting a layer is a breaking change to a published contract.
