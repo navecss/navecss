@@ -78,6 +78,13 @@ this file. ADR 0003's table now names this package as `components.nave`'s writer
   container that exists before the overlays it must sit above. No layer moves, and nothing else in
   the stylesheet may set a `z-index`.
 
+- **Correction (2026-12-23):** the stylesheet also registers one private custom property,
+  `--_nave-ring-width`, with an `@property` rule after its layer block, and sets it on the
+  elements that draw the active option's ring and the Slider's. It keeps those rings drawn when
+  `--nave-border-width-focus` holds a value that is not a length. `@property` belongs to no
+  layer, so the order is as before, and nothing else in the stylesheet may declare a custom
+  property.
+
 **3. The override ladder is the cascade contract, not a configuration surface.** Tokens restyle
 every part; a `className` on any part is the consumer's, in `components.consumer`, and beats
 Nave's rules by layer order in every state; the raw Base UI part is always available. The

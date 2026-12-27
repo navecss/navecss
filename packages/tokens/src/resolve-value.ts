@@ -7,6 +7,7 @@ import type { RawToken } from './reader.ts'
 
 import { renderTokenValue } from './composite-value.ts'
 import { resolveTokenPointer } from './json-pointer.ts'
+import { inWholePixels } from './pixel-step.ts'
 
 const REF_RE = /^\{([^{}]+)\}$/
 
@@ -89,7 +90,8 @@ function refuseUnsafeStringValue(key: string, rawValue: string): void {
 /**
  * Resolves one token's value: a `$ref` pointer or a whole-value `{a.b.c}` alias resolves
  * transitively (memoized in `resolved`, cycle-checked via `visiting`); anything else renders
- * straight to its CSS value.
+ * straight to its CSS value. A token with a pixel step then has it applied, so an alias to that
+ * token gets the finished value.
  */
 export function resolveValue(token: RawToken, context: ResolveContext): string | number {
   const key = token.path.join('.')
@@ -107,6 +109,7 @@ export function resolveValue(token: RawToken, context: ResolveContext): string |
     value = renderTokenValue(token.type, token.rawValue, key)
   }
 
+  if (token.pixelStep !== undefined) value = inWholePixels(key, value, token.pixelStep)
   context.resolved.set(key, value)
   return value
 }

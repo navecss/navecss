@@ -14,6 +14,7 @@ import type { Entry, RuleBlock } from './support/w11-rules.ts'
 
 import { buildStyles } from '../scripts/build-styles.ts'
 import { ringBase, ringBlock } from './support/focus.ts'
+import { ROOM } from './support/ring-forms.ts'
 import { attributeReads, requiresDisabled } from './support/selector.ts'
 import { flatten, flattenRules, PACKAGE_DIR } from './support/stylesheet.ts'
 import { declaredTokens, workspaceTokensCss } from './support/tokens.ts'
@@ -814,7 +815,7 @@ describe('AC-base-ui-feedback-navigation-25: the navigation menu list keeps its 
       lines`
         align-items: center
         display: flex
-        gap: var(--nave-spacing-control-xs)
+        gap: max(4px, 0.25rem, var(--nave-spacing-control-xs))
         list-style: none
         margin: 0
         padding: 0
@@ -949,7 +950,7 @@ const STRIP = 'var(--nave-size-control-xs)'
 const CENTRING = 'calc((var(--nave-size-control-xs) - var(--nave-border-width-lg)) / 2)'
 const STROKE_WIDTH = 'calc(var(--nave-border-width-lg) / 2)'
 const STROKE = `${STROKE_WIDTH} solid var(--nave-color-border-control)`
-const GUTTER = 'calc(var(--nave-size-control-xs) + var(--nave-spacing-control-xs))'
+const GUTTER = `calc(var(--nave-size-control-xs) + ${ROOM['control-xs at 4px']})`
 const STATES = [
   { name: 'at rest', state: {} },
   { name: 'overflowing the block axis', state: { 'data-has-overflow-y': '' } },
@@ -1036,7 +1037,7 @@ const gutterProblems = (css: string): string[] => {
               `gutter: ${name}, ${edge}: padding ${padding[edge] ?? 'unset'}, scroll-padding ${scrollPadding[edge] ?? 'unset'}, wanted ${wanted}px`,
             ]),
         ...(onBar.includes(edge) && padding[edge] !== GUTTER
-          ? [`gutter: ${name}, ${edge} is not the strip plus control-xs`]
+          ? [`gutter: ${name}, ${edge} is not the strip plus the room for the ring`]
           : []),
       ]
     })

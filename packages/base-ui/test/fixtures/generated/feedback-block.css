@@ -12,7 +12,7 @@
 
     &[data-limited]{ display: none;
     } }
-  .nave-base-ui-navigation-menu-list { display: flex; align-items: center; gap: var(--nave-spacing-control-xs); margin: 0; padding: 0; list-style: none; }
+  .nave-base-ui-navigation-menu-list { display: flex; align-items: center; gap: max(4px, 0.25rem, var(--nave-spacing-control-xs)); margin: 0; padding: 0; list-style: none; }
   .nave-base-ui-navigation-menu-trigger { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: var(--nave-spacing-control-sm); min-block-size: var(--nave-size-control-md); padding-block: 0; padding-inline: var(--nave-spacing-control-lg); border: var(--nave-border-width-sm) solid transparent; border-radius: var(--nave-radius-control); background-color: transparent; color: var(--nave-color-content-primary); font-family: inherit; font-size: var(--nave-font-size-sm); font-weight: var(--nave-font-weight-medium); line-height: var(--nave-line-height-tight); white-space: nowrap; cursor: pointer; user-select: none; &:hover:not(:disabled, [aria-disabled="true"]), &:active:not(:disabled, [aria-disabled="true"]){ background-color: var(--nave-color-action-highlight);
     } }
   .nave-base-ui-navigation-menu-icon { display: inline-flex; flex: none; transition-property: rotate; transition-duration: var(--nave-motion-duration-fast); transition-timing-function: var(--nave-motion-easing-standard); [aria-expanded="true"] > &{ rotate: 180deg;
@@ -31,8 +31,8 @@
   .nave-base-ui-current-link { padding-block: var(--nave-border-width-lg); &[aria-current="page"]{ text-decoration-line: underline; text-decoration-thickness: var(--nave-border-width-lg);
     } }
   .nave-base-ui-scroll-area { display: flex; flex-direction: column; }
-  .nave-base-ui-scroll-area-viewport { box-sizing: border-box; flex: 1; min-block-size: 0; padding: var(--nave-spacing-control-xs); scroll-padding: var(--nave-spacing-control-xs); &[data-has-overflow-y]{ padding-inline-end: calc(var(--nave-size-control-xs) + var(--nave-spacing-control-xs)); scroll-padding-inline-end: calc(var(--nave-size-control-xs) + var(--nave-spacing-control-xs));
-    } &[data-has-overflow-x]{ padding-block-end: calc(var(--nave-size-control-xs) + var(--nave-spacing-control-xs)); scroll-padding-block-end: calc(var(--nave-size-control-xs) + var(--nave-spacing-control-xs));
+  .nave-base-ui-scroll-area-viewport { box-sizing: border-box; flex: 1; min-block-size: 0; padding: max(4px, 0.25rem, var(--nave-spacing-control-xs)); scroll-padding: max(4px, 0.25rem, var(--nave-spacing-control-xs)); &[data-has-overflow-y]{ padding-inline-end: calc(var(--nave-size-control-xs) + max(4px, 0.25rem, var(--nave-spacing-control-xs))); scroll-padding-inline-end: calc(var(--nave-size-control-xs) + max(4px, 0.25rem, var(--nave-spacing-control-xs)));
+    } &[data-has-overflow-x]{ padding-block-end: calc(var(--nave-size-control-xs) + max(4px, 0.25rem, var(--nave-spacing-control-xs))); scroll-padding-block-end: calc(var(--nave-size-control-xs) + max(4px, 0.25rem, var(--nave-spacing-control-xs)));
     } }
   .nave-base-ui-scroll-area-scrollbar { box-sizing: border-box; background-color: var(--nave-color-surface-base); &[data-orientation="vertical"]{ inline-size: var(--nave-size-control-xs); padding-inline: calc((var(--nave-size-control-xs) - var(--nave-border-width-lg)) / 2);
     } &[data-orientation="horizontal"]{ block-size: var(--nave-size-control-xs); padding-block: calc((var(--nave-size-control-xs) - var(--nave-border-width-lg)) / 2);

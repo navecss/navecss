@@ -5,14 +5,16 @@ exports[`dist/tokens.css contract > matches the checked-in snapshot 1`] = `
 @layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;
 
 /**
- * @property declarations provide:
- *   - Type safety (browsers reject invalid values)
- *   - CSS transitions on custom properties (e.g. color tokens)
- *   - IDE autocomplete in supported editors
+ * An @property declaration gives a custom property a type:
+ *   - an override of the wrong type is ignored, not passed on to the
+ *     declaration that reads it
+ *   - a transition on the custom property itself can run
  *
  * Only tokens whose initial-value is computationally independent are
- * registered. Font-relative values (rem/em) cannot be, so those tokens
- * ship as plain custom properties below.
+ * registered. A length that follows a font size (rem, em, or a function
+ * that holds one) cannot be, so most lengths ship as plain custom
+ * properties below. The browser does not reject an invalid override of one
+ * of those: it drops the declaration that reads it.
  */
   @property --nave-font-weight-regular {
     syntax: '<number>';
@@ -74,142 +76,16 @@ exports[`dist/tokens.css contract > matches the checked-in snapshot 1`] = `
     initial-value: 2;
   }
 
-  @property --nave-spacing-content-xs {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 4px;
-  }
-
-  @property --nave-spacing-content-sm {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 8px;
-  }
-
-  @property --nave-spacing-content-md {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 16px;
-  }
-
-  @property --nave-spacing-content-lg {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 24px;
-  }
-
-  @property --nave-spacing-content-xl {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 32px;
-  }
-
-  @property --nave-spacing-layout-xs {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 48px;
-  }
-
-  @property --nave-spacing-layout-sm {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 64px;
-  }
-
-  @property --nave-spacing-layout-md {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 96px;
-  }
-
-  @property --nave-spacing-layout-lg {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 128px;
-  }
-
-  @property --nave-spacing-control-xs {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 4px;
-  }
-
-  @property --nave-spacing-control-sm {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 6px;
-  }
-
-  @property --nave-spacing-control-md {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 8px;
-  }
-
-  @property --nave-spacing-control-lg {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 12px;
-  }
-
   @property --nave-border-width-none {
     syntax: '<length>';
     inherits: true;
     initial-value: 0px;
   }
 
-  @property --nave-border-width-sm {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 1px;
-  }
-
-  @property --nave-border-width-focus {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 2px;
-  }
-
-  @property --nave-border-width-mark {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 2px;
-  }
-
-  @property --nave-border-width-lg {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 4px;
-  }
-
   @property --nave-radius-none {
     syntax: '<length>';
     inherits: true;
     initial-value: 0px;
-  }
-
-  @property --nave-radius-sm {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 4px;
-  }
-
-  @property --nave-radius-control {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 6px;
-  }
-
-  @property --nave-radius-card {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 12px;
-  }
-
-  @property --nave-radius-overlay {
-    syntax: '<length>';
-    inherits: true;
-    initial-value: 12px;
   }
 
   @property --nave-radius-full {
@@ -320,19 +196,19 @@ exports[`dist/tokens.css contract > matches the checked-in snapshot 1`] = `
     --nave-letter-spacing-tight: -0.025em;
     --nave-letter-spacing-normal: 0em;
     --nave-letter-spacing-wide: 0.075em;
-    --nave-spacing-content-xs: 4px;
-    --nave-spacing-content-sm: 8px;
-    --nave-spacing-content-md: 16px;
-    --nave-spacing-content-lg: 24px;
-    --nave-spacing-content-xl: 32px;
-    --nave-spacing-layout-xs: 48px;
-    --nave-spacing-layout-sm: 64px;
-    --nave-spacing-layout-md: 96px;
-    --nave-spacing-layout-lg: 128px;
-    --nave-spacing-control-xs: 4px;
-    --nave-spacing-control-sm: 6px;
-    --nave-spacing-control-md: 8px;
-    --nave-spacing-control-lg: 12px;
+    --nave-spacing-content-xs: 0.25rem;
+    --nave-spacing-content-sm: 0.5rem;
+    --nave-spacing-content-md: 1rem;
+    --nave-spacing-content-lg: 1.5rem;
+    --nave-spacing-content-xl: 2rem;
+    --nave-spacing-layout-xs: 3rem;
+    --nave-spacing-layout-sm: 4rem;
+    --nave-spacing-layout-md: 6rem;
+    --nave-spacing-layout-lg: 8rem;
+    --nave-spacing-control-xs: 0.25rem;
+    --nave-spacing-control-sm: 0.375rem;
+    --nave-spacing-control-md: 0.5rem;
+    --nave-spacing-control-lg: 0.75rem;
     --nave-size-control-xs: 1.5rem;
     --nave-size-control-sm: 2rem;
     --nave-size-control-md: 2.5rem;
@@ -346,15 +222,15 @@ exports[`dist/tokens.css contract > matches the checked-in snapshot 1`] = `
     --nave-size-avatar-md: 2rem;
     --nave-size-avatar-lg: 3rem;
     --nave-border-width-none: 0px;
-    --nave-border-width-sm: 1px;
-    --nave-border-width-focus: 2px;
-    --nave-border-width-mark: 2px;
-    --nave-border-width-lg: 4px;
+    --nave-border-width-sm: round(down, max(1px, 0.0625rem), 1px);
+    --nave-border-width-focus: round(down, max(2px, 0.125rem), 1px);
+    --nave-border-width-mark: round(down, max(2px, 0.125rem), 1px);
+    --nave-border-width-lg: round(down, max(4px, 0.25rem), 2px);
     --nave-radius-none: 0px;
-    --nave-radius-sm: 4px;
-    --nave-radius-control: 6px;
-    --nave-radius-card: 12px;
-    --nave-radius-overlay: 12px;
+    --nave-radius-sm: 0.25rem;
+    --nave-radius-control: 0.375rem;
+    --nave-radius-card: 0.75rem;
+    --nave-radius-overlay: 0.75rem;
     --nave-radius-full: 9999px;
     --nave-shadow-none: none;
     --nave-shadow-raised: 0px 0.0625rem 0.1875rem 0px oklch(0 0 0 / 0.08), 0px 0.0625rem 0.125rem 0px oklch(0 0 0 / 0.06);

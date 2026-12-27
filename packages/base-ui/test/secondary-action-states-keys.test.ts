@@ -11,6 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 import { atoms, atomsFor } from '../styles/atoms.ts'
 import { allStates, type Draft, OPEN_GHOST_KEY, stateKey } from './support/draft-states.ts'
+import { ROOM } from './support/ring-forms.ts'
 import {
   ACTIVE_VALUE,
   BUTTON,
@@ -187,7 +188,7 @@ describe('AC-secondary-action-states-04: the six conditions are held by the ship
     expect(borderColourProblems(css)).toEqual([])
   })
 
-  it('leaves the focus ring and the control gaps as they were', () => {
+  it('leaves the focus ring alone, and the control gaps are the room it needs', () => {
     const decls = flatten(css)
     const set = (className: string): string[] =>
       decls
@@ -205,7 +206,7 @@ describe('AC-secondary-action-states-04: the six conditions are held by the ship
       expect(
         gaps.map((item) => item.value),
         className,
-      ).toEqual(['var(--nave-spacing-control-xs)'])
+      ).toEqual([ROOM['control-xs at 4px']])
     }
   })
 

@@ -122,6 +122,8 @@ const entryOf = (node: Declaration, isPackage: boolean): RuleEntry => {
 const entriesOf = (css: string, isPackage: boolean): RuleEntry[] => {
   const found: RuleEntry[] = []
   postcss.parse(css).walkDecls((node) => {
+    // The descriptors of an `@property` rule are not declarations.
+    if (node.parent?.type === 'atrule' && node.parent.name === 'property') return
     found.push(entryOf(node, isPackage))
   })
   return found

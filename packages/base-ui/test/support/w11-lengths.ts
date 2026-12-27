@@ -1,10 +1,11 @@
 /**
  * Lengths for the stylesheet criteria that are arithmetic on the built tokens: a box family
  * (`padding`, `scroll-padding`) spread over its four edges, and a length with each `var()` read
- * from the built tokens and each `calc()` evaluated.
+ * from the built tokens and each function evaluated.
  */
 import type { AttributeState, RuleBlock } from './w11-rules.ts'
 
+import { readLength, topLevelWords } from './length-px.ts'
 import { builtTokens } from './w6-sheet.ts'
 import { effectiveOrdered } from './w11-rules.ts'
 
@@ -17,22 +18,6 @@ const PHYSICAL: Readonly<Record<string, Edge>> = {
   right: 'inline-end',
   bottom: 'block-end',
   left: 'inline-start',
-}
-
-const topLevelWords = (value: string): string[] => {
-  const words: string[] = []
-  let depth = 0
-  let current = ''
-  for (const char of value) {
-    if (char === '(') depth += 1
-    else if (char === ')') depth -= 1
-    if (char === ' ' && depth === 0) {
-      if (current !== '') words.push(current)
-      current = ''
-    } else current += char
-  }
-  if (current !== '') words.push(current)
-  return words
 }
 
 const spread = (words: readonly string[]): Edges => {
@@ -89,90 +74,11 @@ export const boxEdges = (
   return edges
 }
 
-const PX_PER_REM = 16
-const TOKEN = /(\d*\.?\d+)(px|rem)?|[()*+/-]/g
-
-const substituteTokens = (value: string, tokens: ReadonlyMap<string, string>): string => {
-  let out = value
-  for (let round = 0; round < 10 && out.includes('var('); round += 1) {
-    out = out.replaceAll(/var\((--[\w-]+)\)/g, (_, name: string) => {
-      const token = tokens.get(name)
-      if (token === undefined) throw new Error(`${name} is not a built token`)
-      return token
-    })
-  }
-  return out
-}
-
-interface Cursor {
-  readonly words: readonly string[]
-  at: number
-}
-
-const take = (cursor: Cursor): string | undefined => {
-  const word = cursor.words[cursor.at]
-  cursor.at += 1
-  return word
-}
-
-const isNextAmong = (cursor: Cursor, ...operators: string[]): boolean =>
-  operators.includes(cursor.words[cursor.at] ?? '')
-
-const toPx = (word: string): number => {
-  const [, amount = '', unit] = /^(\d*\.?\d+)(px|rem)?$/.exec(word) ?? []
-  if (amount === '') throw new Error(`cannot read ${word} as a length`)
-  return Number(amount) * (unit === 'rem' ? PX_PER_REM : 1)
-}
-
-const factor = (cursor: Cursor): number => {
-  const word = take(cursor)
-  if (word === '(') {
-    const inner = sum(cursor)
-    if (take(cursor) !== ')') throw new Error('unbalanced calc()')
-    return inner
-  }
-  if (word === '-') return -factor(cursor)
-  if (word === undefined) throw new Error('a length ends early')
-  return toPx(word)
-}
-
-const product = (cursor: Cursor): number => {
-  let total = factor(cursor)
-  while (isNextAmong(cursor, '*', '/')) {
-    const operator = take(cursor)
-    const next = factor(cursor)
-    total = operator === '*' ? total * next : total / next
-  }
-  return total
-}
-
 /**
- *
- */
-function sum(cursor: Cursor): number {
-  let total = product(cursor)
-  while (isNextAmong(cursor, '+', '-')) {
-    const operator = take(cursor)
-    const next = product(cursor)
-    total = operator === '+' ? total + next : total - next
-  }
-  return total
-}
-
-/**
- * A length in pixels, with the built tokens substituted for each `var()` and `calc()` evaluated
- * (`+`, `-`, `*`, `/` and parentheses; `px`, `rem` and bare numbers). It is a tiny reader of exactly
- * that, and throws on anything else.
+ * A length in pixels, with the built tokens read for each `var()`. A value the reader does not know
+ * throws.
  */
 export const lengthPx = (
   value: string,
   tokens: ReadonlyMap<string, string> = builtTokens(),
-): number => {
-  const text = substituteTokens(value, tokens).replaceAll('calc(', '(')
-  const cursor: Cursor = { words: text.match(TOKEN) ?? [], at: 0 }
-  const result = sum(cursor)
-  if (cursor.at !== cursor.words.length || cursor.words.join('') !== text.replaceAll(/\s+/g, '')) {
-    throw new Error(`cannot read ${value}`)
-  }
-  return result
-}
+): number => readLength(value, tokens)

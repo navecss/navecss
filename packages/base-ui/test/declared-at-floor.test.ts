@@ -12,6 +12,7 @@ import path from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
 
 import { expectedSheet } from './support/feedback-states.ts'
+import { RING_PROPERTY } from './support/ring-forms.ts'
 import { attributeReads } from './support/selector.ts'
 import { flatten, PACKAGE_DIR, readStylesheet } from './support/stylesheet.ts'
 import { declaredTokens, workspaceTokensCss } from './support/tokens.ts'
@@ -302,7 +303,7 @@ const keyedVariables = (css: string): string[] =>
         .map((match) => match[1] ?? '')
         .toArray(),
     )
-    .filter((name) => !name.startsWith('--nave-'))
+    .filter((name) => !name.startsWith('--nave-') && name !== RING_PROPERTY)
 
 const COPIES = mkdtempSync(path.join(os.tmpdir(), 'nave-declared-at-floor-'))
 

@@ -1,7 +1,8 @@
 /**
  * Builds `dist/styles.css`, the one stylesheet this package ships: the layer order statement, then
  * every role atom of `styles/atoms.ts` as a `components.nave` class rule, expanded at build time
- * through core's PostCSS adapter so a consumer needs no PostCSS and no `@nave` directive.
+ * through core's PostCSS adapter so a consumer needs no PostCSS and no `@nave` directive. The
+ * registration of the one private property the rules read follows the layer block.
  *
  * Run: node scripts/build-styles.ts
  *
@@ -21,6 +22,7 @@ import postcss from 'postcss'
 import type { Draft } from '../styles/drafts.ts'
 
 import { atomsFor, focusRingAtoms } from '../styles/atoms.ts'
+import { ringWidthRule } from '../styles/shared.ts'
 
 const OUTPUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist/styles.css')
 
@@ -76,7 +78,7 @@ The built stylesheet, as the string `dist/styles.css` holds.
  */
 export const buildStyles = async (options: BuildOptions = {}): Promise<string> => {
   const result = await buildStylesResult(options)
-  return result.css
+  return `${result.css}\n${ringWidthRule}`
 }
 
 if (isMain) {

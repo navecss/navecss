@@ -16,6 +16,7 @@ import {
   THUMB,
   THUMB_RING,
 } from './support/focus.ts'
+import { RING_PROPERTY } from './support/ring-forms.ts'
 import { attributeReads, selectorNodes } from './support/selector.ts'
 import { flatten, flattenRules, readStylesheet } from './support/stylesheet.ts'
 
@@ -158,7 +159,7 @@ describe('AC-base-ui-feedback-navigation-44, AC-base-ui-overlay-completion-46 an
     expect(focusViolations(readStylesheet())).toEqual([])
   })
 
-  it("gives the Slider thumb's rule as the four longhands with fallbacks, byte for byte", () => {
+  it("gives the Slider thumb's rule as the ring's private width and the four longhands, byte for byte", () => {
     const rule = flatten(readStylesheet()).filter(
       (item) => item.owner === THUMB && item.selectors[1] === '&:has(:focus-visible)',
     )
@@ -168,7 +169,9 @@ describe('AC-base-ui-feedback-navigation-44, AC-base-ui-overlay-completion-46 an
 
   it("composes core's focusRing in its longhand form: no outline shorthand with a var() in it", () => {
     expect(isShorthandWithVar(coreAtoms.focusRing.pseudos)).toBe(false)
-    expect(Object.keys(ringBlock)).toEqual(Object.keys(THUMB_RING))
+    expect(Object.keys(ringBlock)).toEqual(
+      Object.keys(THUMB_RING).filter((property) => property !== RING_PROPERTY),
+    )
   })
 
   it('reds on a shorthand with a var() (control)', () => {
@@ -303,14 +306,14 @@ describe('AC-base-ui-feedback-navigation-44, AC-base-ui-overlay-completion-46 an
     ).toEqual([])
   })
 
-  it('composes the ring on the Navigation Menu trigger as it does on the others: 1,020 B, bd5534dd9659d527, with focusRing (informative)', () => {
+  it('composes the ring on the Navigation Menu trigger as it does on the others: 1,086 B, 373ae9c9737ba1d3, with focusRing (informative)', () => {
     const rule = readStylesheet()
       .split(/^(?= {2}\.nave-base-ui-)/m)
       .find((part) => part.startsWith(`  .${PREFIX}navigation-menu-trigger `))
 
     expect(rule).toBeDefined()
-    expect(Buffer.byteLength(rule ?? '')).toBe(1020)
-    expect(sha256(rule ?? '').slice(0, 16)).toBe('bd5534dd9659d527')
+    expect(Buffer.byteLength(rule ?? '')).toBe(1086)
+    expect(sha256(rule ?? '').slice(0, 16)).toBe('373ae9c9737ba1d3')
   })
 
   it('has no violation in the combined golden, which holds the ring on the fifteen (positive control for the Table T2 controls)', () => {
