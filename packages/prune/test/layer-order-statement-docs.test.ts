@@ -218,7 +218,9 @@ function askedByHand(readme: string): string[] {
     .filter(
       (words) =>
         /\b(?:add|open|opening|put|write|writing)\b/iu.test(words) &&
-        /\bstatement\b|\bwhole (?:list|order)\b|\ba plain one\b|core\/layers'\)/iu.test(words),
+        /\bstatement\b|\bwhole (?:list|order)\b|\ba plain one\b|@navecss\/core\/layers\b/iu.test(
+          words,
+        ),
     )
 }
 
@@ -260,19 +262,22 @@ describe('AC-layer-order-statement-09: the documents say what the plugin adds an
   })
 
   it('AC-layer-order-statement-09: every sentence of core’s README that speaks of writing the statement by hand, or opening a stylesheet with it, is a known one', () => {
-    const unknown = askedByHand(readmeOf(CORE_DIR)).filter((words) => !BY_HAND.includes(words))
+    const asked = askedByHand(readmeOf(CORE_DIR))
 
-    expect(unknown).toEqual([])
-    expect(askedByHand(readmeOf(CORE_DIR))).toHaveLength(BY_HAND.length)
+    expect(new Set(asked)).toEqual(new Set(BY_HAND))
+    expect(asked).toHaveLength(BY_HAND.length)
   })
 
-  it('AC-layer-order-statement-09: control, a sentence that asks it of every stylesheet is reported', () => {
-    const asked =
-      'On the App Router, write the order statement by hand at the top of every stylesheet, processed or not.'
-
-    expect(askedByHand(`${readmeOf(CORE_DIR)}\n\n${asked}\n`)).toContain(asked)
-    expect(BY_HAND).not.toContain(asked)
-  })
+  it.each([
+    'On the App Router, write the order statement by hand at the top of every stylesheet, processed or not.',
+    'Open every stylesheet of yours with `@import "@navecss/core/layers";`.',
+  ])(
+    'AC-layer-order-statement-09: control, a sentence that asks it of every stylesheet is reported: %s',
+    (asked) => {
+      expect(askedByHand(`${readmeOf(CORE_DIR)}\n\n${asked}\n`)).toContain(asked)
+      expect(BY_HAND).not.toContain(asked)
+    },
+  )
 
   it('AC-layer-order-statement-09: each example of CONSUMER-ATOMS.md that opens with @layer shows the statement', () => {
     const guide = readFileSync(path.join(CORE_DIR, 'CONSUMER-ATOMS.md'), 'utf8')
