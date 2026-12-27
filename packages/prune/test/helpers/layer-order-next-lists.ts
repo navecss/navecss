@@ -56,6 +56,13 @@ function keyOf(project: Project, build: BuildSpec, entry: string): string {
     : `[project]/${build.directory ?? path.basename(project.dir)}/${entry}`
 }
 
+/**
+ * An entry named relative to the App Router directory, project-relative.
+ */
+function below(build: BuildSpec, entry: string): string {
+  return `${build.appDirectory ?? 'app'}/${entry}`
+}
+
 type Listed = Record<string, { inlined: false; path: string }[]>
 
 /**
@@ -65,11 +72,11 @@ type Listed = Record<string, { inlined: false; path: string }[]>
 function webpackLists(project: Project, build: BuildSpec, route: RouteSpec): Listed {
   const listed: Listed = { [`${project.dir}/`]: [] }
   for (const [entry, files] of Object.entries(route.entries)) {
-    listed[keyOf(project, build, `app/${entry}`)] = listOf(files)
+    listed[keyOf(project, build, below(build, entry))] = listOf(files)
   }
   if (route.dir !== '') {
     const home = build.routes.find((other) => other.dir === '')
-    listed[keyOf(project, build, 'app/page')] = listOf(home?.entries.page ?? [])
+    listed[keyOf(project, build, below(build, 'page'))] = listOf(home?.entries.page ?? [])
   }
   return listed
 }
@@ -93,13 +100,13 @@ export function entryCssFiles(project: Project, build: BuildSpec, route: RouteSp
   let seen: string[] = []
   for (const entry of chain) {
     seen = unique([...seen, ...(route.entries[entry] ?? [])])
-    listed[keyOf(project, build, `app/${entry}`)] = listOf(seen)
+    listed[keyOf(project, build, below(build, entry))] = listOf(seen)
   }
   for (const [entry, files] of Object.entries(route.entries)) {
     if (chain.includes(entry)) continue
     const above = layouts.filter((layout) => isAbove(layout, entry))
     const theirs = above.flatMap((layout) => route.entries[layout] ?? [])
-    listed[keyOf(project, build, `app/${entry}`)] = listOf(unique([...theirs, ...files]))
+    listed[keyOf(project, build, below(build, entry))] = listOf(unique([...theirs, ...files]))
   }
   return listed
 }

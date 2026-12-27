@@ -85,6 +85,10 @@ const MAKERS: Readonly<Record<string, Described>> = {
  * to a file changes its count, so it is described again.
  */
 const FILES: Readonly<Record<string, Described>> = {
+  'build/layer-order-default-signs.test.ts: 2 builds': {
+    by: ['page manifest'],
+    like: ['good', 'group', 'no record and no CSS of Nave'],
+  },
   'build/layer-order-default-unchanged.test.ts: 1 build': { like: ['good', 'bad'] },
   'build/layer-order-next-builtins.test.ts: 3 builds': {
     by: ['judged'],
@@ -151,8 +155,8 @@ const FILES: Readonly<Record<string, Described>> = {
     by: ['judged', 'fix'],
     like: ['a route that registers some layers', 'an external stylesheet ahead of the layers'],
   },
-  'layer-order-default-parity.test.ts: 3 builds': {
-    by: ['judged'],
+  'layer-order-default-parity.test.ts: 8 builds': {
+    by: ['judged', 'no route', 'page manifest'],
     like: ['an inverted route under experimental.inlineCss', 'no record and no atom, inverted'],
   },
   'layer-order-default-rows.test.ts: 2 builds': { by: ['judged'] },
@@ -196,11 +200,11 @@ const FILES: Readonly<Record<string, Described>> = {
       'options other than the recorded ones',
     ],
   },
-  'layer-order-strict-synth-manifests.test.ts: 18 builds': {
+  'layer-order-strict-synth-manifests.test.ts: 19 builds': {
     by: ['no route', 'list shape', 'page manifest'],
     like: ['a manifest that cannot be read', 'lists that read as empty, with atoms'],
   },
-  'layer-order-strict-synth-mutants.test.ts: 11 builds': {
+  'layer-order-strict-synth-mutants.test.ts: 12 builds': {
     by: ['judged', 'page manifest'],
     like: ['row a', 'row e', 'an inverted route beside one that registers some layers'],
   },
@@ -218,6 +222,22 @@ const FILES: Readonly<Record<string, Described>> = {
 }
 
 /**
+ * The tables of builds where the check reads nothing from a page, each with how many calls make one.
+ */
+const TABLES: Readonly<Record<string, Described>> = {
+  'helpers/layer-order-signs-compact.ts: 1 build': { by: ['list shape'] },
+  'helpers/layer-order-signs-copies.ts: 1 build': { by: ['page manifest'] },
+  'helpers/layer-order-signs-rows.ts: 5 builds': {
+    by: ['no route', 'page manifest'],
+    like: ['a manifest that cannot be read', 'lists that read as empty, with atoms'],
+  },
+  'helpers/layer-order-signs-shapes.ts: 1 build': {
+    by: ['judged', 'list shape'],
+    like: ['lists that read as empty, with atoms', 'every route in order'],
+  },
+}
+
+/**
  * The second list.
  */
-export const DESCRIBED: Readonly<Record<string, Described>> = { ...MAKERS, ...FILES }
+export const DESCRIBED: Readonly<Record<string, Described>> = { ...MAKERS, ...FILES, ...TABLES }

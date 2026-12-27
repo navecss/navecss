@@ -13,11 +13,11 @@ import type { Cell } from './next-cells.ts'
 import { routeManifests } from '../../src/layer-order-manifests.ts'
 import { checkLayerOrder } from '../../src/layer-order.ts'
 import { computed, withPage } from './chromium.ts'
+import { readManifestFile } from './layer-order-manifest-files.ts'
 import {
   chainFiles,
   doctorManifests,
   manifestPaths,
-  readManifestFile,
   textsOf,
 } from './layer-order-next-apps-readers.ts'
 import {
