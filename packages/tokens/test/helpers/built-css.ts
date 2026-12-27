@@ -52,3 +52,30 @@ export function registrations(css: string): Map<string, Registration> {
   }
   return found
 }
+
+export interface PlacedDeclaration {
+  /**
+   * The preludes of the blocks the declaration sits in, outermost first.
+   */
+  readonly blocks: readonly string[]
+  readonly property: string
+  readonly value: string
+}
+
+/**
+ * Every declaration of a stylesheet, custom property or not, with the blocks it sits in.
+ */
+export function placedDeclarations(css: string): PlacedDeclaration[] {
+  const found: PlacedDeclaration[] = []
+  const open: string[] = []
+  for (const [, text = '', end] of withoutComments(css).matchAll(/([^;{}]*)([;{}])/g)) {
+    const declaration = /^([\w-]+)\s*:\s*([\s\S]+)$/.exec(text.trim())
+    if (end === ';' && declaration) {
+      const value = declaration[2]!.replaceAll(/\s+/g, ' ')
+      found.push({ blocks: [...open], property: declaration[1]!, value })
+    }
+    if (end === '{') open.push(text.trim())
+    else if (end === '}') open.pop()
+  }
+  return found
+}

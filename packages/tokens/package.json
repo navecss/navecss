@@ -28,6 +28,10 @@
       "types": "./dist/css.d.ts",
       "default": "./dist/tokens.css"
     },
+    "./no-colors": {
+      "types": "./dist/css.d.ts",
+      "default": "./dist/no-colors.css"
+    },
     "./js": {
       "types": "./dist/tokens.d.ts",
       "import": "./dist/tokens.js",

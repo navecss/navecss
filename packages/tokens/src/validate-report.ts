@@ -7,6 +7,7 @@
 import type { CoreContractManifest, ManifestVersionSkew } from './theming/core-contract.ts'
 
 import { MANIFEST_FORMAT_VERSION } from './theming/core-contract.ts'
+import { openingLines, scopeLine } from './validate-scope.ts'
 
 /**
  * R13: the refusal `MANIFEST_FORMAT_VERSION` exists for. A manifest whose `formatVersion`
@@ -82,14 +83,6 @@ export function formatVersionSkewFact(
     `@${versionSkew.installed}`
   )
 }
-
-/**
- * R17 clause 4 / R18: the check's scope, stated in every outcome — one-directional (an
- * extra token in the source is never an error) — and never a claim about the palette.
- */
-const SCOPE_STATEMENT =
-  'This check is one-directional: it reports every core contract name missing from your ' +
-  'source. A token in your source beyond the contract is never an error.'
 
 /**
  * The disclaimer R14's precision 1 requires in state 1, held in ONE place so the success line
@@ -233,16 +226,22 @@ function formatSuppliedLines(supplied: readonly string[]): string[] {
  * `coreVersionStatus.supplied` (optional, defaulting to none) rides the SAME 4th parameter
  * rather than a 5th, so this stays within this file's own 4-parameter budget; every
  * pre-existing call site that never named it is unaffected because the field is optional on
- * every status variant.
+ * every status variant. `coreVersionStatus.sources`, the files the names were read from, rides it
+ * for the same reason: with more than one, the report opens by naming them and its scope line
+ * speaks of the files; with one or none, neither changes.
  */
 export function formatValidateReport(
   manifest: CoreContractManifest,
   missing: readonly string[],
   versionSkew: ManifestVersionSkew | undefined,
-  coreVersionStatus?: CoreVersionReportStatus & { supplied?: readonly string[] },
+  coreVersionStatus?: CoreVersionReportStatus & {
+    sources?: readonly string[]
+    supplied?: readonly string[]
+  },
 ): string[] {
   const coreStatus: CoreVersionReportStatus = coreVersionStatus ?? { status: 'resolved' }
   const supplied = coreVersionStatus?.supplied ?? []
+  const sources = coreVersionStatus?.sources ?? []
   const formatRefusal = checkManifestFormatSupport(manifest)
   if (formatRefusal) {
     return [
@@ -276,9 +275,10 @@ export function formatValidateReport(
   }
 
   return [
+    ...openingLines(sources),
     NAMESPACE_PREAMBLE,
     ...formatMissingLines(manifest, missing, coreStatus, supplied.length),
     ...formatSuppliedLines(supplied),
-    SCOPE_STATEMENT,
+    scopeLine(sources),
   ]
 }

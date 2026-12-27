@@ -72,11 +72,11 @@ function normalizationQualifier(seedNormalization: TokensBuildResult['seedNormal
 const USAGE =
   'Usage:\n' +
   '  navecss-tokens build --seed=<colour> --out=<dir> [--source=<file>] [--overrides=<file>]\n' +
-  '  navecss-tokens validate --source=<file>'
+  '  navecss-tokens validate --source=<file> [--source=<file.css> ...]'
 
 /**
- * Every flag this binary declares takes exactly one value (`node:util`'s `parseArgs` never
- * sets `multiple: true` anywhere below), so a SECOND occurrence of the same flag does not
+ * Every `build` flag takes exactly one value (`parseBuildArgs` never sets `node:util`'s
+ * `multiple: true`), so a SECOND occurrence of the same flag does not
  * accumulate — it silently overwrites the first, and the caller who repeated it by mistake
  * (a copy-paste, a shell history repeat) gets no signal that anything but the last one was
  * ever read. `tokens: true` is what makes every occurrence visible at all: `values` alone
@@ -133,25 +133,22 @@ function parseBuildArgs(args: string[]): TokensBuildOptions {
 /**
  * R15/AC-token-build-15: `validate`'s own single input, its source, named `--source`
  * exactly as `build`'s token-source-in flag is — one flag name for the same conceptual
- * input across both subcommands.
+ * input across both subcommands. Here it repeats: each occurrence adds a file, and `validate`
+ * decides which files it can read together.
  */
 function parseValidateArgs(args: string[]): TokensValidateOptions {
-  let values: { source?: string }
+  let source: string[] | undefined
   try {
-    const parsed = parseArgs({
+    source = parseArgs({
       args,
-      options: { source: { type: 'string' } },
+      options: { source: { multiple: true, type: 'string' } },
       strict: true,
-      tokens: true,
-    })
-    assertNoDuplicateFlags(parsed.tokens)
-    values = parsed.values
+    }).values.source
   } catch (error) {
-    if (error instanceof UsageError) throw error
     throw new UsageError((error as Error).message)
   }
-  if (!values.source) throw new UsageError(`validate requires --source=<file>.\n${USAGE}`)
-  return { source: values.source }
+  if (!source?.every(Boolean)) throw new UsageError(`validate requires --source=<file>.\n${USAGE}`)
+  return { source }
 }
 
 /**
