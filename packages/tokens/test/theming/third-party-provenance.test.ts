@@ -41,6 +41,16 @@ describe('AC-token-build-30 covers: R30 (provenance — every R6 artifact traces
     expect(findUnattributedHeader(headerBearing)).toEqual([])
   })
 
+  it('the stylesheet without the colours, which no consumer build writes, passes the same two checks', () => {
+    const sheet = {
+      path: 'no-colors.css',
+      content: readFileSync(path.join(DIST_DIR, 'no-colors.css'), 'utf8'),
+    }
+    expect(CONSUMER_ARTIFACTS).not.toContain('no-colors.css')
+    expect(findThirdPartyResidue([sheet])).toEqual([])
+    expect(findUnattributedHeader([sheet])).toEqual([])
+  })
+
   it('the scan actually catches a poisoned fixture (both directions of the check are exercised, not only the passing one)', () => {
     const poisonedByResidue = [{ path: 'tokens.css', content: '/* built with style-dictionary */' }]
     expect(findThirdPartyResidue(poisonedByResidue)).toEqual(['tokens.css'])

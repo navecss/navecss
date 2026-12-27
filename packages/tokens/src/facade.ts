@@ -2,11 +2,11 @@
  * R1-R4, R8, R9, R23 (this package's token-build requirements): the narrow public façade (R2)
  * `@navecss/tokens` exports as `./build`, and the one module `bin.ts`'s argv wrapper calls
  * into. Two operations, `build` and `validate`; `validate` runs with no prior `build`
- * (`AC-token-build-01`'s third clause).
+ * (`AC-token-build-01`'s third clause) and is in `validate-sources.ts`.
  *
  * R3: the public INPUT surface for `build` is exactly the four inputs R3
  * enumerates (token source, output target, seed, per-step override file) plus the output
- * directory; `validate` takes exactly one, its source. No config-file discovery, and no
+ * directory; `validate` takes its source, one file or several. No config-file discovery, and no
  * `env` (R2's `{ distDir, env, seeds }` shape is never re-exported).
  *
  * R9: context-free. Every path read is (i) inside THIS package's own installed directory,
@@ -60,13 +60,7 @@ import { validateAgainstManifest } from './theming/core-contract.ts'
 import { shippedThemingPropertyNames } from './theming/emit.ts'
 import { parseSeed } from './theming/seed-ingest.ts'
 import { SHIPPED_SEEDS } from './theming/shipped-seeds.ts'
-import { checkManifestFormatSupport, formatValidateReport } from './validate-report.ts'
-import {
-  computeMissing,
-  detectSourceKind,
-  namesFromSource,
-  splitMissingBySupply,
-} from './validate.ts'
+import { namesFromSource } from './validate.ts'
 
 /**
  * R4's usage/config-error class: a malformed or missing required argument (an unparsable
@@ -93,6 +87,11 @@ export { SeedIngestRefusal } from './theming/seed-ingest.ts'
 // the façade (pinned in test/bin.test.ts, AC-token-build-01), and this renders
 // `TokensBuildResult.versionSkew` with the same wording `bin.ts` prints.
 export { formatVersionSkewFact } from './validate-report.ts'
+export {
+  type TokensValidateOptions,
+  type TokensValidateResult,
+  validate,
+} from './validate-sources.ts'
 
 const PACKAGE_ROOT = findPackageRoot(import.meta.url)
 
@@ -231,68 +230,4 @@ export async function build(options: TokensBuildOptions): Promise<TokensBuildRes
     collidingNames,
     versionSkew: skew === undefined ? undefined : { ...skew, producerName: manifest.producer.name },
   }
-}
-
-// ---------------------------------------------------------------------------
-// validate
-// ---------------------------------------------------------------------------
-
-export interface TokensValidateOptions {
-  // A `.css` artifact or a DTCG `.json` source (R15).
-  source: string
-}
-
-export interface TokensValidateResult {
-  /**
-   * R4: `0` when nothing is missing and
-   * every check ran. `1` on a merits failure (a missing name, an unrecognised format, a real
-   * skew, or an unresolvable installed `@navecss/core`). `2` when its `package.json` could
-   * not be read or parsed.
-   */
-  exitCode: 0 | 1 | 2
-  /**
-  The validator's rendered report, one line per array member.
-   */
-  output: string[]
-}
-
-/**
- * R1 (runs with no prior `build`)/R12/R14/R15-R18: validates `source` against the shipped
- * core-contract manifest, reading it from THIS package's own `dist/` (R14's third clause,
- * never a consumer's output directory). The four core-version resolution
- * outcomes are never collapsed — "not installed" and "unreadable by the mandated route" used
- * to share one `undefined`, silently skipping the skew check against an older core.
- */
-export async function validate(options: TokensValidateOptions): Promise<TokensValidateResult> {
-  const kind = detectSourceKind(options.source)
-  if (!kind) {
-    throw new UsageError(
-      `"${options.source}" is neither a .css nor a .json file: validate reads the extension and never guesses the format.`,
-    )
-  }
-  if (!existsSync(options.source)) {
-    throw new UsageError(`no file found at "${options.source}"`)
-  }
-
-  const manifest = await readManifest()
-  // `options.source` is the caller's own argument; see this file's header, R9.
-  const content = await readFile(options.source, 'utf8')
-  const notDeclared = computeMissing(manifest, kind, content, { path: options.source })
-  // A name the theming half emits unconditionally was never "missing" in
-  // R4/AC-token-build-04's sense — only the genuinely-missing subset drives the exit code.
-  const { missing, supplied } = splitMissingBySupply(kind, notDeclared)
-
-  const { probe: coreProbe, skew: versionSkew } = await detectVersionSkew(manifest)
-  const formatRefusal = checkManifestFormatSupport(manifest)
-
-  const output = formatValidateReport(manifest, missing, versionSkew, { ...coreProbe, supplied })
-
-  let exitCode: 0 | 1 | 2
-  if (formatRefusal !== undefined) exitCode = 1
-  else if (coreProbe.status === 'unreadable') exitCode = 2
-  else if (versionSkew !== undefined || missing.length > 0 || coreProbe.status === 'unresolvable') {
-    exitCode = 1
-  } else exitCode = 0
-
-  return { exitCode, output }
 }
