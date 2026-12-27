@@ -65,6 +65,20 @@ const HOLDS: RouteSpec = {
   entries: { layout: [LAYERS_FILE], 'shop/layout': [], 'shop/page': [OVERRIDES_FILE] },
 }
 
+/**
+ * Writes a root layout file named `file` under `app/(shop)/`, then returns what the check stops on.
+ */
+function stopsWithShopLayout(
+  project: Project,
+  file: string,
+  pageExtensions?: readonly string[],
+): readonly string[] {
+  const layout = path.join(project.dir, 'app/(shop)', file)
+  mkdirSync(path.dirname(layout), { recursive: true })
+  writeFileSync(layout, 'export default ({ children }) => children\n')
+  return checkLayerOrder(project.dir, '.next', 'warn', pageExtensions).stops
+}
+
 describe.each(SHAPES)('pageExtensions with a dot in it, %s keys', (shape) => {
   it.each(['warn', 'error'] as const)(
     'a route whose root layout registers all seven first prints nothing under %s, its page registering one of them after',
@@ -156,11 +170,26 @@ describe.each(SHAPES)('pageExtensions with a dot in it, %s keys', (shape) => {
   it('the stop names the root layout on disk when no layout lists a stylesheet', async () => {
     const entries = { '(shop)/shop/page': [OVERRIDES_FILE, LAYERS_FILE] }
     const project = await buildKeeping({ shape, routes: [{ dir: '(shop)/shop', entries }] })
-    const layout = path.join(project.dir, 'app/(shop)/layout.page.jsx')
-    mkdirSync(path.dirname(layout), { recursive: true })
-    writeFileSync(layout, 'export default ({ children }) => children\n')
 
-    const { stops } = checkLayerOrder(project.dir, '.next', 'warn', PAGE_EXTENSIONS)
+    const stops = stopsWithShopLayout(project, 'layout.page.jsx', PAGE_EXTENSIONS)
+
+    expect(stops).toEqual([inversionOf('/shop', 'app/(shop)/layout')])
+  })
+
+  it('every configured extension is read, not the first alone', async () => {
+    const entries = { '(shop)/shop/page': [OVERRIDES_FILE, LAYERS_FILE] }
+    const project = await buildKeeping({ shape, routes: [{ dir: '(shop)/shop', entries }] })
+
+    const stops = stopsWithShopLayout(project, 'layout.page.jsx', ['api.js', 'page.jsx'])
+
+    expect(stops).toEqual([inversionOf('/shop', 'app/(shop)/layout')])
+  })
+
+  it('with no pageExtensions, the stop names the root layout on disk', async () => {
+    const entries = { '(shop)/shop/page': [OVERRIDES_FILE, LAYERS_FILE] }
+    const project = await nextBuild({ shape, routes: [{ dir: '(shop)/shop', entries }] })
+
+    const stops = stopsWithShopLayout(project, 'layout.jsx')
 
     expect(stops).toEqual([inversionOf('/shop', 'app/(shop)/layout')])
   })

@@ -231,12 +231,7 @@ export function judgedRoutes(routes: readonly RouteManifest[]): RouteManifest[] 
  * Every App Router route the build wrote a manifest for, in path order of the manifests.
  * @param dir The project directory.
  * @param distDir The build directory, relative to the project.
- * @param pageExtensions The config's `pageExtensions`, absent when it sets none.
  */
-export function routeManifests(
-  dir: string,
-  distDir: string,
-  pageExtensions?: readonly string[],
-): RouteManifest[] {
-  return readManifestFiles(dir, distDir, pageExtensions).routes
+export function routeManifests(dir: string, distDir: string): RouteManifest[] {
+  return readManifestFiles(dir, distDir).routes
 }
