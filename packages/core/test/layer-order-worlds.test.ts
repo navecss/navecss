@@ -174,8 +174,9 @@ function registeredOf(css: string): string[] {
 describe('AC-layer-order-guard-48: the number of worlds judged grows with the square of the registrations', () => {
   // Every conditional `overrides` makes a world with every conditional `components.consumer`, so the
   // time grows with the square of the page. The larger page has 400 of each.
-  // The row's own timeout is long so that a reader that has become slower fails on the growth, which
-  // names the problem, and not on the clock.
+  // A reader that grew with the cube would take minutes over its three attempts, so the row's own
+  // timeout is long: it leaves such a reader time to fail on the growth, which names the problem,
+  // and not on the clock.
   it(
     'a page of conditional overrides and as many conditional components.consumer after a print statement takes time that grows no faster than the square of their number, naming overrides',
     { timeout: 600_000 },

@@ -1,8 +1,8 @@
 /**
  * The scaling helpers the growth rows share: one passes a subject that grows with its size and reds
  * one that grows with the square of it, the other passes the square and reds the cube, and each
- * size is measured by its fastest run, since background load only ever adds time. The subjects return scripted times, so no row here
- * depends on the machine's speed.
+ * size is measured by its fastest run, since background load only ever adds time. The subjects
+ * return scripted times, so no row here depends on the machine's speed.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -39,5 +39,17 @@ describe('assertScalesQuadratically', () => {
 
   it('reds a subject whose time grows with the cube of its size', async () => {
     await expect(assertScalesQuadratically((size) => size ** 3 / 1000, 100)).rejects.toThrow()
+  })
+
+  it('passes a ratio just under 32', async () => {
+    const measured = await assertScalesQuadratically((size) => (size === 100 ? 10 : 319), 100)
+
+    expect(measured.ratio).toBe(31.9)
+  })
+
+  it('reds a ratio of 32', async () => {
+    await expect(
+      assertScalesQuadratically((size) => (size === 100 ? 10 : 320), 100),
+    ).rejects.toThrow()
   })
 })

@@ -1,14 +1,15 @@
 /**
  * Shared scaling assertions for a test that wants to rule out quadratic (or, for a subject that is
- * quadratic by design, cubic) behaviour or worse without pinning a wall-clock budget. A fixed millisecond budget passes on a fast, idle laptop
- * and reds on a shared, coverage-instrumented CI runner purely from being slower, not from any
- * regression in the code under test — the ratio between two sizes of the same subject is stable
- * across machines in a way an absolute number never is.
+ * quadratic by design, cubic) behaviour or worse without pinning a wall-clock budget. A fixed
+ * millisecond budget passes on a fast, idle laptop and reds on a shared, coverage-instrumented CI
+ * runner purely from being slower, not from any regression in the code under test — the ratio
+ * between two sizes of the same subject is stable across machines in a way an absolute number never
+ * is.
  *
  * The rows time their subject in the process's CPU time (`cpuMillisecondsPerCall`, or
- * `cpuMillisecondsSince` for a subject that is async), not on the clock: the time the machine
- * spends on other processes in the middle of a run is not work the subject does, and a stall that
- * lands on one size and not the other moves the ratio as far as a regression would.
+ * `cpuMillisecondsSince` for a subject timed one run at a time), not on the clock: the time the
+ * machine spends on other processes in the middle of a run is not work the subject does, and a
+ * stall that lands on one size and not the other moves the ratio as far as a regression would.
  */
 import { expect } from 'vitest'
 
@@ -110,7 +111,7 @@ const MAX_ATTEMPTS = 3
  *
  * Up to two retries (a fresh full pass each, warm-up included) run before failing: a lone
  * scheduler stall on a shared machine — several unrelated processes' work landing on the same
- * run — can push one pass's ratio over budget the same way a real quadratic regression does, but
+ * run — can push one pass's ratio over budget the same way a real regression does, but
  * a regression reproduces on every pass, where a stall does not. This is stated slack for noise,
  * not for the regression itself: the subject under test never runs a hot loop or does I/O of its
  * own between passes that could explain a repeated high ratio on its own terms.
