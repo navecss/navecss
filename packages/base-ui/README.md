@@ -320,12 +320,12 @@ export default function FruitListbox() {
       <Listbox.List>
         {fruit.map((name) => (
           <Listbox.Item key={name} value={name}>
-            {name}
             <Listbox.ItemIndicator>
               <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor">
                 <path d="m3 8 3 3 7-7" />
               </svg>
             </Listbox.ItemIndicator>
+            {name}
           </Listbox.Item>
         ))}
       </Listbox.List>
@@ -334,7 +334,7 @@ export default function FruitListbox() {
 }
 ```
 
-Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
+Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. Nave puts it before the text and keeps room for it in every item, so the text lines up; the room fits an icon up to 16px wide. The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
 
 A right-to-left app needs both `dir="rtl"` on `<html>` (or on the element you pass as a Portal's `container`) and Base UI's `DirectionProvider`, imported from `@base-ui/react/direction-provider`, with the same direction. With only one of them, a popup that opens on the `inline-start` or `inline-end` side shows its arrow pointing away from what opened it.
 

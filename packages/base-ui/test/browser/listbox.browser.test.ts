@@ -172,6 +172,50 @@ describe('the Listbox in a browser', () => {
     expect(gap).toBe(input.top - name.bottom)
   })
 
+  describe.each(['ltr', 'rtl'])('in a page that reads %s', (dir) => {
+    const startOf = (node: Node, list: HTMLElement): number => {
+      const range = document.createRange()
+      range.selectNode(node)
+      const [box, edge] = [range.getBoundingClientRect(), list.getBoundingClientRect()]
+      return Math.round(dir === 'ltr' ? box.left - edge.left : edge.right - box.right)
+    }
+
+    it('lines up the indicators before the text, and the text whether or not it is selected', async () => {
+      page?.dispose()
+      const icon = h('svg', { height: 16, viewBox: '0 0 16 16', width: 16 })
+      const mark = h(Listbox.ItemIndicator, {}, icon)
+      page = mount(
+        h(
+          'div',
+          { dir },
+          h(
+            Listbox.Root,
+            { defaultValue: ['a', 'b'], multiple: true },
+            h(
+              Listbox.List,
+              { 'data-testid': 'list' },
+              h(Listbox.Item, { 'data-testid': 'after', value: 'a' }, 'A long name', mark),
+              h(Listbox.Item, { 'data-testid': 'before', value: 'b' }, mark, 'B'),
+              h(Listbox.Item, { 'data-testid': 'bare', value: 'c' }, 'C', mark),
+            ),
+          ),
+        ),
+      )
+      const list = await found('list')
+      const items = [await found('after'), await found('before'), await found('bare')]
+      const texts = items.map((item) =>
+        startOf(
+          [...item.childNodes].find((node) => node.nodeType === Node.TEXT_NODE)!,
+          list,
+        ),
+      )
+      const icons = items.slice(0, 2).map((item) => startOf(item.querySelector('svg')!, list))
+      expect(new Set(texts).size, `text at ${texts.join(', ')}`).toBe(1)
+      expect(new Set(icons).size, `icons at ${icons.join(', ')}`).toBe(1)
+      expect(texts[0]! - icons[0]!).toBeGreaterThan(16)
+    })
+  })
+
   it('keeps its height when an item with an icon is selected', async () => {
     page?.dispose()
     const icon = h('svg', { height: 16, viewBox: '0 0 16 16', width: 16 })

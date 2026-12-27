@@ -198,8 +198,8 @@ export const tablePFor = (
 export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
   Object.entries({
     'Listbox.GroupLabel': ['group-label'],
-    'Listbox.Item': ['item', 'item-highlight'],
-    'Listbox.ItemIndicator': ['select-icon'],
+    'Listbox.Item': ['item', 'item-highlight', 'listbox-item'],
+    'Listbox.ItemIndicator': ['listbox-item-indicator'],
     'Listbox.Label': ['label', 'listbox-label'],
     'Listbox.List': ['listbox'],
     'PasswordField.Group': ['number-field-group'],
@@ -211,7 +211,12 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
 /**
 The one class that only a part newer than the floor takes.
  */
-const LATER_CLASSES: readonly string[] = [`${BASE}listbox`, `${BASE}listbox-label`]
+const LATER_CLASSES: readonly string[] = [
+  `${BASE}listbox`,
+  `${BASE}listbox-label`,
+  `${BASE}listbox-item`,
+  `${BASE}listbox-item-indicator`,
+]
 
 /**
  * Every class Table P names for a signature state, and the ones of the parts newer than the floor.

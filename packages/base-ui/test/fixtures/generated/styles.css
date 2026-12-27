@@ -311,6 +311,9 @@
     } &:focus-visible{ outline-style: solid; outline-width: var(--nave-border-width-focus, round(down, max(2px, 0.125rem), 1px)); outline-color: var(--nave-color-border-focus, currentColor); outline-offset: round(down, max(2px, 0.125rem), 1px);
     } }
   .nave-base-ui-listbox-label { margin-block-end: var(--nave-spacing-control-xs); }
+  .nave-base-ui-listbox-item { position: relative; &::before{ content: ""; flex: none; inline-size: var(--nave-size-icon-sm);
+    } }
+  .nave-base-ui-listbox-item-indicator { position: absolute; display: flex; justify-content: center; inline-size: var(--nave-size-icon-sm); }
 }
 
 @property --_nave-ring-width {

@@ -119,7 +119,7 @@ export const readOracle = (name: string): string =>
 export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
-The Listbox's two rules, which ship last and in every state.
+The Listbox's four rules, which ship last and in every state.
  */
 export const listboxBlock = (): string => readOracle('listbox-block.css')
 
@@ -164,6 +164,8 @@ export const APPENDED_CLASSES: readonly string[] = [
   ...NEW_CLASSES_FEEDBACK,
   `${BASE}listbox`,
   `${BASE}listbox-label`,
+  `${BASE}listbox-item`,
+  `${BASE}listbox-item-indicator`,
 ]
 
 const LAYER_CLOSE = '\n}\n'
