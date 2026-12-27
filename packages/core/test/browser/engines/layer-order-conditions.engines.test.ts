@@ -267,17 +267,17 @@ describe('the browser drops an invalid @layer or @import ... layer() prelude, an
 const GREEN = 'rgb(0, 128, 0)'
 const IMPORT_I = '@import url("data:text/css,%23probe-i%7Bcolor:rgb(0,128,0)%7D");'
 
-type Loads = 'all' | 'firefox' | 'none' | 'not-chromium'
+type Loads = 'all' | 'none' | 'not-chromium'
 
 /**
  * Whether this engine loads an `@import` measured as loading in `loads`.
  */
 const isLoadedHere = (loads: Loads): boolean =>
-  loads === 'all' || (loads === 'firefox' && isFirefox) || (loads === 'not-chromium' && !isChromium)
+  loads === 'all' || (loads === 'not-chromium' && !isChromium)
 
 /**
- * Which engines load an `@import` written after the rule, as measured: every engine, none,
- * Firefox only, or Firefox and WebKit.
+ * Which engines load an `@import` written after the rule, as measured: every engine, none, or
+ * Firefox and WebKit.
  */
 const IMPORTS_AFTER: readonly (readonly [string, string, Loads])[] = [
   ['an unknown at-rule statement', '@foo;', 'all'],
@@ -289,10 +289,10 @@ const IMPORTS_AFTER: readonly (readonly [string, string, Loads])[] = [
   ['@-moz-document', '@-moz-document url(x) {}', 'all'],
   ['an @import with an invalid layer()', '@import url("data:text/css,") layer(a,);', 'all'],
   ['a valid @layer statement', '@layer vendor;', 'all'],
-  // Firefox does not know @view-transition, drops it and loads the @import after it; Chromium and
-  // WebKit keep the rule and ignore the @import. Which rules an engine keeps differs by engine, so
-  // the reader reads an @import after any such rule as possibly present.
-  ['@view-transition', '@view-transition { navigation: auto; }', 'firefox'],
+  // All three engines keep @view-transition and ignore the @import after it. Firefox 159 did not
+  // know the rule, dropped it and loaded the @import. Which rules an engine keeps differs by engine
+  // and by version, so the reader reads an @import after any such rule as possibly present.
+  ['@view-transition', '@view-transition { navigation: auto; }', 'none'],
   ['a valid @layer block', '@layer vendor {}', 'none'],
   ['a style rule', '.x {}', 'none'],
   ['@media print {}', '@media print {}', 'none'],
@@ -411,7 +411,7 @@ const LATE: readonly (readonly [
   ],
   [
     'd',
-    'firefox',
+    'none',
     [
       `@view-transition { navigation: auto } @import url("${dataUrl(S_CSS)}");`,
       `@layer components.consumer { #probe-c { display: block; } }\n${LAYERS_CSS}\n${ATOMIC_CSS}`,

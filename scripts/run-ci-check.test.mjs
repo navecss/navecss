@@ -383,9 +383,9 @@ test('a failing test:build skips nothing: the steps that wait for it still run',
   }
 })
 
-test('a failing build skips what reads dist/ and still runs knip and the dependency checks', async () => {
+test('a failing build skips what reads dist/ and still runs the dependency checks', async () => {
   const statuses = await statusesWhenFailing(['build'])
-  for (const name of ['knip', 'deps:lint', 'deps:dedupe-check']) {
+  for (const name of ['deps:lint', 'deps:dedupe-check']) {
     assert.equal(statuses[name], 'passed', `${name} was ${statuses[name]}`)
   }
   for (const name of [
@@ -395,6 +395,7 @@ test('a failing build skips what reads dist/ and still runs knip and the depende
     'test:build',
     'test:browser',
     'check:pack',
+    'knip',
     'scripts:test',
     'scripts:check',
   ]) {

@@ -48,8 +48,10 @@ export interface FixedSentence {
 
 /**
 The sentences the README carries as written, markdown source and no trailing newline: those of the
-first release, and the two paragraphs on lengths that follow the root font size. The reduced-motion sentence is not among them: the combined package's README
-carries the one that lists its own transitions too (`w9-sentences.ts`).
+first release, the one on focus inside the filtering parts of the Menu and the Select, and the two
+paragraphs on lengths that follow the root font size. The reduced-motion sentence is not among them:
+the combined package's README carries the one that lists its own transitions too
+(`w9-sentences.ts`).
  */
 export const FIXED_SENTENCES: readonly FixedSentence[] = [
   {

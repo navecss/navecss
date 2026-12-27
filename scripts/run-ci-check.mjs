@@ -18,7 +18,10 @@
  *   `build` is one: every step that reads `dist/` waits for it. The turbo tasks among them
  *   already depend on `build` in `turbo.json`, but two turbo processes building the same
  *   package at once would both write its `dist/`. Once `build` has finished, the others find it
- *   in turbo's cache with the same files already on disk and leave them untouched.
+ *   in turbo's cache with the same files already on disk and leave them untouched. `knip` reads
+ *   `dist/` through the stylelint configs it loads, which read the built token stylesheet. It also
+ *   must not run while `build` does: tsup writes a transient `tsup.config.bundled_*.mjs` into
+ *   `packages/core`, and knip would report it as an unused file.
  * - `waitFor` names a step this one would COLLIDE with if they ran together, so it starts only
  *   once that step has finished, passed or not. A failure there does not skip it: the failing
  *   step is what the summary names, and the other results should still show.
@@ -30,8 +33,6 @@
  *   scratch files inside the tree (under `packages/core/test/`) that `lint`'s
  *   `prettier --check .` walks. It waits for the steps that read nothing it writes: `knip`,
  *   `deps:lint` and `deps:dedupe-check`.
- * - `knip` waits for `build`: tsup writes a transient `tsup.config.bundled_*.mjs` into
- *   `packages/core` while it builds, and knip would report it as an unused file.
  * - `test:build` runs alone too: it is the real `next build`, `next dev` and `next start` rows of
  *   `@navecss/prune`, whose Next.js workers saturate the machine as `test` does. It waits for the
  *   steps `test` waits for, and for `test` (the two share the machine and are not paired), and
@@ -73,7 +74,7 @@ export const STEPS = [
   { after: ['build'], name: 'test:browser', waitFor: ['test', 'test:build'] },
   { after: [], name: 'build' },
   { after: ['build'], name: 'check:pack', waitFor: ['test', 'test:build'] },
-  { after: [], name: 'knip', waitFor: ['build'] },
+  { after: ['build'], name: 'knip' },
   { after: [], name: 'deps:lint' },
   { after: [], name: 'deps:dedupe-check' },
   { after: ['build'], name: 'scripts:test', waitFor: ['check:pack', 'test', 'test:build'] },
