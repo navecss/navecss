@@ -138,12 +138,12 @@ const buildCustomProp = (token: FlatToken): string => `    ${PREFIX}${token.name
 // ---------------------------------------------------------------------------
 
 /**
- * Emits `dist/tokens.css`: `@property` registrations for registrable public tokens, the
- * `:root` custom-property block under `layer` (Nave's own build: `tokens.defaults`; the
- * consumer-invocable build: `tokens.presets`, R10 — fixed per invoking entry point, never a
- * public flag), and the prefers-reduced-motion override.
+ * The token stylesheet below its header: the order statement, the `@property` registrations for
+ * registrable public tokens, the `:root` custom-property block under `layer`, and the
+ * prefers-reduced-motion override. `tokens.css` and `no-colors.css` are both this under a header
+ * of their own, so the two cannot differ.
  */
-export function formatCssTokens(tokens: FlatToken[], layer = 'tokens.defaults'): string {
+export function formatCssRules(tokens: FlatToken[], layer: string): string {
   const allPublic = tokens.filter((t) => isPublic(t))
 
   // --- @property declarations (typed custom properties) ---
@@ -163,7 +163,6 @@ export function formatCssTokens(tokens: FlatToken[], layer = 'tokens.defaults'):
     .join('\n')
 
   return [
-    HEADER,
     LAYER_ORDER_STATEMENT,
     '',
     '/**',
@@ -201,6 +200,15 @@ export function formatCssTokens(tokens: FlatToken[], layer = 'tokens.defaults'):
     '}',
     '',
   ].join('\n')
+}
+
+/**
+ * Emits `dist/tokens.css`, the colours aside: the header and `formatCssRules` under `layer`
+ * (Nave's own build: `tokens.defaults`; the consumer-invocable build: `tokens.presets`, R10,
+ * fixed per invoking entry point, never a public flag).
+ */
+export function formatCssTokens(tokens: FlatToken[], layer = 'tokens.defaults'): string {
+  return `${HEADER}\n${formatCssRules(tokens, layer)}`
 }
 
 // ---------------------------------------------------------------------------

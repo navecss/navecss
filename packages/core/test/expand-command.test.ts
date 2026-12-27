@@ -536,3 +536,57 @@ describe('AC-directive-core-43 — a bare @import is reported, with the styleshe
     expect(expandText(css, { onUnknown: 'warn' }).diagnostics).toEqual([])
   })
 })
+
+/**
+ * What `expand` prints for one import, with the position in front of it removed.
+ */
+function messageFor(line: string): string {
+  write('src/app.css', `${line}\n`)
+  const run = expand('--source=src/app.css', '--out=app.css')
+  expect(run.status).toBe(1)
+  const at = run.stderr.indexOf('@import "')
+  return run.stderr.slice(at).split('\n', 1)[0]!
+}
+
+describe('AC-non-color-tokens-14 — a bare @import of @navecss/tokens/no-colors is sent to its own file', () => {
+  const LEAD = "names a package, so a browser cannot load it. Link that entry's own file"
+  const VERSION = 'with <version> replaced by the version you installed.'
+  const NO_COLORS_PATH = 'node_modules/@navecss/tokens/dist/no-colors.css'
+  const NO_COLORS_CDN = 'https://cdn.jsdelivr.net/npm/@navecss/tokens@<version>/dist/no-colors.css'
+
+  it.each(["@import '@navecss/tokens/no-colors';", "@import url('@navecss/tokens/no-colors');"])(
+    'AC-non-color-tokens-14: %s',
+    (line) => {
+      const message = messageFor(line)
+
+      expect(message).toBe(
+        `@import "@navecss/tokens/no-colors" ${LEAD} from the page instead, ahead of your own stylesheets: ${NO_COLORS_PATH}, or ${NO_COLORS_CDN} ${VERSION} Not Nave's self-contained stylesheet: it holds Nave's colours, which this entry leaves out.`,
+      )
+      expect(message).not.toContain('standalone')
+    },
+  )
+
+  it('AC-non-color-tokens-14: the file it names is in the built package', () => {
+    const inPackage = NO_COLORS_PATH.replace('node_modules/@navecss/tokens/', '')
+    const file = path.resolve(HERE, '../../tokens', inPackage)
+
+    expect(existsSync(file)).toBe(true)
+  })
+
+  it.each([
+    [
+      '@navecss/core/no-tokens',
+      `@import "@navecss/core/no-tokens" ${LEAD} from the page instead, ahead of your own stylesheets: ${NO_TOKENS_PATH}, or ${NO_TOKENS_CDN} ${VERSION} Not the self-contained stylesheet: it holds Nave's token layer, which this entry leaves out.`,
+    ],
+    [
+      '@navecss/core',
+      `@import "@navecss/core" names a package, so a browser cannot load it. Link Nave's self-contained stylesheet from the page instead, ahead of your own stylesheets: ${STANDALONE_PATH}, or ${STANDALONE_CDN} ${VERSION}`,
+    ],
+    [
+      'normalize.css',
+      '@import "normalize.css" names no file relative to the output, so a browser cannot load it. Point it at a file the page can reach, by a path that works from the output or by a URL, or bundle the stylesheet.',
+    ],
+  ])('AC-non-color-tokens-14: the message for %s is as before', (specifier, message) => {
+    expect(messageFor(`@import '${specifier}';`)).toBe(message)
+  })
+})

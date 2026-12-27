@@ -66,6 +66,7 @@ The build writes that as `round(down, max(2px, 0.125rem), 1px)`: whole pixels, n
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `@navecss/tokens`               | JS entry point — the typed constants described under `@navecss/tokens/js` below. Not a CSS entry: `@import url('@navecss/tokens/css')` is the stylesheet                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
 | `@navecss/tokens/css`           | The generated stylesheet — `@import url('@navecss/tokens/css')`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `@navecss/tokens/no-colors`     | The same stylesheet without the colours, for a project with its own palette: see [Your own colours](#your-own-colours)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `@navecss/tokens/js`            | Typed ESM token constants — the DTCG 2025.10 token set; every `--nave-color-*` custom property (the `--nave-color-tint` seed included) ships as a value in the stylesheet above and not through this export, but its NAME is typed here as `ColorPropertyName`, exported alongside `TokenName`/`TokenValue` and disjoint from them. Each value is the string or number the stylesheet declares, not a size in pixels                                                                                                                                                                                                                                                                    |
 | `@navecss/tokens/breakpoints`   | Breakpoint values, em conversions, media strings                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `@navecss/tokens/core-contract` | The shipped core-contract manifest, as JSON, for a token layer you generate yourself and load through `@navecss/core/no-tokens`: the `--nave-*` custom-property names `@navecss/core` reads, generated from that package's own source rather than listed by hand, and not the colour namespace alone. Import it with `with { type: 'json' }`. A clean check against it means those names are present rather than that your token set is complete; for what else it does and does not establish, read the header comment in `@navecss/core/no-tokens`. A validator reading the manifest directly should refuse a `formatVersion` higher than it understands, rather than mis-reading it. |
@@ -90,6 +91,64 @@ The neutral surface re-hues live, and so does the text set on the primary action
 
 Re-seeding, per-step overrides and bringing your own token source all run through the build below.
 
+## Your own colours
+
+If your project has its own palette, `@navecss/tokens/no-colors` gives it every other Nave token: type, spacing, sizes, borders, radii, shadows, opacity, z-index and motion. You write the colours. The rest keeps following Nave when you upgrade.
+
+```css
+/* app.css */
+@import url('@navecss/core/no-tokens');
+@import url('@navecss/tokens/no-colors');
+@import url('./styles/colors.css');
+```
+
+```css
+/* styles/colors.css */
+@layer tokens.presets {
+  :root {
+    color-scheme: light dark;
+    --nave-color-surface-base: light-dark(#ffffff, #16181d);
+    --nave-color-content-primary: light-dark(#16181d, #f2f3f5);
+    /* ...and the rest of your colours */
+  }
+}
+```
+
+Changing this changes everything Nave derives from it. The contrast of the resulting palette follows from what you set, and checking it is yours.
+
+Keep the imports in that order. Nave's `@layer` order has to be the first your page sees, and both Nave files start with it. If your file comes first, Nave's values can win over yours. Without `@navecss/core`, leave its line out.
+
+Your file supplies:
+
+- **The colours.** [TOKENS.md](./TOKENS.md#colour) lists the names. Skip `--nave-color-tint`: only Nave's own colours read it.
+- **`color-scheme`.** This stylesheet sets no `color-scheme`. Set it on the root element in your own layer, to the schemes your values support: `light dark` if they carry dark values, and `light` if they do not. Until your layer sets it, `light-dark()` resolves to its light value whatever the browser prefers. [The header of `@navecss/core/no-tokens`](https://github.com/navecss/navecss/blob/main/packages/core/src/no-tokens.css) says more.
+- **Any other token you want different**, such as the fonts. The three shadows are black with an alpha, whatever your palette: to change one, override its whole value. They barely show on a dark surface, so give raised surfaces a lighter colour there, as Nave's palette does.
+
+Under `prefers-reduced-motion: reduce`, this stylesheet sets the `fast`, `base` and `slow` durations to `0.01ms`. A duration you set in `tokens.presets` replaces that value too, so set yours to `0.01ms` inside the same media query.
+
+A colour you leave out has no value, and your build does not report it. This lists the missing ones that core needs:
+
+```bash
+navecss-tokens validate --source=node_modules/@navecss/tokens/dist/no-colors.css --source=src/styles/colors.css
+```
+
+`validate` checks the names `@navecss/core` reads. `@navecss/base-ui` reads more colours, and `validate` does not report the ones you have not declared. With that package, write the whole list.
+
+For the names your own CSS reads, [`@navecss/stylelint-config`](https://github.com/navecss/navecss/tree/main/packages/stylelint-config#declared-custom-properties) reports the ones neither file declares, once its rule names both:
+
+```json
+{
+  "rules": {
+    "@navecss/declared-custom-properties": [
+      true,
+      { "stylesheet": ["@navecss/tokens/no-colors", "./src/styles/colors.css"] }
+    ]
+  }
+}
+```
+
+Left at its default, the rule reads `@navecss/tokens/css`, which declares every colour, so it misses the ones you forgot.
+
 ## Building your own tokens
 
 This package ships a build you run yourself. Give it a seed colour and it
@@ -110,12 +169,12 @@ The seed sets the hue, and how strong the colour is. Each step's lightness is fi
 Two subcommands, four flags, and no configuration file: the build discovers no
 configuration — it searches no directory and reads no config file.
 
-| flag          | subcommand          | what it takes                                                                                                                                                |
-| ------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `--seed`      | `build`             | **Required.** The colour everything is derived from, as `#rrggbb`, `rgb()`, `hsl()`, `oklch()`, `lab()`, `lch()` or `color()` (`srgb` or `display-p3`)       |
-| `--out`       | `build`             | **Required.** The directory the generated files are written to                                                                                               |
-| `--source`    | `build`, `validate` | A DTCG 2025.10 `.json` token source. `build` defaults to the one this package ships; `validate` requires it, and also accepts a stylesheet you already built |
-| `--overrides` | `build`             | A JSON file pinning individual ramp steps, keyed by scale (`primary`, `danger` or `neutral`) then step number, to a chroma: `{ "primary": { "500": 0.11 } }` |
+| flag          | subcommand          | what it takes                                                                                                                                                                                                               |
+| ------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--seed`      | `build`             | **Required.** The colour everything is derived from, as `#rrggbb`, `rgb()`, `hsl()`, `oklch()`, `lab()`, `lch()` or `color()` (`srgb` or `display-p3`)                                                                      |
+| `--out`       | `build`             | **Required.** The directory the generated files are written to                                                                                                                                                              |
+| `--source`    | `build`, `validate` | A DTCG 2025.10 `.json` token source. `build` defaults to the one this package ships; `validate` requires it, also accepts a stylesheet you already built, and takes it more than once to check several stylesheets together |
+| `--overrides` | `build`             | A JSON file pinning individual ramp steps, keyed by scale (`primary`, `danger` or `neutral`) then step number, to a chroma: `{ "primary": { "500": 0.11 } }`                                                                |
 
 Write `--flag=value` and not `--flag value`. A `#rrggbb` seed passed as a
 separate word begins a shell comment, so the rest of the command is discarded
