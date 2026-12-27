@@ -84,7 +84,7 @@ beforeAll(async () => {
   for (const [name, mutations] of Object.entries(MUTANTS)) {
     variants.set(name, await loadStrictVariant(mutations))
   }
-}, 60_000)
+})
 
 /**
  * The names of the rows the scratch copy prints something else for than they say.

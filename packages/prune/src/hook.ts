@@ -208,7 +208,7 @@ function layerOrderOf(dir: string, distDir: string, config: HookConfig): LayerOr
   const isWritten = hasPageManifest(dir, distDir)
   if (!isWritten && hasAppRouterPage(dir, pageExtensions)) return missingManifestsOf(dir, value)
   if (isInlineCss) return { stops: isWritten ? [NEXT_INLINE_CSS_STOP] : [], warnings: [] }
-  return checkLayerOrder(dir, distDir, value)
+  return checkLayerOrder(dir, distDir, value, pageExtensions)
 }
 
 /**
