@@ -1,5 +1,6 @@
 /**
-The Listbox's list: a bordered box like the inputs, which can scroll and can take focus itself.
+The Listbox's list: a bordered box like the inputs, which can scroll. Base UI passes its focus on to
+an item, so it shows a ring of its own only while it has no item to pass it to.
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 

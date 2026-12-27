@@ -56,6 +56,7 @@ describe('the Listbox in a browser', () => {
   const show = async (
     root: Readonly<Record<string, unknown>> = {},
     list: Readonly<Record<string, unknown>> = {},
+    fruit: readonly string[] = FRUIT,
   ): Promise<HTMLElement> => {
     page?.dispose()
     page = mount(
@@ -66,7 +67,7 @@ describe('the Listbox in a browser', () => {
         h(
           Listbox.List,
           { 'data-testid': 'list', ...list },
-          ...FRUIT.map((value) =>
+          ...fruit.map((value) =>
             h(
               Listbox.Item,
               { 'data-testid': value, disabled: value === 'cherry', key: value, value },
@@ -121,13 +122,22 @@ describe('the Listbox in a browser', () => {
     }
   })
 
-  it('shows the ring on the list itself when its label is clicked', async () => {
+  it('shows the ring on an item when the label is clicked', async () => {
     const list = await show()
-    expect(isRinged(list)).toBe(false)
     await userEvent.click(await found('label'))
     const focused = document.activeElement
+    expect(focused).not.toBe(list)
     expect(list.contains(focused)).toBe(true)
     expect(isRinged(focused!)).toBe(true)
+    expect(isRinged(list)).toBe(false)
+  })
+
+  it('shows the ring on the list itself when the label is clicked and it has no item', async () => {
+    const list = await show({}, {}, [])
+    expect(isRinged(list)).toBe(false)
+    await userEvent.click(await found('label'))
+    expect(document.activeElement).toBe(list)
+    expect(isRinged(list)).toBe(true)
   })
 
   it('dims a disabled item, and every item and the border of a disabled list', async () => {

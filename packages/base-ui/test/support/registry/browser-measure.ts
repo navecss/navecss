@@ -58,6 +58,8 @@ const SCENE_VARIANTS: Readonly<Record<string, readonly Record<string, Props>[]>>
   accordion: [{ 'Accordion.Root': { defaultValue: ['a'] } }],
   avatar: [{ 'Avatar.Image': { src: PICTURE } }, { 'Avatar.Image': { src: NO_PICTURE } }],
   collapsible: [{ 'Collapsible.Root': { defaultOpen: true } }],
+  // The list passes focus on to an item, so its own ring is measured on a list with none.
+  listbox: [{ 'ListboxPreview.List': { children: '' } }, {}],
   'navigation-menu': [navigationMenuOpenProps()],
   'scroll-area': [
     {
@@ -234,7 +236,8 @@ const isFocusVisibleFromKeyboard = async (element: HTMLElement): Promise<boolean
 }
 
 const measureFocus = async (scene: Scene, part: PaintPart, measured: Measured): Promise<void> => {
-  await inEachVariant(scene, [part], async () => {
+  await inEachVariant(scene, [part], async (present) => {
+    if (present.length === 0) return
     const element = partElement(part.key)!
     if (!canTakeFocus(element)) {
       measured.unfocusable.push(part.key)
