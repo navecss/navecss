@@ -59,15 +59,16 @@ const CHECK_TEXTS: Readonly<Record<string, string>> = {
 }
 
 /**
- * Where the built hook defines the whole check. It reads the manifests Next.js wrote before it
- * reads any stylesheet, so standing in for the reader of the stylesheets alone would leave the
- * first part running in both builds.
+ * Where the built hook defines the whole check. It looks for the manifests Next.js wrote before
+ * it reads any stylesheet, so standing in for `checkLayerOrder()` alone would leave that first
+ * part running in both builds.
  */
 const CHECK_START = 'function layerOrderOf(dir, distDir, config) {'
 
 /**
- * What stands in for the whole check in a copy of this package, given the project and build directories:
- * `none` does nothing, `injecting` writes the order statement at the top of every stylesheet.
+ * What stands in for the whole check in a copy of this package, given the project and build
+ * directories: `none` does nothing, `injecting` writes the order statement at the top of every
+ * stylesheet.
  */
 const STAND_INS = {
   none: 'const standIn = () => ({ stops: [], warnings: [] });',
@@ -245,7 +246,13 @@ describe.skipIf(SKIP_REASON !== undefined)(
         async (fixture) => {
           const { real, replaced } = await buildsOf(cell, fixture, 'none')
 
-          expect(real.keys().toArray()).toContain('server/app/index.html')
+          expect(real.keys().toArray()).toEqual(
+            expect.arrayContaining([
+              'server/app/index.html',
+              'server/app/index.meta',
+              'server/pages/404.html',
+            ]),
+          )
           expect(differing(real, replaced)).toEqual([])
           for (const text of Object.keys(CHECK_TEXTS)) expect(holding(real, text), text).toEqual([])
         },
