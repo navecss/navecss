@@ -1,6 +1,11 @@
 import { playwright } from '@vitest/browser-playwright'
 import { defineConfig } from 'vitest/config'
 
+interface Preferences {
+  colorScheme?: 'dark' | 'light' | null
+  reducedMotion?: 'reduce' | null
+}
+
 /**
  * The rows that run in all three engines Playwright ships: Chromium, Firefox and WebKit
  * (`test/browser/engines/`). They are in their own configuration so that the rest of the browser
@@ -18,6 +23,9 @@ export default defineConfig({
       commands: {
         emulateMedia: async ({ page }, media: 'print' | 'screen') => {
           await page.emulateMedia({ media })
+        },
+        emulatePreferences: async ({ page }, preferences: Preferences) => {
+          await page.emulateMedia(preferences)
         },
       },
       instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],

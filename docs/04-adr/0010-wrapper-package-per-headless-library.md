@@ -65,11 +65,13 @@ measured.
   `OpenChangeEventDetails` under the roots of Select, Combobox and Autocomplete and
   `Menu.Root.HighlightEventDetails` and `Menu.Root.HighlightEventReason`; their flat names reach
   them.
-- **Correction (2026-12-27):** Base UI 1.10.0 adds to both lists. Its Select filtering parts
+- **Correction (2026-12-27):** Base UI 1.10.0 adds to each of these. Its Select filtering parts
   (`Select.FilterProvider`, `Select.Input`, `Select.Clear`, `Select.Empty`, `Select.useFilter`),
-  also a preview, are not exported. Four more type names are not on the wrapper's part:
-  `Select.Root.HighlightEventDetails`, `Select.Root.HighlightEventReason`, and the type parameter
-  of `Menu.RadioGroup.Props` and `ContextMenu.RadioGroup.Props`; their flat names reach them.
+  also a preview, are not exported, and seven more objects that name data attributes, such as
+  `ComboboxChipDataAttributes`, come through as types only. Four more type names are not on the
+  wrapper's part: `Select.Root.HighlightEventDetails`, `Select.Root.HighlightEventReason`, and the
+  type parameter of `Menu.RadioGroup.Props` and `ContextMenu.RadioGroup.Props`; their flat names
+  reach them.
 - **Correction (2026-12-27):** a whole component Base UI added after the oldest version the
   package supports can be wrapped, because it has a subpath of its own: only an app that imports
   that subpath needs the later Base UI. The package root does not export it, since an app on an
