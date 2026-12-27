@@ -104,9 +104,9 @@ const atPropertySyntaxFor = (token: FlatToken): string | undefined =>
 /**
  * Whether a token can be registered as a typed custom property.
  * A non-'*' syntax MUST carry a computationally independent initial-value.
- * rem and em are not (they resolve against a font size), so browsers silently
- * drop those registrations — which made this file's own "type safety" claim
- * false for every font-size token.
+ * rem, em and a function that holds one are not (they resolve against a font
+ * size), so browsers silently drop those registrations — which made this
+ * file's own "type safety" claim false for every font-size token.
  */
 function isRegistrable(token: FlatToken): boolean {
   const syntax = atPropertySyntaxFor(token)
@@ -167,14 +167,16 @@ export function formatCssTokens(tokens: FlatToken[], layer = 'tokens.defaults'):
     LAYER_ORDER_STATEMENT,
     '',
     '/**',
-    ' * @property declarations provide:',
-    ' *   - Type safety (browsers reject invalid values)',
-    ' *   - CSS transitions on custom properties (e.g. color tokens)',
-    ' *   - IDE autocomplete in supported editors',
+    ' * An @property declaration gives a custom property a type:',
+    ' *   - an override of the wrong type is ignored, not passed on to the',
+    ' *     declaration that reads it',
+    ' *   - a transition on the custom property itself can run',
     ' *',
     ' * Only tokens whose initial-value is computationally independent are',
-    ' * registered. Font-relative values (rem/em) cannot be, so those tokens',
-    ' * ship as plain custom properties below.',
+    ' * registered. A length that follows a font size (rem, em, or a function',
+    ' * that holds one) cannot be, so most lengths ship as plain custom',
+    ' * properties below. The browser does not reject an invalid override of one',
+    ' * of those: it drops the declaration that reads it.',
     ' */',
     atPropertyBlock,
     '',

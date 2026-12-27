@@ -5,7 +5,13 @@ import type { FlatDeclaration } from './support/stylesheet.ts'
 
 import { COLOR_KEYWORDS } from './support/colors.ts'
 import { expectedSheet, NEW_CLASSES_FEEDBACK } from './support/feedback-states.ts'
-import { isFocusRingDeclaration, isThumbBarInset, isThumbRingDeclaration } from './support/focus.ts'
+import {
+  isFocusRingDeclaration,
+  isRingWidthSetter,
+  isThumbBarInset,
+  isThumbRingDeclaration,
+} from './support/focus.ts'
+import { RING_LENGTH, RING_WIDTH, ROOM } from './support/ring-forms.ts'
 import { requiresInvalid, requiresInvalidGroup } from './support/selector.ts'
 import {
   flatten,
@@ -15,7 +21,12 @@ import {
   splitSelectorList,
 } from './support/stylesheet.ts'
 import { declaredTokens, workspaceTokensCss } from './support/tokens.ts'
-import { ADMITTED_FALLBACKS, valueViolations } from './support/value.ts'
+import {
+  ADMITTED_FALLBACKS,
+  fallbacksOf,
+  valueViolations,
+  withoutFallbacks,
+} from './support/value.ts'
 
 const PREFIX = 'nave-base-ui-'
 const tokens = new Set(declaredTokens(workspaceTokensCss()).keys())
@@ -58,11 +69,7 @@ const unacceptedIn = (item: FlatDeclaration): string[] => {
 const unacceptedValues = (css: string): string[] =>
   flatten(css).flatMap((item) => unacceptedIn(item))
 
-const fallbacksIn = (item: FlatDeclaration): string[] =>
-  item.value
-    .matchAll(/var\([^(),]*,[^()]*\)/g)
-    .map((match) => match[0])
-    .toArray()
+const fallbacksIn = (item: FlatDeclaration): string[] => fallbacksOf(item.value)
 
 /**
  * Whether a declaration sits in the active option's band: the `::before` of a highlighted option.
@@ -74,13 +81,14 @@ const isActiveOptionBand = (item: FlatDeclaration): boolean =>
 
 /**
  * Whether a declaration sits in a rule that owns the focus fallbacks: the ring on a Table T2 class,
- * the Slider thumb's focus rule, the two insets of the thumb's focus bar, and the active option's band. Admitted by the rule,
- * not by the class that holds it, so the same fallback elsewhere on those classes still reds.
+ * the Slider thumb's focus rule, the rule of the thumb's focus bar that sets the ring's width, and the
+ * active option's band. Admitted by the rule, not by the class that holds it, so the same fallback
+ * elsewhere on those classes still reds.
  */
 const isFallbackHome = (item: FlatDeclaration): boolean =>
   isFocusRingDeclaration(item) ||
   isThumbRingDeclaration(item) ||
-  isThumbBarInset(item) ||
+  isRingWidthSetter(item) ||
   isActiveOptionBand(item)
 
 /**
@@ -164,14 +172,17 @@ const dangerElsewhere = (css: string): string[] =>
     .map((item) => `${item.owner} ${item.property} names feedback.danger outside a control border`)
 
 /**
- * The literal `2px` outside a `var()` fallback, where it is not one of the places that own it: the
- * outline offset of `focusRing` and of the Slider rule, the Slider bar's two insets, and the active
- * option's `inset` and `border-radius` calculations.
+ * The ring's length outside a `var()` fallback, whole or as a literal `2px`, where it is not one of
+ * the places that own it: the outline offset of `focusRing` and of the Slider rule, the Slider bar's two insets, and the active
+ * option's `inset` and `border-radius` calculations. None of them holds a literal `2px`.
  */
-const literalTwoPixelViolations = (css: string): string[] =>
+const ringLengthViolations = (css: string): string[] =>
   flatten(css)
-    .filter((item) => /(?<![\w.-])2px\b/.test(item.value.replaceAll(/var\([^(),]*,[^()]*\)/g, ' ')))
+    .filter((item) => /(?<![\w.-])2px\b/.test(withoutFallbacks(item.value)))
     .filter((item) => {
+      const isLiteral = /(?<![\w.-])2px\b/.test(
+        withoutFallbacks(item.value).replaceAll(RING_LENGTH, ' '),
+      )
       const isOffset =
         item.property === 'outline-offset' &&
         (isFocusRingDeclaration(item) || isThumbRingDeclaration(item))
@@ -179,7 +190,7 @@ const literalTwoPixelViolations = (css: string): string[] =>
         isActiveOptionBand(item) &&
         ['border-radius', 'inset'].includes(item.property) &&
         item.value.startsWith('calc(')
-      return !isOffset && !isThumbBarInset(item) && !isBandCalc
+      return isLiteral || (!isOffset && !isThumbBarInset(item) && !isBandCalc)
     })
     .map((item) => `${item.owner} ${item.property}: ${item.value}`)
 
@@ -190,6 +201,35 @@ const PLANTED_VALUES = [
   'var(--nave-color-content-primary, red)',
   'calc(100% - 13px)',
 ]
+
+const WRONG_RING_WIDTH = 'var(--nave-border-width-focus, round(down, max(3px, 0.125rem), 1px))'
+
+describe('AC-scaling-lengths-16 covers: R10 (the fallback check reads a fallback that holds parentheses)', () => {
+  it('finds every fallback of the stylesheet, as many as the var() that carry a comma', () => {
+    const items = flatten(readStylesheet())
+    const carried = items.flatMap((item) => item.value.match(/var\(\s*--[\w-]+\s*,/g) ?? [])
+
+    expect(carried.length).toBeGreaterThan(30)
+    expect(items.flatMap((item) => fallbacksIn(item))).toHaveLength(carried.length)
+  })
+
+  it('reports a wrong fallback with parentheses in it, by the fallback check itself (control)', () => {
+    const css = planted(
+      `.${PREFIX}button { &:focus-visible { outline-width: ${WRONG_RING_WIDTH} } }`,
+    )
+
+    expect(fallbackViolations(css)).toEqual([`${PREFIX}button ${WRONG_RING_WIDTH}`])
+  })
+
+  it('reads a fallback nested in a fallback as two (control)', () => {
+    const css = planted(`.${PREFIX}title { gap: var(--nave-a, calc(1 * var(--nave-b, 3px))) }`)
+
+    expect(fallbackViolations(css)).toEqual([
+      `${PREFIX}title var(--nave-a, calc(1 * var(--nave-b, 3px)))`,
+      `${PREFIX}title var(--nave-b, 3px)`,
+    ])
+  })
+})
 
 describe('AC-base-ui-feedback-navigation-40, AC-base-ui-overlay-completion-30 and AC-base-ui-bridge-24: every declared value is one of the admitted forms, with the overlay completion admissions', () => {
   it('classifies every value of the stylesheet', () => {
@@ -289,11 +329,9 @@ describe('AC-base-ui-feedback-navigation-40, AC-base-ui-overlay-completion-30 an
   })
 
   it('reds on a focus-ring fallback outside the rules that own it (control)', () => {
-    const css = planted(`.${PREFIX}button { border-width: var(--nave-border-width-focus, 2px) }`)
+    const css = planted(`.${PREFIX}button { border-width: ${RING_WIDTH} }`)
 
-    expect(fallbackViolations(css)).toEqual([
-      `${PREFIX}button var(--nave-border-width-focus, 2px) outside its parts`,
-    ])
+    expect(fallbackViolations(css)).toEqual([`${PREFIX}button ${RING_WIDTH} outside its parts`])
   })
 
   it('reds on a planted system colour, which a token must stand in for (control)', () => {
@@ -302,14 +340,15 @@ describe('AC-base-ui-feedback-navigation-40, AC-base-ui-overlay-completion-30 an
     expect(unacceptedValues(css)).toEqual([`${PREFIX}title color: windowtext`])
   })
 
-  it('carries the literal 2px outside a fallback only where the criterion admits it', () => {
-    expect(literalTwoPixelViolations(readStylesheet())).toEqual([])
+  it('carries the ring length outside a fallback only where the criterion admits it', () => {
+    expect(ringLengthViolations(readStylesheet())).toEqual([])
   })
 
-  it('carries var() fallbacks in the active option band, and its 2px offsets, as the shipped bytes', () => {
+  it('carries var() fallbacks in the active option band as the shipped bytes', () => {
     const band = flatten(readStylesheet()).filter((item) => isActiveOptionBand(item))
 
     expect(band.map((item) => item.property)).toEqual([
+      '--_nave-ring-width',
       'content',
       'position',
       'inset',
@@ -320,10 +359,8 @@ describe('AC-base-ui-feedback-navigation-40, AC-base-ui-overlay-completion-30 an
       'pointer-events',
     ])
     expect(band.flatMap((item) => fallbacksIn(item))).toEqual([
-      'var(--nave-border-width-focus, 2px)',
-      'var(--nave-border-width-focus, 2px)',
+      RING_WIDTH,
       'var(--nave-color-border-focus, currentColor)',
-      'var(--nave-border-width-focus, 2px)',
     ])
   })
 
@@ -359,19 +396,26 @@ describe('AC-base-ui-feedback-navigation-40, AC-base-ui-overlay-completion-30 an
   })
 
   it('reds on the admitted focus fallbacks planted in the active option outside its band (control)', () => {
-    const css = planted(
-      `.${PREFIX}active-option { border-width: var(--nave-border-width-focus, 2px) }`,
-    )
+    const css = planted(`.${PREFIX}active-option { border-width: ${RING_WIDTH} }`)
 
     expect(fallbackViolations(css)).toEqual([
-      `${PREFIX}active-option var(--nave-border-width-focus, 2px) outside its parts`,
+      `${PREFIX}active-option ${RING_WIDTH} outside its parts`,
     ])
   })
 
-  it('reds on a literal 2px planted outside the places that own it (control)', () => {
-    const css = planted(`.${PREFIX}active-option { top: 2px }`)
+  it.each(['2px', RING_LENGTH])(
+    'reds on %s planted outside the places that own it (control)',
+    (value) => {
+      const css = planted(`.${PREFIX}active-option { top: ${value} }`)
 
-    expect(literalTwoPixelViolations(css)).toEqual([`${PREFIX}active-option top: 2px`])
+      expect(ringLengthViolations(css)).toEqual([`${PREFIX}active-option top: ${value}`])
+    },
+  )
+
+  it('reds on a literal 2px in a place that owns the ring length (control)', () => {
+    const css = planted(`.${PREFIX}button { &:focus-visible { outline-offset: 2px } }`)
+
+    expect(ringLengthViolations(css)).toEqual([`${PREFIX}button outline-offset: 2px`])
   })
 
   it('reds on a danger border under [data-invalid] in the chip (control)', () => {
@@ -438,9 +482,20 @@ const calcsIn = (value: string): string[] => {
 }
 
 /**
- * A calc() with each `var(--nave-*)` read as V, so that its shape is compared and not its tokens.
+ * A value with each of the whole expressions for the ring's room written as one word.
  */
-const shapeOf = (expression: string): string => expression.replaceAll(/var\(--nave-[\w-]+\)/g, 'V')
+const withRoomsAs = (value: string, word: string): string => {
+  let rest = value
+  for (const room of Object.values(ROOM)) rest = rest.replaceAll(room, () => word)
+  return rest
+}
+
+/**
+ * A calc() with each `var(--nave-*)` read as V and the room for the ring as R, so that its shape is
+ * compared and not its tokens.
+ */
+const shapeOf = (expression: string): string =>
+  withRoomsAs(expression, 'R').replaceAll(/var\(--nave-[\w-]+\)/g, 'V')
 
 // The shapes AC-40's sentence lists: `calc(100% - 2 * var(--nave-*))`, `calc(var(--nave-*) + N *
 // var(--nave-*))` and `calc(var(--nave-*) / 2)`, with the guard's `calc(0 * var(--nave-motion-duration-fast))`
@@ -452,10 +507,10 @@ const LISTED_SHAPES: readonly RegExp[] = [
 ]
 const GUARD_SHAPE = 'calc(0 * var(--nave-motion-duration-fast))'
 
-// The two shapes Appendix C.1 holds that the sentence does not list: `calc(V + V)` (the viewport's
+// The two shapes Appendix C.1 holds that the sentence does not list: `calc(V + R)` (the viewport's
 // padding and scroll-padding on a scrollbar edge) and `calc((V - V) / 2)` (the strip's centring
 // padding). Admitted here because the normative bytes carry them; the question is in the report.
-const C1_ONLY_SHAPES: ReadonlySet<string> = new Set(['calc((V - V) / 2)', 'calc(V + V)'])
+const C1_ONLY_SHAPES: ReadonlySet<string> = new Set(['calc((V - V) / 2)', 'calc(V + R)'])
 
 const isListedShape = (shape: string): boolean => LISTED_SHAPES.some((form) => form.test(shape))
 
@@ -493,13 +548,17 @@ const calcShapesIn = (css: string): Set<string> =>
 
 /**
  * The named literals the new classes carry: every word of their values that has a unit or is a
- * named literal of the value classifier.
+ * named literal of the value classifier, the whole expressions for the ring's room aside.
  */
 const literalsOf = (css: string): Set<string> =>
   new Set(
     flatten(css)
       .filter((item) => NEW_CLASSES_FEEDBACK.includes(item.owner) && !isFocusRingDeclaration(item))
-      .flatMap((item) => item.value.replaceAll(/var\([^()]*\)/g, ' ').split(/[\s(),*/+]+/))
+      .flatMap((item) =>
+        withRoomsAs(item.value, ' ')
+          .replaceAll(/var\([^()]*\)/g, ' ')
+          .split(/[\s(),*/+]+/),
+      )
       .filter((word) => /^-?\d*\.?\d+(?:px|rem|em|deg|ms|s|%)$/.test(word)),
   )
 
@@ -537,7 +596,7 @@ describe('AC-base-ui-feedback-navigation-40: the values of the 21 new classes ar
         'calc(100% - 2 * V)',
         'calc((V - V) / 2)',
         'calc(V + 4 * V)',
-        'calc(V + V)',
+        'calc(V + R)',
         'calc(V / 2)',
         GUARD_SHAPE,
       ]),

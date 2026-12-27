@@ -797,6 +797,12 @@ the usual shorthand for it is wrong: an `em` in a media query resolves against
 the browser's default font size, never against a font size the page itself
 sets.
 
+**Nave's spacing and corner radius tokens, except the fully round one, scale
+with the root font size, so they follow the reader's browser font-size
+preference unless your page sets a fixed root size.** Border widths and the
+focus ring follow it in whole-pixel steps, so a small change in text size may
+not change them, and Nave never sets them thinner than they are at a 16px root.
+
 ### What Nave does not promise
 
 Read this list as carefully as the one above it. If you are running an
@@ -861,9 +867,9 @@ MIT © Nave Contributors
 
 ## Brand and name
 
-The MIT licence covers the code. The "Nave" and "NaveCSS" names and the Nave mark are trademarks of
-the project and are not covered by it: see [TRADEMARKS.md](./TRADEMARKS.md). Short version: yes, say
-you are built with NaveCSS and show the mark unmodified; no, do not make it your own logo.
+The MIT licence covers the code. The "NaveCSS" name and the Nave mark are trademarks of the project
+and are not covered by it: see [TRADEMARKS.md](./TRADEMARKS.md). Short version: yes, say you are
+built with NaveCSS and show the mark unmodified; no, do not make it your own logo.
 
 NaveCSS is not affiliated with, endorsed by or sponsored by Vercel or the Next.js project.
 

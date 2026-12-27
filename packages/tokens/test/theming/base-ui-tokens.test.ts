@@ -36,11 +36,12 @@ function isDeclared(subject: string, against: string, cls: Pair['class']): boole
 }
 
 describe('AC-base-ui-bridge-43 covers: R14 (the tokens bytes)', () => {
-  it('declares border-width.mark as a 2px glyph stroke with its exact description', () => {
+  it('declares border-width.mark as a glyph stroke, 2px at a 16px root, with its exact description', () => {
     expect(tokens.borderWidth.mark).toEqual({
       $description: 'Strokes of glyphs drawn in CSS: check marks, indeterminate bars',
+      $extensions: { 'dev.navecss.pixelStep': 1 },
       $type: 'dimension',
-      $value: { unit: 'px', value: 2 },
+      $value: { unit: 'rem', value: 0.125 },
     })
   })
 
@@ -50,9 +51,11 @@ describe('AC-base-ui-bridge-43 covers: R14 (the tokens bytes)', () => {
     )
   })
 
-  it('emits --nave-border-width-mark: 2px exactly once in the built tokens.css', () => {
+  it('emits --nave-border-width-mark exactly once in the built tokens.css, in whole pixels from 2px', () => {
     const css = readFileSync(path.resolve(import.meta.dirname, '../../dist/tokens.css'), 'utf8')
-    expect(css.match(/--nave-border-width-mark:\s*2px;/g)).toHaveLength(1)
+    expect(css.match(/--nave-border-width-mark:[^;]*;/g)).toEqual([
+      '--nave-border-width-mark: round(down, max(2px, 0.125rem), 1px);',
+    ])
   })
 })
 

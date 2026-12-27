@@ -3,20 +3,26 @@ Toolbar, and the Slider.
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { borderSm, V } from './shared.ts'
+import {
+  borderSm,
+  ringInset,
+  ringLength,
+  ringRoom,
+  ringWidth,
+  ringWidthSetter,
+  V,
+} from './shared.ts'
 
 const sliderBar = (thickness: string): string =>
   `calc(${V('border-width-lg')} / 2) solid ${thickness}`
-
-const focusRingInset = 'calc(-1 * (var(--nave-border-width-focus, 2px) + 2px))'
 
 export const toolbarSliderAtoms: Record<string, AtomDefinition> = {
   baseUiToolbar: {
     declarations: {
       display: 'flex',
       'align-items': 'center',
-      gap: V('spacing-control-xs'),
-      padding: V('spacing-control-xs'),
+      gap: ringRoom(4, 'spacing-control-xs'),
+      padding: ringRoom(4, 'spacing-control-xs'),
       border: borderSm,
       'border-radius': V('radius-control'),
     },
@@ -25,7 +31,7 @@ export const toolbarSliderAtoms: Record<string, AtomDefinition> = {
     },
   },
   baseUiToolbarGroup: {
-    declarations: { display: 'flex', gap: V('spacing-control-xs') },
+    declarations: { display: 'flex', gap: ringRoom(4, 'spacing-control-xs') },
     pseudos: { '&[data-orientation="vertical"]': { 'flex-direction': 'column' } },
   },
   baseUiToolbarSeparator: {
@@ -100,15 +106,17 @@ export const toolbarSliderAtoms: Record<string, AtomDefinition> = {
         'border-radius': V('radius-full'),
       },
       '&:has(:focus-visible)': {
+        ...ringWidthSetter,
         'outline-style': 'solid',
-        'outline-width': 'var(--nave-border-width-focus, 2px)',
+        'outline-width': ringWidth,
         'outline-color': 'var(--nave-color-border-focus, currentColor)',
-        'outline-offset': '2px',
+        'outline-offset': ringLength,
       },
       '&:has(:focus-visible)::before': {
+        ...ringWidthSetter,
         content: '""',
         position: 'absolute',
-        'inset-inline': focusRingInset,
+        'inset-inline': ringInset,
         'inset-block-start': `calc(50% - ${V('border-width-lg')} / 2)`,
         'block-size': V('border-width-lg'),
         'background-color': V('color-surface-base'),
@@ -117,7 +125,7 @@ export const toolbarSliderAtoms: Record<string, AtomDefinition> = {
         'inset-inline': 'auto',
         'inset-inline-start': `calc(50% - ${V('border-width-lg')} / 2)`,
         'inline-size': V('border-width-lg'),
-        'inset-block': focusRingInset,
+        'inset-block': ringInset,
         'block-size': 'auto',
       },
       '&[data-disabled]': { color: V('color-content-disabled'), cursor: 'not-allowed' },

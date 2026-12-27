@@ -85,13 +85,15 @@ function decision(adr: string, number: number): string {
 const CORRECTION = /^- \*\*Correction \((\d{4}-\d{2}-\d{2})\):\*\*/gm
 
 /**
- * The ADR's problems: the correction lines' count, place and content, and the decisions' bytes.
+ * The ADR's problems: the correction lines' count, place and content, and the decisions' bytes. A
+ * correction above the decisions, to the table of features, is another change's.
  */
 function correctionProblems(adr: string): string[] {
   const problems: string[] = []
-  const corrections = adr.matchAll(CORRECTION).toArray()
+  const dated = adr.matchAll(CORRECTION).toArray()
+  const corrections = dated.filter(({ index }) => index > adr.indexOf('## Decision'))
   if (corrections.length !== 2) problems.push(`${corrections.length} correction lines, not 2`)
-  if ((adr.match(/\*\*Correction \(/g) ?? []).length !== corrections.length) {
+  if ((adr.match(/\*\*Correction \(/g) ?? []).length !== dated.length) {
     problems.push('a correction line is not dated')
   }
   const [first, second] = corrections.map((match) => match.index)

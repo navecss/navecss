@@ -380,7 +380,7 @@ describe('readTokens — refuses shapes that would otherwise vanish silently', (
         $type: 'dimension',
         $value: dim(4),
         $description: 'a description',
-        $extensions: { 'dev.navecss.example': true },
+        $extensions: { 'com.example.tool': true },
         $deprecated: true,
       },
     })

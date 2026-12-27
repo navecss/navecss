@@ -11,6 +11,7 @@ import { navePlugin } from '@navecss/core/postcss'
 import postcss, { type ChildNode, type Declaration, type Rule } from 'postcss'
 import { format } from 'prettier'
 
+import { ringWidth, ringWidthRule } from '../../styles/shared.ts'
 import { RegistryBuildError } from './errors.ts'
 
 /**
@@ -169,7 +170,8 @@ const sourceOf = ({ atoms, focusRingAtoms, orderStatement, used }: ModuleInputs)
 }
 
 /**
- * The module's text after the header: the order statement and the layer block.
+ * The module's text after the header: the order statement, the layer block, and the registration of
+ * the ring's width when a rule of the block reads it.
  */
 export const moduleBody = async (inputs: ModuleInputs): Promise<string> => {
   const atomOf = new Map([...inputs.used].map((name) => [localName(name), name]))
@@ -178,5 +180,7 @@ export const moduleBody = async (inputs: ModuleInputs): Promise<string> => {
   })
   const root = postcss.parse(result.css)
   guardOutlines(root, atomOf)
-  return format(root.toString(), { parser: 'css' })
+  const text = root.toString()
+  const registration = text.includes(ringWidth) ? `\n${ringWidthRule}` : ''
+  return format(`${text}${registration}`, { parser: 'css' })
 }

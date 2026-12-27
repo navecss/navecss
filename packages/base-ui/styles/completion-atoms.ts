@@ -4,7 +4,15 @@ tooltip and tab-indicator motion, and the arrow's logical sides.
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { motionOff, reducedMotion, V } from './shared.ts'
+import {
+  motionOff,
+  reducedMotion,
+  ringInset,
+  ringLength,
+  ringWidth,
+  ringWidthSetter,
+  V,
+} from './shared.ts'
 
 export const completionAtoms: Record<string, AtomDefinition> = {
   baseUiItemHighlight: {
@@ -23,13 +31,14 @@ export const completionAtoms: Record<string, AtomDefinition> = {
     },
     pseudos: {
       '[data-highlighted]::before': {
+        ...ringWidthSetter,
         content: '""',
         position: 'absolute',
-        inset: 'calc(-1 * (var(--nave-border-width-focus, 2px) + 2px))',
+        inset: ringInset,
         'border-style': 'solid',
-        'border-width': 'var(--nave-border-width-focus, 2px)',
+        'border-width': ringWidth,
         'border-color': 'var(--nave-color-border-focus, currentColor)',
-        'border-radius': `calc(${V('radius-sm')} + var(--nave-border-width-focus, 2px) + 2px)`,
+        'border-radius': `calc(${V('radius-sm')} + ${ringWidth} + ${ringLength})`,
         'pointer-events': 'none',
       },
     },
@@ -121,8 +130,8 @@ export const completionAtoms: Record<string, AtomDefinition> = {
       '[data-side="inline-start"], [data-side="inline-end"]': {
         position: 'absolute',
         'box-sizing': 'border-box',
-        'inline-size': '8px',
-        'block-size': '8px',
+        'inline-size': '0.5rem',
+        'block-size': '0.5rem',
         'background-color': 'inherit',
         'border-style': 'inherit',
         'border-width': 'inherit',
@@ -131,11 +140,11 @@ export const completionAtoms: Record<string, AtomDefinition> = {
         'border-left-style': 'none',
       },
       '[data-side="inline-start"]': {
-        'inset-inline-end': '-4px',
+        'inset-inline-end': '-0.25rem',
         rotate: '-45deg',
       },
       '[data-side="inline-end"]': {
-        'inset-inline-start': '-4px',
+        'inset-inline-start': '-0.25rem',
         rotate: '135deg',
       },
       '[data-side="inline-start"]:dir(rtl)': {

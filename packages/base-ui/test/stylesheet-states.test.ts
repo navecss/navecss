@@ -5,6 +5,8 @@ import type { FlatDeclaration } from './support/stylesheet.ts'
 
 import { expectedSheet, NEW_CLASSES_FEEDBACK } from './support/feedback-states.ts'
 import { ringBlock } from './support/focus.ts'
+import { readLength } from './support/length-px.ts'
+import { ROOM } from './support/ring-forms.ts'
 import {
   requiresDisabled,
   requiresInvalidGroup,
@@ -357,20 +359,15 @@ describe('AC-base-ui-overlay-completion-14: the highlight fill reaches every lis
 })
 
 /**
- * A length in px, from a literal or a workspace token, with rem at 16px.
+ * A length in px at a 16px root, from a literal, a workspace token or a function of the two;
+ * undefined when it does not resolve to one.
  */
 const px = (value: string): number | undefined => {
-  const sum = /^calc\((.+)\)$/.exec(value)?.[1]
-  if (sum !== undefined) {
-    // The one calc() the clip rows hold: a sum of lengths, as the scrollbar edge of a viewport has.
-    const terms = sum.split(' + ').map((term) => px(term))
-    return terms.includes(undefined) ? undefined : terms.reduce((a, b) => (a ?? 0) + (b ?? 0), 0)
+  try {
+    return readLength(value, tokenValues)
+  } catch {
+    return undefined
   }
-  const token = /^var\((--nave-[\da-z-]+)(?:,[^)]*)?\)$/.exec(value)?.[1]
-  const literal = token === undefined ? value : tokenValues.get(token)
-  const match = /^(-?\d*\.?\d+)(px|rem)?$/.exec(literal ?? '')
-  if (match === null) return undefined
-  return Number(match[1]) * (match[2] === 'rem' ? 16 : 1)
 }
 
 interface Side {
@@ -395,6 +392,7 @@ const POPUP: readonly Side[] = [{ property: 'padding' }, { property: 'scroll-pad
 // scrollbar, and 28 on a scrollbar edge, the 24px strip plus the ring's reach, for `padding` and
 // `scroll-padding` alike.
 const STRIP = 24
+const GUTTER = `calc(var(--nave-size-control-xs) + ${ROOM['control-xs at 4px']})`
 const VIEWPORT: readonly Side[] = [
   { property: 'padding' },
   { property: 'scroll-padding' },
@@ -564,12 +562,12 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
     })
 
     expect(clipViolations(readStylesheet(), T3_AMENDED)).toEqual([])
-    expect(gutter).toBe('calc(var(--nave-size-control-xs) + var(--nave-spacing-control-xs))')
+    expect(gutter).toBe(GUTTER)
   })
 
   it('holds the same of the expected sheet, whose viewport is the row (positive control for the three below)', () => {
     expect(clipViolations(expectedSheet(), T3_AMENDED)).toEqual([])
-    expect(px('calc(var(--nave-size-control-xs) + var(--nave-spacing-control-xs))')).toBe(28)
+    expect(px(GUTTER)).toBe(28)
   })
 
   it.each([
