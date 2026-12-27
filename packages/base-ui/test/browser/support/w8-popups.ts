@@ -33,8 +33,8 @@ export interface PopupCase {
    */
   readonly closes: 'close' | 'outside'
   /**
-  Whether an Escape close is instant: Nave reads `data-instant` on `-popup-motion` only (the Menu,
-  Context Menu, Popover).
+  Whether an Escape close is instant. Of this file's two motion classes, Nave reads `data-instant`
+  outside reduced motion on `-popup-motion` only (the Menu, Context Menu, Popover).
    */
   readonly dismissesInstantly: boolean
   /**
