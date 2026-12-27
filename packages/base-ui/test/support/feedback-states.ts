@@ -119,7 +119,7 @@ export const readOracle = (name: string): string =>
 export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
- * The all-signed overlay sheet, built independently of this package's atoms (31,799 B).
+ * The all-signed overlay sheet, built independently of this package's atoms (31,938 B).
  */
 export const sheetOverlay = (): string => readOracle('independent-build.css')
 

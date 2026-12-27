@@ -35,14 +35,24 @@ export const ADMITTED_FALLBACKS: readonly string[] = [
 ]
 
 /**
+ * The Switch thumb's inset, and the padding it leaves beside the resting border and the invalid one.
+ */
+const SWITCH_FORMS = [
+  'max(2 * var(--nave-border-width-sm), var(--nave-border-width-mark))',
+  'max(var(--nave-border-width-sm), var(--nave-border-width-mark) - var(--nave-border-width-sm))',
+  'max(0rem, 2 * var(--nave-border-width-sm) - var(--nave-border-width-mark))',
+]
+
+/**
  * The expressions a value may hold, each matched whole: the focus ring's length, the room a gap or
- * a padding keeps for the ring, and the dialog's inset. Which property may hold which is
- * `scaling-lengths.test.ts`'s.
+ * a padding keeps for the ring, the dialog's inset and the Switch's. Which property may hold a
+ * form with a px in it is `scaling-lengths.test.ts`'s.
  */
 export const ADMITTED_EXPRESSIONS: readonly string[] = [
   RING_LENGTH,
   DIALOG_INSET,
   ...Object.values(ROOM),
+  ...SWITCH_FORMS,
 ]
 
 const isFallbackRead = (node: valueParser.Node): node is valueParser.FunctionNode =>

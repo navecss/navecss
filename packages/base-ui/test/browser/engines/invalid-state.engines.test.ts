@@ -12,7 +12,9 @@ import {
   isSame,
   lengthOf,
   openScene,
+  overrides,
   problemsAtRoots,
+  px,
   read,
   type Scene,
   stylesheet,
@@ -113,6 +115,17 @@ const thumbProblems = (page: Scene): string[] => {
     : [`thumb is ${String(start)} from the start, ${String(end)} from the end`]
 }
 
+/**
+ * The unchecked thumb's inset is twice the small border, or the mark width where that is more.
+ */
+const insetProblems = (page: Scene): string[] => {
+  const track = page.find('[data-thumb="off"]')
+  const inset =
+    track.firstElementChild!.getBoundingClientRect().left - track.getBoundingClientRect().left
+  const wanted = lengthOf('max(2 * var(--nave-border-width-sm), var(--nave-border-width-mark))')
+  return isSame(inset, wanted) ? [] : [`thumb inset is ${String(inset)}, not ${String(wanted)}`]
+}
+
 describe('AC-scaling-lengths-22 covers: R14 (changing state moves nothing)', () => {
   it('runs at the pixel ratio its project names', () => {
     expect(globalThis.devicePixelRatio).toBe(inject('pixelRatio'))
@@ -139,6 +152,23 @@ describe('AC-scaling-lengths-22 covers: R14 (changing state moves nothing)', () 
 
     expect(problemsAtRoots(page, () => thumbProblems(page))).toEqual([])
   })
+
+  it.each(['2px', '3px'])(
+    'keeps the Switch still and its thumb centred with a %s small border',
+    (width) => {
+      const page = open([overrides({ '--nave-border-width-sm': width })])
+      const resting = page.find('[data-rest="switch"]')
+
+      expect(
+        problemsAtRoots(page, () => [
+          ...(read(resting, 'border-left-width') === px(width) ? [] : ['the width is not set']),
+          ...moves(page, 'switch'),
+          ...thumbProblems(page),
+          ...insetProblems(page),
+        ]),
+      ).toEqual([])
+    },
+  )
 
   it('moves the content of the input group by the width its border gains, and no more', () => {
     const page = open()
