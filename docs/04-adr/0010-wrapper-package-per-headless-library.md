@@ -70,6 +70,12 @@ measured.
   also a preview, are not exported. Four more type names are not on the wrapper's part:
   `Select.Root.HighlightEventDetails`, `Select.Root.HighlightEventReason`, and the type parameter
   of `Menu.RadioGroup.Props` and `ContextMenu.RadioGroup.Props`; their flat names reach them.
+- **Correction (2026-12-27):** a whole component Base UI added after the oldest version the
+  package supports can be wrapped, because it has a subpath of its own: only an app that imports
+  that subpath needs the later Base UI. The package root does not export it, since an app on an
+  older version could not build the root, and the peer range does not change. The first is the
+  Password Field (Base UI 1.10.0), exported as `PasswordFieldPreview`, the name Base UI gives a
+  preview. Its registry item asks for `@base-ui/react` `^1.10.0`.
 
 **2. The styling is one stylesheet in `components.nave`, built when the package is built.**
 `@navecss/base-ui/styles.css` is made by expanding Nave's own atoms through the `@nave`
@@ -148,7 +154,7 @@ generator's output for each subpath, the role atoms expanded through the PostCSS
 follow that release's roster and atoms, and the package's tests hold every item to the package:
 the same DOM, the same rules and the same computed styles.
 
-**What it is.** One shadcn registry item per styled subpath (35 components today; Form styles no part and
+**What it is.** One shadcn registry item per styled subpath (36 components today; Form styles no part and
 has none). Every item is a universal item: each file is a `registry:file` with a plain
 `components/nave/` target, so shadcn's CLI installs it into a project with no Tailwind, no
 `components.json` and no `init`. An item has five files: the entry, the parts, the wrap helper, a

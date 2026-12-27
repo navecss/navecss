@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url'
 import type { MemberTypes, PartTypes, SubpathTypes } from './wrappers/read-types.ts'
 import type { StyledPart } from './wrappers/roster.ts'
 
-import { readSharedTypes } from './wrappers/floor.ts'
+import { readLaterTypes, readSharedTypes } from './wrappers/floor.ts'
 import { styledParts } from './wrappers/roster.ts'
 import { SINGLE_COMPONENT, SUBPATHS, topName } from './wrappers/subpaths.ts'
 
@@ -212,7 +212,8 @@ const generateSubpath = (types: SubpathTypes, used: Set<string>): Map<string, st
   ])
 }
 
-// No directive here either, for the reason given in `generateSubpath`.
+// No directive here either, for the reason given in `generateSubpath`. The subpaths newer than the
+// floor are left out: an app on an older Base UI could not build a root that imports them.
 const rootModule = (): string =>
   `${SUBPATHS.map((subpath) => `export * from './${subpath}/index.ts'`)
     .toSorted((a, b) => a.localeCompare(b))
@@ -225,7 +226,7 @@ const rootModule = (): string =>
 export const generateWrappers = (): Map<string, string> => {
   const used = new Set<string>()
   const files = new Map<string, string>()
-  for (const types of readSharedTypes()) {
+  for (const types of [...readSharedTypes(), ...readLaterTypes()]) {
     for (const [file, text] of generateSubpath(types, used)) {
       files.set(file, text)
     }

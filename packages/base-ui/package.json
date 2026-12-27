@@ -65,6 +65,11 @@
       "import": "./dist/number-field/index.js",
       "default": "./dist/number-field/index.js"
     },
+    "./password-field": {
+      "types": "./dist/password-field/index.d.ts",
+      "import": "./dist/password-field/index.js",
+      "default": "./dist/password-field/index.js"
+    },
     "./field": {
       "types": "./dist/field/index.d.ts",
       "import": "./dist/field/index.js",

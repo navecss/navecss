@@ -30,7 +30,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { SUBPATHS } from './support/subpaths.ts'
+import { LATER_SUBPATH_NAMES, SUBPATHS } from './support/subpaths.ts'
 
 const NAME = 'base-ui'
 const PACKAGE_DIR = path.resolve(import.meta.dirname, '..')
@@ -214,7 +214,10 @@ afterAll(() => {
 describe('every JavaScript entry of the packed @navecss/base-ui', () => {
   it('is found in the export map (control: the list is not empty)', () => {
     expect(javaScriptSubpaths()).toEqual(
-      expect.arrayContaining(['.', ...SUBPATHS.map((subpath) => `./${subpath}`)]),
+      expect.arrayContaining([
+        '.',
+        ...[...SUBPATHS, ...LATER_SUBPATH_NAMES].map((subpath) => `./${subpath}`),
+      ]),
     )
   })
 

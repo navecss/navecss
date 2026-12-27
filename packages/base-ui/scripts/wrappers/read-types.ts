@@ -173,11 +173,14 @@ const partTypes = (
 }
 
 /**
-Reads every v1 subpath of the Base UI the version names.
+Reads the subpaths, by default every one the floor has, of the Base UI the version names.
  */
-export const readBaseUiTypes = (version: BaseUiVersion): SubpathTypes[] => {
+export const readBaseUiTypes = (
+  version: BaseUiVersion,
+  subpaths: readonly string[] = SUBPATHS,
+): SubpathTypes[] => {
   const program = ts.createProgram(
-    SUBPATHS.map((subpath) => declarationEntry(version, subpath)),
+    subpaths.map((subpath) => declarationEntry(version, subpath)),
     {
       jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.ESNext,
@@ -190,7 +193,7 @@ export const readBaseUiTypes = (version: BaseUiVersion): SubpathTypes[] => {
     },
   )
   const checker = program.getTypeChecker()
-  return SUBPATHS.map((subpath) => {
+  return subpaths.map((subpath) => {
     const file = program.getSourceFile(declarationEntry(version, subpath))
     const module = file === undefined ? undefined : checker.getSymbolAtLocation(file)
     if (file === undefined || module === undefined) {

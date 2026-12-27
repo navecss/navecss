@@ -22,7 +22,7 @@ import {
   removeScratchDirectories,
   withAttribute,
 } from '../support/registry/render-prepare.ts'
-import { styledSubpaths } from '../support/registry/styled-subpaths.ts'
+import { isAtFloor, styledSubpaths } from '../support/registry/styled-subpaths.ts'
 import { scenes } from '../support/scenes.ts'
 import { loadBare, loadNave } from '../support/sources.ts'
 import { openProps } from '../support/states.ts'
@@ -30,7 +30,9 @@ import { PACKAGE_DIR } from '../support/stylesheet.ts'
 import { topName } from '../support/subpaths.ts'
 import { tableP } from '../support/table-p.ts'
 
-const styled = styledSubpaths()
+// The components Base UI added after the floor are compared in files of their own, which do not run
+// at the floor.
+const styled = styledSubpaths().filter((subpath) => isAtFloor(subpath))
 const cases = parityCases(styled)
 
 const packageSource = await loadNave()

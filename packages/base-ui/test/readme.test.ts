@@ -346,6 +346,12 @@ describe('AC-base-ui-overlay-completion-39: the README carries each listed item,
     expect(prose).toContain(`\`@navecss/base-ui/${name}\``)
   })
 
+  it('names the Password Field, the Base UI version it needs, and why the package root does not export it', () => {
+    expect(prose).toContain('`@navecss/base-ui/password-field`')
+    expect(hasProseSentenceWith([/`@base-ui\/react` 1\.10 or later/, /copy/])).toBe(true)
+    expect(hasProseSentenceWith([/`@navecss\/base-ui` itself does not export it/])).toBe(true)
+  })
+
   it('has exactly one Combobox example, which puts Input inside InputGroup and never inside the popup', () => {
     expect(comboboxExamples).toHaveLength(1)
     const placements = inputPlacements(comboboxExamples[0]?.body ?? '', 'README.md')

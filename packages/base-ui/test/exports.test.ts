@@ -11,6 +11,7 @@ import { isLeftOut, isLeftOutConstants, LEFT_OUT } from './support/left-out.ts'
 import {
   COMPLETION_SUBPATHS,
   FIRST_RELEASE_SUBPATHS,
+  LATER_SUBPATH_NAMES,
   SINGLE_COMPONENT,
   topName,
 } from './support/subpaths.ts'
@@ -84,14 +85,15 @@ const loadFloor = (subpath: string): Promise<Record<string, unknown>> =>
 const EARLIER_SUBPATHS: readonly string[] = [...FIRST_RELEASE_SUBPATHS, ...COMPLETION_SUBPATHS]
 
 describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-completion-01 and AC-base-ui-bridge-01 for the combined package): the export map mirrors Base UI, and each subpath exports what Base UI does', () => {
-  it('has exactly the package root, the stylesheet, the manifest, the 23 first-release subpaths, the six and the seven', () => {
+  it('has exactly the package root, the stylesheet, the manifest, the 23 first-release subpaths, the six, the seven and the one newer than the floor', () => {
     expect(FIRST_RELEASE_SUBPATHS).toHaveLength(23)
     expect(COMPLETION_SUBPATHS).toHaveLength(6)
     expect(FEEDBACK_SUBPATHS).toHaveLength(7)
-    // 36 component subpaths, plus `.`, `./styles.css` and `./package.json`.
+    // 37 component subpaths, plus `.`, `./styles.css` and `./package.json`.
     expect(EARLIER_SUBPATHS.length + FEEDBACK_SUBPATHS.length).toBe(36)
     const keys = Object.keys(manifest().exports)
-    expect(keys).toHaveLength(39)
+    expect(LATER_SUBPATH_NAMES).toEqual(['password-field'])
+    expect(keys).toHaveLength(40)
     expect(keys.toSorted(byCodeUnit)).toEqual(
       [
         '.',
@@ -111,11 +113,12 @@ describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-compl
         './progress',
         './avatar',
         './separator',
+        './password-field',
       ].toSorted(byCodeUnit),
     )
   })
 
-  it.each([...COMPLETION_SUBPATHS, ...FEEDBACK_SUBPATHS])(
+  it.each([...COMPLETION_SUBPATHS, ...FEEDBACK_SUBPATHS, ...LATER_SUBPATH_NAMES])(
     '%s: the export entry resolves the types, the module and the default to the built subpath',
     (subpath) => {
       expect(manifest().exports[`./${subpath}`]).toEqual({
@@ -126,7 +129,7 @@ describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-compl
     },
   )
 
-  for (const subpath of [...EARLIER_SUBPATHS, ...FEEDBACK_SUBPATHS]) {
+  for (const subpath of [...EARLIER_SUBPATHS, ...FEEDBACK_SUBPATHS, ...LATER_SUBPATH_NAMES]) {
     it(`${subpath}: the runtime exports equal those of @base-ui/react/${subpath}`, async () => {
       const nave = await importDist(`${subpath}/index.js`)
       const base = await loadBase(subpath)
@@ -220,6 +223,16 @@ describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-compl
       const module = await importDist(`${subpath}/index.js`)
       expect(root[top], `${top} is exported from the package root`).toBe(module[top])
     }
+  })
+
+  it('the package root names no component Base UI added after the floor, whose module an app on an older Base UI does not have', async () => {
+    const root = await importDist('index.js')
+    expect(LATER_SUBPATH_NAMES.filter((subpath) => Object.hasOwn(root, topName(subpath)))).toEqual(
+      [],
+    )
+    const text = readDist('index.js')
+    expect(LATER_SUBPATH_NAMES.filter((subpath) => text.includes(subpath))).toEqual([])
+    expect(text).toContain('separator')
   })
 
   it('control: a pass-through deleted from the built module reds the check, naming it', async () => {

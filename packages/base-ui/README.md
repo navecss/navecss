@@ -18,7 +18,7 @@ pnpm add @navecss/base-ui @navecss/tokens @base-ui/react react react-dom
 npm install @navecss/base-ui @navecss/tokens @base-ui/react react react-dom
 ```
 
-It needs `@base-ui/react` 1.3 or later in the 1.x line, React 18 or 19, and `@navecss/tokens`. It does not need `@navecss/core`.
+It needs `@base-ui/react` 1.3 or later in the 1.x line, React 18 or 19, and `@navecss/tokens`. It does not need `@navecss/core`. One component needs a later Base UI: the [Password Field](#password-field) needs 1.10.
 
 The package is ES modules, with no CommonJS build: its JavaScript entry points (`@navecss/base-ui` itself and every component subpath) load through `import`, and also through `require()`, which Node 22.18 supports for ES modules. In TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`; under `node10` the types are not found.
 
@@ -190,14 +190,14 @@ The registry names no versions for the packages a copy depends on, so `add` leav
 
 ## What is styled
 
-| Group      | Subpaths                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overlays   | `@navecss/base-ui/dialog`, `@navecss/base-ui/popover`, `@navecss/base-ui/menu`, `@navecss/base-ui/select`, `@navecss/base-ui/tooltip`, `@navecss/base-ui/alert-dialog`, `@navecss/base-ui/context-menu`, `@navecss/base-ui/menubar`, `@navecss/base-ui/preview-card`, `@navecss/base-ui/combobox`, `@navecss/base-ui/autocomplete`                                                                                                           |
-| Disclosure | `@navecss/base-ui/accordion`, `@navecss/base-ui/collapsible`, `@navecss/base-ui/tabs`                                                                                                                                                                                                                                                                                                                                                        |
-| Controls   | `@navecss/base-ui/button`, `@navecss/base-ui/input`, `@navecss/base-ui/number-field`, `@navecss/base-ui/field`, `@navecss/base-ui/fieldset`, `@navecss/base-ui/form`, `@navecss/base-ui/checkbox`, `@navecss/base-ui/checkbox-group`, `@navecss/base-ui/radio`, `@navecss/base-ui/radio-group`, `@navecss/base-ui/switch`, `@navecss/base-ui/slider`, `@navecss/base-ui/toggle`, `@navecss/base-ui/toggle-group`, `@navecss/base-ui/toolbar` |
-| Feedback   | `@navecss/base-ui/toast`, `@navecss/base-ui/progress`, `@navecss/base-ui/meter`                                                                                                                                                                                                                                                                                                                                                              |
-| Navigation | `@navecss/base-ui/navigation-menu`, `@navecss/base-ui/scroll-area`                                                                                                                                                                                                                                                                                                                                                                           |
-| Display    | `@navecss/base-ui/avatar`, `@navecss/base-ui/separator`                                                                                                                                                                                                                                                                                                                                                                                      |
+| Group      | Subpaths                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overlays   | `@navecss/base-ui/dialog`, `@navecss/base-ui/popover`, `@navecss/base-ui/menu`, `@navecss/base-ui/select`, `@navecss/base-ui/tooltip`, `@navecss/base-ui/alert-dialog`, `@navecss/base-ui/context-menu`, `@navecss/base-ui/menubar`, `@navecss/base-ui/preview-card`, `@navecss/base-ui/combobox`, `@navecss/base-ui/autocomplete`                                                                                                                                              |
+| Disclosure | `@navecss/base-ui/accordion`, `@navecss/base-ui/collapsible`, `@navecss/base-ui/tabs`                                                                                                                                                                                                                                                                                                                                                                                           |
+| Controls   | `@navecss/base-ui/button`, `@navecss/base-ui/input`, `@navecss/base-ui/number-field`, `@navecss/base-ui/password-field`, `@navecss/base-ui/field`, `@navecss/base-ui/fieldset`, `@navecss/base-ui/form`, `@navecss/base-ui/checkbox`, `@navecss/base-ui/checkbox-group`, `@navecss/base-ui/radio`, `@navecss/base-ui/radio-group`, `@navecss/base-ui/switch`, `@navecss/base-ui/slider`, `@navecss/base-ui/toggle`, `@navecss/base-ui/toggle-group`, `@navecss/base-ui/toolbar` |
+| Feedback   | `@navecss/base-ui/toast`, `@navecss/base-ui/progress`, `@navecss/base-ui/meter`                                                                                                                                                                                                                                                                                                                                                                                                 |
+| Navigation | `@navecss/base-ui/navigation-menu`, `@navecss/base-ui/scroll-area`                                                                                                                                                                                                                                                                                                                                                                                                              |
+| Display    | `@navecss/base-ui/avatar`, `@navecss/base-ui/separator`                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 What this package does not paint: no backdrop colour behind a Dialog, no fill on the Slider's range, and Button sizes `md` and `sm` only. Toasts form a plain list, not a stack of cards that fans out, and there is no motion when the Navigation Menu panel closes. It paints an Alert Dialog's backdrop as a scrim and recommends no other scrim value. What it leaves out you can add with a class of your own, as above.
 
@@ -266,6 +266,43 @@ export default function FruitCombobox() {
   )
 }
 ```
+
+### Password Field
+
+Base UI added the Password Field in 1.10.0 as a preview, so its export is named `PasswordFieldPreview`, and Base UI may still change it in a minor release. Nave keeps the name: the prefix swap is the whole change here too. It needs `@base-ui/react` 1.10 or later, and so does a copy of it from the registry. On an older Base UI, importing `@navecss/base-ui/password-field` fails your build; the other components are not affected. For that reason `@navecss/base-ui` itself does not export it: import it from its own subpath.
+
+```tsx
+import { Field } from '@navecss/base-ui/field'
+import { PasswordFieldPreview as PasswordField } from '@navecss/base-ui/password-field'
+
+export default function PasswordInput() {
+  return (
+    <Field.Root name="password">
+      <Field.Label>Password</Field.Label>
+      <PasswordField.Root>
+        <PasswordField.Group>
+          <PasswordField.Input />
+          <PasswordField.Toggle aria-label="Show password">
+            <PasswordField.ToggleIndicator match="off">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor">
+                <path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5Z" />
+                <circle cx="8" cy="8" r="2" />
+              </svg>
+            </PasswordField.ToggleIndicator>
+            <PasswordField.ToggleIndicator match="on">
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor">
+                <path d="M1 8s3-5 7-5 7 5 7 5-3 5-7 5-7-5-7-5ZM2 14 14 2" />
+              </svg>
+            </PasswordField.ToggleIndicator>
+          </PasswordField.Toggle>
+        </PasswordField.Group>
+      </PasswordField.Root>
+    </Field.Root>
+  )
+}
+```
+
+The field looks like Nave's Number Field: the border is on `PasswordField.Group`, so keep the input directly inside it. The toggle is as wide as an icon, so give it an icon and put its name in `aria-label`. Base UI marks the toggle as pressed while the password shows, so keep the same name in both states.
 
 A right-to-left app needs both `dir="rtl"` on `<html>` (or on the element you pass as a Portal's `container`) and Base UI's `DirectionProvider`, imported from `@base-ui/react/direction-provider`, with the same direction. With only one of them, a popup that opens on the `inline-start` or `inline-end` side shows its arrow pointing away from what opened it.
 
