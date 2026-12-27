@@ -78,12 +78,14 @@ layout, never with an `@import` in your CSS: Next.js can move that `@import` abo
 has the recipe for the App Router and the Pages Router.
 
 The plugin also writes Nave's order statement into each stylesheet with an `@layer` rule that names
-one of Nave's layers, just before the first such rule, as `@navecss/core/postcss` does. Nave's
-order then holds even where one of those stylesheets loads first. If that rule is a list, your own
-top-level layers in it keep their places among Nave's. A list that by itself puts all seven of
-Nave's layers in order is left as it is. To keep an order of your own, write such a list in a
-stylesheet that holds nothing else, and import that before everything, `@navecss/core/layers`
-included.
+one of Nave's layers, just before the first such rule or the outermost rule around it, as
+`@navecss/core/postcss` does. Nave's order then holds even where one of those stylesheets loads
+first. If that rule is a list with no rule around it, your own top-level layers in it keep their
+places among Nave's. A layer of your own first named inside that outermost rule, such as an
+`@media`, comes after Nave's, in a list too: to keep it ahead, declare it above that rule. A list
+that by itself puts all seven of Nave's layers in order is left as it is. To keep an order of your
+own, write such a list in a stylesheet that holds nothing else, and import that before everything,
+`@navecss/core/layers` included.
 
 Some things are left to you: a layer that `@import './x.css' layer(overrides)` brings in, since an
 `@import` alone gets no statement; another site's stylesheet that you `@import`; layers that a

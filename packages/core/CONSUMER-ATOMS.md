@@ -98,7 +98,8 @@ the atoms themselves in the file you name.
 ## Using consumer atoms
 
 Like the rest of your component CSS, the rule goes in `@layer components.consumer`,
-and the directive expands inside it:
+and the directive expands inside it. The outputs on this page are the PostCSS plugin's: each
+opens with the layer order statement, which the Vite plugin does not write.
 
 ```css
 /* button.module.css */

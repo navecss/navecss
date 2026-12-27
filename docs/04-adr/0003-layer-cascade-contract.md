@@ -271,10 +271,12 @@ consumer's that declares a layer.
   the top, but immediately before the first top-level rule that registers such a name or holds one
   that does. A name registered above that rule stays ahead. When that rule is a list, the consumer's
   own top-level names in it are written into the statement, each in its place among Nave's, and a list
-  that by itself puts all seven in order gets nothing. Two arrangements do move. A consumer's layer
-  placed between two of Nave's by separate rules, not by a list, now comes after `overrides`. A
-  consumer's name directly under a parent, such as `components.card`, now comes after Nave's own
-  names there, even where a list puts it first. The
+  that by itself puts all seven in order gets nothing. Three arrangements do move. A consumer's
+  layer placed between two of Nave's by separate rules, or by a list that is not that first rule,
+  now comes after `overrides`. So does one first named inside an outer rule, such as an `@media`,
+  that also holds the first of Nave's names, in a list or in blocks, because the statement goes
+  ahead of the outer rule. A consumer's name directly under a parent, such as `components.card`, now
+  comes after Nave's own names there, even where a list puts it first. The
   second ground, that it rewrites the consumer's bytes, is still true, and is accepted: it adds one
   statement, and wraps, moves and removes nothing. The first alternative below, a wrapper, stays
   rejected, because it changes which layer a rule is in. An inline statement from `withNave()` and

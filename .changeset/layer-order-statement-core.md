@@ -12,10 +12,13 @@ What you may notice:
 
 - Each such stylesheet grows by about 85 to 105 bytes before compression, so a snapshot of your
   built CSS changes.
-- A layer of your own keeps its place ahead of Nave's in the same stylesheet, and its place in a
-  list such as `@layer reset, vendor, atomic;`. If you placed one between Nave's with separate
-  rules and no list, it now comes after `overrides`. One directly inside `components` or `tokens`,
-  such as `components.card`, now comes after Nave's own there. The README says how to write the whole order
+- A layer of your own keeps its place ahead of Nave's or between them in two cases: it is declared
+  above the statement, or the statement goes just before a list that names it, such as
+  `@layer reset, vendor, atomic;`. If you placed one between Nave's another way, it now comes after
+  `overrides`. So does one first named inside a rule such as `@media` that also holds the first
+  `@layer` rule for one of Nave's, in a list too: the statement goes before that outer rule, so
+  declare your layer above it. One directly inside `components` or `tokens`, such as
+  `components.card`, now comes after Nave's own there. The README says how to write the whole order
   yourself.
 - If you use Tailwind CSS 4, list Nave's plugin before Tailwind's, open the stylesheet that imports
   Tailwind with the whole order, and import it first. List Nave's plugin after any other plugin that

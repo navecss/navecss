@@ -1124,9 +1124,12 @@ option for it.
   layer of another name. In a style rule it needs a block: browsers drop `@layer overrides;` there.
   Every other stylesheet gets none.
 - **Where.** Just before the first such rule, or before the outermost rule around it. Your
-  `@import`s stay first, and a layer of your own declared above that rule stays ahead of Nave's.
-- **If that rule is a list,** your own top-level layers in it keep their place among Nave's. Ahead of
-  `@layer reset, vendor, atomic;` it writes
+  `@import`s stay first, and a layer of your own declared above the statement stays ahead of
+  Nave's. One first named inside that outermost rule comes after Nave's, in a list too: with
+  `@media print { @layer vendor, components.consumer; }`, `vendor` comes after `overrides`. Declare
+  it above the outermost rule, or write the whole order as shown below.
+- **If that rule is a list with no rule around it,** your own top-level layers in it keep their
+  place among Nave's. Ahead of `@layer reset, vendor, atomic;` it writes
   `@layer tokens.defaults, tokens.presets, reset, vendor, atomic, components.nave, components.consumer, overrides;`.
   A layer of yours directly inside `tokens` or `components`, such as `components.card`, comes after
   Nave's own there. A list that by itself puts all seven in Nave's order gets nothing, whatever else

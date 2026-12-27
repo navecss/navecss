@@ -80,10 +80,11 @@ function namesFor(list: string): string[] {
   const names = partsOf(list).flatMap((part) => {
     const name = naveNameOf(layerNames(part)?.[0] ?? [])
     if (name === undefined)
+      // Whitespace tokens, not the text's edges: an escaped space ends the name `a\ `.
       return part
+        .filter((token) => token.type !== 'whitespace-token')
         .map((token) => token.raw)
         .join('')
-        .trim()
     const last = rest.findLastIndex((each) => each === name || each.startsWith(`${name}.`))
     return rest.splice(0, last + 1)
   })

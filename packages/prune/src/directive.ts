@@ -31,18 +31,25 @@ export interface Expansion {
   readonly orderWarnings: readonly DirectiveFinding[]
 }
 
-const HEX_ESCAPE = String.raw`\\([\da-f]{1,6})(?:\r\n|\s)?`
-const NAME = new RegExp(String.raw`^(?:${HEX_ESCAPE}|\\[^\n\da-f]|[\w\-\u{80}-\u{10ffff}])+`, 'iu')
+// As core's tokenizer reads CSS: only these five characters and CRLF end a hex escape, and only these
+// characters past ASCII belong to a name (U+0000 reads as U+FFFD, so it is one of them).
+const HEX_ESCAPE = String.raw`\\([\da-f]{1,6})(?:\r\n|[\t\n\f\r ])?`
+const NON_ASCII = String.raw`\0\xb7\xc0-\xd6\xd8-\xf6\xf8-\u{37d}\u{37f}-\u{1fff}\u{200c}-\u{200d}\u{203f}-\u{2040}\u{2070}-\u{218f}\u{2c00}-\u{2fef}\u{3001}-\u{d7ff}\u{d800}-\u{dfff}\u{f900}-\u{fdcf}\u{fdf0}-\u{fffd}\u{10000}-\u{10ffff}`
+const NAME = new RegExp(
+  String.raw`^(?:${HEX_ESCAPE}|\\[^\n\f\r\da-f]|\\$|[\w\-${NON_ASCII}])+`,
+  'iu',
+)
 const ESCAPE = new RegExp(String.raw`${HEX_ESCAPE}|\\(.)`, 'giu')
 
 /**
- * The name of an at-rule in lower case, its escapes read as core reads them. PostCSS cuts a name at
- * a backslash and leaves the rest in the params (`@n\61ve flex` is named `n`).
+ * The name of an at-rule in lower case, read as core reads it. PostCSS cuts a name at a backslash
+ * and leaves the rest in the params (`@n\61ve flex` is named `n`), and keeps punctuation that ends a
+ * name in CSS (`@nave.flex` is named `nave.flex`).
  */
 function nameOf({ name, params, raws }: postcss.AtRule): string {
-  if (raws.afterName !== '' || !params.startsWith('\\')) return name.toLowerCase()
-  const [written = name] = NAME.exec(`${name}${params}`) ?? []
-  return written
+  const isCut = raws.afterName === '' && params.startsWith('\\')
+  const [read = ''] = NAME.exec(isCut ? `${name}${params}` : name) ?? []
+  return read
     .replaceAll(ESCAPE, (_escape, hex: string | undefined, character: string) =>
       hex === undefined ? character : characterOf(Number.parseInt(hex, 16)),
     )
