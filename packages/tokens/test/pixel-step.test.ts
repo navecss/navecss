@@ -8,7 +8,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-import { build } from '../src/facade.ts'
+import { build, validate } from '../src/facade.ts'
+import { inWholePixels } from '../src/pixel-step.ts'
 import { buildBudget } from './helpers/build-budget.ts'
 import { rootDeclarations } from './helpers/built-css.ts'
 import { registerScratchCleanup, scratchDir } from './helpers/scratch-dir.ts'
@@ -203,3 +204,105 @@ describe(
     })
   },
 )
+
+const VENDOR = { 'com.example.note': true }
+
+/**
+ * A source with `extensions` at one place: a group, the document root, or a token.
+ */
+const placed = (
+  at: 'group' | 'root' | 'token',
+  extensions: Record<string, unknown>,
+): SourceTree => {
+  const tree = sourceWith({ probe: { $type: 'dimension', $value: rem(0.25) } })
+  const gauge = tree.gauge as SourceTree
+  const nodes = { group: gauge, root: tree, token: gauge.probe as SourceTree }
+  const target = nodes[at]
+  target.$extensions = { ...(target.$extensions as object | undefined), ...extensions }
+  return tree
+}
+
+const MISPLACED = [
+  ['the key on a group', placed('group', { [KEY]: 1 }), '"gauge"'],
+  ['the key on the document root', placed('root', { [KEY]: 1 }), 'the document root'],
+  ['a misspelt key on a token', placed('token', { 'dev.navecss.pixelstep': 1 }), '"gauge.probe"'],
+  ['an unknown key on a group', placed('group', { 'dev.navecss.other': 1 }), '"gauge"'],
+] as const
+
+describe(
+  "AC-scaling-lengths-13 covers: R9 (a key of Nave's that would be ignored stops the build)",
+  { timeout: buildBudget(1) },
+  () => {
+    it.each(MISPLACED)('refuses %s, naming the node', async (_case, tree, node) => {
+      const { file, outDir } = written(tree)
+      const refusal = build({ outDir, seed: SEED, source: file })
+
+      await expect(refusal).rejects.toThrow(node)
+      expect(existsSync(outDir)).toBe(false)
+    })
+
+    it.each(MISPLACED)('stops the command on %s, with no file written', (_case, tree, node) => {
+      const { file, outDir } = written(tree)
+      const run = spawnSync(
+        process.execPath,
+        [BIN, 'build', `--seed=${SEED}`, `--source=${file}`, `--out=${outDir}`],
+        {
+          cwd: path.dirname(file),
+          encoding: 'utf8',
+          killSignal: 'SIGKILL',
+          timeout: buildBudget(1),
+        },
+      )
+
+      expect(run.status).toBe(1)
+      expect(run.stderr).toContain(node)
+      expect(existsSync(outDir)).toBe(false)
+    })
+
+    it.each(MISPLACED)('fails validation on %s', async (_case, tree, node) => {
+      const { file } = written(tree)
+
+      await expect(validate({ source: file })).rejects.toThrow(node)
+    })
+
+    it("builds a source with Nave's two document keys on its root (control)", async () => {
+      const tree = sourceWith({ probe: { $type: 'dimension', $value: rem(0.25) } })
+      tree.$extensions = { 'dev.navecss.format': {}, 'dev.navecss.theming': {} }
+
+      const declared = await declaredFrom(tree)
+
+      expect(declared.get('--nave-gauge-probe')).toBe('0.25rem')
+    })
+
+    it("builds with another vendor's key on a token, a group and the root (control)", async () => {
+      for (const at of ['token', 'group', 'root'] as const) {
+        const declared = await declaredFrom(placed(at, VENDOR))
+
+        expect(declared.get('--nave-gauge-probe')).toBe('0.25rem')
+      }
+    })
+  },
+)
+
+describe('AC-scaling-lengths-13 covers: R9 (which rem spellings a pixel step reads)', () => {
+  it.each(['1rem', '16rem', '0.25rem', '.5rem', '01.50rem'])('reads %s', (value) => {
+    expect(inWholePixels('a', value, 1)).toContain(value)
+  })
+
+  it.each([
+    'rem',
+    '.rem',
+    '1.rem',
+    '1..5rem',
+    '1.5.5rem',
+    '-1rem',
+    '1e-7rem',
+    ' 1rem',
+    '1rem ',
+    '1px',
+    '0rem',
+    '0.0rem',
+  ])('refuses %j', (value) => {
+    expect(() => inWholePixels('a', value, 1)).toThrow(/needs a rem value above 0/)
+  })
+})

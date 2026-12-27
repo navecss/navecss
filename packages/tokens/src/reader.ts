@@ -8,6 +8,8 @@
  * group's. References come in the format's two forms, whole-value `{a.b.c}` aliases and
  * `$ref` JSON Pointers (`json-pointer.ts`), both resolved transitively with cycle detection; a
  * reference embedded inside a larger string is a hard error rather than a partial substitution.
+ * `$extensions` is read for Nave's own keys alone, and one the build would ignore is refused
+ * (`pixel-step.ts`).
  *
  * **One accepted shape, and the refusal is collected.** Which shapes this reader reads, and
  * what it refuses, live in `dtcg-shape.ts`; every value it does read renders to its CSS string
@@ -32,7 +34,7 @@ import { classifyMalformed, formatUnreadableNodesRefusal } from './dtcg-malforme
 import { classifyDraftShape, refuseTypeReason } from './dtcg-shape.ts'
 import { DtcgShapeRefusal } from './errors.ts'
 import { refuseBothReferenceForms } from './json-pointer.ts'
-import { readPixelStep } from './pixel-step.ts'
+import { readPixelStep, refuseIgnoredKeys } from './pixel-step.ts'
 import { assertRecognisedDollarKey } from './reserved-keys.ts'
 import { type ResolveContext, resolveValue } from './resolve-value.ts'
 import { nameFromPath } from './token-name.ts'
@@ -158,6 +160,7 @@ function collectRawTokens(
   }
 
   const token = readTokenNode(node, path, inheritedType)
+  refuseIgnoredKeys(node.$extensions, path, token !== undefined)
   if (token !== undefined) {
     out.push(token)
     return

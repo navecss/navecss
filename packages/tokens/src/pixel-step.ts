@@ -5,12 +5,42 @@
  */
 const PIXEL_STEP_KEY = 'dev.navecss.pixelStep'
 
-const REM = /^(\d*\.?\d+)rem$/
+/**
+ * The `$extensions` namespace that is Nave's own, and the keys in it the build reads elsewhere
+ * than on a token.
+ */
+const NAMESPACE = 'dev.navecss.'
+const DOCUMENT_KEYS = new Set(['dev.navecss.format', 'dev.navecss.theming'])
+
+const REM = /^(\d+(?:\.\d+)?|\.\d+)rem$/
 
 /**
 The root font size a floor in px is written for: the one browsers start from.
  */
 const ROOT_PX = 16
+
+/**
+ * Refuses a key in Nave's namespace that the build would ignore: the pixel step anywhere but on a
+ * token, and any key it does not know. A misplaced or misspelt step would otherwise build a length
+ * with no floor. Other vendors' keys pass.
+ */
+export function refuseIgnoredKeys(
+  extensions: unknown,
+  path: readonly string[],
+  isToken: boolean,
+): void {
+  const ignored = Object.keys(extensions ?? {}).find(
+    (key) =>
+      key.startsWith(NAMESPACE) && !DOCUMENT_KEYS.has(key) && !(isToken && key === PIXEL_STEP_KEY),
+  )
+  if (ignored === undefined) return
+  const at = path.length === 0 ? 'the document root' : `"${path.join('.')}"`
+  throw new TypeError(
+    `DTCG 2025.10 reader: ${at} has "${ignored}" under $extensions, which the build would ` +
+      `ignore there. "${PIXEL_STEP_KEY}" goes on a token, and no other key starting with ` +
+      `"${NAMESPACE}" is one you can add`,
+  )
+}
 
 /**
  * What a token node's `$extensions` holds under the pixel step's key, unchecked, or `undefined`
