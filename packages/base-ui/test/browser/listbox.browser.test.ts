@@ -153,6 +153,32 @@ describe('the Listbox in a browser', () => {
     }
   })
 
+  it('keeps its height when an item with an icon is selected', async () => {
+    page?.dispose()
+    const icon = h('svg', { height: 16, viewBox: '0 0 16 16', width: 16 })
+    page = mount(
+      h(
+        Listbox.Root,
+        { multiple: true },
+        h(
+          Listbox.List,
+          { 'data-testid': 'list' },
+          h(
+            Listbox.Item,
+            { 'data-testid': 'item', value: 'a' },
+            'A',
+            h(Listbox.ItemIndicator, {}, icon),
+          ),
+        ),
+      ),
+    )
+    const [list, item] = [await found('list'), await found('item')]
+    const height = list.getBoundingClientRect().height
+    await userEvent.click(item)
+    await settled(() => item.querySelector('svg') ?? undefined)
+    expect(list.getBoundingClientRect().height).toBe(height)
+  })
+
   it('stacks its items, and lays them in a row when it is horizontal', async () => {
     await show()
     const stacked = { first: await boxOf('apple'), second: await boxOf('banana') }

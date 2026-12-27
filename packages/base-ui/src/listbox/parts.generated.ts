@@ -28,7 +28,7 @@ export declare namespace Item {
   export type State = Base.Item.State
   export type Props = Base.Item.Props
 }
-export const ItemIndicator: typeof Base.ItemIndicator = /*#__PURE__*/ (() => Base.ItemIndicator)()
+export const ItemIndicator: typeof Base.ItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.ItemIndicator, 'nave-base-ui-select-icon'))()
 export declare namespace ItemIndicator {
   export type State = Base.ItemIndicator.State
   export type Props = Base.ItemIndicator.Props

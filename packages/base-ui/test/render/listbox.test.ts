@@ -32,10 +32,18 @@ const TOP = 'ListboxPreview'
 const CLASSES: Readonly<Record<string, readonly string[]>> = {
   [`${TOP}.GroupLabel`]: ['nave-base-ui-group-label'],
   [`${TOP}.Item`]: ['nave-base-ui-item', 'nave-base-ui-item-highlight'],
+  [`${TOP}.ItemIndicator`]: ['nave-base-ui-select-icon'],
   [`${TOP}.Label`]: ['nave-base-ui-label'],
   [`${TOP}.List`]: ['nave-base-ui-listbox'],
 }
 const STYLED = Object.keys(CLASSES)
+
+const NOTHING_SELECTED = 'with nothing selected'
+/**
+The parts a state renders: an item that is not selected has no indicator.
+ */
+const styledIn = (state: string): string[] =>
+  STYLED.filter((part) => state !== NOTHING_SELECTED || part !== `${TOP}.ItemIndicator`)
 
 const listOf = (source: Source, props: Record<string, Props> = {}): ReactElement => {
   const scene = scenes.listbox
@@ -45,8 +53,7 @@ const listOf = (source: Source, props: Record<string, Props> = {}): ReactElement
 
 const STATES: Readonly<Record<string, (source: Source) => ReactElement>> = {
   'at rest': (source) => listOf(source),
-  'with nothing selected': (source) =>
-    listOf(source, { [`${TOP}.Root`]: { defaultValue: undefined } }),
+  [NOTHING_SELECTED]: (source) => listOf(source, { [`${TOP}.Root`]: { defaultValue: undefined } }),
   disabled: (source) => listOf(source, { [`${TOP}.Root`]: { disabled: true } }),
   'with its items disabled': (source) => listOf(source, { [`${TOP}.Item`]: { disabled: true } }),
   horizontal: (source) => listOf(source, { [`${TOP}.Root`]: { orientation: 'horizontal' } }),
@@ -62,8 +69,8 @@ const only = (part: string): HTMLElement => {
   return element
 }
 
-const classesByPart = (): Record<string, string[]> =>
-  Object.fromEntries(STYLED.map((part) => [part, naveClassesOf(only(part))]))
+const classesOf = (parts: readonly string[]): Record<string, string[]> =>
+  Object.fromEntries(parts.map((part) => [part, naveClassesOf(only(part))]))
 
 const classOfState = ({ disabled }: { disabled?: boolean }): string =>
   disabled === true ? 'off' : 'on'
@@ -77,13 +84,16 @@ describe.runIf(isAtFloor)('at the floor, which has no Listbox', () => {
 
 describe.skipIf(isAtFloor)('the Listbox through the wrapper', () => {
   for (const [state, build] of Object.entries(STATES)) {
-    it(`${state}: renders Base UI's document, with Nave's classes on the label, the list, the group label and the item`, async () => {
+    it(`${state}: renders Base UI's document, with Nave's classes on the parts it styles`, async () => {
       await render(build(bare))
       const expected = describeDocument()
       await render(build(nave))
       expect(parityViolations(expected, describeDocument())).toEqual([])
       expect(expected.length).toBeGreaterThan(4)
-      expect(classesByPart()).toEqual(CLASSES)
+      const styled = styledIn(state)
+      expect(classesOf(styled)).toEqual(
+        Object.fromEntries(styled.map((part) => [part, CLASSES[part]])),
+      )
       expect(naveClassesOf(only(`${TOP}.Group`))).toEqual([])
     })
   }
@@ -102,14 +112,11 @@ describe.skipIf(isAtFloor)('the Listbox through the wrapper', () => {
     },
   )
 
-  it.each([...STYLED, `${TOP}.Group`, `${TOP}.ItemIndicator`])(
-    '%s forwards its ref',
-    async (part) => {
-      const ref = createRef<HTMLElement>()
-      await render(listOf(nave, { [part]: { ref } }))
-      expect(ref.current).toBe(only(part))
-    },
-  )
+  it.each([...STYLED, `${TOP}.Group`])('%s forwards its ref', async (part) => {
+    const ref = createRef<HTMLElement>()
+    await render(listOf(nave, { [part]: { ref } }))
+    expect(ref.current).toBe(only(part))
+  })
 
   it('selects the item that is clicked, and shows its indicator', async () => {
     await render(listOf(nave, { [`${TOP}.Root`]: { defaultValue: undefined } }))

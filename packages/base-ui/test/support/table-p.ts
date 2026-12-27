@@ -199,6 +199,7 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
   Object.entries({
     'Listbox.GroupLabel': ['group-label'],
     'Listbox.Item': ['item', 'item-highlight'],
+    'Listbox.ItemIndicator': ['select-icon'],
     'Listbox.Label': ['label'],
     'Listbox.List': ['listbox'],
     'PasswordField.Group': ['number-field-group'],

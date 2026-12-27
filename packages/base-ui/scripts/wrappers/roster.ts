@@ -100,6 +100,8 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'NumberField.Group': atoms('baseUiNumberFieldGroup'),
   'ListboxPreview.GroupLabel': atoms('baseUiGroupLabel'),
   'ListboxPreview.Item': item,
+  // An inline icon would make the row of a selected item taller than the others.
+  'ListboxPreview.ItemIndicator': atoms('baseUiSelectIcon'),
   'ListboxPreview.Label': atoms('baseUiLabel'),
   'ListboxPreview.List': atoms('baseUiListbox'),
   'NumberField.Increment': atoms('baseUiNumberFieldStepper'),
