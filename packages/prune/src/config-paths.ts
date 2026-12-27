@@ -1,8 +1,10 @@
 /**
  * Where the project's config sends an import: the `paths` and `baseUrl` its `extends` chain leaves
- * in effect, matched the way Next.js's bundlers match them. The resolver is not given the config,
- * since it would also apply options Next.js does not read (`customConditions`, `moduleSuffixes`,
- * `rootDirs`, `references`) and resolve to a file no build bundles.
+ * in effect, matched as Next.js's bundlers match them. The two differ in places. A package
+ * `extends` they take to different files is read both ways; elsewhere one of them is followed, and
+ * the code says which. The resolver is not given the config, since it would also apply options
+ * Next.js does not read (`customConditions`, `moduleSuffixes`, `rootDirs`, `references`) and
+ * resolve to a file no build bundles.
  */
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
