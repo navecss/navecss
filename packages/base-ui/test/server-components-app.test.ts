@@ -10,7 +10,7 @@ import { ROUTES } from '../scripts/server-components/read.ts'
 
 const PRIMARY = '<button type="button" data-nave-variant="primary">Open</button>'
 const ACCORDION = '<div class="nave-base-ui-accordion-root"></div>'
-const VERSIONS = { next: '16.4.2', react: '19.3.1' }
+const VERSIONS = { next: '16.5.3', react: '19.3.1' }
 
 const made: string[] = []
 
@@ -105,7 +105,7 @@ describe('AC-base-ui-bridge-53: the release-time check writes its app and judges
     }
     expect(manifest.dependencies).toMatchObject({
       '@navecss/base-ui': 'file:/tmp/package.tgz',
-      next: '16.4.2',
+      next: '16.5.3',
       react: '19.3.1',
       'react-dom': '19.3.1',
     })
