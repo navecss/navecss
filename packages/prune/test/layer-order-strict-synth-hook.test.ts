@@ -1,7 +1,7 @@
 /* eslint-disable unicorn/consistent-function-scoping -- table-driven and mutant checks that read better whole */
 /**
  * The build check under `uncheckedLayerOrder: 'error'` on the paths where the check reads nothing
- * and says nothing today: a build that wrote no manifest file of the project's own while its App
+ * from a page: a build that wrote no manifest file of the project's own while its App
  * Router has a page, a build with no record from the PostCSS plugin and no atom, and
  * `experimental.inlineCss`. Each is run on a synthetic build with every channel recorded, in both
  * bundlers' key shapes.
@@ -20,6 +20,7 @@ import {
   nextNoManifestStop,
   nextSomeLayersStop,
 } from '../src/layer-order-stops.ts'
+import { nextNoManifest } from '../src/layer-order-texts.ts'
 import { NO_RECORD, stopLine } from '../src/texts.ts'
 import {
   CONSUMER_FILE,
@@ -32,6 +33,9 @@ import {
   SHAPES,
   writeBuildFile,
 } from './helpers/layer-order-next.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
+import { noPageManifestRows } from './helpers/layer-order-signs-copies.ts'
+import { signDifferences, signRecordOf } from './helpers/layer-order-signs.ts'
 import {
   BUILT_INS,
   builtOf,
@@ -49,6 +53,7 @@ import {
   runRecorded,
   stoppedWith,
   STRICT,
+  warnedWith,
   warningsOf,
 } from './helpers/layer-order-strict-synth.ts'
 import { pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
@@ -56,6 +61,7 @@ import { ATOMIC_CSS } from './helpers/project.ts'
 import { settle } from './helpers/wrapper-config.ts'
 
 registerIsolation()
+registerParity()
 
 const FILES = {
   a: undefined,
@@ -107,7 +113,7 @@ describe.each(SHAPES)('%s keys', (shape) => {
 
     describe.each(NO_MANIFEST)('%s', (_doctoring, doctor) => {
       it.each(ROWS)(
-        'AC-layer-order-strict-16: row $id, with the opt-in the copy ends as the row says, and with the default it resolves with nothing printed',
+        'AC-layer-order-strict-16: row $id, with the opt-in the copy ends as the row says, and with the default it warns when the build left a record',
         async ({ id, config, isStopped }) => {
           const project = await copyOf(id, shape)
           doctor(project)
@@ -117,9 +123,11 @@ describe.each(SHAPES)('%s keys', (shape) => {
             isStopped ? stoppedWith([nextNoManifestStop(NEXT_VERSION)]) : EMPTY,
           )
           expect(errorsOf(recorded).join('')).not.toMatch(/\d+ App Router routes?:/u)
-          expect(await runRecorded(project, config)).toEqual(EMPTY)
+          // Only row a's build has a record and atoms: without either, the default runs no check.
+          const byDefault = id === 'a' ? warnedWith([nextNoManifest(NEXT_VERSION)]) : EMPTY
+          expect(await runRecorded(project, config)).toEqual(byDefault)
           expect(await runRecorded(project, { ...config, uncheckedLayerOrder: 'warn' })).toEqual(
-            EMPTY,
+            byDefault,
           )
         },
       )
@@ -138,6 +146,16 @@ describe.each(SHAPES)('%s keys', (shape) => {
 
         expect(recorded).toEqual(stoppedWith([nextNoManifestStop(NEXT_VERSION)]))
       })
+    })
+
+    it('AC-layer-order-strict-16: default control, with a record each copy with a page warns once and each other prints nothing, with atoms and with none', async () => {
+      const rows = Object.values(noPageManifestRows()).flat()
+      const warned = rows.filter(
+        (row) => signRecordOf(row, 'warn').calls.at(-1)?.text === nextNoManifest(NEXT_VERSION),
+      )
+
+      expect(warned.length).toBeGreaterThan(0)
+      expect(await signDifferences(rows, undefined, ['warn'])).toEqual({})
     })
 
     it('AC-layer-order-strict-16: the stop is printed whether or not the CSS holds atoms', async () => {

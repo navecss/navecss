@@ -331,16 +331,16 @@ const CHECK_FACTS: readonly Fact[] = [
     drop: 'A route that uses no Nave CSS and imports one this way is\n  named too, since the build cannot tell that it registers none. ',
   },
   {
-    name: 'a file in which Next.js lists routes’ stylesheets that the build cannot read: none of its routes is checked whatever CSS they use, one warning names each file and asks for a report with the Next.js version',
+    name: 'a file in which Next.js lists pages’ stylesheets from which the build reads no route: none of its routes is checked whatever CSS they use, one warning names each file and asks for a report with the Next.js version',
     isPresent: (section) =>
       hasBlock(
         section,
-        "cannot read one of the files in which next.js lists routes' stylesheets",
+        "can read no route from one of the files in which next.js lists app router pages' stylesheets",
         'checks none of the routes in that file, whatever css they use',
         'warns once, naming each such file',
         'report it with your next.js version',
       ),
-    drop: "If the build cannot read one of the files in which Next.js lists routes' stylesheets, it checks\nnone of the routes in that file, whatever CSS they use, and warns once, naming each such file and\nasking you to report it with your Next.js version.",
+    drop: "If the build can read no route from one of the files in which Next.js lists App Router pages'\nstylesheets, it checks none of the routes in that file, whatever CSS they use, and warns once,\nnaming each such file and asking you to report it with your Next.js version.",
   },
   {
     name: 'if no App Router route registers all seven while the build holds Nave’s atoms, it warns once: expected when only the Pages Router loads Nave’s CSS, otherwise the order could not be read for this version',
@@ -355,10 +355,10 @@ const CHECK_FACTS: readonly Fact[] = [
     drop: "If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.\nThat is expected, with nothing to report, when only the Pages Router loads Nave's CSS and the App\nRouter routes use none of it; otherwise the order could not be read for this version of Next.js. ",
   },
   {
-    name: 'a build with no App Router route of its own prints nothing',
+    name: 'a build with no App Router page of its own prints nothing',
     isPresent: (section) =>
-      hasBlock(section, 'a build with no app router route of its own prints nothing'),
-    drop: 'A\nbuild with no App Router route of its own prints nothing.',
+      hasBlock(section, 'a build with no app router page of its own prints nothing'),
+    drop: 'A\nbuild with no App Router page of its own prints nothing, even when its App Router holds route\nhandlers.',
   },
   {
     name: 'a measured-on sentence for Next.js, Turbopack and webpack',

@@ -19,6 +19,7 @@ const COPIED = [
   'hook',
   'layer-order',
   'layer-order-manifest-data',
+  'layer-order-manifest-lists',
   'layer-order-manifests',
   'layer-order-placement',
   'layer-order-texts',

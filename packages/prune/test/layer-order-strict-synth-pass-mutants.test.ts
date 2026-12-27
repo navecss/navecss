@@ -10,6 +10,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type { KeyShape } from './helpers/layer-order-next.ts'
 import type { Mutations, StrictVariant } from './layer-order-strict-synth-variant.ts'
 
+import { registerParity } from './helpers/layer-order-parity.ts'
 import {
   buildRow,
   EMPTY,
@@ -23,6 +24,7 @@ import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadStrictVariant, removeStrictVariants } from './layer-order-strict-synth-variant.ts'
 
 registerIsolation()
+registerParity()
 
 afterAll(removeStrictVariants)
 

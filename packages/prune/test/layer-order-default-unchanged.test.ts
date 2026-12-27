@@ -19,13 +19,15 @@ import { checkBuild } from '../src/hook.ts'
 import { BASE_BUILDS, BASE_VALUES, recordOfBuild } from './helpers/layer-order-base-builds.ts'
 import { DESCRIBED } from './helpers/layer-order-base-described.ts'
 import { hasOtherSheet, inventory } from './helpers/layer-order-base-inventory.ts'
-import { SHAPES } from './helpers/layer-order-next.ts'
+import { OPTIONS, SHAPES } from './helpers/layer-order-next.ts'
+import { comparisonOf, countCompared, registerParity } from './helpers/layer-order-parity.ts'
 import { ownManifests } from './helpers/layer-order-strict-synth-builds.ts'
 import { buildRow, rowOf } from './helpers/layer-order-strict-synth.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadStrictVariant, removeStrictVariants } from './layer-order-strict-synth-variant.ts'
 
 registerIsolation()
+registerParity()
 
 afterAll(removeStrictVariants)
 
@@ -61,12 +63,34 @@ const RECORDS = Object.entries(BASE_BUILDS).flatMap(([name, build]) =>
 )
 
 /**
+ * The one text of these builds that changed after the release before: the warning that names the
+ * files the check could take no route from, which now covers more than a file it could not read. Its
+ * stop said so already.
+ */
+const REWORDED = [
+  'that the build could not read: ',
+  'from which the build could read no route: ',
+] as const
+
+/**
+ * What the build prints: the record, with that one warning in its present words.
+ */
+function expectedOf(key: string): Recorded {
+  const base = BASE.builds[key]!
+  if (!key.startsWith('a manifest that cannot be read | ') || !key.endsWith(' | default')) {
+    return base
+  }
+  const calls = base.calls.map((call) => ({ ...call, text: call.text.replace(...REWORDED) }))
+  return { ...base, calls }
+}
+
+/**
  * The keys of the records that `run` gives another output for.
  */
 async function changedBy(run: typeof checkBuild): Promise<string[]> {
   const changed: string[] = []
   for (const { key, record } of RECORDS) {
-    if (JSON.stringify(await record(run)) !== JSON.stringify(BASE.builds[key])) changed.push(key)
+    if (JSON.stringify(await record(run)) !== JSON.stringify(expectedOf(key))) changed.push(key)
   }
   return changed
 }
@@ -124,9 +148,20 @@ describe('AC-layer-order-default-10: a build with no stylesheet outside the layo
   it.each(RECORDS)(
     'AC-layer-order-default-10: $key: the same calls, channels, order, bytes and outcome',
     async ({ key, record }) => {
-      expect(await record(checkBuild)).toEqual(BASE.builds[key])
+      expect(await record(checkBuild)).toEqual(expectedOf(key))
     },
   )
+
+  it('AC-layer-order-default-10: one warning of the records is reworded, in one build for each bundler, and nothing else is', () => {
+    const reworded = Object.keys(BASE.builds).filter(
+      (key) => JSON.stringify(expectedOf(key)) !== JSON.stringify(BASE.builds[key]),
+    )
+
+    expect(reworded).toEqual([
+      'a manifest that cannot be read | turbopack | default',
+      'a manifest that cannot be read | webpack | default',
+    ])
+  })
 
   it('AC-layer-order-default-10: no build of the list has a manifest that lists a stylesheet outside the layouts and page, and control: a row that does is seen', async () => {
     for (const shape of SHAPES) {
@@ -140,6 +175,19 @@ describe('AC-layer-order-default-10: a build with no stylesheet outside the layo
 
       expect(judgedManifests(judged)).toHaveLength(1)
     }
+  })
+
+  it('AC-layer-order-default-20: the two values name the same things for each build of the list', async () => {
+    const apart: string[] = []
+    for (const shape of SHAPES) {
+      for (const [name, { config = {}, make, options = OPTIONS }] of Object.entries(BASE_BUILDS)) {
+        const compared = await comparisonOf({ config, options, project: await make(shape) })
+        if (compared === 'apart') apart.push(`${name} (${shape})`)
+      }
+    }
+
+    expect(apart).toEqual([])
+    countCompared(Object.keys(BASE_BUILDS).length * SHAPES.length)
   })
 
   it('AC-layer-order-default-10: every other layer order fixture of the tests is described, and control: one in neither list is named', () => {
