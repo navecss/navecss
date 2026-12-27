@@ -12,7 +12,7 @@ import type { Variant } from './layer-order-next-variant.ts'
 
 import { HANDOFF_VARIABLE } from '../src/handoff.ts'
 import { withNave } from '../src/index.ts'
-import { nextInversion } from '../src/layer-order-texts.ts'
+import { nextInversion, nextUnreadableManifest } from '../src/layer-order-texts.ts'
 import { checkLayerOrder } from '../src/layer-order.ts'
 import { writeBuildCss } from './helpers/build-output.ts'
 import {
@@ -30,11 +30,14 @@ import {
   writeBuildFile,
   writeManifest,
 } from './helpers/layer-order-next.ts'
-import { registerIsolation } from './helpers/plugin-fixtures.ts'
+import { registerParity } from './helpers/layer-order-parity.ts'
+import { builtOf } from './helpers/layer-order-strict-synth-builds.ts'
+import { pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { settle } from './helpers/wrapper-config.ts'
 import { loadVariant, removeVariants } from './layer-order-next-variant.ts'
 
 registerIsolation()
+registerParity()
 
 afterAll(removeVariants)
 
@@ -59,7 +62,7 @@ function doctoredEntries(shape: KeyShape, how: Doctoring, route: RouteSpec): unk
   return Object.fromEntries(
     Object.entries(route.entries).map(([entry, files]) => [
       shape === 'webpack' ? `/not/the/project/${entry}` : `[project]/renamed/${entry}`,
-      files.map((path) => ({ path, inlined: false })),
+      files.map((file) => ({ path: file, inlined: false })),
     ]),
   )
 }
@@ -85,18 +88,21 @@ describe('AC-layer-order-guard-28: format drift prints one build-level warning',
     })
 
     it.each([
-      ['emptied', '16.2.0'],
-      ['renamed', '16.5.1'],
+      ['emptied', '16.2.0', [], 'one warning'],
+      ['renamed', '16.5.1', ['one', 'two'], 'the warning that names each page’s file, then one'],
     ] as const)(
-      'AC-layer-order-guard-28: entries %s give exactly one warning with the version of next the project resolves (%s)',
-      async (how, version) => {
+      'AC-layer-order-guard-28: entries %s on %s give, with %j named as unread, exactly %s with the version of next the project resolves',
+      async (how, version, unread, _printed) => {
         const project = await doctor({ shape, routes: routes(), version }, how)
         const printed = await runOrderCheck(project)
+        const files = unread.map((dir) => `server/app/${dir}/page_client-reference-manifest.js`)
 
         expect(printed.error).toBeUndefined()
         expect(printed.errors).toEqual([])
-        expect(printed.warnings).toHaveLength(1)
-        const [warning = ''] = printed.warnings
+        expect(printed.warnings.slice(0, -1)).toEqual(
+          files.length === 0 ? [] : [nextUnreadableManifest(files, '.next', version)],
+        )
+        const warning = printed.warnings.at(-1) ?? ''
         expect(BUILD_LEVEL.exec(warning)?.[1]).toBe(version)
         expect(warning.split(version)).toHaveLength(2)
         expect(warning).not.toMatch(/\/one|\/two|App Router routes?:/u)
@@ -160,7 +166,8 @@ describe('AC-layer-order-guard-28: format drift prints one build-level warning',
     })
 
     it('AC-layer-order-guard-28: control, a build with no App Router route prints nothing', async () => {
-      const project = await nextBuild({ shape, routes: [] })
+      const files = { 'pages/index.tsx': pageCalling("'flex'") }
+      const project = await builtOf({ files, routes: [], shape })
 
       expect(await runOrderCheck(project)).toEqual(SILENT)
     })
@@ -441,8 +448,8 @@ describe('AC-layer-order-guard-36: with experimental.inlineCss the order check d
       const mutant = await loadVariant({
         hook: [
           [
-            'config.isInlineCss === true ? { stops: [], warnings: [] } : checkLayerOrder(dir, distDir)',
-            'checkLayerOrder(dir, distDir)',
+            "if (isInlineCss && value === 'warn') return { stops: [], warnings: [] }",
+            "if (isInlineCss && value === 'warn') return checkLayerOrder(dir, distDir)",
           ],
         ],
       })

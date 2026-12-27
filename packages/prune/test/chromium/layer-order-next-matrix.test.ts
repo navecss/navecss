@@ -16,15 +16,13 @@ import type { NextApp } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 import type { Mutations } from '../layer-order-next-variant.ts'
 
+import { nextUnreadableManifest, nextUnreadableVersion } from '../../src/layer-order-texts.ts'
 import { checkLayerOrder } from '../../src/layer-order.ts'
 import { HAS_CHROMIUM } from '../helpers/chromium.ts'
+import { readManifestFile, writeManifestFile } from '../helpers/layer-order-manifest-files.ts'
 import { oracleOf } from '../helpers/layer-order-next-apps-browser.ts'
 import { guardedBuild } from '../helpers/layer-order-next-apps-builds.ts'
-import {
-  manifestPaths,
-  readManifestFile,
-  writeManifestFile,
-} from '../helpers/layer-order-next-apps-readers.ts'
+import { manifestPaths } from '../helpers/layer-order-next-apps-readers.ts'
 import {
   checkLines,
   CORE_POSTCSS,
@@ -403,16 +401,20 @@ describe.skipIf(SKIP !== undefined)(
       }
 
       it(
-        `AC-layer-order-guard-18: ${cell.name}: control: a manifest that lists no entries fires the build-level warning on the real build`,
+        `AC-layer-order-guard-18: ${cell.name}: control: manifests whose keys are in the other bundler's shape give no route, and fire the warning that names the page's file and the build-level warning on the real build`,
         async () => {
           const oracle = await oracleOf(cell, 'good')
           expect(oracle.check.warnings, 'the real good build').toEqual([])
           const version = versionAt(await nextRootOf(cell))
           expect(oracle.doctored.stops).toEqual([])
-          expect(oracle.doctored.warnings).toHaveLength(1)
-          expect(oracle.doctored.warnings[0]).toContain(
-            `the layer order could not be read for Next.js ${version}`,
-          )
+          expect(oracle.doctored.warnings).toEqual([
+            nextUnreadableManifest(
+              ['server/app/page_client-reference-manifest.js'],
+              '.next',
+              version,
+            ),
+            nextUnreadableVersion(version),
+          ])
         },
         TIMEOUT,
       )
