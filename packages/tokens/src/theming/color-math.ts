@@ -222,10 +222,11 @@ function bisectGamutEdge(l: number, h: number, outside: number, precision: numbe
 
 /**
  * The maximum chroma at a given lightness and hue that stays inside sRGB (R3's
- * `maxChroma(L, H)`), by bisection. The returned chroma is always in gamut, but at a few hues
- * next to the sRGB blue corner (about 264 degrees) not every chroma below it is: raising chroma
- * there leaves sRGB and then enters it again, and this can return the top of the upper range.
- * A caller that scales the result down has to pass it through `stepBelowGamutGap`.
+ * `maxChroma(L, H)`), by bisection. The returned chroma is always in gamut, but not every chroma
+ * below it has to be: next to the sRGB blue corner (hues of about 264), and at other hues too for
+ * near-black colours, raising chroma leaves sRGB and then enters it again, and this can return the
+ * top of the upper range. A caller that scales the result down towards that gap has to pass it
+ * through `stepBelowGamutGap`.
  */
 export function maxChroma(l: number, h: number, precision = 1e-5): number {
   if (l <= 0 || l >= 1) return 0
@@ -245,7 +246,10 @@ export function maxChroma(l: number, h: number, precision = 1e-5): number {
  */
 export function stepBelowGamutGap(color: Oklch, cap: number, precision = 1e-5): number {
   const isInGap =
-    color.c < cap && !isOklchInGamut(color) && isOklchInGamut({ l: color.l, c: cap, h: color.h })
+    color.c >= 0 &&
+    color.c < cap &&
+    !isOklchInGamut(color) &&
+    isOklchInGamut({ l: color.l, c: cap, h: color.h })
   return isInGap ? bisectGamutEdge(color.l, color.h, color.c, precision) : color.c
 }
 
@@ -299,8 +303,8 @@ export function formatOklch(c: Oklch): string {
 
 /**
  * Formats an OKLCH triple as a CSS `oklch()` literal at full precision, so reading it back gives
- * the same triple. For a value a person may feed in again: `formatOklch` can round a colour at
- * the edge of sRGB to one just outside it.
+ * the same triple, for a lightness from 0 to 1. For a value a person may feed in again:
+ * `formatOklch` can round a colour at the edge of sRGB to one just outside it.
  */
 export function formatOklchExact(c: Oklch): string {
   return `oklch(${c.l} ${c.c} ${c.h})`

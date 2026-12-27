@@ -73,7 +73,16 @@ describe('AC-theming-05 covers: R4', () => {
   it('a perturbed env curve requesting more than the ceiling fails loud before any step is trusted', () => {
     const badEnv = new Map(DEFAULT_ENV)
     badEnv.set(600, 0.99) // deliberately violates the hard 0.95 ceiling
-    expect(() => generateRamp(TEAL, badEnv)).toThrow(/0\.95/)
+    // The step, the value it asked for and the ceiling.
+    expect(() => generateRamp(TEAL, badEnv)).toThrow(/env\(600\) = 0\.99 .*ceiling of 0\.95\b/)
+  })
+
+  it('a negative env value whose chroma is outside sRGB fails, and never becomes a grey step', () => {
+    const negativeEnv = new Map(DEFAULT_ENV)
+    negativeEnv.set(600, -0.95)
+    expect(() => generateRamp({ l: 0.45, c: 0.3, h: 264 }, negativeEnv)).toThrow(
+      'Step 600 of the scale at hue 264 is out of sRGB gamut',
+    )
   })
 
   // The ceiling is a share of `maxChroma`, so it cannot catch a `maxChroma` that is too high. The

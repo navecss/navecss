@@ -118,7 +118,7 @@ export interface TokensBuildResult {
   /**
    * R35: the seed as RESOLVED — the post-normalisation seed the pipeline built from, never
    * the raw input nor the pre-normalisation ingest value. Unrounded, so building from it gives
-   * the same result.
+   * the same colours.
    */
   resolvedSeed: string
   /**

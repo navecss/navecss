@@ -174,6 +174,22 @@ describe('color-math (validates against the signed threshold table)', () => {
     expect(stepBelowGamutGap({ l: 0.6, c: 0.4, h: 40 }, 0.5)).toBe(0.4)
   })
 
+  it('stepBelowGamutGap leaves a negative chroma as it came, for the caller to catch', () => {
+    const negative = { l: 0.45, c: -0.25, h: 264 }
+    expect(isOklchInGamut(negative)).toBe(false)
+    expect(stepBelowGamutGap(negative, maxChroma(negative.l, negative.h))).toBe(-0.25)
+  })
+
+  it('normalizeSeed moves a near-black seed in a gap in sRGB to the highest chroma below the gap', () => {
+    const inGap = { l: 0.0175, c: 0.02, h: 230.1 }
+    expect(isOklchInGamut(inGap)).toBe(false)
+    expect(inGap.c).toBeLessThan(maxChroma(inGap.l, inGap.h))
+
+    const { seed: used } = normalizeSeed(inGap)
+    expect(isOklchInGamut(used)).toBe(true)
+    expect(Math.abs(used.c - 0.0113)).toBeLessThanOrEqual(1e-4)
+  })
+
   it('normalizeSeed reduces chroma at constant L and H, once, for an out-of-gamut seed', () => {
     const wild = { l: 0.6, c: 0.9, h: 20 } // far outside sRGB at any hue
     const { seed, normalized } = normalizeSeed(wild)

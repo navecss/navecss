@@ -681,6 +681,22 @@ describe(
       }
     })
 
+    // This hex has more digits as `oklch()` than a rounded value keeps.
+    it('the printed seed is exactly the one in build-record.json, unrounded', () => {
+      const { binPath, projectDir } = scratchInstall()
+      const outDir = path.join(projectDir, 'out')
+      const result = runNode(binPath, ['build', '--seed', '#002dff', '--out', outDir], projectDir)
+      expect(result.status).toBe(0)
+
+      const { resolved } = (
+        JSON.parse(readFileSync(path.join(outDir, 'build-record.json'), 'utf8')) as {
+          seeds: { primary: { resolved: Record<'c' | 'h' | 'l', number> } }
+        }
+      ).seeds.primary
+      const printed = /^Built from seed (oklch\([^)]*\))/.exec(result.stdout)?.[1]
+      expect(printed).toBe(`oklch(${resolved.l} ${resolved.c} ${resolved.h})`)
+    })
+
     it('a build that gamut-normalises its seed states so on the SAME one line, never a second line', () => {
       const { binPath, projectDir } = scratchInstall()
       const outDir = path.join(projectDir, 'out')

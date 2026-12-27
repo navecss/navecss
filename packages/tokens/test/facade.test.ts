@@ -37,6 +37,13 @@ function scratchDir(prefix = 'navecss-tokens-facade-'): string {
 }
 
 /**
+ * The parsed content of one JSON file a build wrote to `outDir`.
+ */
+function readJson(outDir: string, file: string): unknown {
+  return JSON.parse(readFileSync(path.join(outDir, file), 'utf8'))
+}
+
+/**
  * The shipped manifest was widened from six colour-only names to the 21
  * `@navecss/core` really references at run time (six colour, fifteen non-colour). R16's union
  * check (facade.ts's `build`) now validates the consumer's own source against ALL of them,
@@ -901,6 +908,7 @@ describe('AC-token-build-35 covers: R35 (in-process: resolvedSeed is the RESOLVE
     ['outside sRGB, light', 'oklch(0.93 0.3 141.337)'],
     ['outside sRGB, dark', 'oklch(0.13 0.2 303.21)'],
     ['in the gap next to the blue corner', 'oklch(0.37 0.24 264.183)'],
+    ['in the same gap, darker', 'oklch(0.29 0.172 264.065)'],
     ['a hex on the edge of sRGB', '#f04100'],
   ])(
     'the reported seed is exactly the one used, and building from it changes nothing: %s, %s',
@@ -1018,6 +1026,41 @@ describe('AC-token-build-35 covers: R35 (in-process: resolvedSeed is the RESOLVE
       /export type \{[^}]*\bSeedNormalization\b[^}]*\}|export type SeedNormalization\b/,
     )
   })
+})
+
+// At these hues, raising chroma leaves sRGB and then enters it again. `#002dff` is inside sRGB but
+// asks for a chroma in that gap at step 700; the `oklch()` seed is itself in the gap.
+describe('AC-theming-57 covers: R3, R4, R5 (a blue seed or step in a gap in sRGB, on a build)', () => {
+  it(
+    '#002dff builds without being normalized, and step 700 takes the highest chroma below the gap',
+    { timeout: buildBudget(1) },
+    async () => {
+      const outDir = path.join(scratchDir(), 'out')
+      const { seedNormalization } = await build({ seed: '#002dff', outDir })
+      expect(seedNormalization).toBe('none')
+
+      // The light primary hover colour is step 700 of the primary scale, at lightness 0.37.
+      const palette = readJson(outDir, 'palette-record.json') as Record<string, { $value: string }>
+      const step700 = palette['color.action.primary.hover.light']!.$value
+      const chroma = Number(/^oklch\(0\.37 ([\d.]+) 264\.18\)$/.exec(step700)?.[1])
+      expect(Math.abs(chroma - 0.2289), step700).toBeLessThanOrEqual(1e-4)
+    },
+  )
+
+  it(
+    'a seed in the gap is recorded as a chroma reduction, at the highest chroma below the gap',
+    { timeout: buildBudget(1) },
+    async () => {
+      const outDir = path.join(scratchDir(), 'out')
+      const { seedNormalization } = await build({ seed: 'oklch(0.29 0.172 264.065)', outDir })
+      expect(seedNormalization).toBe('chroma-reduced')
+
+      const { seeds } = readJson(outDir, 'build-record.json') as {
+        seeds: { primary: { resolved: { c: number } } }
+      }
+      expect(Math.abs(seeds.primary.resolved.c - 0.1713)).toBeLessThanOrEqual(1e-4)
+    },
+  )
 })
 
 describe('AC-theming-06 covers: R5 (endpoint clause: a seed mapped to white or black normalizes nothing on a re-run)', () => {
