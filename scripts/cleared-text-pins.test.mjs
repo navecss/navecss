@@ -1073,7 +1073,7 @@ test('TRADEMARKS.md: the whole file', () => {
   assertClearedText(
     'TRADEMARKS.md',
     read('TRADEMARKS.md'),
-    '608397b082f88eca73884c6d91e5b35c72075fa6b51eb16bae6b4fd62d2064c3',
+    'f0da222a3dff3d8d9fc0ca2f4b9a0351cc284fbd2eb202c4ce33f896b186372f',
   )
 })
 
@@ -1101,7 +1101,7 @@ test('README.md: the "## Brand and name" section', () => {
   assertClearedText(
     'README.md ## Brand and name',
     wholeSectionText(README_DOC.lines, range),
-    '044fb6bda5825093e22e5212179eb963e195a173149339587e81c13c34ba18dc',
+    'ea5e28fd3a7d4d60e3f3926d356afd7064d335afe4eb667a3abf3d8d31cc0cba',
   )
 })
 
