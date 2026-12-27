@@ -16,11 +16,6 @@
   // NAME at the start of a script) no longer sees either as used. Both are real, live
   // dependencies — every `check:pack` still runs them, one layer indirect through the wrapper.
   "ignoreDependencies": ["@arethetypeswrong/cli", "publint"],
-  // `packages/core/test/bin.test.ts` spawns the real `mkfifo` coreutil to create a FIFO for a
-  // --source row, and `scripts/playwright-install-step.test.mjs` runs the real `pgrep` with the
-  // arguments the browser-install step gives it: system binaries rather than package
-  // dependencies knip could ever find declared in a manifest.
-  "ignoreBinaries": ["mkfifo", "pgrep"],
   // `packages/core/src/postcss.ts` exports `navePlugin` as both the
   // documented named export and the default export a bundler-loaded host
   // expects (`import nave from '@navecss/core/postcss'`) — the same function
@@ -42,9 +37,7 @@
       // imports `@astrojs/react` and `@astrojs/node` and whose islands import `react`: names that
       // live in the text of generated files, which knip's static import analysis never reads. The
       // packages are real, resolved by the project's own `node_modules` lookup up to this one.
-      // `vite-8-4` is the same case: the `Plugin[]` type row in `vite-used-atoms-surface.test.ts`
-      // writes a consumer file that imports it, to check the plugin's types against Vite 8.4.
-      "ignoreDependencies": ["@astrojs/node", "@astrojs/react", "react", "react-dom", "vite-8-4"],
+      "ignoreDependencies": ["@astrojs/node", "@astrojs/react", "react", "react-dom"],
     },
     "packages/base-ui": {
       // `navecss-tokens-floor` is an alias that installs the tokens release at the bottom of the

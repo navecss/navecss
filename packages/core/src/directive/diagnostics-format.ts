@@ -169,6 +169,9 @@ const STANDALONE_CDN_URL =
   'https://cdn.jsdelivr.net/npm/@navecss/core@<version>/dist/standalone.css'
 const NO_TOKENS_PATH = 'node_modules/@navecss/core/dist/no-tokens.css'
 const NO_TOKENS_CDN_URL = 'https://cdn.jsdelivr.net/npm/@navecss/core@<version>/dist/no-tokens.css'
+const NO_COLORS_PATH = 'node_modules/@navecss/tokens/dist/no-colors.css'
+const NO_COLORS_CDN_URL =
+  'https://cdn.jsdelivr.net/npm/@navecss/tokens@<version>/dist/no-colors.css'
 
 const BAD_PARENT_WORKAROUND =
   '. A directive here can be written `& { @nave ...; }` inside the group rule instead.'
@@ -197,6 +200,9 @@ const FIXED_TEXTS: Readonly<
     }
     if (specifier === '@navecss/core/no-tokens') {
       return `@import ${quoted} names a package, so a browser cannot load it. Link that entry's own file from the page instead, ahead of your own stylesheets: ${NO_TOKENS_PATH}, or ${NO_TOKENS_CDN_URL} with <version> replaced by the version you installed. Not the self-contained stylesheet: it holds Nave's token layer, which this entry leaves out.`
+    }
+    if (specifier === '@navecss/tokens/no-colors') {
+      return `@import ${quoted} names a package, so a browser cannot load it. Link that entry's own file from the page instead, ahead of your own stylesheets: ${NO_COLORS_PATH}, or ${NO_COLORS_CDN_URL} with <version> replaced by the version you installed. Not Nave's self-contained stylesheet: it holds Nave's colours, which this entry leaves out.`
     }
     return `@import ${quoted} names no file relative to the output, so a browser cannot load it. Point it at a file the page can reach, by a path that works from the output or by a URL, or bundle the stylesheet.`
   },

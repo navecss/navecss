@@ -48,7 +48,7 @@ const setupOf = (runner: Runner, overrides: Partial<Setup> = {}): Setup & Writte
     say: (line) => {
       written.said.push(line)
     },
-    versions: { next: '16.4.2', react: '19.3.1' },
+    versions: { next: '16.5.3', react: '19.3.1' },
     ...overrides,
     ...written,
   }
@@ -73,7 +73,7 @@ const worksRunner =
         'export * as Dialog from "./parts.generated.js";\n',
       )
       mkdirSync(path.join(cwd, 'node_modules/next'), { recursive: true })
-      writeFileSync(path.join(cwd, 'node_modules/next/package.json'), '{"version":"16.4.2"}')
+      writeFileSync(path.join(cwd, 'node_modules/next/package.json'), '{"version":"16.5.3"}')
       return ok()
     }
     return outcomeOfBuild(cwd, args)
@@ -110,7 +110,7 @@ describe('AC-base-ui-bridge-53: the release-time check runs its processes and re
   it('returns 0 for a package whose builds pass and whose control fails, and says the Next.js version', () => {
     const setup = setupOf(passing)
     expect(runCheck(setup)).toBe(0)
-    expect(setup.said[0]).toBe('Next.js 16.4.2')
+    expect(setup.said[0]).toBe('Next.js 16.5.3')
     expect(setup.complaints).toEqual([])
   })
 

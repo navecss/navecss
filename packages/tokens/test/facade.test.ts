@@ -118,13 +118,10 @@ function completeSource(extra: object): unknown {
  * half of R2/R3's "exactly the members R3 enumerates". Reads the emitted declarations rather
  * than the source interface, so it measures what a consumer's TypeScript actually sees.
  */
-function declaredMembersOf(name: string): string[] {
-  const dts = readFileSync(path.join(PACKAGE_ROOT, 'dist/lib/facade.d.ts'), 'utf8')
+function declaredMembersOf(name: string, file = 'dist/lib/facade.d.ts'): string[] {
+  const dts = readFileSync(path.join(PACKAGE_ROOT, file), 'utf8')
   const start = dts.indexOf(`interface ${name}`)
-  expect(
-    start,
-    `dist/lib/facade.d.ts must declare ${name} (run \`pnpm run build\`)`,
-  ).toBeGreaterThanOrEqual(0)
+  expect(start, `${file} must declare ${name} (run \`pnpm run build\`)`).toBeGreaterThanOrEqual(0)
   const body = dts.slice(dts.indexOf('{', start) + 1, dts.indexOf('}', start))
   return body
     .matchAll(/^\s*(\w+)\??:/gm)
@@ -132,6 +129,9 @@ function declaredMembersOf(name: string): string[] {
     .toArray()
     .toSorted((a, b) => a.localeCompare(b))
 }
+
+// Where the compiled `validate` and its types are; `facade.d.ts` re-exports them.
+const VALIDATE_DTS = 'dist/lib/validate-sources.d.ts'
 
 // R6's seven-artifact set, unordered.
 const R6_ARTIFACTS = [
@@ -164,8 +164,12 @@ describe('AC-token-build-02 covers: R2', () => {
     ])
   })
 
-  it("the compiled facade.d.ts's TokensValidateOptions interface declares EXACTLY R3's one member", () => {
-    expect(declaredMembersOf('TokensValidateOptions')).toEqual(['source'])
+  it("the compiled TokensValidateOptions interface, which facade.d.ts re-exports, declares EXACTLY R3's one member", () => {
+    const facade = readFileSync(path.join(PACKAGE_ROOT, 'dist/lib/facade.d.ts'), 'utf8')
+    expect(facade).toMatch(
+      /export \{[^}]*\btype TokensValidateOptions\b[^}]*\} from '\.\/validate-sources\.[jt]s'/,
+    )
+    expect(declaredMembersOf('TokensValidateOptions', VALIDATE_DTS)).toEqual(['source'])
   })
 
   // `formatVersionSkewFact` was re-exported here with no test pinning the
@@ -207,7 +211,8 @@ describe('TokensBuildResult.files and TokensValidateResult.output keep a JSDoc c
   })
 
   it('TokensValidateResult.output carries a JSDoc comment directly above it in the source', () => {
-    expect(facadeSource).toMatch(
+    const validateSource = readFileSync(path.join(PACKAGE_ROOT, 'src/validate-sources.ts'), 'utf8')
+    expect(validateSource).toMatch(
       /\/\*\*(?:(?!\*\/)[\s\S])*?[A-Za-z](?:(?!\*\/)[\s\S])*?\*\/\s*\n\s*output\s*[?:]/,
     )
   })
@@ -797,18 +802,7 @@ describe('AC-token-build-14 covers: R14 (facade wiring — the named gap slice 1
     // a manifest path or an output directory at all — `source` is its only member — so
     // there is no parameter through which a consumer's own directory could ever be read as
     // the manifest's source. The compiled `.d.ts` is the artifact a consumer actually sees.
-    const dts = readFileSync(path.join(PACKAGE_ROOT, 'dist/lib/facade.d.ts'), 'utf8')
-    const start = dts.indexOf('interface TokensValidateOptions')
-    expect(
-      start,
-      'dist/lib/facade.d.ts must declare TokensValidateOptions (run `pnpm run build`)',
-    ).toBeGreaterThanOrEqual(0)
-    const body = dts.slice(start, dts.indexOf('}', start))
-    const fieldNames = body
-      .matchAll(/^\s*(\w+)\s*[?:]/gm)
-      .map((match) => match[1])
-      .toArray()
-    expect(fieldNames).toEqual(['source'])
+    expect(declaredMembersOf('TokensValidateOptions', VALIDATE_DTS)).toEqual(['source'])
   })
 
   /**
