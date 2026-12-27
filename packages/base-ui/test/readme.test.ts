@@ -430,6 +430,19 @@ describe('AC-base-ui-overlay-completion-39: the README carries each listed item,
         ...spellings.map((spelling) => new RegExp(spelling.replaceAll('.', String.raw`\.`))),
       ]),
     ).toBe(true)
+    expect(readme).toContain(
+      '`HighlightEventDetails` and `HighlightEventReason` under the roots of Menu and Select',
+    )
+    expect(readme).toContain('`Menu.useFilter`, from 1.9.0)')
+    expect(readme).toContain('`Select.useFilter`, from 1.10.0)')
+    for (const flat of [
+      'MenuRadioGroupProps<Value>',
+      'ContextMenuRadioGroupProps<Value>',
+      'SelectRootHighlightEventDetails',
+      'SelectRootHighlightEventReason',
+    ]) {
+      expect(readme, flat).toContain(`\`${flat}\``)
+    }
     // `Combobox.createItems` has its own passage, held above.
     const filteringParts = LEFT_OUT.filter((name) => name !== 'Combobox.createItems')
     for (const member of filteringParts) {

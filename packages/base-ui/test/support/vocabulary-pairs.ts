@@ -140,7 +140,8 @@ export const POPUP_PAIRS: Table = {
 
 /**
 The `&[data-instant]` key of the reduced-motion guard on the three motion classes whose parts do
-not declare `data-instant` at every minor: it matches nothing there, and no render row asserts it.
+not declare `data-instant` at every minor: it matches nothing at a minor that does not set it
+(1.10.0 sets it on the fade popups), and no render row asserts it.
  */
 export const GUARD_PAIRS: readonly Pair[] = [
   pair('backdrop', 'data-instant'),

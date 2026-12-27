@@ -6,8 +6,10 @@ import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import browserConfig from '../vitest.browser.config.ts'
 import enginesConfig from '../vitest.browser.engines.config.ts'
 import { PACKAGE_DIR } from './support/stylesheet.ts'
+import { CURRENT_MINOR, MINORS } from './support/w6-minors.ts'
 
 interface Project {
   readonly test?: {
@@ -66,5 +68,17 @@ describe('AC-scaling-lengths-21 covers: R13 (the engines config)', () => {
 
     expect(scripts['test:browser']).toContain('test:browser:engines')
     expect(scripts['test:browser:engines']).toContain('--config vitest.browser.engines.config.ts')
+  })
+})
+
+describe('the browser config', () => {
+  it('has a browser project for each minor below the devDependency, under React 19 and 18', () => {
+    const { projects = [] } =
+      (browserConfig as { test?: { projects?: { test?: { name?: string } }[] } }).test ?? {}
+    const names = new Set(projects.map((project) => project.test?.name))
+    const wanted = MINORS.filter(({ version }) => version !== CURRENT_MINOR.version).flatMap(
+      ({ version }) => [`base-ui-${version}`, `base-ui-${version}-react-18`],
+    )
+    expect(wanted.filter((name) => !names.has(name))).toEqual([])
   })
 })
