@@ -321,9 +321,14 @@ describe('AC-nextjs-used-atoms-04: the options an extends chain leaves in effect
       files: { 'a.json': { extends: './b.json' }, 'b.json': '{ ' },
       at: 'b.json',
     },
-    { name: 'second in a list', files: { 'a.json': {} }, at: 'tsconfig.json' },
+    { name: 'missing, second in a list', files: { 'a.json': {} }, at: 'tsconfig.json' },
+    {
+      name: 'not JSON, second in a list',
+      files: { 'a.json': {}, 'gone.json': '{ ' },
+      at: 'gone.json',
+    },
   ])('report a config further down the chain that is $name', ({ name, files, at }) => {
-    const extended = name === 'second in a list' ? ['./a.json', './gone.json'] : './a.json'
+    const extended = name.endsWith('second in a list') ? ['./a.json', './gone.json'] : './a.json'
     const problems = resolverOf(projectWith({ extends: extended }, [], files)).configProblems
     expect(problems.map((problem) => problem.file)).toEqual([at])
   })
@@ -336,7 +341,7 @@ describe('AC-nextjs-used-atoms-04: the options an extends chain leaves in effect
 
   it.each([
     ['a config that is null', 'null'],
-    ['an extends that is a number', '{ "extends": 5 }'],
+    ['an extends that lists a number', '{ "extends": [5] }'],
     ['references that are a string', '{ "references": "./lib" }'],
     ['a reference that is null', '{ "references": [null] }'],
     ['a baseUrl that is an object', '{ "compilerOptions": { "baseUrl": {} } }'],
