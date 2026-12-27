@@ -42,11 +42,19 @@
     },
     "@navecss/base-ui#typecheck": {
       "dependsOn": ["^build", "build"],
-      "outputs": []
+      "outputs": [],
+      "inputs": ["$TURBO_DEFAULT$", "../prune/src/**"]
     },
     "@navecss/base-ui#lint": {
       "dependsOn": ["^build", "build"],
-      "outputs": []
+      "outputs": [],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "$TURBO_ROOT$/.stylelintrc.json",
+        "$TURBO_ROOT$/stylelint.outline-guard.mjs",
+        "$TURBO_ROOT$/packages/stylelint-config/**",
+        "../prune/src/**"
+      ]
     },
     "@navecss/base-ui#test": {
       "dependsOn": ["build"],

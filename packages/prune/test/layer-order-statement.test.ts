@@ -245,6 +245,27 @@ describe('AC-layer-order-statement-08: prune adds core’s statement on every pa
       expect(sheetRecordOf(project)).toMatchObject({ hasDirective, problems: [] })
     },
   )
+
+  it.each([
+    ['@nave.flex;', true],
+    ['@nave:flex;', true],
+    ['@nave&flex;', true],
+    ['@nave>flex;', true],
+    ['@nave\u{A0}flex;', true],
+    ['@nave\u{D7} flex;', true],
+    [`${String.raw`@n\61`}\u{A0}ve flex;`, false],
+  ])(
+    'AC-layer-order-statement-08: prune reads the name of %j as core does: %s',
+    async (directive, hasDirective) => {
+      const project = makeProject()
+      const css = `.a {\n  ${directive}\n}\n`
+      const run = { options: { onUnknown: 'ignore' } } as const
+      const [result] = await runSheets(project, [{ css, file: CARD }], run)
+
+      expect(result!.css).toBe(hasDirective ? '.a {\n  display: flex;\n}\n' : css)
+      expect(sheetRecordOf(project)).toMatchObject({ hasDirective })
+    },
+  )
 })
 
 describe('the remover the layer order check’s real builds list after Nave’s plugin', () => {

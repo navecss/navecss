@@ -39,6 +39,10 @@ afterEach(async () => {
   apps.length = 0
 })
 
+interface MarkedWindow {
+  readonly document: { readonly documentElement: { readonly dataset: Record<string, string> } }
+}
+
 /**
  * Builds an app of `files` on core's plugin with the cell's bundler, and serves it.
  */
@@ -91,8 +95,15 @@ function pagesVerdicts(origin: string): Promise<Record<string, Verdict | 'mixed'
     const notFound = await read('404')
     await page.goto(`${origin}/a`)
     const direct = await read('a')
+    await page.evaluate(() => {
+      const { document } = globalThis as unknown as MarkedWindow
+      document.documentElement.dataset.load = 'first'
+    })
     await page.click('#to-b')
-    return { direct, notFound, navigated: await read('b') }
+    const navigated = await read('b')
+    // The premise: the navigation was made in the page it had, which was not loaded again.
+    expect(await page.locator('html').getAttribute('data-load')).toBe('first')
+    return { direct, notFound, navigated }
   })
 }
 

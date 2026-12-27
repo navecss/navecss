@@ -13,6 +13,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import type { NextApp } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 
+import { nextInversion } from '../../src/layer-order-texts.ts'
 import { computed, HAS_CHROMIUM, withPage } from '../helpers/chromium.ts'
 import { displayAt } from '../helpers/layer-order-next-apps-browser.ts'
 import {
@@ -155,9 +156,21 @@ describe.skipIf(SKIP !== undefined)(
           const run = await app.next(['build', ...cell.flags])
 
           expect(run.code, run.output).not.toBe(0)
-          expect(checkLines(run.output).join('\n')).toContain(
-            "the layers on route / are out of Nave's order",
+          const printed = checkLines(run.output).join('\n')
+          // The stop's whole text, for whichever of the build's stylesheets it names.
+          const stops = emittedSheets(app).map((stylesheet) =>
+            nextInversion({
+              conditions: [],
+              layer: 'overrides',
+              layout: 'app/layout',
+              route: '/',
+              stylesheet,
+            }),
           )
+          expect(
+            stops.filter((stop) => printed.includes(stop)),
+            run.output,
+          ).toHaveLength(1)
         },
         TIMEOUT,
       )

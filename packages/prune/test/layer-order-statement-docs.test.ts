@@ -51,7 +51,12 @@ const WRITTEN: readonly Fact[] = [
   },
   {
     subject: 'a list’s own names keep their places',
-    words: "your own top-level layers in it keep their place among Nave's.",
+    words:
+      "**If that rule is a list with no rule around it,** your own top-level layers in it keep their place among Nave's.",
+  },
+  {
+    subject: 'a layer first named inside the outer rule comes after Nave’s',
+    words: "One first named inside that outermost rule comes after Nave's, in a list too",
   },
   {
     subject: 'a list of all seven in order leaves the stylesheet alone',
@@ -137,7 +142,13 @@ const IN_PRUNE: readonly Fact[] = [
   },
   {
     subject: 'a list’s own names keep their places',
-    words: "your own top-level layers in it keep their places among Nave's.",
+    words:
+      "If that rule is a list with no rule around it, your own top-level layers in it keep their places among Nave's.",
+  },
+  {
+    subject: 'a layer first named inside the outer rule comes after Nave’s',
+    words:
+      "A layer of your own first named inside that outermost rule, such as an `@media`, comes after Nave's, in a list too: to keep it ahead, declare it above that rule.",
   },
   {
     subject: 'a list of all seven in order leaves the stylesheet alone',
@@ -194,6 +205,43 @@ const DOCUMENTS: readonly (readonly [string, string, readonly Fact[]])[] = [
   ['prune, Setup', section(PACKAGE_DIR, 'Setup'), IN_PRUNE],
 ]
 
+/**
+ * The sentences of a README, fenced code aside, that use a verb of writing a thing oneself and name
+ * the statement or what stands in for it.
+ */
+function askedByHand(readme: string): string[] {
+  return readme
+    .replaceAll(/^ *```[\s\S]*?^ *```$/gmu, '')
+    .split(/\n(?=\s*\n|\s*[-|#]|\d+\. )/u)
+    .flatMap((block) => flat(block).split(/(?<=[.:;?!]\*{0,2}) /u))
+    .map((words) => words.trim())
+    .filter(
+      (words) =>
+        /\b(?:add|open|opening|put|write|writing)\b/iu.test(words) &&
+        /\bstatement\b|\bwhole (?:list|order)\b|\ba plain one\b|core\/layers'\)/iu.test(words),
+    )
+}
+
+/**
+ * Every such sentence core's README may hold. A new or reworded one is read against the plugin
+ * before it is listed here: the statement is asked of the reader only where no Nave plugin writes it.
+ */
+const BY_HAND: readonly string[] = [
+  "Nave's PostCSS plugins, this package's and `@navecss/prune`'s, also write the statement into each stylesheet that declares one of Nave's layers, so the order holds even where one of those loads first:",
+  'Vite and Next.js can move it above the order statement, whatever line you write it on.',
+  'Writing the order statement above the `@import` does not help either:',
+  'Do not put the order statement in an inline `<style>` on the App Router, nor in a React `<style>` with `precedence`.',
+  "Open each one that declares a layer with `@import url('@navecss/core/layers');`, CSS Modules included:",
+  'A plain stylesheet that does can still lose it, so open a plain one with the order statement itself, as the Pages Router example below writes it.',
+  "Components copied from `@navecss/base-ui`'s registry already open with the statement.",
+  'On the Pages Router, put the statement in an inline `<style>`, first in the `<Head>` of `pages/_document`.',
+  "If the page links a stylesheet in its own HTML ahead of that entry, put Nave's order statement in a `<style>` first in its `<head>` instead.",
+  "Put Nave's order statement first in the `<head>` of every layout, as an inline style, ahead of anything that can bring a style, `<ClientRouter />` included:",
+  'Declare it above the outermost rule, or write the whole order as shown below.',
+  "To put a layer of your own between Nave's, write that whole list yourself, in a stylesheet that holds nothing else, and import it before everything, `@navecss/core/layers` included:",
+  'Open the stylesheet that imports Tailwind with the whole order, and import that stylesheet first in your root layout, ahead of `@navecss/core/layers` and every other stylesheet:',
+]
+
 describe('AC-layer-order-statement-09: the documents say what the plugin adds and what is left to the reader', () => {
   it.each(DOCUMENTS)('AC-layer-order-statement-09: %s states each fact', (_name, text, facts) => {
     expect(missingFacts(text, facts)).toEqual([])
@@ -209,6 +257,21 @@ describe('AC-layer-order-statement-09: the documents say what the plugin adds an
     for (const { 0: words, index } of asked) expect(index, words).toBeGreaterThan(limit)
     expect(next).toContain('pages/_document')
     expect(next).toContain('<style>')
+  })
+
+  it('AC-layer-order-statement-09: every sentence of core’s README that speaks of writing the statement by hand, or opening a stylesheet with it, is a known one', () => {
+    const unknown = askedByHand(readmeOf(CORE_DIR)).filter((words) => !BY_HAND.includes(words))
+
+    expect(unknown).toEqual([])
+    expect(askedByHand(readmeOf(CORE_DIR))).toHaveLength(BY_HAND.length)
+  })
+
+  it('AC-layer-order-statement-09: control, a sentence that asks it of every stylesheet is reported', () => {
+    const asked =
+      'On the App Router, write the order statement by hand at the top of every stylesheet, processed or not.'
+
+    expect(askedByHand(`${readmeOf(CORE_DIR)}\n\n${asked}\n`)).toContain(asked)
+    expect(BY_HAND).not.toContain(asked)
   })
 
   it('AC-layer-order-statement-09: each example of CONSUMER-ATOMS.md that opens with @layer shows the statement', () => {
@@ -289,13 +352,17 @@ describe('AC-layer-order-statement-10: ADR 0003 gains a dated correction and bot
   const corrections = adr
     .split(/\n(?=- |## )/u)
     .filter((block) => block.startsWith('- **Correction ('))
-  const written = corrections.at(-1) ?? ''
+  // Found by what it says, so that a later correction of the ADR does not take its place.
+  const at = corrections.findIndex((each) =>
+    flat(each).includes('the refusal to prepend the statement'),
+  )
+  const written = corrections[at] ?? ''
 
-  it('AC-layer-order-statement-10: the last correction is dated after the one before it and states each fact', () => {
+  it('AC-layer-order-statement-10: the correction that reverses the refusal is dated after the one before it and states each fact', () => {
     const dates = corrections.map((each) => /\((\d{4}-\d{2}-\d{2})\)/u.exec(each)?.[1])
 
-    expect(dates.at(-2)).toBe('2026-12-23')
-    expect(dates.at(-1)! > '2026-12-23').toBe(true)
+    expect(at).toBeGreaterThan(0)
+    expect(dates[at]! > dates[at - 1]!).toBe(true)
     expect(missingFacts(written, ADR_FACTS)).toEqual([])
   })
 

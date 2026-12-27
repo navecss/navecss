@@ -153,6 +153,10 @@ describe('AC-layer-order-statement-03: the statement ahead of a list puts Naveâ€
       expect(ordered.map(([first, second]) => laterOf(output, first, second))).toEqual(
         ordered.map(([, second]) => second),
       )
+      // Asked for the other way round too: a name `output` does not register would win either way.
+      expect(ordered.map(([first, second]) => laterOf(output, second, first))).toEqual(
+        ordered.map(([, second]) => second),
+      )
       expect(pairs.map(([first, second]) => laterOf(output, first, second))).toEqual(
         pairs.map(([first, second]) => laterOf(css, first, second)),
       )
