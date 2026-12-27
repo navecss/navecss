@@ -6,64 +6,13 @@
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
-import { ResolverFactory } from 'oxc-resolver'
 
+import type { FindPackageConfig, Reading } from './config-extends.ts'
+
+import { createPackageConfigFinder, extendsCandidates, isFile, READINGS } from './config-extends.ts'
 import { parseConfig } from './config-text.ts'
 
 const CONFIG_NAMES = ['tsconfig.json', 'jsconfig.json'] as const
-
-/**
- * Whether a path is a file.
- */
-function isFile(file: string): boolean {
-  return statSync(file, { throwIfNoEntry: false })?.isFile() === true
-}
-
-type FindPackageConfig = (from: string, value: string) => string | undefined
-
-/**
- * Finds the config a package provides, by TypeScript's rules: the file its `tsconfig` field names,
- * else its `tsconfig.json`, or, for a path in the package, that file, through `exports` when it has
- * them. A package that gives none of those is tried by its `main`. What it reads is kept, so each
- * read of a chain makes its own.
- */
-function createPackageConfigFinder(): FindPackageConfig {
-  const factories = ['tsconfig', 'main'].map(
-    (field) =>
-      new ResolverFactory({
-        conditionNames: ['require', 'types', 'node', 'import'],
-        extensions: ['.json'],
-        mainFields: [field],
-        mainFiles: ['tsconfig'],
-      }),
-  )
-  return (from, value) =>
-    factories
-      .map((factory) => factory.sync(path.dirname(from), value).path)
-      .find((file) => file !== undefined)
-}
-
-/**
- * The paths an `extends` value could name from the config at `from`: a relative path as written and
- * with `.json`, and the `tsconfig.json` in it when neither is a file, or the file a package of that
- * name provides.
- */
-function extendsCandidates(
-  from: string,
-  value: string,
-  findPackageConfig: FindPackageConfig,
-): string[] {
-  if (value.startsWith('.') || path.isAbsolute(value)) {
-    const target = path.resolve(path.dirname(from), value)
-    if (target.endsWith('.json')) return [target]
-    const files = [target, `${target}.json`]
-    return files.some((file) => isFile(file))
-      ? files
-      : [...files, path.join(target, CONFIG_NAMES[0])]
-  }
-  const found = findPackageConfig(from, value)
-  return found === undefined ? [] : [found]
-}
 
 /**
  * A value that is one string or a list, as a list.
@@ -104,11 +53,12 @@ function referencesOf(file: string, config: unknown): string[] {
 }
 
 /**
- * One `extends` value of a config, and the file it names, or `undefined` when it names none.
+ * One `extends` value of a config, and the file each reading takes it to name, or `undefined` when
+ * it names none.
  */
 interface ExtendedConfig {
   readonly value: string
-  readonly file: string | undefined
+  readonly files: Readonly<Record<Reading, string | undefined>>
 }
 
 export interface ConfigFile {
@@ -158,10 +108,15 @@ function addChain(
   }))
   const extended = named.map(({ value, candidates }) => ({
     value,
-    file: candidates.find((one) => isFile(one)),
+    files: {
+      typescript: candidates.typescript.find((one) => isFile(one)),
+      turbopack: candidates.turbopack.find((one) => isFile(one)),
+    },
   }))
   found.set(file, { file, config, extended })
-  const extendedFiles = named.flatMap(({ candidates }) => candidates)
+  const extendedFiles = named.flatMap(({ candidates }) =>
+    READINGS.flatMap((reading) => candidates[reading]),
+  )
   for (const next of [...extendedFiles, ...referencesOf(file, config)]) {
     addChain(found, next, findPackageConfig)
   }
@@ -201,33 +156,62 @@ export function projectConfig(configs: readonly ConfigFile[]): ConfigFile | unde
 }
 
 /**
- * The project's config and every config it extends, directly or not. The ones it only references are
- * left out: Next.js does not read them, so a build does not fail on one.
+ * The project's config and every config it extends under `reading`, directly or not. The ones it
+ * only references are left out: Next.js does not read them, so a build does not fail on one.
  */
-function extendsChain(configs: readonly ConfigFile[]): ConfigFile[] {
+function extendsChain(configs: readonly ConfigFile[], reading: Reading): ConfigFile[] {
   const chain = new Set<ConfigFile>()
   const add = (config: ConfigFile | undefined): void => {
     if (config === undefined || chain.has(config)) return
     chain.add(config)
-    for (const { file } of config.extended) add(configs.find((one) => one.file === file))
+    for (const { files } of config.extended) {
+      add(configs.find((one) => one.file === files[reading]))
+    }
   }
   add(projectConfig(configs))
   return [...chain]
 }
 
 /**
- * The first config of the project's `extends` chain that cannot be read, or `undefined` when all of
- * it can: a file that is not JSON, or an `extends` that names no file.
+ * The first config of the `extends` chain under `reading` that cannot be read, or `undefined` when
+ * all of it can: a file that is not JSON, or an `extends` that names no file.
  */
-export function unreadableConfig(configs: readonly ConfigFile[]): UnreadableConfig | undefined {
-  const chain = extendsChain(configs)
+function problemUnder(
+  configs: readonly ConfigFile[],
+  reading: Reading,
+): UnreadableConfig | undefined {
+  const chain = extendsChain(configs, reading)
   const unparsed = chain.find(({ config }) => config === undefined)
   if (unparsed) return { file: unparsed.file, reason: 'it could not be read as JSON' }
   for (const { file, extended } of chain) {
-    const missing = extended.find((one) => one.file === undefined)
+    const missing = extended.find((one) => one.files[reading] === undefined)
     if (missing) {
       return { file, reason: `extends '${missing.value}' names no config file it can read` }
     }
   }
   return undefined
+}
+
+/**
+ * The config neither reading can get past, or `undefined`. A chain one reading can read is one a
+ * bundler builds with.
+ */
+export function unreadableConfig(configs: readonly ConfigFile[]): UnreadableConfig | undefined {
+  const problems = READINGS.map((reading) => problemUnder(configs, reading))
+  return problems.every((problem) => problem !== undefined) ? problems[0] : undefined
+}
+
+/**
+ * The readings to apply: one when every `extends` of the chain names the same file under both,
+ * else each that can read its chain, or both when neither can.
+ */
+export function readingsOf(configs: readonly ConfigFile[]): readonly Reading[] {
+  const isSplit = READINGS.some((reading) =>
+    extendsChain(configs, reading).some(({ extended }) =>
+      extended.some(({ files }) => files.typescript !== files.turbopack),
+    ),
+  )
+  if (!isSplit) return ['typescript']
+  const readable = READINGS.filter((reading) => problemUnder(configs, reading) === undefined)
+  return readable.length > 0 ? readable : READINGS
 }

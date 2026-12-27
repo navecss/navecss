@@ -1,15 +1,18 @@
 /**
- * The `paths` aliases of the resolver's config chain, and the places an alias could have sent a
+ * The `paths` aliases of the project's config chain, and the places an alias could have sent a
  * specifier: a `paths` entry lists targets in order, and the first that exists wins, so a file
  * created at an earlier target changes what the alias resolves to.
  */
+import { existsSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 
 import type { ConfigFile } from './config-chain.ts'
 
+import { projectConfig } from './config-chain.ts'
+
 /**
  * One `paths` entry: the pattern, and its targets as absolute path patterns, in the order the
- * resolver tries them.
+ * config lists them.
  */
 export interface PathAlias {
   readonly pattern: string
@@ -31,16 +34,32 @@ export function compilerOptionsOf(config: unknown): CompilerOptions {
 }
 
 /**
+ * The directories the settings of the config in `file` can be relative to: its own, and for an
+ * extended config that is a symbolic link, the one it links to.
+ */
+function directoriesOf(configs: readonly ConfigFile[], file: string): string[] {
+  const own = path.dirname(file)
+  if (file === projectConfig(configs)?.file || !existsSync(file)) return [own]
+  return [...new Set([own, path.dirname(realpathSync(file))])]
+}
+
+/**
+ * The directories the `baseUrl` of the config in `file` names, `${configDir}` expanded.
+ */
+function baseUrlsOf(configs: readonly ConfigFile[], { file, config }: ConfigFile): string[] {
+  const { baseUrl } = compilerOptionsOf(config)
+  if (typeof baseUrl !== 'string') return []
+  const expanded = expandConfigDir(baseUrl, rootDirectoryOf(configs, file))
+  return directoriesOf(configs, file).map((directory) => path.resolve(directory, expanded))
+}
+
+/**
  * The directories a `paths` target may be relative to: every `baseUrl` the chain sets, and the
  * directory of the config that sets the `paths`. Taking all of them can only add places to watch.
  */
 function basesOf(configs: readonly ConfigFile[], definer: ConfigFile): string[] {
-  const bases = new Set([path.dirname(definer.file)])
-  for (const { file, config } of configs) {
-    const { baseUrl } = compilerOptionsOf(config)
-    if (typeof baseUrl === 'string') bases.add(path.resolve(path.dirname(file), baseUrl))
-  }
-  return [...bases]
+  const baseUrls = configs.flatMap((one) => baseUrlsOf(configs, one))
+  return [...new Set([...directoriesOf(configs, definer.file), ...baseUrls])]
 }
 
 const CONFIG_DIR = /\$\{configDir\}/gu
@@ -49,8 +68,8 @@ const CONFIG_DIR = /\$\{configDir\}/gu
  * The directory of the config the project is built from, which `${configDir}` in a `paths` target
  * stands for.
  */
-function rootDirectoryOf(configs: readonly ConfigFile[], definer: ConfigFile): string {
-  return path.dirname((configs[0] ?? definer).file)
+function rootDirectoryOf(configs: readonly ConfigFile[], file: string): string {
+  return path.dirname(configs[0]?.file ?? file)
 }
 
 /**
@@ -71,20 +90,18 @@ function absoluteTargets(target: string, bases: readonly string[], root: string)
 
 /**
  * The `paths` aliases the chain sets, with their targets made absolute, and for each `baseUrl` the
- * alias of every bare specifier to that directory, which the resolver tries before `node_modules`
- * whether or not there is a `paths`.
+ * alias of every bare specifier to that directory, which is tried before `node_modules` whether or
+ * not there is a `paths`.
  */
 export function pathAliasesOf(configs: readonly ConfigFile[]): PathAlias[] {
-  const baseUrlAliases = configs.flatMap(({ file, config }) => {
-    const { baseUrl } = compilerOptionsOf(config)
-    if (typeof baseUrl !== 'string') return []
-    return [{ pattern: '*', targets: [path.resolve(path.dirname(file), baseUrl, '*')] }]
-  })
+  const baseUrlAliases = configs.flatMap((one) =>
+    baseUrlsOf(configs, one).map((base) => ({ pattern: '*', targets: [path.resolve(base, '*')] })),
+  )
   const pathsAliases = configs.flatMap((definer) => {
     const { paths } = compilerOptionsOf(definer.config)
     if (typeof paths !== 'object' || paths === null) return []
     const bases = basesOf(configs, definer)
-    const root = rootDirectoryOf(configs, definer)
+    const root = rootDirectoryOf(configs, definer.file)
     return Object.entries(paths).map(([pattern, targets]) => ({
       pattern,
       targets: (Array.isArray(targets) ? targets : [])

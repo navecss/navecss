@@ -100,10 +100,12 @@ function createStylesheetResolver(dir: string): (importer: string, url: string) 
     const found = new Set<string>()
     const relative = path.resolve(directory, specifier)
     if (isFile(relative)) found.add(relative)
-    const specifiers = specifiersFor(configPaths, importer, specifier)
-    for (const factory of factories) {
-      const resolved = firstResolved(factory, directory, specifiers)?.path
-      if (resolved !== undefined) found.add(resolved)
+    for (const paths of configPaths) {
+      const specifiers = specifiersFor(paths, importer, specifier)
+      for (const factory of factories) {
+        const resolved = firstResolved(factory, directory, specifiers)?.path
+        if (resolved !== undefined) found.add(resolved)
+      }
     }
     return [...found].filter((file) => isStylesheetFile(file))
   }

@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Project } from './helpers/project.ts'
 
+import { emptyInputs } from '../src/resolution-inputs.ts'
 import { createResolver } from '../src/resolve.ts'
 import { runAndRead, scratchProjects } from './helpers/graph-fixture.ts'
 import { createProject } from './helpers/project.ts'
@@ -73,7 +74,7 @@ describe('AC-nextjs-used-atoms-04: the paths entry that governs a specifier', ()
     expect(filesOf(projectWith(config, ['ui/x.ts']), '@/ui/x')).toEqual([])
   })
 
-  it('is the one that equals the specifier before any with a star', () => {
+  it('is the one that equals the specifier before any with a star, as on webpack', () => {
     const config = pathsOf({ 'lib*': ['./star'], lib: ['./exact'] })
     expect(filesOf(projectWith(config, ['star.ts', 'exact.ts']), 'lib')).toEqual(['exact.ts'])
   })
@@ -98,13 +99,128 @@ describe('AC-nextjs-used-atoms-04: the paths entry that governs a specifier', ()
     expect(filesOf(project, '@/x', 'node_modules/kit/index.js')).toEqual([])
     expect(filesOf(project, '@/x')).toEqual(['x.ts'])
   })
+
+  it('is the first of several with as long a text before the star', () => {
+    const config = pathsOf({ '@/*': ['./first/*'], '@/*x': ['./second/*'] })
+    const project = projectWith(config, ['first/ax.ts', 'second/a.ts'])
+    expect(filesOf(project, '@/ax')).toEqual(['first/ax.ts'])
+  })
+
+  it('is chosen by the text before its star, not by the length of the pattern', () => {
+    const config = pathsOf({ '*-very-long-suffix': ['./long/*'], '@/*': ['./short/*'] })
+    const project = projectWith(config, ['short/a-very-long-suffix.ts', 'long/@/a.ts'])
+    expect(filesOf(project, '@/a-very-long-suffix')).toEqual(['short/a-very-long-suffix.ts'])
+  })
+
+  it('is looked up with the part after # left out of the name', () => {
+    const project = projectWith(pathsOf({ lib: ['./src/lib'] }), ['src/lib.ts'])
+    expect(filesOf(project, 'lib#x')).toEqual(['src/lib.ts'])
+  })
+
+  it.each([
+    { specifier: './x', from: 'app/page.tsx', file: 'app/x.ts' },
+    { specifier: '../x', from: 'app/sub/page.tsx', file: 'app/x.ts' },
+    { specifier: '.', from: 'app/page.tsx', file: 'app/index.ts' },
+  ])('is not looked for by the relative specifier $specifier', ({ specifier, from, file }) => {
+    const modules = ['app/x.ts', 'app/index.ts', 'src/x.ts', 'src/index.ts', 'x.ts']
+    const project = projectWith(pathsOf({ '*': ['./src/*'] }), modules)
+    expect(filesOf(project, specifier, from)).toEqual([file])
+  })
+})
+
+describe('AC-nextjs-used-atoms-04: an absolute specifier, which only Turbopack sends to an alias', () => {
+  it.each([
+    { pattern: '/lib/*', target: './src/*', specifier: '/lib/card', file: 'src/card.ts' },
+    { pattern: '/lib', target: './src/card', specifier: '/lib', file: 'src/card.ts' },
+    { pattern: '*', target: './src/*', specifier: '/x', file: 'src/x.ts' },
+  ])('follows the $pattern alias', ({ pattern, target, specifier, file }) => {
+    const project = projectWith(pathsOf({ [pattern]: [target] }), [file])
+    expect(filesOf(project, specifier)).toEqual([file])
+  })
+
+  it('is not looked for under baseUrl', () => {
+    const project = projectWith({ compilerOptions: { baseUrl: './src' } }, ['src/x.ts'])
+    expect(filesOf(project, '/x')).toEqual([])
+  })
+
+  it('is tried as written when no alias target is there', () => {
+    const project = projectWith(pathsOf({ '*': ['./gone/*'] }), ['x.ts'])
+    expect(filesOf(project, path.join(project.dir, 'x'))).toEqual(['x.ts'])
+  })
+
+  it('has the targets of its alias watched', () => {
+    const config = pathsOf({ '/lib/*': ['./a/*', './b/*'] })
+    const project = projectWith(config, ['b/card.ts'])
+    const inputs = emptyInputs()
+    const resolver = createResolver(project.dir, ['production'], inputs)
+    resolver.resolve(path.join(project.dir, 'app/page.tsx'), '/lib/card', false)
+    const watched = inputs.stems
+      .values()
+      .map(({ directory }) => directory)
+      .toArray()
+    expect(watched).toContain(path.join(project.dir, 'a'))
+  })
+
+  it('may be set by a config that cannot be read, unlike a relative one', () => {
+    const project = projectWith({ extends: './gone' }, [])
+    const from = path.join(project.dir, 'app/page.tsx')
+    const isCausedByConfig = (specifier: string): boolean =>
+      resolverOf(project).resolve(from, specifier, false).isConfigCause
+    expect(isCausedByConfig('/lib/card')).toBe(true)
+    expect(isCausedByConfig('./card')).toBe(false)
+  })
 })
 
 describe('AC-nextjs-used-atoms-04: the targets of a paths entry', () => {
-  it('leave out a declaration file, which holds no code to bundle', () => {
+  it('take a source file ahead of a declaration file listed first', () => {
     const config = pathsOf({ lib: ['./types/lib.d.ts', './src/lib'] })
     const project = projectWith(config, ['types/lib.d.ts', 'src/lib.ts'])
     expect(filesOf(project, 'lib')).toEqual(['src/lib.ts'])
+  })
+
+  it.each([
+    { where: 'as written', paths: { 'models/*': ['./types/*.d.ts'] } },
+    { where: 'after a source target', paths: { 'models/*': ['./types/*.d.ts', './gone/*'] } },
+  ])('give a declaration file when it is all there is, listed $where', ({ paths }) => {
+    const project = projectWith(pathsOf(paths), ['types/user.d.ts'])
+    expect(filesOf(project, 'models/user')).toEqual(['types/user.d.ts'])
+  })
+
+  it('give a package of that name before a declaration file', () => {
+    const config = pathsOf({ lib: ['./types/lib.d.ts'] })
+    const project = projectWith(config, ['types/lib.d.ts', 'node_modules/lib/index.js'])
+    expect(filesOf(project, 'lib')).toEqual(['node_modules/lib/index.js'])
+  })
+
+  it.each(['./src/lib.ts', './a.d.b/lib'])('keep %s, which is no declaration file', (target) => {
+    const file = target.endsWith('.ts') ? target.slice(2) : `${target.slice(2)}.ts`
+    const project = projectWith(pathsOf({ lib: [target] }), [file, 'node_modules/lib/index.js'])
+    expect(filesOf(project, 'lib')).toEqual([file])
+  })
+
+  it('are read only from a list, and only the strings in it', () => {
+    const asString = projectWith({ compilerOptions: { paths: { lib: './src/lib' } } }, [
+      'src/lib.ts',
+    ])
+    expect(filesOf(asString, 'lib')).toEqual([])
+    const withNull = projectWith({ compilerOptions: { paths: { '@/*': [false, './*'] } } }, [
+      'x.ts',
+    ])
+    expect(filesOf(withNull, '@/x')).toEqual(['x.ts'])
+  })
+
+  it('come before baseUrl, and are relative to it', () => {
+    const config = pathsOf({ 'ui/*': ['./a/*'] }, { baseUrl: './src' })
+    const project = projectWith(config, ['src/a/x.ts', 'src/ui/x.ts'])
+    expect(filesOf(project, 'ui/x')).toEqual(['src/a/x.ts'])
+  })
+
+  it('come before the package of the same name, which is tried when they are gone', () => {
+    const config = pathsOf({ kit: ['./local/kit'] })
+    const aliased = projectWith(config, ['local/kit.ts', 'node_modules/kit/index.js'])
+    expect(filesOf(aliased, 'kit')).toEqual(['local/kit.ts'])
+    const gone = projectWith(config, ['node_modules/kit/index.js'])
+    expect(filesOf(gone, 'kit')).toEqual(['node_modules/kit/index.js'])
   })
 
   it('name a directory for a specifier that ends in a slash, as on Turbopack', () => {
@@ -148,7 +264,7 @@ describe('AC-nextjs-used-atoms-04: the options an extends chain leaves in effect
     expect(filesOf(project, '@/x')).toEqual(['c/x.ts'])
   })
 
-  it('keep the paths of an extended config when the project sets null', () => {
+  it('keep the paths of an extended config when the project sets null, as on Turbopack', () => {
     const config = '{ "extends": "./base.json", "compilerOptions": { "paths": null } }'
     const project = projectWith(config, ['x.ts'], { 'base.json': ALIAS })
     expect(filesOf(project, '@/x')).toEqual(['x.ts'])
@@ -160,6 +276,93 @@ describe('AC-nextjs-used-atoms-04: the options an extends chain leaves in effect
     })
     expect(filesOf(project, '@/x')).toEqual(['x.ts'])
     expect(resolverOf(project).configProblems).toEqual([])
+  })
+
+  it.each([
+    {
+      option: 'paths',
+      own: pathsOf({ '@/*': ['./own/*'] }),
+      base: pathsOf({ '@/*': ['./base/*'] }),
+    },
+    {
+      option: 'baseUrl',
+      own: { compilerOptions: { baseUrl: './own' } },
+      base: { compilerOptions: { baseUrl: './base' } },
+    },
+  ])('take $option from the project over the one it extends', ({ option, own, base }) => {
+    const project = projectWith({ extends: './base.json', ...own }, ['own/x.ts', 'base/x.ts'], {
+      'base.json': base,
+    })
+    expect(filesOf(project, option === 'paths' ? '@/x' : 'x')).toEqual(['own/x.ts'])
+  })
+
+  it.each([
+    { baseUrl: '${configDir}/src', file: 'src/x.ts' },
+    { baseUrl: './src', file: 'cfg/src/x.ts' },
+  ])('read baseUrl $baseUrl of an extended config from the right place', ({ baseUrl, file }) => {
+    const project = projectWith({ extends: './cfg/base.json' }, ['src/x.ts', 'cfg/src/x.ts'], {
+      'cfg/base.json': { compilerOptions: { baseUrl } },
+    })
+    expect(filesOf(project, 'x')).toEqual([file])
+  })
+
+  it('come from the file as named before the one with .json', () => {
+    const project = projectWith({ extends: './base' }, ['a/x.ts', 'b/x.ts'], {
+      base: pathsOf({ '@/*': ['./a/*'] }),
+      'base.json': pathsOf({ '@/*': ['./b/*'] }),
+    })
+    expect(filesOf(project, '@/x')).toEqual(['a/x.ts'])
+  })
+
+  it.each([
+    { name: 'missing', files: { 'a.json': { extends: './gone.json' } }, at: 'a.json' },
+    {
+      name: 'not JSON',
+      files: { 'a.json': { extends: './b.json' }, 'b.json': '{ ' },
+      at: 'b.json',
+    },
+    { name: 'second in a list', files: { 'a.json': {} }, at: 'tsconfig.json' },
+  ])('report a config further down the chain that is $name', ({ name, files, at }) => {
+    const extended = name === 'second in a list' ? ['./a.json', './gone.json'] : './a.json'
+    const problems = resolverOf(projectWith({ extends: extended }, [], files)).configProblems
+    expect(problems.map((problem) => problem.file)).toEqual([at])
+  })
+
+  it('leave a dependency out of what a broken config explains', () => {
+    const project = projectWith({ extends: './gone' }, ['node_modules/kit/index.js'])
+    const from = path.join(project.dir, 'node_modules/kit/index.js')
+    expect(resolverOf(project).resolve(from, 'missing', false).isConfigCause).toBe(false)
+  })
+
+  it.each([
+    ['a config that is null', 'null'],
+    ['an extends that is a number', '{ "extends": 5 }'],
+    ['references that are a string', '{ "references": "./lib" }'],
+    ['a reference that is null', '{ "references": [null] }'],
+    ['a baseUrl that is an object', '{ "compilerOptions": { "baseUrl": {} } }'],
+  ])('read %s without a problem', (_case, text) => {
+    const project = projectWith(text, ['x.ts'])
+    expect(resolverOf(project).configProblems).toEqual([])
+    expect(filesOf(project, '../x')).toEqual(['x.ts'])
+  })
+
+  it('note the files an extends could name, so creating one is seen', () => {
+    const project = projectWith({ extends: './base' }, [], { 'base/tsconfig.json': {} })
+    const inputs = emptyInputs()
+    createResolver(project.dir, ['production'], inputs)
+    expect(inputs.files).toContain(path.join(project.dir, 'base.json'))
+  })
+
+  it('watch the fallback targets of an alias that begins with a dot', () => {
+    const project = projectWith(pathsOf({ '.app/*': ['./a/*', './b/*'] }), ['b/x.ts'])
+    const inputs = emptyInputs()
+    const resolver = createResolver(project.dir, ['production'], inputs)
+    resolver.resolve(path.join(project.dir, 'app/page.tsx'), '.app/x', false)
+    const watched = inputs.stems
+      .values()
+      .map(({ directory }) => directory)
+      .toArray()
+    expect(watched).toContain(path.join(project.dir, 'a'))
   })
 
   it('are relative to the project when its own config is a symbolic link', () => {
@@ -289,5 +492,50 @@ describe('AC-nextjs-used-atoms-04: a stylesheet reads the same aliases', () => {
     })
     const { record } = await runAndRead(project)
     expect(Object.keys(record.files)).toContain('styles/card.css')
+  })
+})
+
+/**
+ * The stylesheets the record holds for a page whose sheet imports `url`.
+ */
+async function stylesheetsOf(
+  url: string,
+  paths: Record<string, string[]>,
+  files: Record<string, string>,
+): Promise<string[]> {
+  const project = projectWith(pathsOf(paths), [], {
+    'app/page.tsx': "import './page.css'\n\nexport default function Page() {\n  return null\n}\n",
+    'app/page.css': `@import '${url}';\n`,
+    ...files,
+  })
+  const { record } = await runAndRead(project)
+  return Object.keys(record.files).filter((file) => file.endsWith('.css'))
+}
+
+describe('AC-nextjs-used-atoms-04: what a stylesheet @import reaches', () => {
+  const CARD = '.card { color: red }\n'
+
+  it('follows a later target of an alias', async () => {
+    const found = await stylesheetsOf(
+      '@/card.css',
+      { '@/*': ['./a/*', './b/*'] },
+      { 'b/card.css': CARD },
+    )
+    expect(found).toContain('b/card.css')
+  })
+
+  it('follows an alias before the package of the same name', async () => {
+    const found = await stylesheetsOf(
+      'kit/sheet.css',
+      { 'kit/sheet.css': ['./local.css'] },
+      { 'local.css': CARD, 'node_modules/kit/sheet.css': CARD },
+    )
+    expect(found).toContain('local.css')
+    expect(found).not.toContain('node_modules/kit/sheet.css')
+  })
+
+  it('follows a bare file name to the file beside the sheet', async () => {
+    const found = await stylesheetsOf('a.css', {}, { 'app/a.css': CARD })
+    expect(found).toContain('app/a.css')
   })
 })

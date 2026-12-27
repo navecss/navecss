@@ -8,11 +8,12 @@ import { realpathSync } from 'node:fs'
 import path from 'node:path'
 
 import type { ConfigFile } from './config-chain.ts'
+import type { Reading } from './config-extends.ts'
 import type { PathAlias } from './path-aliases.ts'
 
-import { projectConfig } from './config-chain.ts'
+import { projectConfig, readingsOf } from './config-chain.ts'
 import { capturedBy, compilerOptionsOf, expandConfigDir, substituted } from './path-aliases.ts'
-import { isDependencyPath, isPathSpecifier, relativeTo } from './source-files.ts'
+import { isDependencyPath, isRelativeSpecifier, relativeTo } from './source-files.ts'
 
 export interface ConfigPaths {
   /**
@@ -56,14 +57,15 @@ function settingsAt(
   context: {
     readonly above: readonly ConfigFile[]
     readonly configs: readonly ConfigFile[]
+    readonly reading: Reading
     readonly root: string
   },
 ): Settings {
-  const { above, configs, root } = context
-  const below = { configs, root, above: [...above, config] }
+  const { above, configs, reading, root } = context
+  const below = { configs, reading, root, above: [...above, config] }
   let settings: Settings = {}
-  for (const { file } of config.extended) {
-    const base = configs.find((one) => one.file === file)
+  for (const { files } of config.extended) {
+    const base = configs.find((one) => one.file === files[reading])
     if (base === undefined || below.above.includes(base)) continue
     settings = { ...settings, ...settingsAt(base, below) }
   }
@@ -74,23 +76,22 @@ function settingsAt(
 }
 
 /**
- * The targets of one `paths` entry, absolute. A declaration file is left out: it holds no code, and
- * both bundlers go on to the next target.
+ * The targets of one `paths` entry, absolute.
  */
 function targetsOf(value: unknown, base: string, root: string): string[] {
   return (Array.isArray(value) ? value : [])
-    .filter((target): target is string => typeof target === 'string' && !target.endsWith('.d.ts'))
+    .filter((target): target is string => typeof target === 'string')
     .map((target) => path.resolve(base, expandConfigDir(target, root)))
 }
 
 /**
- * The `paths` and `baseUrl` in effect for the project whose config chain is `configs`.
+ * The `paths` and `baseUrl` in effect under `reading`.
  */
-export function configPathsOf(configs: readonly ConfigFile[]): ConfigPaths {
+function configPathsUnder(configs: readonly ConfigFile[], reading: Reading): ConfigPaths {
   const config = projectConfig(configs)
   if (config === undefined) return { baseUrl: undefined, paths: [] }
   const root = path.dirname(config.file)
-  const { baseUrl, paths } = settingsAt(config, { configs, root, above: [] })
+  const { baseUrl, paths } = settingsAt(config, { configs, reading, root, above: [] })
   const base = baseUrl ?? paths?.directory ?? root
   return {
     baseUrl,
@@ -99,6 +100,14 @@ export function configPathsOf(configs: readonly ConfigFile[]): ConfigPaths {
       targets: targetsOf(value, base, root),
     })),
   }
+}
+
+/**
+ * The `paths` and `baseUrl` in effect for the project whose config chain is `configs`: one set,
+ * or one per reading where the bundlers take an `extends` to different files.
+ */
+export function configPathsOf(configs: readonly ConfigFile[]): ConfigPaths[] {
+  return readingsOf(configs).map((reading) => configPathsUnder(configs, reading))
 }
 
 /**
@@ -126,25 +135,46 @@ function specifierOf(directory: string, target: string): string {
 }
 
 /**
+ * Where the `paths` entry that governs `name` sends it, in order, the targets that are declaration
+ * files apart from the others.
+ */
+function aliasTargets(
+  paths: readonly PathAlias[],
+  name: string,
+): { readonly declarations: string[]; readonly sources: string[] } {
+  const alias = governingAlias(paths, name)
+  const captured = (alias && capturedBy(alias.pattern, name)) ?? ''
+  const targets = alias?.targets ?? []
+  const substitute = (isDeclaration: boolean): string[] =>
+    targets
+      .filter((target) => target.endsWith('.d.ts') === isDeclaration)
+      .map((target) => substituted(target, captured))
+  return { sources: substitute(false), declarations: substitute(true) }
+}
+
+/**
  * The specifiers to try for `specifier` written in `importer`, in order, the first that resolves
- * being the one the bundlers take: each target of the `paths` entry that governs it, the place
- * `baseUrl` gives it, and the specifier as written. A path, and any specifier in a dependency, is
- * only tried as written.
+ * being the one the bundlers take: each source target of the `paths` entry that governs it, the
+ * place `baseUrl` gives it, the specifier as written, and last the entry's declaration targets,
+ * which hold no code and are what is left when nothing else is there. A relative specifier, and any
+ * specifier in a dependency, is only tried as written. An absolute one can have an alias, which
+ * Turbopack follows and webpack does not, and `baseUrl` never applies to it.
  */
 export function specifiersFor(
   { baseUrl, paths }: ConfigPaths,
   importer: string,
   specifier: string,
 ): string[] {
-  if (isPathSpecifier(specifier) || isDependencyPath(importer)) return [specifier]
+  if (isRelativeSpecifier(specifier) || isDependencyPath(importer)) return [specifier]
   // A specifier may open with `#`, which is then part of its name.
   const mark = specifier.slice(1).search(/[#?]/u)
   const name = mark === -1 ? specifier : specifier.slice(0, mark + 1)
   const query = specifier.slice(name.length)
-  const alias = governingAlias(paths, name)
-  const captured = alias && capturedBy(alias.pattern, name)
-  const targets = (alias?.targets ?? []).map((target) => substituted(target, captured ?? ''))
-  if (baseUrl !== undefined) targets.push(`${baseUrl}/${name}`)
+  const { sources, declarations } = aliasTargets(paths, name)
+  if (baseUrl !== undefined && !path.isAbsolute(name)) sources.push(`${baseUrl}/${name}`)
   const directory = path.dirname(importer)
-  return [...targets.map((target) => `${specifierOf(directory, target)}${query}`), specifier]
+  const [first, last] = [sources, declarations].map((targets) =>
+    targets.map((target) => `${specifierOf(directory, target)}${query}`),
+  )
+  return [...first!, specifier, ...last!]
 }

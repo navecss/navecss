@@ -17,7 +17,7 @@ import { configPathsOf, specifiersFor } from './config-paths.ts'
 import { configProblem } from './graph-parts.ts'
 import { pathAliasesOf } from './path-aliases.ts'
 import { emptyInputs, noteResolution } from './resolution-inputs.ts'
-import { isDependencyPath, isPathSpecifier, relativeTo } from './source-files.ts'
+import { isDependencyPath, isRelativeSpecifier, relativeTo } from './source-files.ts'
 
 const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json']
 
@@ -154,23 +154,26 @@ export function withoutQuery(file: string): string {
 }
 
 /**
- * Resolves the first of the specifiers that resolves with every resolver of the module system, each
- * under its condition set.
+ * For each list of specifiers, resolves the first that resolves with every resolver of the module
+ * system, each under its condition set.
  */
 function resolveAcross(
   resolvers: readonly SetResolver[],
   request: {
     readonly directory: string
     readonly isRequire: boolean
-    readonly specifiers: readonly string[]
+    readonly specifierLists: readonly (readonly string[])[]
   },
 ): Omit<Resolution, 'isConfigCause'> {
-  const { directory, isRequire, specifiers } = request
+  const { directory, isRequire, specifierLists } = request
   const files = new Set<string>()
   const filesInMode = new Set<string>()
   let isBuiltin = false
-  for (const resolver of resolvers) {
-    if (resolver.isRequire !== isRequire) continue
+  const applicable = resolvers.filter((resolver) => resolver.isRequire === isRequire)
+  const attempts = applicable.flatMap((resolver) =>
+    specifierLists.map((specifiers) => ({ resolver, specifiers })),
+  )
+  for (const { resolver, specifiers } of attempts) {
     const found = firstResolved(resolver.factory, directory, specifiers)
     if (found?.builtin) isBuiltin = true
     else if (found?.path !== undefined) {
@@ -209,11 +212,11 @@ export function createResolver(
       const key = `${isProject}\0${isRequire}\0${directory}\0${specifier}`
       const known = cache.get(key)
       if (known) return known
-      const isNamed = isProject && !isPathSpecifier(specifier)
+      const isNamed = isProject && !isRelativeSpecifier(specifier)
       const found = resolveAcross(resolvers, {
         directory,
         isRequire,
-        specifiers: specifiersFor(configPaths, importer, specifier),
+        specifierLists: configPaths.map((paths) => specifiersFor(paths, importer, specifier)),
       })
       const resolution = {
         ...found,

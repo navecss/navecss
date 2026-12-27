@@ -1,0 +1,95 @@
+/**
+ * The files one `extends` value could name, under each of the ways Next.js's bundlers read it.
+ */
+import { statSync } from 'node:fs'
+import path from 'node:path'
+import { ResolverFactory } from 'oxc-resolver'
+
+/**
+ * Whether a path is a file.
+ */
+export function isFile(file: string): boolean {
+  return statSync(file, { throwIfNoEntry: false })?.isFile() === true
+}
+
+/**
+ * The two ways Next.js's bundlers find the config a package `extends` names: webpack reads it as
+ * TypeScript does, Turbopack takes `main`, or the `exports` entry under `require` or `node`, before
+ * the package's `tsconfig.json`. Relative paths are read the same way by both.
+ */
+export const READINGS = ['typescript', 'turbopack'] as const
+
+export type Reading = (typeof READINGS)[number]
+
+export type FindPackageConfig = (from: string, value: string) => Readonly<Record<Reading, string[]>>
+
+/**
+ * A resolver of the config a package provides, through `exports` when it has them, else the file
+ * the `field` of its `package.json` names, else its `tsconfig.json`.
+ */
+function packageConfigResolver(conditionNames: string[], field: string): ResolverFactory {
+  return new ResolverFactory({
+    conditionNames,
+    extensions: ['.json'],
+    mainFields: [field],
+    mainFiles: ['tsconfig'],
+  })
+}
+
+/**
+ * A file as a list, empty for none.
+ */
+function listOfOne(file: string | undefined): string[] {
+  return file === undefined ? [] : [file]
+}
+
+/**
+ * Finds the config a package provides, under each reading. TypeScript's takes the file the
+ * `tsconfig` field names, else the `tsconfig.json`, and tries `main` for a package that has
+ * neither. A reading that finds nothing takes the file of the other. What it reads is kept, so
+ * each read of a chain makes its own.
+ */
+export function createPackageConfigFinder(): FindPackageConfig {
+  const typescript = ['tsconfig', 'main'].map((field) =>
+    packageConfigResolver(['require', 'types', 'node'], field),
+  )
+  const turbopack = packageConfigResolver(['require', 'node'], 'main')
+  return (from, value) => {
+    const directory = path.dirname(from)
+    const asTypeScript = typescript
+      .map((factory) => factory.sync(directory, value).path)
+      .find((file) => file !== undefined)
+    const asTurbopack = turbopack.sync(directory, value).path
+    return {
+      typescript: listOfOne(asTypeScript ?? asTurbopack),
+      turbopack: listOfOne(asTurbopack ?? asTypeScript),
+    }
+  }
+}
+
+/**
+ * The paths a relative or absolute `extends` value could name from the config at `from`: the path as
+ * written and with `.json`, and the `tsconfig.json` in it when neither is a file.
+ */
+function pathCandidates(from: string, value: string): string[] {
+  const target = path.resolve(path.dirname(from), value)
+  if (target.endsWith('.json')) return [target]
+  const files = [target, `${target}.json`]
+  return files.some((file) => isFile(file)) ? files : [...files, path.join(target, 'tsconfig.json')]
+}
+
+/**
+ * The paths an `extends` value could name from the config at `from`, under each reading: a path, or
+ * the file a package of that name provides.
+ */
+export function extendsCandidates(
+  from: string,
+  value: string,
+  findPackageConfig: FindPackageConfig,
+): Readonly<Record<Reading, string[]>> {
+  if (value.startsWith('.') || path.isAbsolute(value)) {
+    const candidates = pathCandidates(from, value)
+    return { typescript: candidates, turbopack: candidates }
+  }
+  return findPackageConfig(from, value)
+}
