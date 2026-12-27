@@ -45,6 +45,12 @@ const FAILURE = [
   'src/entry-server.tsx: names grid, which the CSS already written does not hold.',
   'List the atoms in keep in navePlugin(), or build the server environments first with builder.buildApp in your Vite config.',
 ].join('\n')
+
+/**
+ * The output with each line's indentation removed: Vite indents a plugin's error from 8.4 on.
+ */
+const unindented = (output: string): string => output.replaceAll(/^[\t ]+/gm, '')
+
 const SECOND = 120_000
 
 describe('AC-astro-14 — the plain Vite builder matrix: verdicts, file names and the order-failure text unchanged; one stated change', () => {
@@ -53,7 +59,7 @@ describe('AC-astro-14 — the plain Vite builder matrix: verdicts, file names an
     async (emitAssets) => {
       const built = await run({ order: ['client', 'ssr'], emitAssets })
       expect(built.code).not.toBe(0)
-      expect(built.output).toContain(FAILURE)
+      expect(unindented(built.output)).toContain(FAILURE)
       expect(built.output).not.toMatch(/\[plugin nave[^\]]*\][^\n]*warn/i)
     },
   )

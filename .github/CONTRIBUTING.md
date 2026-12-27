@@ -208,7 +208,8 @@ pnpm ci:check:fix
    Also wired into each publishable package's `prepublishOnly`, so a
    broken export map cannot be published even by a hand-run release.
 8. **`knip`** — dead code, unused exports and unused dependencies,
-   repo-wide.
+   repo-wide. It loads the Stylelint configs, which read the built token
+   stylesheet, so run `pnpm run build` first when you run it on its own.
 9. **`deps:lint`** — `syncpack lint`: consistent dependency versions
    across the workspace (respecting the Changesets `fixed` group for
    tokens + core).
