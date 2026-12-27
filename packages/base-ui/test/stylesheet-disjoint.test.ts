@@ -270,6 +270,13 @@ const SHARED = keysOf([
   ['toast-fade', 'toast-limit'],
   ['popover-popup', 'navigation-menu-fade'],
   ['toolbar-link', 'current-link'],
+  ['item', 'selectable-item'],
+  ['item-highlight', 'selectable-item'],
+  ['item', 'selectable-option'],
+  ['item-highlight', 'selectable-option'],
+  ['active-option', 'selectable-option'],
+  ['list-popup', 'menu-popup'],
+  ['popup-motion', 'menu-popup'],
 ])
 
 /**
@@ -324,12 +331,12 @@ describe('AC-base-ui-feedback-navigation-10 and AC-base-ui-overlay-completion-10
     )
   })
 
-  it('checks all 18 shared-part pairs of the expected sheet and finds them conflict-free, the named six among them (the instrument on the oracle)', () => {
+  it('checks all 25 shared-part pairs of the expected sheet and finds them conflict-free, the named six among them (the instrument on the oracle)', () => {
     const oracle = expectedSheet()
     const { checked, free } = checkedPairs(oracle, COMBINED)
 
     expect(checked.toSorted(byText)).toEqual(SHARED)
-    expect(SHARED).toHaveLength(18)
+    expect(SHARED).toHaveLength(25)
     expect(free).toEqual(expect.arrayContaining(NAMED_FREE))
     expect(conflicts(oracle, COMBINED)).toEqual([])
   })

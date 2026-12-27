@@ -123,6 +123,7 @@ const isAdmittedWord = (word: string, context: ValueContext, isInsideCalc: boole
   FIXED_WORDS.has(word) ||
   NAMED_LITERALS.has(word) ||
   (word === '1' && isAdmittedOne(context)) ||
+  (word === '-1' && context.property === 'order') ||
   (isInsideCalc && (isNumber(word) || OPERATORS.has(word)))
 
 const wordViolation = (

@@ -19,10 +19,11 @@ import { feedbackAtoms } from './feedback-atoms.ts'
 import { fieldAtoms } from './field-atoms.ts'
 import { listboxAtoms } from './listbox-atoms.ts'
 import { overlayAtoms } from './overlay-atoms.ts'
+import { selectionAtoms } from './selection-atoms.ts'
 import { toolbarSliderAtoms } from './toolbar-slider-atoms.ts'
 
 /**
-The role atoms, in the order their rules ship: the first release's, the overlay completion's, the feedback and navigation atoms, then the Listbox's.
+The role atoms, in the order their rules ship: the first release's, the overlay completion's, the feedback and navigation atoms, then the Listbox's and the ones for the mark of a selected item.
  */
 export const atoms: Record<string, AtomDefinition> = {
   ...overlayAtoms,
@@ -34,6 +35,7 @@ export const atoms: Record<string, AtomDefinition> = {
   ...comboboxAtoms,
   ...feedbackAtoms,
   ...listboxAtoms,
+  ...selectionAtoms,
 }
 
 /**

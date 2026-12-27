@@ -114,12 +114,12 @@ const statesFeedback = allStatesFeedback().map(
 )
 
 describe('AC-base-ui-feedback-navigation-07 and AC-base-ui-overlay-completion-07: the class set is Table P for the signature state (stylesheet half)', () => {
-  it("is the set Table P names: 90 classes with every draft signed, the Slider's four included", () => {
+  it("is the set Table P names: 92 classes with every draft signed, the Slider's four included", () => {
     const built = classesOf(readStylesheet())
 
     expect(built).toEqual(tablePClasses)
-    expect(built.size).toBe(90)
-    expect(tablePClasses.difference(new Set(sliderClasses)).size).toBe(86)
+    expect(built.size).toBe(92)
+    expect(tablePClasses.difference(new Set(sliderClasses)).size).toBe(88)
     expect(tablePClasses.difference(new Set(sliderClasses)).size).toBe(built.size - 4)
   })
 
@@ -140,15 +140,15 @@ describe('AC-base-ui-feedback-navigation-07 and AC-base-ui-overlay-completion-07
     expect(Object.keys(atoms).filter((name) => named.includes(name))).toHaveLength(21)
   })
 
-  it('holds the table anchors: 90 classes all signed, 86 with the four drafts unsigned, from Appendix C.4', () => {
-    expect(feedbackRows.states.none?.classes).toBe(90)
+  it('holds the table anchors: 92 classes all signed, 88 with the four drafts unsigned, from Appendix C.4', () => {
+    expect(feedbackRows.states.none?.classes).toBe(92)
     expect(
       feedbackRows.states['toast-placement+toast-fade+toast-limit+navigation-menu-fade'],
     ).toMatchObject({
-      classes: 86,
+      classes: 88,
     })
-    expect(classesOf(expectedSheet()).size).toBe(90)
-    expect(classesOf(expectedSheet([], [...DRAFTS_FEEDBACK])).size).toBe(86)
+    expect(classesOf(expectedSheet()).size).toBe(92)
+    expect(classesOf(expectedSheet([], [...DRAFTS_FEEDBACK])).size).toBe(88)
   })
 
   it.each(
@@ -232,7 +232,7 @@ describe('AC-base-ui-feedback-navigation-07 and AC-base-ui-overlay-completion-07
     const missing = withoutRules(sheet, [`${PREFIX}avatar-fallback`])
 
     expect(classesOf(missing)).not.toEqual(classesOf(sheet))
-    expect(classesOf(missing).size).toBe(89)
+    expect(classesOf(missing).size).toBe(91)
     expect(classesOf(`${sheet}\n  .${PREFIX}toast-deck { }`)).not.toEqual(classesOf(sheet))
   })
 })

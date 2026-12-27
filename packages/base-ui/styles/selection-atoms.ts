@@ -1,0 +1,42 @@
+/**
+The column for the mark of a selected or checked item, before the text. Base UI renders the mark in
+those items only, so every item keeps room for it and the text of all of them lines up.
+ */
+import type { AtomDefinition } from '@navecss/core/atoms'
+
+import { type Declarations, V } from './shared.ts'
+
+const markRoom: Declarations = {
+  content: '""',
+  flex: 'none',
+  'inline-size': V('size-icon-sm'),
+}
+
+export const selectionAtoms: Record<string, AtomDefinition> = {
+  baseUiSelectableItem: {
+    declarations: { position: 'relative' },
+    pseudos: { '&::before': markRoom },
+  },
+  // For an item with `baseUiActiveOption`, which sets the position and draws its ring on `::before`.
+  baseUiSelectableOption: {
+    declarations: {},
+    pseudos: { '&::after': { ...markRoom, order: '-1' } },
+  },
+  // With no inset, the item's flex layout places it: over that room, wherever it is written.
+  baseUiItemIndicator: {
+    declarations: {
+      position: 'absolute',
+      display: 'flex',
+      'justify-content': 'center',
+      'inline-size': V('size-icon-sm'),
+    },
+  },
+  // The other items of a menu keep the room only beside items that can have a mark.
+  baseUiMenuPopup: {
+    declarations: {},
+    pseudos: {
+      '&:has([role="menuitemcheckbox"], [role="menuitemradio"]) [role="menuitem"]::before':
+        markRoom,
+    },
+  },
+}

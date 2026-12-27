@@ -48,20 +48,20 @@ const INDEPENDENT_BUILD = 'independent-build.css'
 const INDEPENDENT_BUILD_SHA256 = '0c85d5e9f85d1ff054b94d0d1578a0f15db27cd7052b4d769d75f53fa7ddf248'
 const INDEPENDENT_BUILD_BYTES = 31_938
 // Appendix C: the block of the 21 rules (C.1) and the whole sheet of the all-signed state (C.4, with
-// the Listbox's rules after the block),
+// the later rules after the block),
 // each held by its full sha256. The golden below is this sheet with `focusRing` composed over
 // Table T2 as amended, written from the spec text by a script and not copied from a build.
 const BLOCK_SHA256 = 'd53d8d60045a8013597137da7d27fa812cc2810a8aceb2ed2d547b7a16da87ea'
 const BLOCK_BYTES = 7032
-const COMBINED_SHA256 = '482b556cbda09694bf9472d555ff9e6ce8a673508fa909746c29150afcc08f30'
-const COMBINED_BYTES = 39_893
-const GOLDEN_BYTES = 44_285
+const COMBINED_SHA256 = '00e6b1051f62e19e935d3ee738efcc5f1e994b15a1c108d2c7050bc5f5836f7d'
+const COMBINED_BYTES = 40_212
+const GOLDEN_BYTES = 44_604
 // The parent contract's stylesheet alone, which is what the independent build holds once the ghost
 // keys and the 14 new rules are taken out.
 const PARENT_STYLESHEET_SHA256 = '79a484e13f8fd81424741070f8e812bf535a9214a39f65786b28e3c12625ee76'
 
-// The golden is the combined package's sheet (Appendix C.4's all-signed one with the Listbox's rules,
-// 39,893 B, plus the 16 `focusRing` blocks of Table T2 as amended, 44,285 B). It is written from the spec text by a
+// The golden is the combined package's sheet (Appendix C.4's all-signed one with the later rules,
+// 40,212 B, plus the 16 `focusRing` blocks of Table T2 as amended, 44,604 B). It is written from the spec text by a
 // script and is never a copy of `dist/styles.css`: a change to the stylesheet that is intended is
 // a change to the spec's bytes first.
 
@@ -195,12 +195,12 @@ describe('AC-base-ui-feedback-navigation-06 and AC-base-ui-overlay-completion-06
   it('has the byte count and sha256 prefix Appendix C gives the all-signed state, focusRing left out (a check on the expected value)', () => {
     expect(Buffer.byteLength(expected)).toBe(COMBINED_BYTES)
     expect(sha256(expected)).toBe(COMBINED_SHA256)
-    expect(sha256(expected).slice(0, 16)).toBe('482b556cbda09694')
+    expect(sha256(expected).slice(0, 16)).toBe('00e6b1051f62e19e')
     expect(Buffer.byteLength(expectedOverlay)).toBe(INDEPENDENT_BUILD_BYTES)
     expect(sha256(expectedOverlay).slice(0, 16)).toBe('0c85d5e9f85d1ff0')
   })
 
-  it("holds Appendix C's block (7,032 B, d53d8d60), and appends it and the Listbox's rules to the overlay sheet before the layer's closing brace", () => {
+  it("holds Appendix C's block (7,032 B, d53d8d60), and appends it and the later rules to the overlay sheet before the layer's closing brace", () => {
     const block = feedbackBlock()
 
     expect(Buffer.byteLength(block)).toBe(BLOCK_BYTES)
@@ -562,8 +562,10 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
       ...names,
       'listbox',
       'listbox-label',
-      'listbox-item',
-      'listbox-item-indicator',
+      'selectable-item',
+      'selectable-option',
+      'item-indicator',
+      'menu-popup',
     ])
     expect(
       builtRules

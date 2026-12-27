@@ -71,3 +71,31 @@ export const rowWith = (
   classes,
   draft,
 })
+
+/**
+The items that take no mark, the ones that can, and the marks.
+ */
+export const PLAIN_ITEMS = [
+  'Menu.Item',
+  'Menu.LinkItem',
+  'Menu.SubmenuTrigger',
+  'ContextMenu.Item',
+  'ContextMenu.LinkItem',
+  'ContextMenu.SubmenuTrigger',
+]
+
+export const SELECTABLE_ITEMS = [
+  'Menu.CheckboxItem',
+  'Menu.RadioItem',
+  'ContextMenu.CheckboxItem',
+  'ContextMenu.RadioItem',
+  'Select.Item',
+]
+
+export const ITEM_INDICATORS = [
+  'Menu.CheckboxItemIndicator',
+  'Menu.RadioItemIndicator',
+  'ContextMenu.CheckboxItemIndicator',
+  'ContextMenu.RadioItemIndicator',
+  'Select.ItemIndicator',
+]

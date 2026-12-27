@@ -981,11 +981,19 @@ const iconExpandedViolations = (owner: string, selector: string): string[] =>
     : []
 
 /**
+ * The one selector outside the vocabulary: a menu's plain items keep the mark's room when a
+ * checkbox or radio item is anywhere in the same popup. Those can sit in a group, so neither end is
+ * a direct child, and no attribute of Base UI's tells the kinds of item apart. Their ARIA roles do.
+ */
+const MIXED_MENU_KEY = `.${PREFIX}menu-popup:has([role="menuitemcheckbox"], [role="menuitemradio"]) [role="menuitem"]::before`
+
+/**
  * What AC-27 asserts, as the list of what is wrong.
  */
 const vocabularyViolations = (css: string): string[] =>
   flattenRules(css).flatMap((item) =>
     item.selectors.flatMap((selector) => {
+      if (selector === MIXED_MENU_KEY) return []
       const place: Place = {
         owner: item.owner,
         selector,
@@ -1034,6 +1042,19 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
 
     expect(vocabularyViolations(css)).not.toEqual([])
   })
+
+  it.each([
+    ['item', ':has([role="menuitemcheckbox"], [role="menuitemradio"]) [role="menuitem"]::before'],
+    ['menu-popup', ':has([role="menuitemcheckbox"]) [role="menuitem"]::before'],
+    ['menu-popup', ' [role="menuitem"]'],
+  ])(
+    'admits the mixed menu key whole and on its own class only: reds on %s%s (control)',
+    (name, key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
 
   it('reds on a descendant combinator, a type selector outside the disclosure icon and an unadmitted pseudo-class', () => {
     const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}item span:focus { color: red } }`

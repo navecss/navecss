@@ -267,6 +267,26 @@ export default function FruitCombobox() {
 }
 ```
 
+### Selected items
+
+Nave gives a selected or checked item no look of its own: the item's indicator shows it. Write `Select.ItemIndicator`, `Combobox.ItemIndicator`, `Menu.CheckboxItemIndicator` or `Menu.RadioItemIndicator` in every item, before or after the text. Nave puts it in a column before the text and keeps room for it in every item, so the text lines up whether or not an item is selected. In a menu that has checkbox or radio items, the other items keep that room too. A Context Menu does the same.
+
+The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`. If your items have no indicator, or you place it yourself, take the room out with a class of your own on the items. It is in the item's `::before`, or in `::after` on a `Combobox.Item`, where `::before` marks the active option:
+
+```css
+/* list.module.css */
+@layer components.consumer {
+  .item::before,
+  .combobox-item::after {
+    display: none;
+  }
+
+  .indicator {
+    position: static;
+  }
+}
+```
+
 ### Password Field
 
 Base UI added the Password Field in 1.10.0 as a preview, so its export is named `PasswordFieldPreview`, and Base UI may still change it in a minor release. Nave keeps the name: the prefix swap is the whole change here too. It needs `@base-ui/react` 1.10 or later, and so does a copy of it from the registry. On an older Base UI, importing `@navecss/base-ui/password-field` fails your build; the other components are not affected. For that reason `@navecss/base-ui` itself does not export it: import it from its own subpath.
@@ -334,7 +354,7 @@ export default function FruitListbox() {
 }
 ```
 
-Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. Nave puts it before the text and keeps room for it in every item, so the text lines up; the room fits an icon up to 16px wide. The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
+Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection, in the same column as in [the other lists](#selected-items). The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
 
 A right-to-left app needs both `dir="rtl"` on `<html>` (or on the element you pass as a Portal's `container`) and Base UI's `DirectionProvider`, imported from `@base-ui/react/direction-provider`, with the same direction. With only one of them, a popup that opens on the `inline-start` or `inline-end` side shows its arrow pointing away from what opened it.
 

@@ -1,0 +1,11 @@
+  .nave-base-ui-selectable-item { position: relative; &::before{ content: ""; flex: none; inline-size: var(--nave-size-icon-sm);
+    } }
+  .nave-base-ui-selectable-option {
+
+    &::after{ content: ""; flex: none; inline-size: var(--nave-size-icon-sm); order: -1;
+    } }
+  .nave-base-ui-item-indicator { position: absolute; display: flex; justify-content: center; inline-size: var(--nave-size-icon-sm); }
+  .nave-base-ui-menu-popup {
+
+    &:has([role="menuitemcheckbox"], [role="menuitemradio"]) [role="menuitem"]::before{ content: ""; flex: none; inline-size: var(--nave-size-icon-sm);
+    } }

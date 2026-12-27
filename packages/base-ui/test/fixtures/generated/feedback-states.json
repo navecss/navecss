@@ -108,114 +108,114 @@
  },
  "states": {
   "none": {
-   "bytes": 39893,
-   "sha256": "482b556cbda09694",
-   "classes": 90,
+   "bytes": 40212,
+   "sha256": "00e6b1051f62e19e",
+   "classes": 92,
    "blockBytes": 7032,
    "blockSha256": "d53d8d60045a8013"
   },
   "toast-placement": {
-   "bytes": 39621,
-   "sha256": "049e5b7406bac3e9",
-   "classes": 89,
+   "bytes": 39940,
+   "sha256": "740ca4195344c2b6",
+   "classes": 91,
    "blockBytes": 6760,
    "blockSha256": "686f8f02b126abec"
   },
   "toast-fade": {
-   "bytes": 39395,
-   "sha256": "02d1de44ee8ce1a3",
-   "classes": 89,
+   "bytes": 39714,
+   "sha256": "e3093b3f1501a60f",
+   "classes": 91,
    "blockBytes": 6534,
    "blockSha256": "c848779f02ec2585"
   },
   "toast-limit": {
-   "bytes": 39818,
-   "sha256": "f0b076ff6a6feffa",
-   "classes": 89,
+   "bytes": 40137,
+   "sha256": "64f8485ccc31ddc5",
+   "classes": 91,
    "blockBytes": 6957,
    "blockSha256": "94751b863101fa85"
   },
   "navigation-menu-fade": {
-   "bytes": 39452,
-   "sha256": "2cf7b9416e38d0a9",
-   "classes": 89,
+   "bytes": 39771,
+   "sha256": "ac2182ec976de9ff",
+   "classes": 91,
    "blockBytes": 6591,
    "blockSha256": "7643f23eea79f139"
   },
   "toast-placement+toast-fade": {
-   "bytes": 39123,
-   "sha256": "3f15b98955db227f",
-   "classes": 88,
+   "bytes": 39442,
+   "sha256": "790e89dad1494a9b",
+   "classes": 90,
    "blockBytes": 6262,
    "blockSha256": "8747b652c4e28f5a"
   },
   "toast-placement+toast-limit": {
-   "bytes": 39546,
-   "sha256": "fbb2203b29812084",
-   "classes": 88,
+   "bytes": 39865,
+   "sha256": "bf86318c12e6f850",
+   "classes": 90,
    "blockBytes": 6685,
    "blockSha256": "1263fa4b9d7f627b"
   },
   "toast-placement+navigation-menu-fade": {
-   "bytes": 39180,
-   "sha256": "34e5d449b961bc94",
-   "classes": 88,
+   "bytes": 39499,
+   "sha256": "cde77640c9103774",
+   "classes": 90,
    "blockBytes": 6319,
    "blockSha256": "d4b3c1644efb7f08"
   },
   "toast-fade+toast-limit": {
-   "bytes": 39320,
-   "sha256": "bea67c3540304057",
-   "classes": 88,
+   "bytes": 39639,
+   "sha256": "0c4167c0a1a26296",
+   "classes": 90,
    "blockBytes": 6459,
    "blockSha256": "8e56794686d906fb"
   },
   "toast-fade+navigation-menu-fade": {
-   "bytes": 38954,
-   "sha256": "7373f583d3d1e718",
-   "classes": 88,
+   "bytes": 39273,
+   "sha256": "803f97680a3fa336",
+   "classes": 90,
    "blockBytes": 6093,
    "blockSha256": "bfff893ffd0c32cf"
   },
   "toast-limit+navigation-menu-fade": {
-   "bytes": 39377,
-   "sha256": "9630226b39f501b7",
-   "classes": 88,
+   "bytes": 39696,
+   "sha256": "1091fb75642aa97f",
+   "classes": 90,
    "blockBytes": 6516,
    "blockSha256": "b99b4d9d3586f476"
   },
   "toast-placement+toast-fade+toast-limit": {
-   "bytes": 39048,
-   "sha256": "dcc9f8e643345e12",
-   "classes": 87,
+   "bytes": 39367,
+   "sha256": "cfff21145cdbe41e",
+   "classes": 89,
    "blockBytes": 6187,
    "blockSha256": "1dbfb71f83850cd3"
   },
   "toast-placement+toast-fade+navigation-menu-fade": {
-   "bytes": 38682,
-   "sha256": "6e7b8a399cea1261",
-   "classes": 87,
+   "bytes": 39001,
+   "sha256": "8bf712fa33c93016",
+   "classes": 89,
    "blockBytes": 5821,
    "blockSha256": "af699fc3f23051ba"
   },
   "toast-placement+toast-limit+navigation-menu-fade": {
-   "bytes": 39105,
-   "sha256": "f9d51233157b4371",
-   "classes": 87,
+   "bytes": 39424,
+   "sha256": "46ae6c82d3cf5528",
+   "classes": 89,
    "blockBytes": 6244,
    "blockSha256": "117cf85ba778bcbb"
   },
   "toast-fade+toast-limit+navigation-menu-fade": {
-   "bytes": 38879,
-   "sha256": "baa19e114945bb41",
-   "classes": 87,
+   "bytes": 39198,
+   "sha256": "f14c15bbe83adb5d",
+   "classes": 89,
    "blockBytes": 6018,
    "blockSha256": "5fb5a3e57ff99b1b"
   },
   "toast-placement+toast-fade+toast-limit+navigation-menu-fade": {
-   "bytes": 38607,
-   "sha256": "1f2dcded249e82c1",
-   "classes": 86,
+   "bytes": 38926,
+   "sha256": "47a60c0286ccf24e",
+   "classes": 88,
    "blockBytes": 5746,
    "blockSha256": "984c2f107c08352b"
   }
@@ -232,28 +232,28 @@
    "classes": 53
   },
   "signed+signed": {
-   "bytes": 39893,
-   "sha256": "482b556cbda09694",
-   "classes": 90
+   "bytes": 40212,
+   "sha256": "00e6b1051f62e19e",
+   "classes": 92
   },
   "signed+unsigned": {
-   "bytes": 38607,
-   "sha256": "1f2dcded249e82c1",
-   "classes": 86
+   "bytes": 38926,
+   "sha256": "47a60c0286ccf24e",
+   "classes": 88
   },
   "unsigned+signed": {
-   "bytes": 33396,
-   "sha256": "564e28219820d9bc",
-   "classes": 78
+   "bytes": 33715,
+   "sha256": "88f01ad70806a75f",
+   "classes": 80
   },
   "unsigned+unsigned": {
-   "bytes": 32110,
-   "sha256": "b3be82d0756c762e",
-   "classes": 74
+   "bytes": 32429,
+   "sha256": "03a25fbe15dc8e7d",
+   "classes": 76
   }
  },
  "fullSha256": {
-  "allSigned": "482b556cbda09694bf9472d555ff9e6ce8a673508fa909746c29150afcc08f30",
-  "allUnsigned": "1f2dcded249e82c17aa861ac7d929e45a4b92b57ed0b241927911ac20d65395c"
+  "allSigned": "00e6b1051f62e19e935d3ee738efcc5f1e994b15a1c108d2c7050bc5f5836f7d",
+  "allUnsigned": "47a60c0286ccf24ee45247d919a04b047b186d87f198c2ed51ffba50f18c379f"
  }
 }
