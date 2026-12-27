@@ -10,7 +10,10 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import type { Place } from './layer-order-manifest-lists.ts'
+
 import { readManifests } from './layer-order-manifest-data.ts'
+import { appDirectoryOf, listedIn } from './layer-order-manifest-lists.ts'
 
 const MANIFEST_SUFFIX = '_client-reference-manifest.js'
 
@@ -79,53 +82,6 @@ function manifestsIn(file: string): Record<string, unknown> | undefined {
 }
 
 /**
- * The files an entry lists, relative to the build directory. An item with no path this reads is
- * kept as a name the build directory does not hold, so the list is not read as whole.
- */
-function filesOf(list: unknown): string[] {
-  if (!Array.isArray(list)) return []
-  return list.map((item: unknown) => {
-    const file = typeof item === 'string' ? item : (item as { path?: unknown } | null)?.path
-    return typeof file === 'string' ? file : `(an item with no path: ${JSON.stringify(item)})`
-  })
-}
-
-/**
- * The project's App Router directory, project-relative: `app`, or `src/app` when there is no
- * `app`, as Next.js looks for them.
- */
-export function appDirectoryOf(dir: string): string {
-  return existsSync(path.join(dir, 'app')) || !existsSync(path.join(dir, 'src/app'))
-    ? 'app'
-    : 'src/app'
-}
-
-/**
- * The entry a manifest key names, project-relative with `/` separators, or `undefined` for a key
- * outside the App Router directory (Next.js's own `not-found` and `global-error`, the project
- * itself). A Turbopack key is relative to a directory holding the project, so each of the
- * project's ancestors is tried, farthest first: a far one lands inside the app directory only when
- * the key spells the whole path, while a near one can land there by the project's own path.
- */
-function entryOf(key: string, dir: string, appDirectory: string): string | undefined {
-  const absoluteApp = path.join(dir, appDirectory)
-  const inside = (absolute: string): string | undefined => {
-    const relative = path.relative(absoluteApp, absolute)
-    if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) return undefined
-    return `${appDirectory}/${relative.split(path.sep).join('/')}`
-  }
-  if (!key.startsWith('[project]/')) return path.isAbsolute(key) ? inside(key) : undefined
-  const below = key.slice('[project]/'.length)
-  const roots = [dir]
-  while (path.dirname(roots.at(-1)!) !== roots.at(-1)) roots.push(path.dirname(roots.at(-1)!))
-  for (const root of roots.toReversed()) {
-    const entry = inside(path.join(root, below))
-    if (entry !== undefined) return entry
-  }
-  return undefined
-}
-
-/**
  * The URL path of a page's directory: route groups and slots are not part of it.
  */
 function routeOf(segments: readonly string[]): string {
@@ -153,24 +109,14 @@ function isOwnOther(entry: string, pageDirectory: string): boolean {
 }
 
 /**
- * The route one manifest describes, read from its key and the entries it lists.
+ * The route one page's manifest describes, read from its key and the entries it lists, or
+ * `undefined` when its lists have a shape this does not read.
  */
-function routeFrom(
-  key: string,
-  manifest: unknown,
-  place: { readonly appDirectory: string; readonly dir: string },
-): RouteManifest | undefined {
-  if (!key.endsWith('/page')) return undefined
+function routeFrom(key: string, manifest: unknown, place: Place): RouteManifest | undefined {
+  const listed = listedIn(manifest, place)
+  if (listed === undefined) return undefined
   const pageSegments = key.slice(1, -'/page'.length).split('/').filter(Boolean)
   const pageDirectory = [place.appDirectory, ...pageSegments].join('/')
-  const listed = new Map<string, string[]>()
-  const byKey = (manifest as { entryCSSFiles?: unknown } | null)?.entryCSSFiles
-  if (byKey !== null && typeof byKey === 'object') {
-    for (const [name, list] of Object.entries(byKey)) {
-      const entry = entryOf(name, place.dir, place.appDirectory)
-      if (entry !== undefined) listed.set(entry, filesOf(list))
-    }
-  }
   const chainNames = [
     ...[[], ...pageSegments.map((_, index) => pageSegments.slice(0, index + 1))].map((segments) =>
       [place.appDirectory, ...segments, 'layout'].join('/'),
@@ -199,7 +145,7 @@ function isOwnFile(app: string, file: string): boolean {
  * `route_client-reference-manifest.js`, which lists no page's stylesheets.
  * @param file The file's path, or its name.
  */
-export function isPageFile(file: string): boolean {
+function isPageFile(file: string): boolean {
   return path.basename(file) === `page${MANIFEST_SUFFIX}`
 }
 
@@ -215,26 +161,24 @@ export function hasPageManifest(dir: string, distDir: string): boolean {
 }
 
 /**
- * Whether the build wrote a manifest for a route of the project's own, one Next.js did not make
- * itself, whether or not the manifest could be read.
- * @param dir The project directory.
- * @param distDir The build directory, relative to the project.
- */
-export function hasOwnManifest(dir: string, distDir: string): boolean {
-  const app = path.join(dir, distDir, 'server/app')
-  return manifestFiles(app).some((file) => isOwnFile(app, file))
-}
-
-/**
- * What the build's manifest files gave: every route they describe, and the manifest files of the
- * project's own that could not be read as data, for any reason, by their path below the build
- * directory. `routeless` names, the same way, each page's manifest file of the project's own that
- * was read as data and from which no route was taken.
+ * What the build's manifest files gave: every route they describe, and each page's manifest file of
+ * the project's own from which no route was taken, by its path below the build directory: one that
+ * could not be read as data, one whose lists have a shape this does not read, or one that names no
+ * page. A route handler's file, and one of a page Next.js made itself, is never among them.
  */
 export interface ManifestReading {
   readonly routes: RouteManifest[]
   readonly unread: string[]
-  readonly routeless: string[]
+}
+
+/**
+ * The routes a manifest file describes, or none when it cannot be read as data or a page's lists in
+ * it have a shape this does not read: a file is read whole or not at all.
+ */
+function routesIn(file: string, place: Place): RouteManifest[] {
+  const pages = Object.entries(manifestsIn(file) ?? {}).filter(([key]) => key.endsWith('/page'))
+  const routes = pages.map(([key, manifest]) => routeFrom(key, manifest, place))
+  return routes.every((route) => route !== undefined) ? routes : []
 }
 
 /**
@@ -243,26 +187,14 @@ export interface ManifestReading {
  * @param distDir The build directory, relative to the project.
  */
 export function readManifestFiles(dir: string, distDir: string): ManifestReading {
-  const appDirectory = appDirectoryOf(dir)
+  const place = { appDirectory: appDirectoryOf(dir), dir }
   const app = path.join(dir, distDir, 'server/app')
-  const reading: ManifestReading = { routes: [], unread: [], routeless: [] }
-  const named = (file: string): string =>
-    path.relative(path.join(dir, distDir), file).split(path.sep).join('/')
+  const reading: ManifestReading = { routes: [], unread: [] }
   for (const file of manifestFiles(app)) {
-    const manifests = manifestsIn(file)
-    if (manifests === undefined) {
-      if (isOwnFile(app, file)) {
-        reading.unread.push(named(file))
-      }
-      continue
-    }
-    const taken = reading.routes.length
-    for (const [key, manifest] of Object.entries(manifests)) {
-      const route = routeFrom(key, manifest, { dir, appDirectory })
-      if (route !== undefined) reading.routes.push(route)
-    }
-    if (reading.routes.length === taken && isOwnFile(app, file) && isPageFile(file)) {
-      reading.routeless.push(named(file))
+    const routes = routesIn(file, place)
+    reading.routes.push(...routes)
+    if (routes.length === 0 && isOwnFile(app, file) && isPageFile(file)) {
+      reading.unread.push(path.relative(path.join(dir, distDir), file).split(path.sep).join('/'))
     }
   }
   return reading
