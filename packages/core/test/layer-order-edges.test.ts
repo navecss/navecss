@@ -281,10 +281,13 @@ describe('the reader reads an @import after a rule the browser drops, as the bro
     ['an invalid @layer block', '@layer a, b {}'],
     ['a block at-rule written as a statement', '@media print;'],
     ['an @import with an invalid layer()', '@import url(y.css) layer(a,);'],
-    // Firefox does not know @view-transition and loads the @import after it; Chromium and WebKit
-    // keep the rule and ignore the @import. Which rules an engine keeps differs, so the reader
-    // reads the @import as possibly present.
-    ['@view-transition, which Firefox does not know', '@view-transition { navigation: auto; }'],
+    // Firefox 159 did not know @view-transition and loaded the @import after it; Firefox 162,
+    // like Chromium and WebKit, keeps the rule and ignores the @import. Which rules an engine
+    // keeps differs by engine and by version, so the reader reads the @import as possibly present.
+    [
+      '@view-transition, which some Firefox versions do not know',
+      '@view-transition { navigation: auto; }',
+    ],
   ])('after %s, an @import of another site is still read: cannot tell', (_name, rule) => {
     expect(firstThenNave(`${rule}\n${EXTERNAL_IMPORT}`)).toMatchObject({
       outcome: 'cannot-tell',

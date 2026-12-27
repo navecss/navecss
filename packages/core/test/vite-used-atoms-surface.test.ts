@@ -80,6 +80,15 @@ const SNIPPETS = {
       assertTrue<Equal<typeof a['length'], 2>>()
       void ps
     `,
+  // The plugin's types are written by hand and borrow nothing from Vite, so they must fit the
+  // oldest supported Vite (installed as `vite-floor`) as well as the newest.
+  configTimeFloor: `
+      import { defineConfig, type Plugin } from 'vite-floor'
+      import { navePlugin } from '@navecss/core/vite'
+      const ps: Plugin[] = navePlugin()
+      defineConfig({ plugins: [navePlugin()] })
+      void ps
+    `,
   unknownAtomic: `
       import { navePlugin } from '@navecss/core/vite'
       navePlugin({ atomic: 'some' })
@@ -378,6 +387,12 @@ describe(
   () => {
     it('compiles a config-time choice, assigns to Plugin[] and keeps one type for every call', () => {
       const diagnostics = diagnosticsFor('configTime')
+
+      expect(diagnostics.join('\n')).toBe('')
+    })
+
+    it('assigns to Plugin[] and passes to defineConfig on the oldest supported Vite', () => {
+      const diagnostics = diagnosticsFor('configTimeFloor')
 
       expect(diagnostics.join('\n')).toBe('')
     })

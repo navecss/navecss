@@ -74,7 +74,16 @@ const helperCost = (
     dist,
   )
 
-const EVERY_WRAPPER = ['wrapPart', 'wrapVariantPart', 'wrapSizePart', 'wrapAvatarPart']
+/**
+ * Every function the built `part.js` of `dist` exports, read from the module itself so that a
+ * wrapper added later counts towards the ceiling too.
+ */
+const everyWrapper = async (dist: string): Promise<string[]> => {
+  const helper = (await import(/* @vite-ignore */ path.join(dist, 'part.js'))) as object
+  return Object.entries(helper).flatMap(([name, value]) =>
+    typeof value === 'function' ? [name] : [],
+  )
+}
 
 // The helper is the wrapper's one fixed cost, and the other bounds are measured against it, so it
 // is held to a ceiling of its own.
@@ -220,7 +229,21 @@ describe("AC-base-ui-bridge-39 and AC-base-ui-overlay-completion-43: an unused p
   })
 
   it(`keeps the helper at most ${HELPER_CEILING} bytes`, async () => {
-    expect(await helperCost(DIST_DIR, 'built', EVERY_WRAPPER)).toBeLessThanOrEqual(HELPER_CEILING)
+    expect(await helperCost(DIST_DIR, 'built', await everyWrapper(DIST_DIR))).toBeLessThanOrEqual(
+      HELPER_CEILING,
+    )
+  })
+
+  it('control: a large wrapper function added to the helper counts towards its ceiling', async () => {
+    const dist = scratchDist('large-wrapper', 'dialog')
+    const helperFile = path.join(dist, 'part.js')
+    writeFileSync(
+      helperFile,
+      `${readFileSync(helperFile, 'utf8')}export const wrapLargePart = () => '${'x'.repeat(HELPER_CEILING)}'\n`,
+    )
+    expect(await helperCost(dist, 'large-wrapper', await everyWrapper(dist))).toBeGreaterThan(
+      HELPER_CEILING,
+    )
   })
 
   for (const subpath of subpaths) {
