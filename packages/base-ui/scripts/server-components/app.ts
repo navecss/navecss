@@ -96,9 +96,11 @@ const controlProblems = (
     if (exit === 0) {
       return [`control, ${bundler}: the build passed with the directive on dialog/index.js`]
     }
-    return logProblems(log).length > 0
-      ? []
-      : [`control, ${bundler}: the build failed without any of 0.2.0's errors`]
+    if (logProblems(log).length > 0) {
+      return []
+    }
+    report(log)
+    return [`control, ${bundler}: the build failed without any of 0.2.0's errors`]
   })
 }
 
@@ -111,6 +113,9 @@ export const check = (app: string, builder: Builder, report: (line: string) => v
   ...BUNDLERS.flatMap((bundler) => {
     const result = builder(app, bundler)
     report(`${bundler}: next build exit ${result.exit}`)
+    if (result.exit !== 0) {
+      report(result.log)
+    }
     return problemsOf(app, result)
   }),
   ...controlProblems(app, builder, report),
