@@ -43,15 +43,38 @@ const menubarEntry = (specifier: string, extra: readonly string[]): string =>
   `console.log(${['Menubar', 'Menu.Trigger', ...extra.map((part) => `Menu.${part}`)].join(', ')})\n`
 
 /**
- * What the wrapper helper costs a bundle on its own: the built `part.js`, minified, with React
- * external. Any wrapped part pays it once.
+ * The functions of `part.js` that the built modules of these parts (`toolbar/Button`) wrap them
+ * with. A part passed through as Base UI's own is wrapped with none.
  */
-const helperCost = (dist: string, name: string): Promise<number> =>
+const wrappersOf = (dist: string, used: readonly string[]): string[] => {
+  const wrappers = used.flatMap((usedPart) => {
+    const [subpath = '', part = ''] = usedPart.split('/', 2)
+    const source = readFileSync(path.join(dist, subpath, 'parts.generated.js'), 'utf8')
+    const line = source.split('\n').find((text) => text.startsWith(`export const ${part} =`))
+    if (line === undefined) throw new Error(`${usedPart} is not a part the package builds`)
+    return /\bwrap\w*Part\b/.exec(line)?.[0] ?? []
+  })
+  return [...new Set(wrappers)]
+}
+
+/**
+ * What the wrapper helper costs a bundle on its own: the functions of the built `part.js` that
+ * `wrappers` names, minified, with React external. Any wrapped part pays it once. It is measured
+ * with the functions a bundle uses, because a bundler drops the branches the others need: rolldown
+ * 1.6 halves the helper of a bundle that only calls `wrapPart`.
+ */
+const helperCost = (
+  dist: string,
+  name: string,
+  wrappers: readonly string[] = ['wrapPart'],
+): Promise<number> =>
   sizeOf(
     `${name}-helper`,
-    `import { wrapPart } from '${path.join(dist, 'part.js')}'\nconsole.log(wrapPart)\n`,
+    `import { ${wrappers.join(', ')} } from '${path.join(dist, 'part.js')}'\nconsole.log(${wrappers.join(', ')})\n`,
     dist,
   )
+
+const EVERY_WRAPPER = ['wrapPart', 'wrapVariantPart', 'wrapSizePart', 'wrapAvatarPart']
 
 // The helper is the wrapper's one fixed cost, and the other bounds are measured against it, so it
 // is held to a ceiling of its own.
@@ -63,11 +86,13 @@ const SLACK = 120
 /**
  * What a component is measured with: the parts outside its pair, and the consumer entry that uses
  * its pair and, besides, some more parts, from Base UI (`bare`) or from this package (`wrapped`).
+ * `used` names the pair as `subpath/Part`.
  */
 interface Subject {
   readonly entry: (side: 'bare' | 'wrapped', extra: readonly string[]) => string
   readonly label: string
   readonly others: readonly string[]
+  readonly used: readonly string[]
 }
 
 /**
@@ -96,6 +121,7 @@ const subjectOf = async (subpath: string): Promise<Subject | undefined> => {
       ]),
     label: subpath,
     others: keys.filter((key) => !pair.includes(key)),
+    used: pair.map((part) => `${subpath}/${part}`),
   }
 }
 
@@ -110,6 +136,7 @@ const menubarSubject = async (): Promise<Subject> => {
       menubarEntry(side === 'bare' ? '@base-ui/react' : '@navecss/base-ui', extra),
     label: 'menubar',
     others: Object.keys(menu).filter((key) => key !== 'Trigger' && !isLeftOut(`Menu.${key}`)),
+    used: ['menubar/Menubar', 'menu/Trigger'],
   }
 }
 
@@ -123,14 +150,14 @@ const menubarSubject = async (): Promise<Subject> => {
  */
 const bundleProblems = async (
   subject: Subject | undefined,
-  helper: number,
   dist: string,
   name: string,
 ): Promise<{ second: string[]; third: string[] }> => {
   if (subject === undefined) {
     return { second: [`${name}: no Root and styled part to measure`], third: [] }
   }
-  const { label, others } = subject
+  const { label, others, used } = subject
+  const helper = await helperCost(dist, name, wrappersOf(dist, used))
   const a = await sizeOf(`${name}-a`, subject.entry('bare', []), dist)
   const c = await sizeOf(`${name}-c`, subject.entry('wrapped', []), dist)
   const second =
@@ -193,7 +220,7 @@ describe("AC-base-ui-bridge-39 and AC-base-ui-overlay-completion-43: an unused p
   })
 
   it(`keeps the helper at most ${HELPER_CEILING} bytes`, async () => {
-    expect(await helperCost(DIST_DIR, 'built')).toBeLessThanOrEqual(HELPER_CEILING)
+    expect(await helperCost(DIST_DIR, 'built', EVERY_WRAPPER)).toBeLessThanOrEqual(HELPER_CEILING)
   })
 
   for (const subpath of subpaths) {
@@ -201,13 +228,7 @@ describe("AC-base-ui-bridge-39 and AC-base-ui-overlay-completion-43: an unused p
       `${subpath}: the wrapper adds the helper and its own calls, and drops every unused part`,
       { timeout: 300_000 },
       async () => {
-        const helper = await helperCost(DIST_DIR, subpath)
-        const { second, third } = await bundleProblems(
-          await subjectOf(subpath),
-          helper,
-          DIST_DIR,
-          subpath,
-        )
+        const { second, third } = await bundleProblems(await subjectOf(subpath), DIST_DIR, subpath)
         expect([...second, ...third]).toEqual([])
       },
     )
@@ -220,8 +241,7 @@ describe("AC-base-ui-bridge-39 and AC-base-ui-overlay-completion-43: an unused p
       const subject = await menubarSubject()
       expect(subject.others.length).toBeGreaterThan(0)
       expect(subject.entry('wrapped', [])).toContain('@navecss/base-ui/menubar')
-      const helper = await helperCost(DIST_DIR, 'menubar')
-      const { second, third } = await bundleProblems(subject, helper, DIST_DIR, 'menubar')
+      const { second, third } = await bundleProblems(subject, DIST_DIR, 'menubar')
       expect([...second, ...third]).toEqual([])
     },
   )
@@ -239,7 +259,7 @@ describe("AC-base-ui-bridge-39 and AC-base-ui-overlay-completion-43: an unused p
       const helper = await helperCost(dist, 'retaining')
       expect(helper).toBeGreaterThan(HELPER_CEILING)
       const subject = await subjectOf('dialog')
-      const { third } = await bundleProblems(subject, helper, dist, 'retaining')
+      const { third } = await bundleProblems(subject, dist, 'retaining')
       const kept = subject?.others.map((part) => `dialog.${part}`)
       expect(third.map((problem) => problem.split(':', 1)[0])).toEqual(kept)
     },
@@ -258,8 +278,7 @@ describe("AC-base-ui-bridge-39 and AC-base-ui-overlay-completion-43: an unused p
           '$1',
         ),
       )
-      const helper = await helperCost(dist, 'plain')
-      const { second } = await bundleProblems(await subjectOf('popover'), helper, dist, 'plain')
+      const { second } = await bundleProblems(await subjectOf('popover'), dist, 'plain')
       expect(second).toHaveLength(1)
     },
   )
@@ -309,6 +328,7 @@ const feedbackSubject = (subpath: string): Subject => {
     others: (FEEDBACK_KEYS[subpath as keyof typeof FEEDBACK_KEYS] ?? []).filter(
       (key) => !pair.includes(key),
     ),
+    used: pair.map((part) => `${subpath}/${part}`),
   }
 }
 
@@ -335,10 +355,8 @@ describe("AC-base-ui-feedback-navigation-46 (extends AC-base-ui-bridge-39): an u
       `${subpath}: the wrapper adds the helper and its own calls, and drops every unused part`,
       { timeout: 300_000 },
       async () => {
-        const helper = await helperCost(DIST_DIR, subpath)
         const { second, third } = await bundleProblems(
           feedbackSubject(subpath),
-          helper,
           DIST_DIR,
           `feedback-${subpath}`,
         )
@@ -356,14 +374,9 @@ describe("AC-base-ui-feedback-navigation-46 (extends AC-base-ui-bridge-39): an u
           `import { Separator } from '${side === 'bare' ? '@base-ui/react/separator' : '@navecss/base-ui/separator'}'\nconsole.log(Separator)\n`,
         label: 'separator',
         others: [],
+        used: ['separator/Separator'],
       }
-      const helper = await helperCost(DIST_DIR, 'separator')
-      const { second, third } = await bundleProblems(
-        subject,
-        helper,
-        DIST_DIR,
-        'feedback-separator',
-      )
+      const { second, third } = await bundleProblems(subject, DIST_DIR, 'feedback-separator')
       expect([...second, ...third]).toEqual([])
     },
   )
@@ -397,16 +410,21 @@ describe("AC-base-ui-feedback-navigation-46 (extends AC-base-ui-bridge-39): an u
     'control: a pass-through written as a plain property is reported where the bundler cannot drop it',
     { timeout: 300_000 },
     async () => {
-      const dist = scratchDist('plain-properties-toast', 'toast')
-      const modules = path.join(dist, 'toast/parts.generated.js')
+      // Navigation Menu, because the bundler still keeps what its plain properties read. From
+      // rolldown 1.5 it drops nearly all of what Toast's do.
+      const dist = scratchDist('plain-properties-navigation-menu', 'navigation-menu')
+      const modules = path.join(dist, 'navigation-menu/parts.generated.js')
       const text = readFileSync(modules, 'utf8')
       writeFileSync(
         modules,
         text.replaceAll(/\/\*#__PURE__\*\/ \(\(\) => (Base\.\w+)\)\(\)/g, '$1'),
       )
       expect(readFileSync(modules, 'utf8')).not.toBe(text)
-      const helper = await helperCost(dist, 'plain-toast')
-      const { second } = await bundleProblems(feedbackSubject('toast'), helper, dist, 'plain-toast')
+      const { second } = await bundleProblems(
+        feedbackSubject('navigation-menu'),
+        dist,
+        'plain-navigation-menu',
+      )
       expect(second).toHaveLength(1)
     },
   )
