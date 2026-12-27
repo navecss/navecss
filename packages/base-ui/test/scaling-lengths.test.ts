@@ -229,8 +229,8 @@ const readme = readFileSync(path.join(PACKAGE_DIR, 'README.md'), 'utf8')
  */
 const README_PARAGRAPHS = [
   {
-    bytes: 488,
-    digest: '025cd603e0505348',
+    bytes: 632,
+    digest: '641e1193032f9b79',
     opening: "Two of Nave's rules put a limit on a spacing token.",
   },
   {

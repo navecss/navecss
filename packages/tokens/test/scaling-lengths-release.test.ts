@@ -31,8 +31,8 @@ interface ExpectedNote {
  */
 const NOTES: Readonly<Record<string, ExpectedNote>> = {
   'base-ui': {
-    bytes: 1621,
-    digest: '4300c9b082f0b940',
+    bytes: 2055,
+    digest: 'b1a0b3a69936f100',
     file: 'lengths-follow-root-base-ui.md',
     opening: "The components' spacing, corners, borders, focus ring and popup arrows now follow",
   },
@@ -43,8 +43,8 @@ const NOTES: Readonly<Record<string, ExpectedNote>> = {
     opening: "Nave's spacing, corners, border widths and focus ring now follow",
   },
   tokens: {
-    bytes: 3301,
-    digest: 'f248214b443c9335',
+    bytes: 3480,
+    digest: 'ce48dfa1a4ebe008',
     file: 'lengths-follow-root-tokens.md',
     opening: "Spacing, radius and border widths now follow the page's root font size",
   },

@@ -34,7 +34,7 @@ Every custom property the stylesheet declares is listed in [TOKENS.md](./TOKENS.
 
 ### Sizes follow the root font size
 
-Font sizes, control and icon sizes, spacing, radii and shadows are in `rem`, so they follow the page's root font size. Border widths, the focus ring's included, follow it in whole pixels and never go below their size at a 16px root: `--nave-border-width-focus` is `round(down, max(2px, 0.125rem), 1px)`.
+Font sizes, control and icon sizes, spacing, radii (except the fully round one) and shadows are in `rem`, so they follow the page's root font size. Border widths, the focus ring's included, follow it in whole pixels and never go below their size at a 16px root: `--nave-border-width-focus` is `round(down, max(2px, 0.125rem), 1px)`.
 
 If your page sets `html { font-size: 62.5% }`, `1rem` is 10px, so `--nave-spacing-content-md` is 10px rather than 16px. On such a page, set the `rem` tokens you use in `@layer overrides` to their pixel size divided by 10, as in `--nave-spacing-content-md: 1.6rem`.
 

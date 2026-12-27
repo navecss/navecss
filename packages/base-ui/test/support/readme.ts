@@ -77,10 +77,10 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     text: 'In Base UI 1.8.0 and 1.9.0, `Menu.LinkItem` has no disabled state: a `disabled` prop reaches the `<a>` as a plain attribute, the link still activates, and it does not take the disabled colour Nave gives the other menu items.',
   },
   {
-    bytes: 488,
+    bytes: 632,
     name: 'spacing limits',
-    prefix: '025cd603e0505348',
-    text: "Two of Nave's rules put a limit on a spacing token. Where a focus ring needs room beside a control, the gap or padding is at least 4px, and at least 6px inside a list popup, however low you set `--nave-spacing-control-xs` or `--nave-spacing-control-sm`. On a narrow window, a dialog's padding and its distance from the window's edge stop at 24px, or at 6% of the window's width if that is more, however high you set `--nave-spacing-content-lg`. To go past either limit, use a `className`.",
+    prefix: '641e1193032f9b79',
+    text: "Two of Nave's rules put a limit on a spacing token. Where a focus ring needs room beside a control, the gap or padding is at least 4px, and at least 6px inside a list popup, however low you set `--nave-spacing-control-xs` or `--nave-spacing-control-sm`. On a narrow window, a dialog's padding and its distance from the window's edge stop at 24px, or at 6% of the window's width if that is more, however high you set `--nave-spacing-content-lg`. To go past either limit, use a `className`. Both limits need a length with a unit: a bare `0` or `20` removes the gaps and padding, and a dialog's maximum width, so write `0px` or `20px`.",
   },
   {
     bytes: 426,

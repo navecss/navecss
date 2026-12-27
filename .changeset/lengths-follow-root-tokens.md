@@ -7,7 +7,7 @@ Spacing, radius and border widths now follow the page's root font size, as Nave'
 - Spacing and radius are in `rem`: `--nave-spacing-content-md` is `1rem` where it was `16px`. `--nave-radius-full` stays `9999px`.
 - Border widths grow in whole pixels and never go below their old size: `--nave-border-width-focus` is `round(down, max(2px, 0.125rem), 1px)`, which is 2px at a 16px root and 3px at a 24px root.
 
-**Upgrade `@navecss/base-ui` with this release.** Version 0.4.1 and earlier accept these tokens, but on a page with a root under 16px their gaps become smaller than the focus ring needs, so the ring is cut off or overlaps its neighbour. The same goes for components you copied from the registry: run `add` again.
+**Upgrade `@navecss/base-ui` with this release.** Version 0.4.1 and earlier accept these tokens, but on a page with a root under 16px their gaps become smaller than the focus ring needs, so the ring is cut off or overlaps its neighbour. At some larger roots, 24px for one, the thumb of a Switch shifts by 1px when it turns invalid. The same goes for components you copied from the registry: run `add` again.
 
 **Who sees a difference.** Any page whose root font size is not 16px, either because its CSS sets one or because the reader changed the browser's default font size. At a 20px root, `--nave-spacing-content-md` is 20px where it was 16px, so layouts take more room, and a row that does not wrap overflows sooner.
 
@@ -43,7 +43,7 @@ For another root size, divide the old pixel size by the root size in pixels.
 
 **If you override one of these tokens**, a size in pixels still works and stays fixed. Three things change at any root size, because these tokens are no longer registered with `@property`:
 
-- Write a unit, on zero too. `20` used to be ignored; now the declaration that reads the token is dropped. `0` now drops any `calc()` that reads it, so write `0px`.
+- Write a unit, on zero too. `20` used to be ignored; now the declaration that reads the token is dropped: `--nave-border-width-sm: 2` removes every border that reads it. `0` now drops any `calc()`, `min()` or `max()` that reads it, so write `0px`.
 - An `em` value resolves on each element that uses the token, not where you set it.
 - A `transition` on the token itself no longer animates. Transition the property that uses it.
 
