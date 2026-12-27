@@ -98,7 +98,14 @@ describe('AC-scaling-lengths-05 covers: R4 (a gap never goes below the room the 
   })
 
   it('control: a room with no rem term is too small at a 24px root with the spacing in px', () => {
-    const noRem = withText(stylesheet, /max\((4|6)px, [\d.]+rem, /g, 'max($1px, ')
+    const noRem = withText(
+      stylesheet,
+      /max\((4|6)px, [\d.]+rem, /g,
+      (_, floor) => `max(${floor}px, `,
+    )
+    expect(noRem).toContain('max(4px, var(')
+    expect(noRem).toContain('max(6px, var(')
+
     const page = openScene(roomScene(), [
       tokens,
       noRem,
@@ -288,8 +295,10 @@ describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () =
     const plain = withText(
       stylesheet,
       /max\([46]px, [\d.]+rem, (var\(--nave-spacing-control-(?:xs|sm)\))\)/g,
-      '$1',
+      (_, spacing) => spacing,
     )
+    expect(plain).toMatch(/: var\(--nave-spacing-control-(?:xs|sm)\)/)
+
     const page = openScene(ringScene(), [new Map(TOKEN_SHEETS).get(name)!, atomic, plain])
 
     expect(problemsAtRoots(page, () => clipProblems(page), [root])).not.toEqual([])

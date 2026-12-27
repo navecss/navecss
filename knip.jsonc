@@ -47,10 +47,10 @@
       "ignoreDependencies": ["@astrojs/node", "@astrojs/react", "react", "react-dom", "vite-8-4"],
     },
     "packages/base-ui": {
-      // The published-floor rows read the release installed under `navecss-tokens-floor` by its
-      // path (`node_modules/navecss-tokens-floor/dist/tokens.css`), where knip's static analysis
-      // finds no use of the devDependency that installs it. Only the engine tests import it. It is the point of
-      // the alias: the tokens release the peer range names, next to the workspace one.
+      // `navecss-tokens-floor` is an alias that installs the tokens release at the bottom of the
+      // peer range next to the workspace one. The published-floor rows read its stylesheet by path
+      // (`node_modules/navecss-tokens-floor/dist/tokens.css`) and the engine tests import it, so it
+      // has to stay installed: a test checks that it is listed here.
       "ignoreDependencies": ["navecss-tokens-floor"],
     },
     "packages/stylelint-config": {

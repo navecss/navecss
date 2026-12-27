@@ -2,7 +2,7 @@
  * Compares every length this branch builds with what `main` built where the branch left it, on a
  * page with a 16px root and no override: `base-ui`'s stylesheet and registry modules, core's atoms
  * and reset, and the tokens, in Chromium, Firefox and WebKit at two window widths.
- * AC-scaling-lengths-07, 08 and 22.
+ * AC-scaling-lengths-07, AC-scaling-lengths-08 and AC-scaling-lengths-22.
  *
  *   pnpm run compare:lengths [--keep]
  *

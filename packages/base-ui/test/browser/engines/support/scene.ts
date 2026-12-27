@@ -87,10 +87,17 @@ export const problemsAtRoots = (
   })
 
 /**
-A sheet with one piece of its text replaced, which has to be there.
+ * A sheet with one piece of its text replaced, which has to be there. A string `to` goes in as it
+ * is written; to put a pattern's group back, `to` is a function of the match and its groups.
  */
-export const withText = (css: string, from: RegExp | string, to: string): string => {
-  const changed = css.replace(from, () => to)
+export const withText = (
+  css: string,
+  from: RegExp | string,
+  to: string | ((match: string, ...groups: string[]) => string),
+): string => {
+  const changed = css.replace(from, (match: string, ...groups: string[]) =>
+    typeof to === 'function' ? to(match, ...groups) : to,
+  )
   if (changed === css) throw new Error(`the sheet does not hold ${String(from)}`)
   return changed
 }
