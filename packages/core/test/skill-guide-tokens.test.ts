@@ -95,7 +95,7 @@ describe('AC-consumer-constraints-33: no path into packages/tokens/src', () => {
     expect(specifiers).toContain('@navecss/tokens/css')
   })
 
-  it('@navecss/tokens’ exports map has the same keys as before this slice (no new export)', () => {
+  it('@navecss/tokens’ exports map has these keys and no other', () => {
     const tokensPkg = JSON.parse(
       readFileSync(path.resolve(HERE, '../../tokens/package.json'), 'utf8'),
     ) as { exports: Record<string, unknown> }
@@ -103,6 +103,7 @@ describe('AC-consumer-constraints-33: no path into packages/tokens/src', () => {
       [
         '.',
         './css',
+        './no-colors',
         './js',
         './breakpoints',
         './core-contract',
