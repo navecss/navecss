@@ -5,7 +5,14 @@ import type { AtomDefinition } from '@navecss/core/atoms'
 
 import type { Declarations } from './shared.ts'
 
-import { borderControl, disabledControl, invalidBoundary, placeholder, V } from './shared.ts'
+import {
+  borderControl,
+  disabledControl,
+  invalidBoundary,
+  placeholder,
+  ringRoom,
+  V,
+} from './shared.ts'
 
 const buttonBase: Declarations = {
   'box-sizing': 'border-box',
@@ -121,7 +128,7 @@ export const controlAtoms: Record<string, AtomDefinition> = {
     },
   },
   baseUiToggleGroup: {
-    declarations: { display: 'flex', gap: V('spacing-control-xs') },
+    declarations: { display: 'flex', gap: ringRoom(4, 'spacing-control-xs') },
     pseudos: { '&[data-orientation="vertical"]': { 'flex-direction': 'column' } },
   },
   baseUiInput: {

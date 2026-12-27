@@ -12,8 +12,31 @@ import {
   motionOff,
   placeholder,
   reducedMotion,
+  ringRoom,
   V,
 } from './shared.ts'
+
+/**
+ * The resting padding of a control whose invalid border is wider: what the border gains, so that
+ * the padding can give it up and nothing inside moves.
+ */
+const absorbedBorder = `calc(${V('border-width-mark')} - ${V('border-width-sm')})`
+
+/**
+ * The Switch thumb's inset, padding and border together: twice the small border, or the mark width
+ * where that is more. A small border wider than half the mark keeps the thumb as far from the edge
+ * on as off, so the padding and the travel are both written from this.
+ */
+const switchInset = `max(2 * ${V('border-width-sm')}, ${V('border-width-mark')})`
+
+/**
+ * The Switch's padding: what the inset leaves beside the resting border, and beside the wider
+ * invalid one. The invalid form floors at `0rem`, as a px length here would need a reason.
+ */
+const switchPadding = {
+  invalid: `max(0rem, 2 * ${V('border-width-sm')} - ${V('border-width-mark')})`,
+  resting: `max(${V('border-width-sm')}, ${V('border-width-mark')} - ${V('border-width-sm')})`,
+}
 
 const choiceBase = (radius: string): Declarations => ({
   'box-sizing': 'border-box',
@@ -145,7 +168,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
     declarations: {
       display: 'flex',
       'flex-direction': 'column',
-      gap: V('spacing-control-sm'),
+      gap: ringRoom(4, 'spacing-control-sm'),
     },
   },
   baseUiSwitch: {
@@ -156,7 +179,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
       flex: 'none',
       'inline-size': switchWidth,
       'block-size': V('size-icon-md'),
-      padding: V('border-width-sm'),
+      padding: switchPadding.resting,
       border: borderControl,
       'border-radius': V('radius-full'),
       'background-color': 'transparent',
@@ -167,7 +190,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
     pseudos: {
       '&[aria-invalid="true"]': {
         ...invalidBoundary,
-        padding: `calc(2 * ${V('border-width-sm')} - ${V('border-width-mark')})`,
+        padding: switchPadding.invalid,
       },
       '&[aria-disabled="true"]': disabledControl,
       '&::before': {
@@ -197,7 +220,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
     },
     pseudos: {
       '[aria-checked="true"] > &': {
-        'margin-inline-start': `calc(2 * ${V('size-icon-md')} - 4 * ${V('border-width-sm')} - ${V('size-icon-sm')})`,
+        'margin-inline-start': `calc(2 * ${V('size-icon-md')} - 2 * ${switchInset} - ${V('size-icon-sm')})`,
         'border-width': `calc(${V('size-icon-sm')} / 2)`,
       },
     },
@@ -205,7 +228,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
   },
   // The invalid border grows from the small width to the mark width. The resting padding of
   // (mark - small) goes to 0 when invalid, so the border and the padding always add up to the same
-  // size and nothing inside the group moves. The Switch trades its padding the same way.
+  // size and nothing inside the group moves.
   baseUiNumberFieldGroup: {
     declarations: {
       'box-sizing': 'border-box',
@@ -214,7 +237,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
       'min-block-size': V('size-control-md'),
       border: borderControl,
       'border-radius': V('radius-control'),
-      padding: `calc(${V('border-width-mark')} - ${V('border-width-sm')})`,
+      padding: absorbedBorder,
       'background-color': 'transparent',
       color: V('color-content-primary'),
     },

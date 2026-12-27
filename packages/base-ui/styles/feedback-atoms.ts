@@ -4,13 +4,13 @@ bar), and Avatar. Separator reuses the Toolbar's separator atom.
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { borderControl, borderSm, motionOff, reducedMotion, V } from './shared.ts'
+import { borderControl, borderSm, motionOff, reducedMotion, ringRoom, V } from './shared.ts'
 
 /**
  * The room a scrollbar's strip takes beside the content, and the ring's band beyond it: the
  * viewport clears both where a scrollbar sits.
  */
-const scrollbarGutter = `calc(${V('size-control-xs')} + ${V('spacing-control-xs')})`
+const scrollbarGutter = `calc(${V('size-control-xs')} + ${ringRoom(4, 'spacing-control-xs')})`
 
 /**
  * A centred stroke across the strip: the strip less the stroke, halved. The stroke is drawn as the
@@ -85,7 +85,7 @@ export const feedbackAtoms: Record<string, AtomDefinition> = {
     declarations: {
       display: 'flex',
       'align-items': 'center',
-      gap: V('spacing-control-xs'),
+      gap: ringRoom(4, 'spacing-control-xs'),
       margin: '0',
       padding: '0',
       'list-style': 'none',
@@ -154,8 +154,8 @@ export const feedbackAtoms: Record<string, AtomDefinition> = {
       'box-sizing': 'border-box',
       flex: '1',
       'min-block-size': '0',
-      padding: V('spacing-control-xs'),
-      'scroll-padding': V('spacing-control-xs'),
+      padding: ringRoom(4, 'spacing-control-xs'),
+      'scroll-padding': ringRoom(4, 'spacing-control-xs'),
     },
     pseudos: {
       '[data-has-overflow-y]': viewportGutter('inline-end'),

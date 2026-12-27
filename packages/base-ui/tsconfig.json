@@ -5,6 +5,14 @@
     "types": ["node"],
     "lib": ["ESNext", "DOM"]
   },
-  "include": ["src", "styles", "scripts", "test", "vitest.config.ts", "vitest.browser.config.ts"],
+  "include": [
+    "src",
+    "styles",
+    "scripts",
+    "test",
+    "vitest.config.ts",
+    "vitest.browser.config.ts",
+    "vitest.browser.engines.config.ts"
+  ],
   "exclude": ["test/fixtures/readme-examples", "test/browser/fixtures"]
 }

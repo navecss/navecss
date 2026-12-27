@@ -45,13 +45,15 @@ const resolve = (parents: readonly string[] | undefined, list: string): string[]
   )
 
 /**
-A value with the spacing a minifier is free to change taken out: a value holding `var()` is kept as
-written, so `var(--x, 2px)` and `var(--x,2px)` are the same value.
+A value with the spacing and the leading zeros a minifier is free to change taken out: a value
+holding `var()` is kept as written, so `var(--x, 0.5rem)` and `var(--x,.5rem)` are the same value.
  */
 const compact = (value: string): string =>
   value
     .replaceAll(/\s+/g, ' ')
     .replaceAll(/\s*,\s*/g, ',')
+    .replaceAll(/(?<=\()\s+|\s+(?=\))/g, '')
+    .replaceAll(/(?<![\w.])0\.(?=\d)/g, '.')
     .trim()
 
 const declarationsOf = (style: CSSStyleDeclaration): Map<string, string> => {

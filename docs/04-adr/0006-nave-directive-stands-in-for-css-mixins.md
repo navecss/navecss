@@ -102,6 +102,11 @@ mapping will follow).
   and in a list that mixes such selectors with others, the declarations Nave wraps do not
   reach the pseudo-element ones. See ADR 0011.
 
+- **Correction (2026-12-23):** the ring's offset and the fallback of its width are no longer a fixed
+  `2px`. The `focusRing` atom declares both as `round(down, max(2px, 0.125rem), 1px)`, so they
+  follow the page's root font size in whole pixels and never go below 2px. See
+  `packages/core/src/atoms.ts`.
+
 **3. What Nave keeps on top of the standard, permanently.** The standard gives
 none of these, and they are why the directive is more than syntax:
 

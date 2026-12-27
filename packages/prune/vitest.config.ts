@@ -28,6 +28,9 @@ export default defineConfig({
     // against the 20 s it had. No row asserts how long it takes, so the budget only has to outlast a
     // loaded machine; a hang is still bounded by the job's own timeout.
     testTimeout: 240_000,
+    // The same budget for a hook, which has Vitest's own 10 s otherwise: some files load every edited
+    // copy of the check in one `beforeAll`, which went past 10 s on a loaded machine.
+    hookTimeout: 240_000,
     // Stops what a row left running and removes what a file left on disk, as each ends.
     setupFiles: ['test/helpers/leftovers-hooks.ts'],
     coverage: {

@@ -80,6 +80,13 @@ declares no custom property and sets no `z-index`.
   on one criterion, a portalled container that exists before the overlays it must sit above, and
   nothing else in the stylesheet may set a `z-index`.
 
+- **Correction (2026-12-23):** the stylesheet also registers one private custom property,
+  `--_nave-ring-width`, with an `@property` rule after its layer block, and sets it on the
+  elements that draw the active option's ring and the Slider's. It keeps those rings drawn when
+  `--nave-border-width-focus` holds a value that is not a length. `@property` belongs to no
+  layer, so the order is as before, and nothing else in the stylesheet may declare a custom
+  property.
+
 The top-level order is `tokens`, `reset`, `atomic`, `components`, `overrides`;
 the sublayers order within their parent as listed. Renaming, reordering,
 removing or inserting a layer is a breaking change to a published contract.

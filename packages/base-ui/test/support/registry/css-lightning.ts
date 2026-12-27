@@ -28,6 +28,11 @@ const withDoubleColonPseudoElements = (css: string): string =>
   css.replaceAll(/(?<!:):(before|after|first-line|first-letter)\b/g, '::$1')
 
 /**
+ * Lightning CSS prints `0.125rem` as `.125rem`, the same number.
+ */
+const withLeadingZeros = (css: string): string => css.replaceAll(/(?<![\w.])\.(?=\d)/g, '0.')
+
+/**
  * The module through Lightning CSS's CSS Modules transform, with the hashed class names given back
  * their local names so selectors can be compared.
  */
@@ -38,7 +43,7 @@ export const transformModule = (label: string, text: string): Transformed => {
   for (const [local, { name }] of Object.entries(exported)) {
     css = css.replaceAll(new RegExp(String.raw`\.${name}(?![\w-])`, 'g'), () => `.${local}`)
   }
-  return { css: withDoubleColonPseudoElements(css), exports: exported }
+  return { css: withLeadingZeros(withDoubleColonPseudoElements(css)), exports: exported }
 }
 
 const guardRules = (root: Root): number => {

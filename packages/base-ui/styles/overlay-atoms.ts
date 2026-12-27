@@ -5,7 +5,7 @@ import type { AtomDefinition } from '@navecss/core/atoms'
 
 import type { Declarations } from './shared.ts'
 
-import { borderSm, V } from './shared.ts'
+import { borderSm, dialogInset, ringRoom, V } from './shared.ts'
 
 const listPopup: Declarations = {
   'box-sizing': 'border-box',
@@ -14,12 +14,12 @@ const listPopup: Declarations = {
   border: borderSm,
   'border-radius': V('radius-control'),
   'box-shadow': V('shadow-overlay'),
-  padding: V('spacing-control-sm'),
+  padding: ringRoom(6, 'spacing-control-sm'),
   'font-size': V('font-size-sm'),
   'min-inline-size': 'var(--anchor-width)',
   'max-block-size': 'var(--available-height)',
   'overflow-y': 'auto',
-  'scroll-padding': V('spacing-control-sm'),
+  'scroll-padding': ringRoom(6, 'spacing-control-sm'),
 }
 
 const popoverPopup: Declarations = {
@@ -47,16 +47,17 @@ export const overlayAtoms: Record<string, AtomDefinition> = {
       margin: 'auto',
       'block-size': 'fit-content',
       'inline-size': '32rem',
-      'max-inline-size': `calc(100% - 2 * ${V('spacing-content-lg')})`,
-      'max-block-size': `calc(100% - 2 * ${V('spacing-content-lg')})`,
+      'max-inline-size': `calc(100% - 2 * ${dialogInset})`,
+      'max-block-size': `calc(100% - 2 * ${dialogInset})`,
       'overflow-y': 'auto',
+      // Not the inset: following the padding down leaves more focused controls partly outside.
       'scroll-padding': V('spacing-content-lg'),
       'background-color': V('color-surface-overlay'),
       color: V('color-content-primary'),
       border: borderSm,
       'border-radius': V('radius-overlay'),
       'box-shadow': V('shadow-modal'),
-      padding: V('spacing-content-lg'),
+      padding: dialogInset,
     },
   },
   baseUiTooltipPopup: {
@@ -78,8 +79,8 @@ export const overlayAtoms: Record<string, AtomDefinition> = {
       '[data-side="top"], [data-side="bottom"], [data-side="left"], [data-side="right"]': {
         position: 'absolute',
         'box-sizing': 'border-box',
-        'inline-size': '8px',
-        'block-size': '8px',
+        'inline-size': '0.5rem',
+        'block-size': '0.5rem',
         'background-color': 'inherit',
         'border-style': 'inherit',
         'border-width': 'inherit',
@@ -87,10 +88,10 @@ export const overlayAtoms: Record<string, AtomDefinition> = {
         'border-top-style': 'none',
         'border-left-style': 'none',
       },
-      '[data-side="top"]': { bottom: '-4px', rotate: '45deg' },
-      '[data-side="bottom"]': { top: '-4px', rotate: '225deg' },
-      '[data-side="left"]': { right: '-4px', rotate: '-45deg' },
-      '[data-side="right"]': { left: '-4px', rotate: '135deg' },
+      '[data-side="top"]': { bottom: '-0.25rem', rotate: '45deg' },
+      '[data-side="bottom"]': { top: '-0.25rem', rotate: '225deg' },
+      '[data-side="left"]': { right: '-0.25rem', rotate: '-45deg' },
+      '[data-side="right"]': { left: '-0.25rem', rotate: '135deg' },
     },
   },
   baseUiTitle: {
@@ -124,7 +125,7 @@ export const overlayAtoms: Record<string, AtomDefinition> = {
     declarations: {
       border: '0',
       'block-size': V('border-width-sm'),
-      'margin-block': V('spacing-control-xs'),
+      'margin-block': ringRoom(4, 'spacing-control-xs'),
       'background-color': V('color-border-default'),
     },
   },

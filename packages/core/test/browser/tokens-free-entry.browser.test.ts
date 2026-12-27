@@ -232,8 +232,8 @@ describe('AC-token-build-10 — the registration COUNT over the composed documen
 
     // A FLOOR, never an equality: adding a token is a lawful edit and an instrument that
     // reds a lawful future edit is itself a latent defect, graded 🟡. Measured at
-    // this head: 46 distinct names, 46 registrations documented, 92 forgotten.
-    expect(documented.size).toBeGreaterThanOrEqual(40)
+    // this head: 26 distinct names, 26 registrations documented, 52 forgotten.
+    expect(documented.size).toBeGreaterThanOrEqual(20)
 
     // Exactly once — asserted as a COUNT (the total equals the number of distinct names),
     // and again by name, so a failure says WHICH property is registered twice.

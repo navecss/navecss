@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { atoms } from '../src/atoms.ts'
 import lightningDefault, { navePlugin } from '../src/lightningcss.ts'
 import { installedVersion, LIGHTNING_RELEASES } from './helpers/lightningcss-releases.ts'
+import { withoutLeadingZeros } from './helpers/ring-length.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const CORE_ROOT = path.resolve(HERE, '..')
@@ -76,7 +77,9 @@ function hasFocusRule(css: string): boolean {
   }
   const own = flat.slice(start, end)
   const body = /:focus-visible \{([^}]*)\}/.exec(own)?.[1] ?? ''
-  return Object.entries(FOCUS_VISIBLE).every(([prop, value]) => body.includes(`${prop}: ${value}`))
+  return Object.entries(FOCUS_VISIBLE).every(([prop, value]) =>
+    withoutLeadingZeros(body).includes(withoutLeadingZeros(`${prop}: ${value}`)),
+  )
 }
 
 describe('AC-directive-core-40 — the Lightning CSS adapter imports nothing from Lightning CSS', () => {
