@@ -75,6 +75,11 @@ layout, and an inline `<style>` does not work there; the Pages Router takes anot
 repeats the same statement, which changes nothing
 ([why, and where your CSS goes](https://github.com/navecss/navecss/blob/main/docs/04-adr/0003-layer-cascade-contract.md)).
 
+Nave's PostCSS plugins, this package's and `@navecss/prune`'s, also write the statement into each
+stylesheet that declares one of Nave's layers, so the order holds even where one of those loads
+first: [The order statement it writes](#the-order-statement-it-writes). Keep `@navecss/core/layers`
+first all the same, because the plugins do not reach every stylesheet.
+
 Keep an `@import` of another site's stylesheet, such as a font provider's, out of
 your CSS. Vite and Next.js can move it above the order statement, whatever line you
 write it on. On Vite, [Layer order](#layer-order) shows the fix; on Next.js's App Router, load
@@ -148,8 +153,17 @@ with `precedence`. Next.js places its stylesheets ahead of everything your layou
 `<head>`, so the statement comes after them and the order inverts. The inline statement
 [Astro](#astro) uses does not carry over.
 
-For an order that holds whatever the import order, open each stylesheet of yours that declares a
-layer with `@import url('@navecss/core/layers');`, CSS Modules included:
+On one kind of page, Next.js links no stylesheet. When a page throws or calls `notFound()` on the
+server with no Suspense boundary above it (a `loading` file adds one), the browser adds the
+stylesheets itself. Since Next.js 16.3.0 it adds them in no fixed order, so one of yours can come
+before the root layout's. Nave's PostCSS plugin keeps the order there: it writes the order
+statement into each stylesheet that declares one of Nave's layers.
+[The order statement it writes](#the-order-statement-it-writes) says where, and what it leaves to
+you.
+
+If your PostCSS config lists no Nave plugin, because you use only `cx()` or the tokens, your own
+stylesheets need the order from you. Open each one that declares a layer with
+`@import url('@navecss/core/layers');`, CSS Modules included:
 
 ```css
 /* card.module.css */
@@ -157,20 +171,16 @@ layer with `@import url('@navecss/core/layers');`, CSS Modules included:
 
 @layer components.consumer {
   .root {
-    @nave flex;
+    display: flex;
   }
 }
 ```
 
 That stylesheet then registers Nave's seven layers before its own on every page whose stylesheets
-Next.js links. Components copied from `@navecss/base-ui`'s registry already open with the statement.
-
-On Next.js 16.5.1, one kind of page has no such links. When a page throws or calls `notFound()` on
-the server with no Suspense boundary above it (a `loading` file adds one), the browser adds the
-stylesheets itself, in no fixed order, and one of yours can come before the root layout's. A CSS
-Module that opens with the `@import` still keeps Nave's order there. A plain stylesheet that does
-can still lose it, so open a plain one with the order statement itself, as the Pages Router example
-below writes it.
+Next.js links. The page described above has no such links. A CSS Module that opens with the
+`@import` still keeps Nave's order there. A plain stylesheet that does can still lose it, so open a
+plain one with the order statement itself, as the Pages Router example below writes it. Components
+copied from `@navecss/base-ui`'s registry already open with the statement.
 
 On the Pages Router, put the statement in an inline `<style>`, first in the `<Head>` of
 `pages/_document`. There it comes before the stylesheets:
@@ -207,6 +217,11 @@ says what it does not check, `experimental.inlineCss` included. The PostCSS plug
 the order.
 
 This was measured on Next.js 16.2.0 and 16.5.1, on Turbopack and on webpack.
+
+On the page with no stylesheet links, the browser kept the stylesheets in order on 16.2.0 and
+16.2.12, and lost it on some loads on 16.3.0, 16.4.0, 16.5.1 and 16.5.3. Nave's order held on
+every load measured with the statement the plugin writes, on 16.5.3, and in a CSS Module that opens
+with the `@import`, on 16.5.1.
 
 ---
 
@@ -504,7 +519,9 @@ for CSS when `build.cssTarget` is unset, and a JavaScript target such as
 harmless, because whichever pass runs second finds no directive left. Moving also changes which
 atoms ship: the PostCSS plugin ships every atom, and this one chooses them from the uses it can
 read, in the dev server too, so after the move a `cx()` call it cannot read fails the build, and a
-Nave class it cannot see has no rule unless its atom is listed in `keep`.
+Nave class it cannot see has no rule unless its atom is listed in `keep`. The PostCSS plugin also
+writes [the order statement](#the-order-statement-it-writes) into your stylesheets, and this one
+does not, so import `@navecss/core/layers` first: `vite build` [checks the order](#layer-order).
 
 **Under `css.transformer: 'lightningcss'`** the plugin also sets `css.lightningcss.targets` to the
 floor when your config sets none, whatever your build target is, because `build.cssTarget` alone
@@ -1093,15 +1110,81 @@ Vite, uses [the Lightning CSS adapter](#lightning-css-adapter-setup). Add
 [`navecss-core check`](#navecss-core-check) to your build script as well, and a
 build that skips the plugin this way fails instead of shipping.
 
+#### The order statement it writes
+
+The plugin also writes Nave's order statement, the one `@navecss/core/layers` holds, into each
+stylesheet that declares one of Nave's layers. The browser fixes a layer's place the first time the
+page names it ([Setup](#setup)), so with the statement in each of them, Nave's order holds
+whichever loads first. The plugin changes nothing else there, prints nothing about it, and has no
+option for it.
+
+- **Which stylesheets.** One with an `@layer` rule that names one of the seven layers, the bare
+  `tokens` or `components`, or a layer inside one of these, such as `components.consumer.card`. The
+  rule counts inside `@media`, `@supports`, `@container` or a style rule too, and not inside a
+  layer of another name. Every other stylesheet gets none.
+- **Where.** Just before the first such rule, or before the outermost rule around it. Your
+  `@import`s stay first, and a layer of your own declared above that rule stays ahead of Nave's.
+- **If that rule is a list,** your own top-level layers in it keep their place among Nave's. Ahead of
+  `@layer reset, vendor, atomic;` it writes
+  `@layer tokens.defaults, tokens.presets, reset, vendor, atomic, components.nave, components.consumer, overrides;`.
+  A layer of yours directly inside `tokens` or `components`, such as `components.card`, comes after
+  Nave's own there. A list that by itself puts all seven in Nave's order gets nothing, whatever else
+  it names. Nave's own stylesheets, and the components copied from `@navecss/base-ui`'s registry,
+  open with one.
+
+To put a layer of your own between Nave's, write that whole list yourself, in a stylesheet that
+holds nothing else, and import it before everything, `@navecss/core/layers` included:
+
+```css
+/* order.css */
+@layer tokens.defaults, tokens.presets, reset, vendor, atomic, components.nave, components.consumer, overrides;
+```
+
+A `vendor` the page names only after Nave's order, in a later rule or a later stylesheet, comes
+after `overrides`. On a Next.js page [with no stylesheet links](#layer-order-on-nextjs), where any
+stylesheet can load first, Nave's order holds and the place of `vendor` can change.
+
+Four things are left to you:
+
+- **`@import './x.css' layer(overrides);`** does not count as declaring the layer, because a
+  bundler can move the imported rules ahead of a statement written above it. Import the file without
+  `layer()`, and put its rules in an `@layer overrides { … }` block in the file itself. On Next.js
+  16.5.1, webpack loses the rules of an `@import` written with `layer()`, with this plugin or
+  without it.
+- **An `@import` of another site's stylesheet** can bring layers in ahead of the statement. Keep it
+  out of your CSS, as [Setup](#setup) says.
+- **Layers another PostCSS plugin writes** count only if that plugin runs first: see
+  [Plugin order](#plugin-order).
+- **A stylesheet this plugin does not process** gets no statement: a file in `public/`, for one,
+  and all your CSS under the Vite plugin, the Lightning CSS adapter or `navecss-core expand`. For
+  those, keep `@navecss/core/layers` first, as [Setup](#setup) says.
+
 #### Plugin order
 
-Put `navePlugin()` before any autoprefixing or syntax-down-levelling plugin (`autoprefixer`,
-`postcss-preset-env`, and the like) in your `plugins` array. `navePlugin()` resolves `@nave`
-directives into literal declarations; a prefixer ordered before it only ever sees the
-unexpanded directive, so it has nothing of Nave's to add a prefix to. Nave's own atoms already
-ship the vendor-prefixed properties their declarations need (`interactive`'s
-`-webkit-user-select` alongside `user-select`, for one), so this is only a concern for your own
-CSS sharing the same pipeline.
+Put `navePlugin()` after a plugin that writes `@layer` rules, so that it can read them. Tailwind
+CSS 4's `@tailwindcss/postcss` is the exception: put `navePlugin()` before it. Open the stylesheet
+that imports Tailwind with the whole order, and import that stylesheet first in your root layout,
+ahead of `@navecss/core/layers` and every other stylesheet:
+
+```css
+@layer theme, base, tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, utilities, overrides;
+@import 'tailwindcss';
+```
+
+Tailwind's `theme`, `base` and `utilities` stay before `overrides` only when this stylesheet loads
+first. If a stylesheet that names a Nave layer loads before it, all three come after `overrides`,
+and Tailwind's base styles and utilities then beat Nave's styles and yours. On a Next.js page
+[with no stylesheet links](#layer-order-on-nextjs) the order of loading is not fixed, so this can
+happen there. Write no `@nave` in a stylesheet Tailwind compiles, such as this one, one it imports,
+or one that uses `@apply`: Tailwind removes the directive, and nothing says so. Put those rules in
+a stylesheet of their own, and import it from your code.
+
+Put it before any autoprefixing or syntax-down-levelling plugin (`autoprefixer`,
+`postcss-preset-env`, and the like). `navePlugin()` resolves `@nave` directives into literal
+declarations; a prefixer ordered before it only ever sees the unexpanded directive, so it has
+nothing of Nave's to add a prefix to. Nave's own atoms already ship the vendor-prefixed
+properties their declarations need (`interactive`'s `-webkit-user-select` alongside
+`user-select`, for one), so this is only a concern for your own CSS sharing the same pipeline.
 
 ### Lightning CSS adapter setup
 

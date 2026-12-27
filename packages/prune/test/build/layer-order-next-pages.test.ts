@@ -11,8 +11,9 @@ import { describe, expect, it } from 'vitest'
 import { nextUnreadableVersion } from '../../src/layer-order-texts.ts'
 import { SETUP_CSS, WITH_NAVE } from '../helpers/layer-order-next-apps.ts'
 import { CX } from '../helpers/layer-order-probes.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -52,7 +53,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
           const { version } = JSON.parse(
             readFileSync(path.join(nextRoot, 'package.json'), 'utf8'),
           ) as { version: string }
-          const app = createNextApp(WITH_NAVE, { nextRoot })
+          const app = createUnorderedApp(WITH_NAVE, { nextRoot })
           try {
             app.delete('app/globals.css')
             app.write(FILES)

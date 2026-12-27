@@ -48,6 +48,11 @@
       "dependsOn": ["^build", "build"],
       "outputs": []
     },
+    "@navecss/base-ui#test": {
+      "dependsOn": ["build"],
+      "outputs": ["coverage/**", "test/browser/fixtures/**"],
+      "inputs": ["$TURBO_DEFAULT$", "../prune/src/**"]
+    },
     "@navecss/tokens#test": {
       "dependsOn": ["build"],
       "outputs": ["coverage/**"],

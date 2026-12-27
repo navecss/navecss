@@ -28,8 +28,8 @@ import {
   writeFixture,
 } from './layer-order-next-apps.ts'
 import { verdictOf } from './layer-order-probes.ts'
-import { createNextApp } from './next-app.ts'
 import { nextRootOf } from './next-cells.ts'
+import { createUnorderedApp } from './unordered-app.ts'
 
 /**
  * What a page function reads of the browser's globals, for the probes' `display`.
@@ -114,7 +114,7 @@ export function oracleOf(cell: Cell, fixture: Fixture): Promise<Oracle> {
  * The oracle of one fixture on one cell, measured.
  */
 async function measureOracle(cell: Cell, fixture: Fixture): Promise<Oracle> {
-  const app = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
   try {
     app.write({ 'postcss.config.mjs': CORE_POSTCSS })
     writeFixture(app, fixture)

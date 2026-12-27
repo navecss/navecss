@@ -30,9 +30,10 @@ import {
   writeFixture,
 } from '../helpers/layer-order-next-apps.ts'
 import { both, buildSplit, configOf, orderLines } from '../helpers/layer-order-strict-next.ts'
-import { CORE_ROOT, createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { CORE_ROOT, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { PACKAGE_ROOT } from '../helpers/next-process.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 600_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -174,7 +175,7 @@ async function inApp<T>(
   fixture: Fixture,
   use: (app: NextApp) => Promise<T>,
 ): Promise<T> {
-  const app = createNextApp(CONFIG, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(CONFIG, { nextRoot: await nextRootOf(cell) })
   try {
     writeFixture(app, fixture)
     return await use(app)

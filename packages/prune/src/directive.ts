@@ -1,7 +1,7 @@
 /**
- * Expanding `@nave` in a stylesheet with core's own PostCSS plugin, and keeping the problems it
- * finds instead of throwing them: a throw on Turbopack is cached with no file dependencies, so
- * the next build would fail with the stale report after the fix.
+ * Running core's own PostCSS plugin on a stylesheet: it expands `@nave` and writes Nave's `@layer`
+ * order statement. The problems it finds are kept instead of thrown: a throw on Turbopack is cached
+ * with no file dependencies, so the next build would fail with the stale report after the fix.
  */
 import { isOrderWarning, navePlugin } from '@navecss/core/postcss'
 import postcss from 'postcss'
@@ -44,8 +44,22 @@ export function hasNaveDirective(root: postcss.Root): boolean {
 }
 
 /**
+ * Whether core's plugin has anything to do in the root: a `@nave` to expand, or an `@layer` that may
+ * need the order statement.
+ */
+export function isCorePluginNeeded(root: postcss.Root): boolean {
+  let isNeeded = false
+  root.walkAtRules(/^(?:nave|layer)$/i, () => {
+    isNeeded = true
+    return false
+  })
+  return isNeeded
+}
+
+/**
  * Core's PostCSS plugin for one stylesheet, with the consumer's own atoms `extend`, already read.
- * Making it validates the map, so a stylesheet makes one and uses it for the expansion too.
+ * Making it validates the map, so a stylesheet makes one and uses it for the expansion too. It also
+ * writes the layer order statement, so a stylesheet that holds `@layer` and no `@nave` needs one.
  * Under `'ignore'` a problem is skipped; otherwise it is raised as a warning, which the expansion
  * returns, as is an order warning, which core raises whatever `onUnknown` says. Core prints a
  * warning instead under Turbopack unless told not to, and then this package would see none and
@@ -63,8 +77,9 @@ export function corePluginFor(
 }
 
 /**
- * Expands the `@nave` directives of `root` with `plugin`, made by `corePluginFor()`. A problem is
- * returned as a finding, for the caller to record (`'error'`) or print (`'warn'`).
+ * Runs `plugin`, made by `corePluginFor()`, on `root`: it writes the layer order statement and
+ * expands the `@nave` directives. A problem is returned as a finding, for the caller to record
+ * (`'error'`) or print (`'warn'`).
  */
 export async function expandDirectives(
   root: postcss.Root,
@@ -72,8 +87,7 @@ export async function expandDirectives(
 ): Promise<Expansion> {
   const hasDirective = hasNaveDirective(root)
   const { from, plugin } = input
-  if (!hasDirective || plugin === undefined)
-    return { hasDirective, findings: [], orderWarnings: [] }
+  if (plugin === undefined) return { hasDirective, findings: [], orderWarnings: [] }
   const expanded = await postcss([plugin]).process(root, { from })
   const located = expanded.warnings().map((warning) => {
     const isOrder = isOrderWarning(warning)

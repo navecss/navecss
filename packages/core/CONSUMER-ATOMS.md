@@ -112,6 +112,7 @@ and the directive expands inside it:
 Compiles to:
 
 ```css
+@layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;
 @layer components.consumer {
   .root {
     cursor: pointer;
@@ -287,6 +288,7 @@ export const myAtoms: Record<string, AtomDefinition> = {
 Compiles to:
 
 ```css
+@layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;
 @layer components.consumer {
   .root {
     display: flex;

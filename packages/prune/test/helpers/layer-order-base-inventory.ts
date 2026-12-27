@@ -14,7 +14,7 @@ import { rows } from './layer-order-strict-synth.ts'
 
 const TEST_ROOT = path.resolve(import.meta.dirname, '..')
 const MAKES_A_BUILD =
-  /\b(?:nextBuild|builtOf|emptiedBuild|withoutRecord|handlerApp|projectOf|buildFixture|buildRow|createNextApp|guardedBuild|withGuarded)\(/gu
+  /\b(?:nextBuild|builtOf|emptiedBuild|withoutRecord|handlerApp|projectOf|buildFixture|buildRow|createUnorderedApp|guardedBuild|withGuarded)\(/gu
 
 /**
  * What a helper that makes files or doctors a build is called: `write…`, `…Files`, `…App`,
