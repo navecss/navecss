@@ -89,7 +89,8 @@ describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-compl
     expect(FIRST_RELEASE_SUBPATHS).toHaveLength(23)
     expect(COMPLETION_SUBPATHS).toHaveLength(6)
     expect(FEEDBACK_SUBPATHS).toHaveLength(7)
-    // 37 component subpaths, plus `.`, `./styles.css` and `./package.json`.
+    // 36 component subpaths at the floor, one newer, plus `.`, `./styles.css` and
+    // `./package.json`: 40 in all.
     expect(EARLIER_SUBPATHS.length + FEEDBACK_SUBPATHS.length).toBe(36)
     const keys = Object.keys(manifest().exports)
     expect(LATER_SUBPATH_NAMES).toEqual(['password-field'])
