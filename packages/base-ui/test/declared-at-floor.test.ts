@@ -224,6 +224,16 @@ const overlayRows: readonly OverlayRow[] = [
     ],
     items: ['data-selected'],
   },
+  // A mark that is leaving, which the same rule keeps in view.
+  {
+    files: [
+      'select/item-indicator/SelectItemIndicatorDataAttributes.d.ts',
+      'combobox/item-indicator/ComboboxItemIndicatorDataAttributes.d.ts',
+      'menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.d.ts',
+      'menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.d.ts',
+    ],
+    items: ['data-ending-style'],
+  },
 ]
 
 /**

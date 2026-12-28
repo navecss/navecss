@@ -4,7 +4,7 @@
 
     &::after{ content: ""; flex: none; inline-size: var(--nave-size-icon-sm); order: -1;
     } }
-  .nave-base-ui-item-indicator { position: absolute; display: flex; justify-content: center; inline-size: var(--nave-size-icon-sm); &:not([data-selected], [data-checked]){ visibility: hidden;
+  .nave-base-ui-item-indicator { position: absolute; display: flex; justify-content: center; inline-size: var(--nave-size-icon-sm); &:not([data-selected], [data-checked], [data-ending-style]){ visibility: hidden;
     } }
   .nave-base-ui-checkbox-item-indicator {
 

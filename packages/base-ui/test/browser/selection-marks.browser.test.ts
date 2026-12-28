@@ -516,6 +516,7 @@ describe('the marks of selected items in a browser', () => {
           const [mark, item] = [markOf(id), byTestId(id)!.getBoundingClientRect()]
           const box = mark.getBoundingClientRect()
 
+          expect(box.left, id).toBeGreaterThanOrEqual(boxOf(textIn(byTestId(id)!)).right)
           expect(mark.scrollWidth, id).toBeLessThanOrEqual(Math.ceil(box.width))
           expect(box.width, id).toBeGreaterThan(16)
           expect(box.left, id).toBeGreaterThanOrEqual(item.left)
@@ -550,6 +551,46 @@ describe('the marks of selected items in a browser', () => {
 
         expect(above).toBeGreaterThan(0)
         expect(below === above, `${above} rows above, ${below} below`).toBe(isWhole)
+      } finally {
+        removeOwn()
+      }
+    },
+  )
+
+  it.each([
+    { keepMounted: false, name: 'Menu', parts: Menu },
+    { keepMounted: true, name: 'Menu', parts: Menu },
+    { keepMounted: false, name: 'Context Menu', parts: ContextMenu },
+    { keepMounted: true, name: 'Context Menu', parts: ContextMenu },
+  ])(
+    'lets a mark that is leaving be seen until it has gone: $name, kept $keepMounted',
+    async ({ keepMounted, name, parts }) => {
+      const removeOwn = useSheets(
+        `@layer components.consumer { .mark { transition: opacity 10s } .mark[data-ending-style] { opacity: 0 } }`,
+      )
+      try {
+        await open(
+          name,
+          menu(
+            parts,
+            h(
+              parts.CheckboxItem,
+              { 'data-testid': 'on', defaultChecked: true, key: 'on' },
+              h(parts.CheckboxItemIndicator, {
+                className: 'mark',
+                'data-testid': 'mark-on',
+                keepMounted,
+              }),
+              'On',
+            ),
+          ),
+        )
+        await userEvent.click(byTestId('on')!)
+        await settled(() =>
+          markOf('on').dataset.endingStyle === undefined ? undefined : markOf('on'),
+        )
+
+        expect(isSeen('on')).toBe(true)
       } finally {
         removeOwn()
       }

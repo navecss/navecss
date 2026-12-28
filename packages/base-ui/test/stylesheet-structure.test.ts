@@ -792,6 +792,12 @@ const isUnmarkedRead = ({ owner }: Place, _node: Attribute, inside: readonly str
   owner === `${PREFIX}item-indicator` && inside.includes(':not')
 
 /**
+ * One of the fourteen that the indicator reads only as absent, beside the two mark states.
+ */
+const isShownRead = (owner: string, name: string, inside: readonly string[]): boolean =>
+  owner === `${PREFIX}item-indicator` && name === 'data-ending-style' && !inside.includes(':not')
+
+/**
  * The attributes beyond the fourteen, each with where it may appear.
  */
 const SCOPED_ATTRIBUTES: ReadonlyMap<
@@ -892,7 +898,8 @@ const isNodeOutside = ({ node, inside }: SelectorNode, place: Place): boolean =>
   switch (node.type) {
     case 'attribute': {
       const scoped = SCOPED_ATTRIBUTES.get(node.attribute)
-      return scoped === undefined ? !ATTRIBUTES.has(node.attribute) : !scoped(place, node, inside)
+      if (scoped !== undefined) return !scoped(place, node, inside)
+      return !ATTRIBUTES.has(node.attribute) || isShownRead(place.owner, node.attribute, inside)
     }
     case 'class': {
       return node.value !== place.owner
@@ -1096,8 +1103,9 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['item', ':not([data-selected], [data-checked])'],
     ['item-indicator', '[data-selected]'],
     ['item-indicator', '[data-checked]'],
+    ['item-indicator', '[data-ending-style]'],
   ])(
-    'admits the two mark states only as absent, on the indicator: reds on %s%s (control)',
+    'admits the two mark states only as absent, and reads the leaving one so, on the indicator: reds on %s%s (control)',
     (name, key) => {
       const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
 

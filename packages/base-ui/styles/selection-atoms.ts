@@ -30,8 +30,11 @@ export const selectionAtoms: Record<string, AtomDefinition> = {
       'justify-content': 'center',
       'inline-size': V('size-icon-sm'),
     },
-    // `keepMounted` renders the mark in items that are not selected too.
-    pseudos: { '&:not([data-selected], [data-checked])': { visibility: 'hidden' } },
+    // `keepMounted` renders the mark in items that are not selected too. A mark that is leaving
+    // carries `data-ending-style` and stays in view, so an app's fade-out can be seen.
+    pseudos: {
+      '&:not([data-selected], [data-checked], [data-ending-style])': { visibility: 'hidden' },
+    },
   },
   // Base UI leaves an empty indicator of a menu blank, so Nave draws the mark. The unchecked items
   // have an indicator too when it is kept mounted.
