@@ -735,6 +735,16 @@ export default defineConfig([
     },
   },
 
+  // ── base-ui's wrap helper — null is the child that keeps a part empty (ADR 0010, decision 4). The
+  // file is copied into consumers' projects by the registry, so it cannot carry a disable comment
+  // for a rule their ESLint does not have ───────────────────────────────────────────────────────
+  {
+    files: ['packages/base-ui/src/part.ts'],
+    rules: {
+      'unicorn/no-null': 'off',
+    },
+  },
+
   // ── Prettier must be last ──────────────────────────────────────────────────
   prettier,
 ])

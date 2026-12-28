@@ -22,6 +22,8 @@ import {
 export { FEEDBACK_DRAFTS } from './table-p-rows.ts'
 export type { AnyDraft, BackdropScope, FeedbackDraft } from './table-p-rows.ts'
 
+const LIST_INDICATOR = [always('item-indicator'), always('selected-item-indicator')]
+
 const rows: readonly Row[] = [
   row(
     ['Menu.Popup', 'ContextMenu.Popup'],
@@ -56,7 +58,7 @@ const rows: readonly Row[] = [
   ),
   row(CHECKBOX_ITEM_INDICATORS, always('item-indicator'), always('checkbox-item-indicator')),
   row(RADIO_ITEM_INDICATORS, always('item-indicator'), always('radio-item-indicator')),
-  row(['Select.ItemIndicator'], always('item-indicator')),
+  row(['Select.ItemIndicator'], ...LIST_INDICATOR),
   row(['Menu.Separator', 'Select.Separator'], always('separator')),
   row(['Menu.GroupLabel', 'Select.GroupLabel'], always('group-label')),
   row(
@@ -165,7 +167,7 @@ const rows: readonly Row[] = [
     always('active-option'),
     always('selectable-option'),
   ),
-  rowWith('combobox', ['Combobox.ItemIndicator'], always('item-indicator')),
+  rowWith('combobox', ['Combobox.ItemIndicator'], ...LIST_INDICATOR),
   rowWith(
     'combobox',
     ['Autocomplete.Item'],
@@ -210,7 +212,7 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
   Object.entries({
     'Listbox.GroupLabel': ['group-label'],
     'Listbox.Item': ['item', 'item-highlight', 'selectable-item'],
-    'Listbox.ItemIndicator': ['item-indicator'],
+    'Listbox.ItemIndicator': ['item-indicator', 'selected-item-indicator'],
     'Listbox.Label': ['label', 'listbox-label'],
     'Listbox.List': ['listbox'],
     'PasswordField.Group': ['number-field-group'],
@@ -229,6 +231,7 @@ const LATER_CLASSES: readonly string[] = [
   `${BASE}selectable-item`,
   `${BASE}selectable-option`,
   `${BASE}item-indicator`,
+  `${BASE}selected-item-indicator`,
   `${BASE}checkbox-item-indicator`,
   `${BASE}radio-item-indicator`,
   `${BASE}menu-popup`,

@@ -7,6 +7,11 @@
 export interface StyledPart {
   readonly atoms: readonly string[]
   /**
+  Whether the part stays empty when it is given no children, in place of what Base UI fills it with.
+  ADR 0010, decision 4, names every part this is for.
+   */
+  readonly isEmptyByDefault?: true
+  /**
   The typed props the part gains: `variant` and `size`, `size` alone, or the Avatar's three sizes.
    */
   readonly variants?: 'avatar' | 'size' | 'variant'
@@ -17,7 +22,10 @@ const atoms = (...names: string[]): Pick<StyledPart, 'atoms'> => ({ atoms: names
 const button: StyledPart = { ...atoms('baseUiButton'), variants: 'variant' }
 const item = atoms('baseUiItem', 'baseUiItemHighlight')
 const selectableItem = atoms('baseUiItem', 'baseUiItemHighlight', 'baseUiSelectableItem')
-const itemIndicator = atoms('baseUiItemIndicator')
+const itemIndicator: StyledPart = {
+  ...atoms('baseUiItemIndicator', 'baseUiSelectedItemIndicator'),
+  isEmptyByDefault: true,
+}
 const checkboxItemIndicator = atoms('baseUiItemIndicator', 'baseUiCheckboxItemIndicator')
 const radioItemIndicator = atoms('baseUiItemIndicator', 'baseUiRadioItemIndicator')
 const menuPopup = atoms('baseUiListPopup', 'baseUiPopupMotion', 'baseUiMenuPopup')
