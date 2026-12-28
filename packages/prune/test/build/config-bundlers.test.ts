@@ -197,6 +197,22 @@ describe.skipIf(SKIP_REASON !== undefined)(
       TIMEOUT,
     )
 
+    it.each(BUNDLERS)(
+      'AC-nextjs-used-atoms-04: $bundler: takes the package beside a .cjs file under baseUrl, and the build ships its atom',
+      async ({ flags }) => {
+        const app = appFor(SHADOWED)
+        app.delete('src/kit.js')
+        app.write({ 'src/kit.cjs': "exports.name = 'own'\n" })
+
+        const run = await app.next(['build', ...flags])
+        expect(run.code, run.output).toBe(0)
+        const html = readFileSync(path.join(app.dir, '.next/server/app/index.html'), 'utf8')
+        expect(atomsOf(html)).toEqual(['block'])
+        expect(atomsOf(app.builtCss())).toContain('block')
+      },
+      TIMEOUT,
+    )
+
     // The bundlers share one record, and webpack takes the stylesheet of an earlier build from its
     // cache: the last build here is checked against what the Turbopack one read.
     it(

@@ -82,6 +82,22 @@ describe('AC-nextjs-used-atoms-04: a bare import found under baseUrl and in node
     ])
   })
 
+  it.each(['src/kit.cjs', 'src/kit.mts'])(
+    'gives the package beside %s, whose extension neither tries, and that file too',
+    (file) => {
+      const modules = [file, 'node_modules/kit/index.js']
+      expect(filesOf(projectWith(CONFIG, modules), 'kit')).toEqual([
+        'node_modules/kit/index.js',
+        file,
+      ])
+    },
+  )
+
+  it('gives both files under baseUrl that a list of extensions can pick, and the package', () => {
+    const files = ['node_modules/kit/index.js', 'src/kit.ts', 'src/kit.tsx']
+    expect(filesOf(projectWith(CONFIG, files), 'kit')).toEqual(files)
+  })
+
   it('gives the target of an alias only, which both take first', () => {
     const config = pathsOf({ kit: ['./own'] }, { baseUrl: './src' })
     const files = ['src/own.ts', 'src/kit.ts', 'node_modules/kit/index.js']
