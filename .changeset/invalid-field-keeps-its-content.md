@@ -1,5 +1,5 @@
 ---
-'@navecss/base-ui': patch
+'@navecss/base-ui': minor
 ---
 
 A Combobox or Autocomplete field no longer moves its content when it turns invalid, and one that
