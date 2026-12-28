@@ -489,8 +489,8 @@ describe('AC-base-ui-overlay-completion-29 and AC-base-ui-bridge-22: every disab
     })
 
     // The control: the key as it was (`[aria-disabled="true"]` alone) leaves the native button
-    // unreached at 1.9.0, naming the Trigger, and reaches it at the floor.
-    it('reds on the key without :disabled, naming the native Triggers at 1.9.0 only', async () => {
+    // unreached from 1.9.0, naming the Trigger, and reaches it at the floor.
+    it('reds on the key without :disabled, naming the native Triggers from 1.9.0 only', async () => {
       const withoutNative = disclosureTriggerDisabledSelectors().filter(
         (branch) => branch !== ':disabled',
       )
@@ -511,7 +511,7 @@ describe('AC-base-ui-overlay-completion-29 and AC-base-ui-bridge-22: every disab
 })
 
 describe('Menu.LinkItem has no disabled state', () => {
-  // The README says so for Base UI 1.8.0 and 1.9.0; the floor behaves the same.
+  // The README says so for Base UI 1.8.0, 1.9.0 and 1.10.0; the floor behaves the same.
   it('a disabled Menu.LinkItem reaches the <a> as an attribute, carries no aria-disabled, and still activates', async () => {
     let activated = 0
     await render(

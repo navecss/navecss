@@ -132,7 +132,7 @@ describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-compl
     })
   }
 
-  it('names the seven minors from the floor to the devDependency, and runs each one that is installed', () => {
+  it('names the eight minors from the floor to the devDependency, and runs each one that is installed', () => {
     expect(MINORS.map(({ version }) => version)).toEqual([
       '1.3.0',
       '1.4.0',
@@ -141,6 +141,7 @@ describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-compl
       '1.7.0',
       '1.8.0',
       '1.9.0',
+      '1.10.0',
     ])
     expect(minorsOfRun().every(isInstalled)).toBe(true)
   })
