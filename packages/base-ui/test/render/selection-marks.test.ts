@@ -137,6 +137,48 @@ describe.each([
   })
 })
 
+/**
+A kept mark whose checkbox item is checked, or not.
+ */
+const oneItem = (parts: Parts, isChecked: boolean): ReactNode => {
+  const mark = keptMark(parts.CheckboxItemIndicator!, 'on')
+  return openMenu(parts, h(parts.CheckboxItem!, { checked: isChecked }, mark))
+}
+
+/**
+jsdom has no `getAnimations`. An animation that never finishes keeps the mark on its way out for as
+long as the row needs to read it. Returns the call that takes the stand-in out again.
+ */
+const withAnimationThatNeverFinishes = (): (() => void) => {
+  Object.defineProperty(Element.prototype, 'getAnimations', {
+    configurable: true,
+    value: () => [{ finished: new Promise<void>(() => {}) }],
+  })
+  return () => {
+    Reflect.deleteProperty(Element.prototype, 'getAnimations')
+  }
+}
+
+describe.each([
+  ['Menu', 'menu'],
+  ['Context Menu', 'context-menu'],
+] as const)('a kept mark of the %s whose item is unchecked', (_name, subpath) => {
+  it('says it is leaving', async () => {
+    const parts = nave(subpath) as Parts
+    const restore = withAnimationThatNeverFinishes()
+    try {
+      const { rerender } = await render(oneItem(parts, true) as never)
+      await rerender(oneItem(parts, false) as never)
+      const mark = document.querySelector<HTMLElement>('[data-mark="on"]')
+
+      expect(mark?.matches('[data-ending-style]:not([data-checked])')).toBe(true)
+      recordCarried(mark ?? undefined, 'data-ending-style')
+    } finally {
+      restore()
+    }
+  })
+})
+
 it('covers every pair of the marks', () => {
   expect(unrecordedPairs(SELECTION_PAIRS)).toEqual([])
 })
