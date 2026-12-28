@@ -1009,7 +1009,7 @@ far as it has read. The build is unaffected. As on any Vite project, run your ch
 screen-reader and automated accessibility checks included, against a production build as well as in
 dev: `astro build`, then `astro preview` or however you serve production.
 
-A fixture measures this on Astro 7.5.2, with Vite 8.4.4 underneath: `@nave` expanded in `.css`
+A fixture measures this on Astro 7.5.2, with Vite 8.4.6 underneath: `@nave` expanded in `.css`
 files and in `<style>` and `<style is:global>` blocks, and `cx()` read in frontmatter, in templates
 and in React islands, in `astro build` for a static site and for `output: 'server'`, and in
 `astro dev`. Islands in Vue, Svelte or Solid were not measured.
@@ -1309,8 +1309,10 @@ because a browser cannot load it. For Nave's stylesheets, link
 `<version>` the version you installed), before your expanded stylesheet. For
 `@navecss/core/no-tokens`, link that entry's own file, `dist/no-tokens.css`, the
 same way: the standalone stylesheet holds Nave's token layer, which that entry
-leaves out. [Without a bundler](https://github.com/navecss/navecss#without-a-bundler)
-has the whole setup.
+leaves out. For `@navecss/tokens/no-colors`, link
+`node_modules/@navecss/tokens/dist/no-colors.css`.
+[Without a bundler](https://github.com/navecss/navecss#without-a-bundler) has the
+whole setup.
 
 ---
 
@@ -1385,7 +1387,7 @@ Consumers of `@navecss/tokens` alone get no guide: it ships only in this package
 | ---------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `@navecss/core`              | CSS entry point — `@import url('@navecss/core')`                                                                  |
 | `@navecss/core/layers`       | The `@layer` order statement alone. Import it first, before any other stylesheet                                  |
-| `@navecss/core/no-tokens`    | Entry point for projects that generate their own Nave token layer; see the header comment in the file             |
+| `@navecss/core/no-tokens`    | Entry point with no token values, for projects with their own; see the header comment in the file                 |
 | `@navecss/core/reset`        | Reset stylesheet only. It reads Nave's custom properties, so it needs a token layer beside it                     |
 | `@navecss/core/atomic`       | Generated atomic CSS (global `nave-` classes)                                                                     |
 | `@navecss/core/cx`           | `cx()` / `cx.raw()` utilities + `AtomName` type                                                                   |

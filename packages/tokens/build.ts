@@ -4,7 +4,8 @@
  * Input:  tokens.json  (W3C DTCG format)
  * Output:
  *   dist/tokens.css   — @layer tokens with @property declarations + CSS custom properties
- *   dist/css.d.ts     — `export {}`: the types of a side-effect import of `tokens.css`
+ *   dist/no-colors.css — the same stylesheet without the colours
+ *   dist/css.d.ts     — `export {}`: the types of a side-effect import of either stylesheet
  *   dist/tokens.js    — ESM export of all tokens as a typed const object
  *   dist/tokens.d.ts  — TypeScript declarations for the JS export
  *
@@ -27,6 +28,7 @@ import {
   formatTsBreakpoints,
   formatTsDeclarations,
 } from './src/formats.ts'
+import { formatCssNoColors } from './src/no-colors.ts'
 
 const config: BuildConfig = {
   source: ['tokens.json'],
@@ -45,8 +47,13 @@ const config: BuildConfig = {
           // so @property blocks and :root vars stay in sync automatically.
         },
         {
+          // The colours are appended to `tokens.css` alone, by `withThemingLayer` below.
+          destination: 'no-colors.css',
+          format: formatCssNoColors,
+        },
+        {
           // A stylesheet exports nothing. This declaration is the `types` condition of the
-          // `./css` export, so a side-effect import of it type-checks.
+          // `./css` and `./no-colors` exports, so a side-effect import of either type-checks.
           destination: 'css.d.ts',
           format: () => 'export {}\n',
         },

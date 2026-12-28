@@ -48,8 +48,10 @@ export interface FixedSentence {
 
 /**
 The sentences the README carries as written, markdown source and no trailing newline: those of the
-first release, and the two paragraphs on lengths that follow the root font size. The reduced-motion sentence is not among them: the combined package's README
-carries the one that lists its own transitions too (`w9-sentences.ts`).
+first release, the one on focus inside the filtering parts of the Menu and the Select, and the two
+paragraphs on lengths that follow the root font size. The reduced-motion sentence is not among them:
+the combined package's README carries the one that lists its own transitions too
+(`w9-sentences.ts`).
  */
 export const FIXED_SENTENCES: readonly FixedSentence[] = [
   {
@@ -75,6 +77,12 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     name: 'Menu.LinkItem',
     prefix: '619502370e20f8f3',
     text: 'In Base UI 1.8.0, 1.9.0 and 1.10.0, `Menu.LinkItem` has no disabled state: a `disabled` prop reaches the `<a>` as a plain attribute, the link still activates, and it does not take the disabled colour Nave gives the other menu items.',
+  },
+  {
+    bytes: 244,
+    name: 'filtering parts focus',
+    prefix: '5075387e562cfb8c',
+    text: 'With them, keyboard focus does not move to the items, so Nave draws no ring on the item that Enter will choose, only a faint background that disappears in forced colours. Give that item an outline or border of your own, on `[data-highlighted]`.',
   },
   {
     bytes: 632,

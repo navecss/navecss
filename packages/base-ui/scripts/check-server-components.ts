@@ -9,11 +9,12 @@
  * `package.json` of this repository, so `next` is never a dependency here. It installs from the
  * network and takes 30 to 60 seconds per bundler. Run after `pnpm run build`, before a release:
  *
- *   node scripts/check-server-components.ts [--next 16.4.2] [--react 19.3.1] [--keep]
+ *   node scripts/check-server-components.ts [--next 16.5.3] [--react 19.3.1] [--keep]
  *
- * `--next` and `--react` choose the versions (the defaults are the ones the fix was measured on);
- * `--keep` leaves the app in place and prints where. The exit code is 0 only when every build and
- * the control behave as stated.
+ * `--next` and `--react` choose the versions. When a coding agent runs this, `next build` stops on a
+ * release with a known vulnerability, so keep the default on a patched one. `--keep` leaves the app
+ * in place and prints where. The exit code is 0 only when every build and the control behave as
+ * stated.
  */
 import { spawnSync } from 'node:child_process'
 import { realpathSync } from 'node:fs'
@@ -31,7 +32,7 @@ const isMain =
   process.argv[1] !== undefined &&
   realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])
 
-const DEFAULT_NEXT = '16.4.2'
+const DEFAULT_NEXT = '16.5.3'
 const DEFAULT_REACT = '19.3.1'
 
 const runner: Runner = (command, args, cwd) => {
