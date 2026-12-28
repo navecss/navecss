@@ -992,7 +992,7 @@ const iconExpandedViolations = (owner: string, selector: string): string[] =>
  */
 const BETWEEN_CONTROLS = ':is(button, [tabindex])'
 const CORNER_KEY = `${BETWEEN_CONTROLS} ~ &:has(~ ${BETWEEN_CONTROLS})`
-const RESOLVED_CORNER_KEY = CORNER_KEY.replace('&', () => `.${PREFIX}number-field-input`)
+const RESOLVED_CORNER_KEY = CORNER_KEY.replaceAll('&', () => `.${PREFIX}number-field-input`)
 
 /**
  * The corner key is admitted whole, in the field input's rule and in no nested at-rule. None of its
