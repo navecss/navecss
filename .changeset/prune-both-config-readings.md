@@ -24,5 +24,19 @@ plugin now reads both files, and keeps the atoms of both, in these cases:
 
 A config that only one of the two bundlers can read no longer stops the build of the other.
 
+The plugin also missed a file that both bundlers take. Neither one tries `.cjs`, `.mts` or `.cts`
+for an import written without an extension, but the plugin stopped at such a file, and the build
+passed without the CSS of the file on the page. It now reads that file as well when it is:
+
+- the next target of a `paths` entry, such as `./lib/kit.js` for `"kit": ["./gen/kit", "./lib/kit"]`
+  when the first target is there only as `gen/kit.cjs`.
+- a package with the same name as such a file under your `baseUrl`, or at the only target of a
+  `paths` entry.
+- the `index` file of a directory with such a file beside it, such as `ui/card/index.js` beside
+  `ui/card.cjs`.
+
+The `.cjs`, `.mts` or `.cts` file is still read too, because an option such as
+`turbopack.resolveExtensions` can have Next.js take it.
+
 The stylesheet can hold a few more atoms than before in such a project. A `cx()` call the build
 cannot read is reported in either file, also in the one your bundler leaves out.
