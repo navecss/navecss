@@ -39,6 +39,7 @@ interface ConfigShape {
   pageExtensions?: string[]
   transpilePackages?: string[]
   turbopack?: Record<string, unknown> & { root?: string }
+  typescript?: Record<string, unknown> & { tsconfigPath?: string }
   webpack?: (config: unknown, context: WebpackContext) => unknown
 }
 
@@ -83,12 +84,14 @@ function setHandoff(
   const { dir, isBundlerDir } = project
   // Next.js builds from `outputFileTracingRoot` when both are set (and warns), so it comes first.
   const root = config.outputFileTracingRoot ?? config.turbopack?.root
+  const tsconfigPath = config.typescript?.tsconfigPath
   const handoff: Handoff = {
     options,
     dir,
     distDir: distDirOf(config),
     ...(root !== undefined && { root }),
     ...(config.pageExtensions !== undefined && { pageExtensions: config.pageExtensions }),
+    ...(tsconfigPath !== undefined && { tsconfigPath }),
     ...(phase !== undefined && { phase }),
     ...(isBundlerDir && { isBundlerDir }),
   }

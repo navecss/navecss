@@ -211,15 +211,20 @@ export function noteResolution(
   inputs: ResolutionInputs,
   input: {
     readonly aliases: readonly PathAlias[]
+    /**
+     * The project directory, which an absolute specifier starts from.
+     */
+    readonly dir: string
     readonly importer: string
     readonly resolved: readonly string[]
     readonly specifier: string
   },
 ): void {
-  const { importer, specifier, resolved, aliases } = input
+  const { dir, importer, specifier, resolved, aliases } = input
   const importerDirectory = path.dirname(importer)
   noteManifestOf(inputs, importerDirectory)
   if (isPathSpecifier(specifier)) {
+    if (specifier.startsWith('/')) noteRelative(inputs, dir, `.${specifier}`)
     noteRelative(inputs, importerDirectory, specifier)
   } else if (!isBuiltin(specifier) && !specifier.startsWith('#')) {
     noteLinks(inputs, importerDirectory, specifier)

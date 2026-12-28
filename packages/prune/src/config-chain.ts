@@ -1,8 +1,9 @@
 /**
- * The files the project's config is read from: `tsconfig.json`, else `jsconfig.json`, and every
- * config either names, through `extends` and `references`. A file that was looked for and not found
- * is in the list all the same, since creating it can change what an import resolves to; a directory
- * is never in it, since a bundler cannot depend on one as a file.
+ * The files the project's config is read from: `tsconfig.json`, or the file `next.config` names in
+ * its place, else `jsconfig.json`, and every config either names, through `extends` and
+ * `references`. A file that was looked for and not found is in the list all the same, since
+ * creating it can change what an import resolves to; a directory is never in it, since a bundler
+ * cannot depend on one as a file.
  */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -11,8 +12,6 @@ import type { FindPackageConfig, Reading } from './config-extends.ts'
 
 import { createPackageConfigFinder, extendsCandidates, isFile, READINGS } from './config-extends.ts'
 import { parseConfig } from './config-text.ts'
-
-const CONFIG_NAMES = ['tsconfig.json', 'jsconfig.json'] as const
 
 /**
  * A value that is one string or a list, as a list.
@@ -125,11 +124,13 @@ function addChain(
 /**
  * The config files read for the project in `dir`, absolute, each with its parsed value: the one it
  * uses, and the `tsconfig.json` ahead of a `jsconfig.json` or of nothing, which is not there.
+ * `tsconfigPath` is the `typescript.tsconfigPath` of `next.config`, relative to `dir`: Next.js then
+ * never reads the `tsconfig.json`, even when nothing is at that path.
  */
-export function resolverConfigs(dir: string): ConfigFile[] {
+export function resolverConfigs(dir: string, tsconfigPath = 'tsconfig.json'): ConfigFile[] {
   const found = new Map<string, ConfigFile>()
   const findPackageConfig = createPackageConfigFinder()
-  for (const name of CONFIG_NAMES) {
+  for (const name of [tsconfigPath, 'jsconfig.json']) {
     const file = path.join(dir, name)
     addChain(found, file, findPackageConfig)
     if (existsSync(file)) break
