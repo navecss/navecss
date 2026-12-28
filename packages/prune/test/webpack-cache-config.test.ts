@@ -5,7 +5,7 @@
  * then, and with nothing else in the config. `test/build/config-edits.test.ts` runs it on webpack
  * itself.
  */
-import { mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
+import { chmodSync, mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -83,6 +83,11 @@ const layered = (x: string): Record<string, string> => ({
 })
 const LATER_WINS = { 'tsconfig.json': JSON.stringify({ extends: ['./x.json', './y.json'] }) }
 const BROKEN = '{ "compilerOptions": '
+
+/**
+ * A config Next.js reads and this package cannot parse, its keys unquoted, sending `@/*` to `to`.
+ */
+const unquoted = (to: string): string => `{compilerOptions:{paths:{'@/*':['${to}']}}}`
 
 /**
  * A config that extends `config/base.json` and sets these compiler options over it.
@@ -208,6 +213,16 @@ describe('the version of the cache webpack saves to disk, for a project with a c
       { 'tsconfig.json': EXTENDING, 'config/base.json': BROKEN },
       { 'config/base.json': '{}' },
     ],
+    [
+      'paths are edited in a jsconfig.json with unquoted keys',
+      { 'jsconfig.json': unquoted('./a/*') },
+      { 'jsconfig.json': unquoted('./b/*') },
+    ],
+    [
+      'an extended config that is not valid JSON is repaired, beside paths set over it',
+      { 'tsconfig.json': extendingWith(KIT), 'config/base.json': BROKEN },
+      { 'config/base.json': '{}' },
+    ],
   ])('changes when %s', (_what, before, after) => {
     const project = projectWith(before)
     const first = cacheVersionOf(project)
@@ -256,6 +271,30 @@ describe('the version of the cache webpack saves to disk, for a project with a c
     project.write({ 'jsconfig.json': '{}' })
     expect(cacheVersionOf(project)).not.toBe(unread)
   })
+
+  // Root opens a file whatever its mode says.
+  it.skipIf(process.getuid?.() === 0)('has a digest for a config that cannot be opened', () => {
+    const project = projectWith({ 'jsconfig.json': TO_A })
+    chmodSync(path.join(project.dir, 'jsconfig.json'), 0o000)
+    const version = cacheVersionOf(project)
+    expect(version.startsWith(`${UNCHANGED}|`), version).toBe(true)
+    expect(version).not.toBe(`${UNCHANGED}|config not read`)
+  })
+
+  it.skipIf(process.getuid?.() === 0)(
+    'changes when an extended config that could not be opened can be, beside paths set over it',
+    () => {
+      const project = projectWith({
+        'tsconfig.json': extendingWith(KIT),
+        'config/base.json': '{}',
+      })
+      const base = path.join(project.dir, 'config/base.json')
+      chmodSync(base, 0o000)
+      const first = cacheVersionOf(project)
+      chmodSync(base, 0o644)
+      expect(cacheVersionOf(project)).not.toBe(first)
+    },
+  )
 
   it('goes after the version there and this package, and is the same for next dev', () => {
     const project = projectWith({ 'tsconfig.json': TO_A })
