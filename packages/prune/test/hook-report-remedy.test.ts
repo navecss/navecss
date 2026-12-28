@@ -161,7 +161,7 @@ describe('AC-nextjs-used-atoms-28: the remedy block is the shared formatter bloc
     expect(printed[applicationLines.length + 1]).toMatch(/^aa-lib /u)
   })
 
-  it('AC-nextjs-used-atoms-28: the alias line names all three places an alias can be set', async () => {
+  it('AC-nextjs-used-atoms-15, AC-nextjs-used-atoms-28: the alias line names all three places an alias can be set', async () => {
     const { text, problems } = await reportOf(projectWith(['@/ui/card']))
     const [line = ''] = aliasLines(remedyOf(text, problems.length))
     expect(line).toContain('turbopack.resolveAlias')
