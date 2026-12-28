@@ -38,12 +38,20 @@ function refused({ type }: Node): SyntaxError {
 const NUMBER = /^(?:0x[\da-f]+|(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/iu
 
 /**
- * The value of a string, number, boolean or `null`. A regular expression, a big integer or a
- * number JSON5 has no way to write, which are literals of JavaScript too, is refused.
+ * An escape in a string that JavaScript has and JSON5 does not: a backslash before `1` to `9`,
+ * before `0` and another digit, or before `u{`. The parser reports no error for the first two. A
+ * backslash that is escaped itself opens none.
+ */
+const SCRIPT_ESCAPE = /(?<!\\)(?:\\\\)*\\(?:[1-9]|0\d|u\{)/u
+
+/**
+ * The value of a string, number, boolean or `null`. A regular expression, a big integer, or a
+ * number or string JSON5 has no way to write, which are literals of JavaScript too, is refused.
  */
 function literalOf(node: Node): unknown {
   const { raw, value } = node as Node & { readonly raw: string; readonly value: unknown }
   if (typeof value === 'number' && !NUMBER.test(raw)) throw refused(node)
+  if (typeof value === 'string' && SCRIPT_ESCAPE.test(raw)) throw refused(node)
   if (value === null && !('regex' in node)) return value
   if (['boolean', 'number', 'string'].includes(typeof value)) return value
   throw refused(node)

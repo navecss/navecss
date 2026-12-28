@@ -239,6 +239,10 @@ describe('a jsconfig.json webpack accepts and Turbopack does not', () => {
       'values of every other kind beside the aliases',
       "{ a: +1, b: -.5, c: 0xF, i: 2., j: 10.5E-3, d: Infinity, e: -NaN, f: null, g: true, h: 'x\\\ny', k: 0, l: 0.5, m: 1e05, compilerOptions: { paths: { '@/*': ['./a/*'] } } }",
     ],
+    [
+      'escapes in strings that JSON5 has too',
+      String.raw`{ a: '\\1', b: '\0', c: '\\u{41}', d: '\x41\u0041\q', compilerOptions: { paths: { '@/*': ['./a/*'] } } }`,
+    ],
   ])('is read when it has %s', (_what, text) => {
     const project = appWith({ 'jsconfig.json': text }, ['a/card.js'])
     expect(filesOf(project, '@/card', 'app/page.jsx')).toEqual(['a/card.js'])
@@ -292,6 +296,12 @@ describe('a config neither bundler can read', () => {
     ['holds an octal number written with a zero alone', '{ a: 010 }'],
     ['holds a zero written twice', '{ a: 00 }'],
     ['holds a negative number that starts with a zero', '{ a: -08.5 }'],
+    [String.raw`holds the escape \1`, String.raw`{ a: '\1' }`],
+    [String.raw`holds the escape \8`, String.raw`{ a: '\8' }`],
+    [String.raw`holds the escape \01`, String.raw`{ a: '\01' }`],
+    [String.raw`holds the escape \u{41}`, String.raw`{ a: '\u{41}' }`],
+    ['holds one of these after an escaped backslash', String.raw`{ a: '\\\1' }`],
+    ['holds one of these in a key', String.raw`{ '\1': 1 }`],
     ['holds a value in parentheses', '{ compilerOptions: ({}) }'],
     ['is in parentheses', '({})'],
     ['holds two values', '{} {}'],
