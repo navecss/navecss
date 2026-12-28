@@ -11,6 +11,7 @@ import type { LoadedRegistry, RegistryFile, RegistryItem } from './load.ts'
 import { byCodeUnit } from './load.ts'
 import { isInsidePackage, specifiersOf } from './struct-imports.ts'
 import { itemsOf } from './struct-mutate.ts'
+import { peersOf } from './styled-subpaths.ts'
 
 export interface PeerManifest {
   peerDependencies: Record<string, string>
@@ -44,7 +45,10 @@ const forbiddenKeyProblems = (item: RegistryItem): string[] =>
     .map((key) => `${item.name}: has a ${key} key`)
 
 const metaProblems = (item: RegistryItem, manifest: PeerManifest): string[] => {
-  const expected = { peerDependencies: manifest.peerDependencies, version: manifest.version }
+  const expected = {
+    peerDependencies: peersOf(item.name.replace(/^base-ui-/, ''), manifest.peerDependencies),
+    version: manifest.version,
+  }
   return isDeepStrictEqual(item.meta, expected)
     ? []
     : [`${item.name}: meta is ${JSON.stringify(item.meta)}, not ${JSON.stringify(expected)}`]

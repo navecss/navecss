@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
 
 import { PACKAGE_DIR } from '../stylesheet.ts'
-import { SUBPATHS } from '../subpaths.ts'
+import { LATER_SUBPATH_NAMES, SUBPATHS } from '../subpaths.ts'
 
 export const REGISTRY_PREFIX = 'package/dist/registry/'
 
@@ -69,7 +69,12 @@ const conditions = (directory: string): ExportsMap => ({
  */
 export const rosterExports = (): ExportsMap => ({
   '.': conditions(''),
-  ...Object.fromEntries(SUBPATHS.map((subpath) => [`./${subpath}`, conditions(`${subpath}/`)])),
+  ...Object.fromEntries(
+    [...SUBPATHS, ...LATER_SUBPATH_NAMES].map((subpath) => [
+      `./${subpath}`,
+      conditions(`${subpath}/`),
+    ]),
+  ),
   './styles.css': { types: './dist/css.d.ts', default: './dist/styles.css' },
   './package.json': './package.json',
 })

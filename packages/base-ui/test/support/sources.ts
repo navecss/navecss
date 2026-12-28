@@ -5,7 +5,7 @@
  */
 import type { Source, Ui } from './scenes.ts'
 
-import { topName } from './subpaths.ts'
+import { LATER_SUBPATH_NAMES, topName } from './subpaths.ts'
 
 type Loaders = Readonly<Record<string, () => Promise<Record<string, unknown>>>>
 
@@ -145,11 +145,28 @@ const load = async (loaders: Loaders, optional: Loaders = {}): Promise<Source> =
 }
 
 /**
+ * The components Base UI added after the floor, from either side. They are in a module of their own
+ * because the floor has none of them: a transform that cannot resolve an import fails the whole
+ * file, and here that is a file only a test that asks for one of these needs.
+ */
+const laterLoaders = (side: 'bareLater' | 'naveLater'): Loaders =>
+  Object.fromEntries(
+    LATER_SUBPATH_NAMES.map((subpath) => [
+      subpath,
+      async () => {
+        const modules = await import('./later-sources.ts')
+        return modules[side][subpath]()
+      },
+    ]),
+  )
+
+/**
 Base UI's components, from the Base UI the run installed.
  */
-export const loadBare = (): Promise<Source> => load(bareLoaders)
+export const loadBare = (): Promise<Source> => load(bareLoaders, laterLoaders('bareLater'))
 
 /**
 The wrapped components of this package's source.
  */
-export const loadNave = (): Promise<Source> => load(naveLoaders, naveFeedbackLoaders)
+export const loadNave = (): Promise<Source> =>
+  load(naveLoaders, { ...naveFeedbackLoaders, ...laterLoaders('naveLater') })

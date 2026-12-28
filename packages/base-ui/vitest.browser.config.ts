@@ -1,10 +1,12 @@
-import path from 'node:path'
 import type { BrowserCommand, BrowserConfigOptions } from 'vitest/node'
 
 import { playwright } from '@vitest/browser-playwright'
 import { createReadStream, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import path from 'node:path'
 import { defineConfig, type Plugin } from 'vitest/config'
+
+import { LATER_SUBPATH_NAMES } from './scripts/wrappers/subpaths.ts'
 
 const FIXTURES = path.resolve(import.meta.dirname, 'test/browser/fixtures')
 const MIME: Readonly<Record<string, string>> = {
@@ -91,6 +93,13 @@ const optimized = (base: string, subpaths: readonly string[], react = ''): strin
   `react-dom${react}/client`,
   ...subpaths.map((subpath) => `${base}/${subpath}`),
 ]
+
+/**
+ * What Base UI added after the floor, as the tests import it. An older Base UI has no such module,
+ * and Vite's scan gives up on pre-bundling anything once one import does not resolve, which leaves
+ * the page with two copies of React. The scan passes over what is named here.
+ */
+const ADDED_LATER = LATER_SUBPATH_NAMES.map((subpath) => `@base-ui/react/${subpath}`)
 
 /**
 The React 18 copies, installed under their own names, substituted for `react` and `react-dom`.
@@ -228,7 +237,10 @@ export default defineConfig({
       ...MINORS.map(({ files, installedAs, subpaths, version }) => ({
         extends: true,
         resolve: { alias: alias(installedAs) },
-        optimizeDeps: { include: optimized(`base-ui-react-${installedAs}`, subpaths) },
+        optimizeDeps: {
+          exclude: ADDED_LATER,
+          include: optimized(`base-ui-react-${installedAs}`, subpaths),
+        },
         test: {
           name: `base-ui-${version}`,
           include: [...files],
@@ -257,6 +269,7 @@ export default defineConfig({
         extends: true,
         resolve: { alias: [...REACT_18, ...alias(installedAs)] },
         optimizeDeps: {
+          exclude: ADDED_LATER,
           include: optimized(
             `base-ui-react-${installedAs}`,
             installedAs === 'floor'

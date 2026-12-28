@@ -6,7 +6,9 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { cleanup, render } from '../support/react.ts'
 import { fencesOf, readReadme } from '../support/readme.ts'
 import { PACKAGE_DIR } from '../support/stylesheet.ts'
+import { LATER_SUBPATH_NAMES } from '../support/subpaths.ts'
 import { tableP } from '../support/table-p.ts'
+import { runMinor } from '../support/w6-minors.ts'
 
 afterEach(cleanup)
 
@@ -18,7 +20,16 @@ const DIRECTORY = path.join(
   `${process.env.NAVE_BASE_UI}-react-${process.env.NAVE_REACT}`,
 )
 
-const components = fencesOf(readReadme()).filter(({ language }) => language === 'tsx')
+/**
+Whether the run's Base UI has every component the example imports: the floor lacks the later ones.
+ */
+const isRenderable = (body: string): boolean =>
+  runMinor().version !== '1.3.0' ||
+  LATER_SUBPATH_NAMES.every((subpath) => !body.includes(`'@navecss/base-ui/${subpath}'`))
+
+const components = fencesOf(readReadme()).filter(
+  ({ body, language }) => language === 'tsx' && isRenderable(body),
+)
 
 /**
  * The example as the README writes it, with the package's own import specifiers pointed at its
@@ -140,5 +151,9 @@ describe('AC-base-ui-overlay-completion-42: the README examples render, and each
     expect(group).not.toBeNull()
     expect(group?.querySelector('input.nave-base-ui-number-field-input')).not.toBeNull()
     expect(document.body.querySelectorAll('.nave-base-ui-number-field-input')).toHaveLength(1)
+  })
+  it('leaves out of a run only the examples whose component its Base UI lacks', () => {
+    const written = fencesOf(readReadme()).filter(({ language }) => language === 'tsx')
+    expect(written.length - components.length).toBe(runMinor().version === '1.3.0' ? 1 : 0)
   })
 })

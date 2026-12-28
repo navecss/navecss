@@ -8,7 +8,12 @@ import { hasDirective, kindOf } from './support/client-boundary.ts'
 import { DIST_DIR, filesUnder, manifest, readDist, SRC_DIR } from './support/dist.ts'
 import { FEEDBACK_SUBPATHS } from './support/feedback-subpaths.ts'
 import { PACKAGE_DIR } from './support/stylesheet.ts'
-import { COMPLETION_SUBPATHS, SINGLE_COMPONENT, SUBPATHS } from './support/subpaths.ts'
+import {
+  COMPLETION_SUBPATHS,
+  LATER_SUBPATH_NAMES,
+  SINGLE_COMPONENT,
+  SUBPATHS,
+} from './support/subpaths.ts'
 
 const byName = (a: string, b: string): number => a.localeCompare(b)
 
@@ -24,13 +29,13 @@ describe("AC-base-ui-bridge-13, AC-base-ui-overlay-completion-43 and AC-base-ui-
 
   it('begins every part module with the directive', () => {
     const parts = built.filter((file) => kindOf(file.replace(/\.js$/, '')) === 'part')
-    expect(parts).toHaveLength(37)
+    expect(parts).toHaveLength(38)
     expect(parts.filter((file) => !hasDirective(readDist(file)))).toEqual([])
   })
 
   it('begins no other built module with the directive', () => {
     const others = built.filter((file) => kindOf(file.replace(/\.js$/, '')) !== 'part')
-    expect(others).toHaveLength(37)
+    expect(others).toHaveLength(38)
     expect(others.filter((file) => hasDirective(readDist(file)))).toEqual([])
   })
 
@@ -129,13 +134,15 @@ const importsOf = (code: string): string[] =>
     .toArray()
 
 /**
- * A subpath of Base UI that this package wraps: one of the 36 components (the seven of the feedback
- * and navigation release among them). Base UI exports more
+ * A subpath of Base UI that this package wraps: one of the 37 components (the seven of the feedback
+ * and navigation release and the ones newer than the floor among them). Base UI exports more
  * besides its root and internals (21 at 1.8.0, 20 at the 1.3.0 floor: hooks, utilities and types,
  * and components this package does not wrap), and a wrapper has no reason to import any of them.
  */
 const isComponentSubpath = (specifier: string): boolean =>
-  [...SUBPATHS, ...FEEDBACK_SUBPATHS].some((subpath) => specifier === `@base-ui/react/${subpath}`)
+  [...SUBPATHS, ...FEEDBACK_SUBPATHS, ...LATER_SUBPATH_NAMES].some(
+    (subpath) => specifier === `@base-ui/react/${subpath}`,
+  )
 
 /**
  * The specifiers that reach into Base UI beyond the subpaths this package wraps.

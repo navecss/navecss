@@ -3,12 +3,12 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { PACKAGE_DIR } from './support/stylesheet.ts'
-import { SUBPATHS } from './support/subpaths.ts'
+import { LATER_SUBPATH_NAMES, SUBPATHS } from './support/subpaths.ts'
 
 /**
  * The Base UI subpaths this package does not wrap. Each is a decision: a subpath Base UI adds
  * is either wrapped (it joins `SUBPATHS`) or listed here, so a new one is never missed silently.
- * `otp-field` came in Base UI 1.4; `listbox` and `password-field` came in 1.10, as previews.
+ * `otp-field` came in Base UI 1.4; `listbox` came in 1.10, as a preview.
  */
 const NOT_WRAPPED: ReadonlySet<string> = new Set([
   'csp-provider',
@@ -17,11 +17,12 @@ const NOT_WRAPPED: ReadonlySet<string> = new Set([
   'listbox',
   'merge-props',
   'otp-field',
-  'password-field',
   'types',
   'unstable-use-media-query',
   'use-render',
 ])
+
+const WRAPPED: readonly string[] = [...SUBPATHS, ...LATER_SUBPATH_NAMES]
 
 const MODULES = path.join(PACKAGE_DIR, 'node_modules')
 
@@ -52,9 +53,7 @@ const subpathsOf = (install: string): string[] => {
 }
 
 const unaccountedFor = (subpaths: readonly string[]): string[] =>
-  subpaths.filter(
-    (name) => !(SUBPATHS as readonly string[]).includes(name) && !NOT_WRAPPED.has(name),
-  )
+  subpaths.filter((name) => !WRAPPED.includes(name) && !NOT_WRAPPED.has(name))
 
 describe('every Base UI subpath is wrapped by this package or listed as not wrapped', () => {
   it.each(INSTALLS)('%s', (install) => {
@@ -63,7 +62,7 @@ describe('every Base UI subpath is wrapped by this package or listed as not wrap
 
   it('the Base UI the package builds against has exactly the wrapped subpaths and the listed ones', () => {
     expect(subpathsOf('@base-ui/react').toSorted((a, b) => a.localeCompare(b))).toEqual(
-      [...SUBPATHS, ...NOT_WRAPPED].toSorted((a, b) => a.localeCompare(b)),
+      [...WRAPPED, ...NOT_WRAPPED].toSorted((a, b) => a.localeCompare(b)),
     )
   })
 
