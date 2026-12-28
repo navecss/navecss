@@ -9,12 +9,14 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import type { NextApp } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
+import type { DevServer } from '../helpers/next-dev.ts'
 
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells } from '../helpers/next-cells.ts'
 import { noteNextCrash, RETRY_ON_NEXT_CRASH } from '../helpers/next-crash.ts'
 import { createMonorepoApp } from '../helpers/next-monorepo.ts'
 import { PACKAGE_ROOT } from '../helpers/next-process.ts'
+import { until } from '../helpers/until.ts'
 
 const TIMEOUT = 900_000
 
@@ -45,6 +47,31 @@ function writeIn(dir: string, files: Record<string, string>): void {
     mkdirSync(path.dirname(target), { recursive: true })
     writeFileSync(target, text)
   }
+}
+
+/**
+ * Waits until the page has the class of `atom` and its stylesheet the rule. Turbopack can send the
+ * one up to a second before the other.
+ */
+async function untilServed(server: DevServer, atom: string): Promise<void> {
+  const read = async (): Promise<{ readonly css: string; readonly page: string }> => {
+    const { text } = await server.get('/')
+    return { page: /id="t"[^>]*/.exec(text)?.[0] ?? text, css: await server.css('/') }
+  }
+  await until(
+    async () => {
+      const { page, css } = await read()
+      return page.includes(`nave-${atom}`) && css.includes(`.nave-${atom}`)
+    },
+    `the page to use ${atom} and its stylesheet to hold it`,
+    {
+      ...WITHIN,
+      explain: async () => {
+        const { page, css } = await read()
+        return `page: ${page}\ncss: ${css.match(/\.nave-[a-z]+/g)?.join(' ') ?? 'no atom'}`
+      },
+    },
+  )
 }
 
 /**
@@ -254,20 +281,24 @@ describe.skipIf(SKIP_REASON !== undefined)(
         const app = appExtendingPackage()
         const { upgrade } = installConfigPackage(app, 'a', 'b')
         const server = await app.dev(TURBOPACK.flags)
-        await server.untilCss('/', '.nave-flex', WITHIN)
+        await untilServed(server, 'flex')
 
         upgrade()
 
-        await server.untilCss('/', '.nave-grid', WITHIN)
-        const { text } = await server.get('/')
-        expect(text).toContain('class="nave-grid"')
+        await expect(untilServed(server, 'grid')).resolves.toBeUndefined()
       },
       TIMEOUT,
     )
 
-    it(
-      'turbopack: next dev serves the rule the page needs once its package.json names another file',
-      async () => {
+    it.each([
+      [
+        'its package.json names another file',
+        { 'package.json': JSON.stringify({ name: 'cfg', main: './b.json' }) },
+      ],
+      ['the file it names is edited', { 'a.json': aliasTo('../../apps/web/b/*') }],
+    ])(
+      'turbopack: next dev serves the rule the page needs once %s in the workspace',
+      async (_what, edit) => {
         const app = appExtendingPackage()
         const cfg = path.join(app.top, 'packages/cfg')
         writeIn(cfg, {
@@ -277,13 +308,11 @@ describe.skipIf(SKIP_REASON !== undefined)(
         })
         symlinkSync(cfg, path.join(app.dir, 'node_modules/cfg'), 'dir')
         const server = await app.dev(TURBOPACK.flags)
-        await server.untilCss('/', '.nave-flex', WITHIN)
+        await untilServed(server, 'flex')
 
-        writeIn(cfg, { 'package.json': JSON.stringify({ name: 'cfg', main: './b.json' }) })
+        writeIn(cfg, edit)
 
-        await server.untilCss('/', '.nave-grid', WITHIN)
-        const { text } = await server.get('/')
-        expect(text).toContain('class="nave-grid"')
+        await expect(untilServed(server, 'grid')).resolves.toBeUndefined()
       },
       TIMEOUT,
     )

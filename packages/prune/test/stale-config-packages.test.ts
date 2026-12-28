@@ -80,16 +80,17 @@ const manifestsAmong = (files: string[]): string[] =>
 
 /**
  * The `package.json` files a run of the plugin declares to the bundler and records, relative to
- * the project, for a config package in a directory webpack is not already given.
+ * the project, for a config package kept in `home` and linked from `node_modules`.
  */
 async function manifestsOf(
+  home: string,
   extra: Partial<Handoff>,
 ): Promise<{ readonly declared: string[]; readonly recorded: string[] }> {
   const project = projectExtending('cfg', {
-    '.store/cfg/package.json': JSON.stringify({ name: 'cfg', main: './a.json' }),
-    '.store/cfg/a.json': TO_A,
+    [`${home}/package.json`]: JSON.stringify({ name: 'cfg', main: './a.json' }),
+    [`${home}/a.json`]: TO_A,
   })
-  linkPackage(project, '.store/cfg')
+  linkPackage(project, home)
   const { messages } = await runAtomic(project, [], { options: {}, ...extra })
   const declared = messages
     .filter(({ type }) => type === 'dependency')
@@ -100,28 +101,37 @@ async function manifestsOf(
   }
 }
 
-const BOTH_PATHS = ['.store/cfg/package.json', 'node_modules/cfg/package.json']
+// Directories below a dot-named one, which webpack is told of although it is given the project's.
+const WORKSPACE = '.packages/cfg'
+const INSTALLED = 'node_modules/.pnpm/cfg@1.0.0/node_modules/cfg'
 
 describe('a package a config extends', () => {
+  // On Linux, a file declared by its path through a link takes the page's own events away.
   it.each(['phase-development-server', 'phase-production-build'])(
-    'has its package.json declared to turbopack by both its paths in %s',
+    'has the package.json of a workspace package declared by its real path alone in %s',
     async (phase) => {
-      expect(await manifestsOf({ phase })).toEqual({ declared: BOTH_PATHS, recorded: BOTH_PATHS })
+      const manifests = [`${WORKSPACE}/package.json`]
+      const found = await manifestsOf(WORKSPACE, { phase })
+      expect(found).toEqual({ declared: manifests, recorded: manifests })
     },
   )
 
-  // The directory of the project, which webpack is given, covers the path through the link.
-  it('has its package.json declared to next build on webpack', async () => {
-    const extra = { phase: 'phase-production-build', isBundlerDir: true }
-    expect(await manifestsOf(extra)).toEqual({
-      declared: ['.store/cfg/package.json'],
-      recorded: BOTH_PATHS,
-    })
-  })
+  // An upgrade moves the link, which is seen only in what the path through it holds.
+  it.each(['phase-development-server', 'phase-production-build'])(
+    'has the package.json of an installed package declared through its link too in %s',
+    async (phase) => {
+      const manifests = [`${INSTALLED}/package.json`, 'node_modules/cfg/package.json']
+      const found = await manifestsOf(INSTALLED, { phase })
+      expect(found).toEqual({ declared: manifests, recorded: manifests })
+    },
+  )
 
-  it('has its package.json recorded and not declared to next dev on webpack', async () => {
-    const extra = { phase: 'phase-development-server', isBundlerDir: true }
-    expect(await manifestsOf(extra)).toEqual({ declared: [], recorded: BOTH_PATHS })
+  it.each([
+    ['declared to next build', 'phase-production-build', [`${WORKSPACE}/package.json`]],
+    ['recorded and not declared to next dev', 'phase-development-server', []],
+  ])('has its package.json %s on webpack', async (_name, phase, declared) => {
+    const found = await manifestsOf(WORKSPACE, { phase, isBundlerDir: true })
+    expect(found).toEqual({ declared, recorded: [`${WORKSPACE}/package.json`] })
   })
 
   it.each(['cfg', 'cfg/tsconfig.json'])(
@@ -162,7 +172,7 @@ describe('a package a config extends', () => {
 
     project.write({ 'store/one/package.json': JSON.stringify(fieldWith('./b.json')) })
 
-    expect(await stoppedWith(project)).toContain('cfg/package.json changed after')
+    expect(await stoppedWith(project)).toContain('store/one/package.json changed after')
   })
 
   it('whose subdirectory has a package.json that names another file stops the build', async () => {
@@ -177,7 +187,7 @@ describe('a package a config extends', () => {
 
     project.write({ 'store/one/strict/package.json': JSON.stringify({ main: '../b.json' }) })
 
-    expect(await stoppedWith(project)).toContain('cfg/strict/package.json changed after')
+    expect(await stoppedWith(project)).toContain('store/one/strict/package.json changed after')
   })
 
   it('that another config extends is recorded in the same way', async () => {

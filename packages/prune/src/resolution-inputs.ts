@@ -209,9 +209,13 @@ function noteLinks(inputs: ResolutionInputs, importerDirectory: string, specifie
  * Notes how the package that the `extends` value `specifier` names was found from a config in
  * `directory`: each place it was looked for, there or not, since installing it changes what the
  * config extends, and the `package.json` that says which file it is, of the package and of the
- * directory in it that the value names. Each `package.json` is noted by its path through the link
- * in `node_modules` and by its real path: Turbopack sees the link move through the first and an
- * edit to the file through the second.
+ * directory in it that the value names.
+ *
+ * Each `package.json` is noted by its real path, and that of an installed package by its path
+ * through the link in `node_modules` too: an upgrade moves the link and edits nothing, and
+ * Turbopack sees that only in what the path through the link holds. A workspace package is edited
+ * in place and is noted by its real path alone, because Linux reports an edit in a directory under
+ * one path: with the link declared here, the page would never hear of the edit.
  */
 export function noteExtendedPackage(
   inputs: ResolutionInputs,
@@ -222,10 +226,11 @@ export function noteExtendedPackage(
   const { found, looked } = packagePlaces(directory, name)
   for (const place of looked) inputs.links.add(place)
   if (found === undefined) return
+  const isInstalled = isDependencyPath(realpathSync(found))
   const holders = new Set([found, path.join(found, specifier.slice(name.length))])
   for (const holder of holders) {
     if (statSync(holder, { throwIfNoEntry: false })?.isDirectory() !== true) continue
-    inputs.configManifests.add(path.join(holder, 'package.json'))
+    if (isInstalled) inputs.configManifests.add(path.join(holder, 'package.json'))
     noteManifestIn(inputs.configManifests, holder)
   }
 }
