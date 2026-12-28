@@ -1,8 +1,9 @@
 /**
- * AC-nextjs-used-atoms-45: the version of the cache webpack saves to disk, for a project whose `tsconfig.json` or
- * `jsconfig.json` sets where an import goes: it changes with what the config sets there, since a
- * module webpack keeps from an earlier build holds the files its imports led to then, and with
- * nothing else in the config. `test/build/config-edits.test.ts` runs it on webpack itself.
+ * AC-nextjs-used-atoms-45: the version of the cache webpack saves to disk, for a project whose
+ * `tsconfig.json` or `jsconfig.json` sets where an import goes: it changes with what the config
+ * sets there, since a module webpack keeps from an earlier build holds the files its imports led to
+ * then, and with nothing else in the config. `test/build/config-edits.test.ts` runs it on webpack
+ * itself.
  */
 import { mkdirSync, readFileSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
@@ -64,6 +65,26 @@ const TO_B = options({ paths: { '@/*': ['./b/*'] } })
 const EXTENDING = JSON.stringify({ extends: './config/base.json' })
 
 /**
+ * A config that extends `base.json`, beside it, with and without compiler options of its own.
+ */
+const BESIDE = JSON.stringify({ extends: './base.json' })
+const besideWith = (compilerOptions: object): string =>
+  options(compilerOptions, { extends: './base.json' })
+const KIT = { paths: { kit: ['./a/card'] } }
+const KIT_BASE_URL = { baseUrl: './a' }
+
+/**
+ * `x.json` extends `y.json` and sets its own `paths`, and the `tsconfig.json` extends `x.json`.
+ */
+const layered = (x: string): Record<string, string> => ({
+  'tsconfig.json': JSON.stringify({ extends: './x.json' }),
+  'x.json': x,
+  'y.json': options({ paths: { '~/*': ['./a/*'] } }),
+})
+const LATER_WINS = { 'tsconfig.json': JSON.stringify({ extends: ['./x.json', './y.json'] }) }
+const BROKEN = '{ "compilerOptions": '
+
+/**
  * A config that extends `config/base.json` and sets these compiler options over it.
  */
 const extendingWith = (compilerOptions: object): string =>
@@ -80,12 +101,6 @@ const offering = (manifest: object): Record<string, string> => ({
   'node_modules/two/turbo.json': options({ paths: { '@/*': ['../../a/*'] } }),
 })
 const OFFERING_TWO = offering({ tsconfig: 'ts.json', main: 'turbo.json' })
-
-/**
- * A config whose first target is the project's own `a/`, wherever the config is, and whose second
- * is relative to the config.
- */
-const PARTLY_RELATIVE = options({ paths: { '@/*': ['${configDir}/a/*', '../../b/*'] } })
 
 const REFERENCING = options({ paths: { '@/*': ['./a/*'] } }, { references: [{ path: './other' }] })
 
@@ -154,25 +169,39 @@ describe('the version of the cache webpack saves to disk, for a project with a c
       { 'tsconfig.json': '{"extends":"./config/base.json","compilerOptions":{"paths":null}}' },
     ],
     [
-      'the config TypeScript takes from a package moves to an identical one in another directory',
-      {
-        ...offering({ tsconfig: 'ts.json', main: 'turbo.json' }),
-        'node_modules/two/ts.json': PARTLY_RELATIVE,
-        'node_modules/two/turbo.json': PARTLY_RELATIVE,
-        'node_modules/two/deep/ts.json': PARTLY_RELATIVE,
-      },
-      {
-        'node_modules/two/package.json': JSON.stringify({
-          name: 'two',
-          tsconfig: 'deep/ts.json',
-          main: 'turbo.json',
-        }),
-      },
+      'paths move from a base into the jsconfig.json that extends it',
+      { 'jsconfig.json': BESIDE, 'base.json': options(KIT) },
+      { 'jsconfig.json': besideWith(KIT), 'base.json': '{}' },
     ],
     [
-      'only the config TypeScript takes from a package sets paths, and it is edited',
-      { ...OFFERING_TWO, 'node_modules/two/turbo.json': '{}' },
-      { 'node_modules/two/ts.json': options({ paths: { '@/*': ['../../b/*'] } }) },
+      'paths move out of the jsconfig.json into its base',
+      { 'jsconfig.json': besideWith(KIT), 'base.json': '{}' },
+      { 'jsconfig.json': BESIDE, 'base.json': options(KIT) },
+    ],
+    [
+      'baseUrl moves from a base into the jsconfig.json',
+      { 'jsconfig.json': BESIDE, 'base.json': options(KIT_BASE_URL) },
+      { 'jsconfig.json': besideWith(KIT_BASE_URL), 'base.json': '{}' },
+    ],
+    [
+      'an identical tsconfig.json appears ahead of a jsconfig.json',
+      { 'jsconfig.json': BESIDE, 'base.json': options(KIT) },
+      { 'tsconfig.json': BESIDE },
+    ],
+    [
+      'an extends becomes a list whose later config wins',
+      layered(options({ paths: { '@/*': ['./a/*'] } }, { extends: './y.json' })),
+      LATER_WINS,
+    ],
+    [
+      'an extends becomes a list whose later config wins back paths set to null',
+      layered('{"extends":"./y.json","compilerOptions":{"paths":null}}'),
+      LATER_WINS,
+    ],
+    [
+      'an extended config is no longer valid JSON, and nothing else sets either option',
+      { 'tsconfig.json': EXTENDING, 'config/base.json': BROKEN },
+      { 'config/base.json': '{}' },
     ],
   ])('changes when %s', (_what, before, after) => {
     const project = projectWith(before)
@@ -199,11 +228,6 @@ describe('the version of the cache webpack saves to disk, for a project with a c
 
   it.each<[string, Record<string, string>, Record<string, string>]>([
     [
-      'a package that is extended gains a main that names an identical config',
-      offering({ tsconfig: 'ts.json' }),
-      { 'node_modules/two/package.json': OFFERING_TWO['node_modules/two/package.json']! },
-    ],
-    [
       'paths are edited in a config that is only referenced',
       { 'tsconfig.json': REFERENCING, 'other/tsconfig.json': TO_A },
       { 'other/tsconfig.json': TO_B },
@@ -216,13 +240,16 @@ describe('the version of the cache webpack saves to disk, for a project with a c
     expect(cacheVersionOf(project)).toBe(first)
   })
 
-  it('has nothing added, and does not fail, when the config cannot be read', () => {
+  it('says so, and does not fail, when the config cannot be read', () => {
     const project = projectWith({
       'jsconfig.json': options({ paths: { '@/*': ['./a/*'] } }, { extends: './cfg/loop.json' }),
     })
     mkdirSync(path.join(project.dir, 'cfg'))
     symlinkSync('loop.json', path.join(project.dir, 'cfg/loop.json'))
-    expect(cacheVersionOf(project)).toBe(UNCHANGED)
+    const unread = cacheVersionOf(project)
+    expect(unread).not.toBe(UNCHANGED)
+    project.write({ 'jsconfig.json': '{}' })
+    expect(cacheVersionOf(project)).not.toBe(unread)
   })
 
   it('goes after the version there and this package, and is the same for next dev', () => {
@@ -238,7 +265,6 @@ describe('the version of the cache webpack saves to disk, for a project with a c
       'a config that sets neither paths nor baseUrl',
       { 'tsconfig.json': options({ strict: true }) },
     ],
-    ['a config whose paths are empty', { 'tsconfig.json': options({ paths: {} }) }],
   ])('has nothing added for a project with %s', (_what, files) => {
     expect(cacheVersionOf(projectWith(files))).toBe(UNCHANGED)
   })

@@ -1,6 +1,7 @@
 /**
- * What `withNave()` does to webpack's config, for three ways webpack keeps something it should build
- * again: a stylesheet, in the first two, and in the third a module whose imports lead elsewhere now.
+ * What `withNave()` does to webpack's config, for three ways webpack keeps something it should
+ * build again: a stylesheet, in the first two, and in the third a module whose imports lead
+ * elsewhere now.
  *
  * The plugin it adds: a symbolic link to a file, or a file that cannot be read, below a directory
  * the PostCSS plugin declares makes webpack fail to record what the stylesheet holding the atom
@@ -15,13 +16,15 @@
  * can hold a stale one that webpack never builds. With a `next.config.ts` webpack does not notice
  * that this package was upgraded, so it would keep using that cache.
  *
- * A digest of where the project's `tsconfig.json` or `jsconfig.json` sends an import, added to the
- * same version: webpack does not know that config, so after an edit to `paths` or `baseUrl` a saved
- * cache still holds the components the old aliases led to. This package reads the config as it is
- * now, so the page would show one component and the stylesheet hold the rules of another. An edit
- * that changes neither leaves the digest as it was, and the cache in use. Webpack takes the version
- * once, when it starts, so what a running `next dev` resolves after an edit is saved under the
- * digest from before it, and can come back when the edit is undone.
+ * A digest of what decides where an import goes in the project's `tsconfig.json` or `jsconfig.json`
+ * and the configs it extends, added to the same version when one of them sets `paths` or `baseUrl`:
+ * those two as written, and which files extend which. Webpack does not know that config, so after
+ * an edit to `paths` or `baseUrl` a saved cache still holds the components the old aliases led to.
+ * This package reads the config as it is now, so the page would show one component and the
+ * stylesheet hold the rules of another. An edit to `extends` drops the cache even when no import
+ * moves; one to a setting such as `strict` leaves the digest as it was, and the cache in use.
+ * Webpack takes the version once, when it starts, so what a running `next dev` resolves after an
+ * edit is saved under the digest from before it, and can come back when the edit is undone.
  *
  * All three can only make webpack do more work: none makes it skip any, and none changes what
  * another module or loader reads.
@@ -29,11 +32,9 @@
 import { readFileSync } from 'node:fs'
 
 import type { ConfigFile } from './config-chain.ts'
-import type { Reading } from './config-extends.ts'
 
 import { extendsChain, resolverConfigs } from './config-chain.ts'
 import { READINGS } from './config-extends.ts'
-import { configPathsOf } from './config-paths.ts'
 import { digestOf } from './digest.ts'
 import { compilerOptionsOf } from './path-aliases.ts'
 
@@ -163,55 +164,54 @@ function packageId(): string {
 }
 
 /**
- * The `baseUrl` and `paths` of each config of the `extends` chain under `reading` that sets either,
- * as written, `null` included.
+ * What one config of the chain says about where an import goes: the file it is, the files it
+ * extends, and its `baseUrl` and `paths` as written.
  */
-function writtenImportOptions(configs: readonly ConfigFile[], reading: Reading): object[] {
-  return extendsChain(configs, reading).flatMap(({ config }) => {
-    const { baseUrl, paths } = compilerOptionsOf(config)
-    return baseUrl === undefined && paths === undefined ? [] : [{ baseUrl, paths }]
-  })
+function importSettings({ file, config, extended }: ConfigFile): object {
+  const { baseUrl, paths } = compilerOptionsOf(config)
+  return { file, extends: extended.map(({ files }) => files), baseUrl, paths }
 }
 
 /**
- * Each of `values` as JSON, equal ones once.
+ * Whether a config can have a say in where an import goes: it sets `baseUrl` or `paths`, `null`
+ * included, or it could not be parsed.
  */
-function distinctJson(values: readonly unknown[]): string[] {
-  return [...new Set(values.map((value) => JSON.stringify(value)))]
+function canMoveImports({ config }: ConfigFile): boolean {
+  const { baseUrl, paths } = compilerOptionsOf(config)
+  return config === undefined || baseUrl !== undefined || paths !== undefined
 }
 
 /**
- * A digest of the project's `paths` and `baseUrl`, as a list, empty for a project where neither is
- * in effect. It covers the settings in effect and also what each config of the chain sets, since
- * webpack reads some configs differently from this package: it does not follow `extends` in a
- * `jsconfig.json`, and `null` removes an inherited value. Both are taken per reading, equal
- * readings once.
+ * A digest of the settings the project's imports are resolved from, as a list, empty when no config
+ * of the `extends` chain, under either reading, can have a say. It covers inputs, not the `paths`
+ * and `baseUrl` this package finds in effect: webpack reads some configs differently (it does not
+ * follow `extends` in a `jsconfig.json`, and `null` removes an inherited value), so what is in
+ * effect here can stay equal while what webpack resolves changes.
  */
-function digestOfImportPaths(configs: readonly ConfigFile[]): string[] {
-  const inEffect = configPathsOf(configs)
-  const isSet = inEffect.some(({ baseUrl, paths }) => baseUrl !== undefined || paths.length > 0)
-  if (!isSet) return []
-  const written = READINGS.map((reading) => writtenImportOptions(configs, reading))
-  return [digestOf(JSON.stringify([distinctJson(inEffect), distinctJson(written)]))]
+function digestOfImportSettings(configs: readonly ConfigFile[]): string[] {
+  const chain = READINGS.flatMap((reading) => extendsChain(configs, reading))
+  if (chain.every((config) => !canMoveImports(config))) return []
+  return [digestOf(JSON.stringify(chain.map((config) => importSettings(config))))]
 }
 
 /**
- * The digest for the project in `dir`, empty when its config cannot be read, such as a symbolic
- * link to itself: the PostCSS plugin then stops the build and says why.
+ * The digest for the project in `dir`. When its config cannot be read, such as a symbolic link to
+ * itself, a fixed marker stands in, so the cache saved by that build is never the one of a project
+ * that sets neither option. The PostCSS plugin stops the build and says why.
  */
 function importPathsDigest(dir: string): string[] {
   try {
-    return digestOfImportPaths(resolverConfigs(dir))
+    return digestOfImportSettings(resolverConfigs(dir))
   } catch {
-    return []
+    return ['config not read']
   }
 }
 
 /**
- * Adds this package's name and version, and the digest of the project's `paths` and `baseUrl`, to
- * the version of a cache webpack saves to disk, so webpack drops the cache an earlier release saved
- * and the one saved before an edit to either. The `cache` object is replaced, not written into, so
- * a frozen one is no problem. Any other `cache` is left as it is.
+ * Adds this package's name and version, and the digest of the project's import settings, to the
+ * version of a cache webpack saves to disk, so webpack drops the cache an earlier release saved
+ * and the one saved before an edit to those settings. The `cache` object is replaced, not written
+ * into, so a frozen one is no problem. Any other `cache` is left as it is.
  */
 function versionSavedCache(config: WebpackConfig, dir: string): void {
   const { cache } = config
