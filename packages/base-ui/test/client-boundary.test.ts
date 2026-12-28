@@ -29,8 +29,8 @@ describe("AC-base-ui-bridge-52: the directive sits on the part modules and on no
       .map(([file, text]) => [withoutExtension(file), text] as const),
   )
 
-  it('classifies each of the 76 modules of the build and of src/, and the 75 the generator writes', () => {
-    expect(MODULES).toBe(76)
+  it('classifies each of the 78 modules of the build and of src/, and the 77 the generator writes', () => {
+    expect(MODULES).toBe(78)
     expect(built.size).toBe(MODULES)
     expect(sources.size).toBe(MODULES)
     // `part` is the helper, written by hand.
@@ -69,7 +69,7 @@ describe("AC-base-ui-bridge-52: the directive sits on the part modules and on no
       (subpath) => `${subpath}/index`,
     )
     expect(single).toHaveLength(9)
-    expect(namespaces).toHaveLength(28)
+    expect(namespaces).toHaveLength(29)
     for (const module of [...namespaces, ...single, 'index']) {
       expect(hasDirective(built.get(module) ?? 'missing')).toBe(false)
       expect(built.has(module)).toBe(true)

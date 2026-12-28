@@ -45,12 +45,12 @@ function projectWith(files: Record<string, string>): Project {
 
 /**
  * The version of webpack's saved cache in the config the `webpack` function of `withNave()`
- * returns for the project, given one whose version is `v`.
+ * returns for the project, given one whose version is `v`. `nextConfig` is what `withNave()` wraps.
  */
-function cacheVersionOf(project: Project, isDev = false): string {
+function cacheVersionOf(project: Project, isDev = false, nextConfig: object = {}): string {
   const config = { cache: { type: 'filesystem', version: 'v' }, plugins: [] }
   const context = { dir: project.dir, dev: isDev, webpack: {} }
-  const resolved = asConfig(withNave({})).webpack?.(config, context)
+  const resolved = asConfig(withNave(nextConfig)).webpack?.(config, context)
   return (resolved as typeof config).cache.version
 }
 
@@ -311,5 +311,41 @@ describe('the version of the cache webpack saves to disk, for a project with a c
     ],
   ])('has nothing added for a project with %s', (_what, files) => {
     expect(cacheVersionOf(projectWith(files))).toBe(UNCHANGED)
+  })
+})
+
+/**
+ * A `next.config` whose `typescript.tsconfigPath` is `value`.
+ */
+const naming = (value: unknown): object => ({ typescript: { tsconfigPath: value } })
+
+describe('the version of the cache webpack saves to disk, with typescript.tsconfigPath', () => {
+  const BUILD = naming('tsconfig.build.json')
+
+  it('changes when a paths target in the named config is edited', () => {
+    const project = projectWith({ 'tsconfig.build.json': TO_A })
+    const first = cacheVersionOf(project, false, BUILD)
+    project.write({ 'tsconfig.build.json': TO_B })
+    expect(cacheVersionOf(project, false, BUILD)).not.toBe(first)
+  })
+
+  it('changes when the value names another config', () => {
+    const project = projectWith({ 'tsconfig.build.json': TO_A, 'tsconfig.other.json': TO_B })
+    const first = cacheVersionOf(project, false, BUILD)
+    expect(cacheVersionOf(project, false, naming('tsconfig.other.json'))).not.toBe(first)
+  })
+
+  it('stays when the tsconfig.json that is not read is edited', () => {
+    const project = projectWith({ 'tsconfig.json': TO_A, 'tsconfig.build.json': TO_A })
+    const first = cacheVersionOf(project, false, BUILD)
+    expect(first).not.toBe(UNCHANGED)
+    project.write({ 'tsconfig.json': TO_B })
+    expect(cacheVersionOf(project, false, BUILD)).toBe(first)
+  })
+
+  // eslint-disable-next-line unicorn/no-null -- a config can hold it, and Next.js accepts it
+  it.each(['', null])('is that of an app that sets none when the value is %j', (value) => {
+    const project = projectWith({ 'tsconfig.json': TO_A })
+    expect(cacheVersionOf(project, false, naming(value))).toBe(cacheVersionOf(project))
   })
 })

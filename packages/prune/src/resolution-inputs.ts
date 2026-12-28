@@ -190,6 +190,31 @@ function noteLinks(inputs: ResolutionInputs, importerDirectory: string, specifie
 }
 
 /**
+ * The specifier as written, and cut before each `?` or `#` in it. Any of them can be where a query
+ * or a fragment starts, or a character of the file's name, and with no file there yet nothing tells
+ * which. A `#` that opens the specifier is part of its name.
+ */
+function readingsOf(specifier: string): string[] {
+  const cut = specifier.matchAll(/(?!^)[#?]/gu).map(({ index }) => specifier.slice(0, index))
+  return [specifier, ...cut]
+}
+
+/**
+ * Notes where a relative or absolute specifier was looked for: from the importer's directory, and,
+ * for an absolute one, from the project directory `dir`.
+ */
+function notePath(
+  inputs: ResolutionInputs,
+  from: { readonly dir: string; readonly importerDirectory: string },
+  specifier: string,
+): void {
+  for (const reading of readingsOf(specifier)) {
+    if (specifier.startsWith('/')) noteRelative(inputs, from.dir, `.${reading}`)
+    noteRelative(inputs, from.importerDirectory, reading)
+  }
+}
+
+/**
  * Notes where a specifier an alias could have sent elsewhere was looked for: each path the
  * aliases list for it, as a relative specifier is noted.
  */
@@ -198,7 +223,8 @@ function noteAliasTargets(
   aliases: readonly PathAlias[],
   specifier: string,
 ): void {
-  for (const candidate of aliasCandidates(aliases, specifier)) {
+  const candidates = readingsOf(specifier).flatMap((reading) => aliasCandidates(aliases, reading))
+  for (const candidate of candidates) {
     noteRelative(inputs, path.dirname(candidate), candidate)
   }
 }
@@ -211,16 +237,20 @@ export function noteResolution(
   inputs: ResolutionInputs,
   input: {
     readonly aliases: readonly PathAlias[]
+    /**
+     * The project directory, which an absolute specifier starts from.
+     */
+    readonly dir: string
     readonly importer: string
     readonly resolved: readonly string[]
     readonly specifier: string
   },
 ): void {
-  const { importer, specifier, resolved, aliases } = input
+  const { dir, importer, specifier, resolved, aliases } = input
   const importerDirectory = path.dirname(importer)
   noteManifestOf(inputs, importerDirectory)
   if (isPathSpecifier(specifier)) {
-    noteRelative(inputs, importerDirectory, specifier)
+    notePath(inputs, { dir, importerDirectory }, specifier)
   } else if (!isBuiltin(specifier) && !specifier.startsWith('#')) {
     noteLinks(inputs, importerDirectory, specifier)
   }

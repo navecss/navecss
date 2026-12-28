@@ -25,6 +25,10 @@ export interface GraphOptions {
    * The config's `pageExtensions`, matched beside the default extensions to find the entries.
    */
   readonly pageExtensions?: readonly string[]
+  /**
+   * The config's `typescript.tsconfigPath`, absent when it sets none.
+   */
+  readonly tsconfigPath?: string
 }
 
 export interface Graph {

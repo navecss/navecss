@@ -19,10 +19,13 @@ import {
 import { buildState, buildWithoutClasses } from './support/feedback-build.ts'
 import {
   allStatesFeedback,
+  APPENDED_CLASSES,
+  appendedBlock,
   blockFor,
   DRAFT_CLASSES_FEEDBACK,
   DRAFTS_FEEDBACK,
   expectedSheet,
+  listboxBlock,
   NEW_CLASSES_FEEDBACK,
   REMOVED_BYTES_FEEDBACK,
   sheetOverlay,
@@ -118,9 +121,9 @@ describe('AC-base-ui-overlay-completion-37 and AC-base-ui-feedback-navigation-47
 
       expect(listDifference(built, expected)).toBeUndefined()
       expect(withoutRing(built).text).toBe(expected)
-      expect(classesOf(built).size).toBe((rows[key]?.classes ?? 0) + 21)
+      expect(classesOf(built).size).toBe((rows[key]?.classes ?? 0) + APPENDED_CLASSES.length)
       expect(classesOf(built)).toEqual(tablePClassesFor(unsigned))
-      expect(withoutRing(built).text.endsWith(`${blockFor()}}\n`)).toBe(true)
+      expect(withoutRing(built).text.endsWith(`${appendedBlock()}}\n`)).toBe(true)
     },
   )
 
@@ -161,7 +164,7 @@ describe('AC-base-ui-overlay-completion-37 and AC-base-ui-feedback-navigation-47
       .keys()
       .filter((name) => JSON.stringify(kept.get(name)) !== JSON.stringify(all.get(name)))
 
-    expect(kept.size).toBe(79)
+    expect(kept.size).toBe(83)
     expect(changed.toArray()).toEqual([])
   })
 
@@ -216,31 +219,32 @@ const statesFeedback = allStatesFeedback().map(
 )
 
 // The section of the ring-less sheet that follows the overlay release's rules: the block and the layer's close.
-const blockOf = (ringless: string): string => ringless.slice(sheetOverlay().length - 2, -2)
+const blockOf = (ringless: string): string =>
+  ringless.slice(sheetOverlay().length - 2, -2 - listboxBlock().length)
 
 const bytesOf = (text: string): number => Buffer.byteLength(text)
 
 describe('AC-base-ui-feedback-navigation-47: each feedback signature removes exactly its own bytes and nothing else', () => {
-  it('names each of the 16 states once, and holds the anchors: 39,194 B and 86 classes all signed, 37,908 B and 82 none signed', () => {
+  it('names each of the 16 states once, and holds the anchors: 40,138 B and 90 classes all signed, 38,852 B and 86 none signed', () => {
     expect(statesFeedback).toHaveLength(16)
     expect(new Set(statesFeedback.map(([key]) => key)).size).toBe(16)
     expect(new Set(Object.keys(tableFeedback.states))).toEqual(
       new Set(statesFeedback.map(([key]) => key)),
     )
     expect(tableFeedback.states.none).toMatchObject({
-      bytes: 39_194,
-      classes: 86,
+      bytes: 40_138,
+      classes: 90,
       blockBytes: 7032,
     })
-    expect(tableFeedback.states.none?.sha256).toBe('a71fcbb338ae8061')
+    expect(tableFeedback.states.none?.sha256).toBe('66bf77bd7a549a63')
     expect(
       tableFeedback.states['toast-placement+toast-fade+toast-limit+navigation-menu-fade'],
-    ).toMatchObject({ bytes: 37_908, classes: 82, blockBytes: 5746 })
+    ).toMatchObject({ bytes: 38_852, classes: 86, blockBytes: 5746 })
     expect(tableFeedback.fullSha256.allSigned).toBe(
-      'a71fcbb338ae806188984e0a7c15ae7a5998bcc31213774c23b8d03d410cd0bb',
+      '66bf77bd7a549a630a92046a03b158a0c3b5b783ce23a4a2b84406311e2fb0ff',
     )
     expect(tableFeedback.fullSha256.allUnsigned).toBe(
-      '8f184725ff0cd4238be8bb7400896af1143c1707623577767d882c3cc05abe84',
+      '7aed521466b19ca0bffeaed0e74a21e287dd754f7f3a1e284d5569c57d81c276',
     )
   })
 
@@ -272,7 +276,7 @@ describe('AC-base-ui-feedback-navigation-47: each feedback signature removes exa
       const { count, text } = withoutRing(built)
       const row = tableFeedback.states[key]
 
-      expect(count).toBe(15)
+      expect(count).toBe(16)
       expect(bytesOf(text)).toBe(row?.bytes)
       expect(sha256(text).slice(0, 16)).toBe(row?.sha256)
       expect(classesOf(built).size).toBe(row?.classes)
@@ -367,8 +371,8 @@ describe('AC-base-ui-feedback-navigation-47: each feedback signature removes exa
 
 // The six corners of Appendix C.4: overlay and feedback states that meet.
 const ALL_OVERLAY = [...DRAFTS]
-const RING_BASE_COUNT_OVERLAY_SIGNED = 15
-const RING_COUNT_OVERLAY_UNSIGNED = 13
+const RING_BASE_COUNT_OVERLAY_SIGNED = 16
+const RING_COUNT_OVERLAY_UNSIGNED = 14
 
 describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () => {
   const corners = tableFeedback.corners
@@ -393,24 +397,24 @@ describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () =>
       classes: 53,
     })
     expect(corners['signed+signed']).toEqual({
-      bytes: 39_194,
-      sha256: 'a71fcbb338ae8061',
-      classes: 86,
+      bytes: 40_138,
+      sha256: '66bf77bd7a549a63',
+      classes: 90,
     })
     expect(corners['signed+unsigned']).toEqual({
-      bytes: 37_908,
-      sha256: '8f184725ff0cd423',
-      classes: 82,
+      bytes: 38_852,
+      sha256: '7aed521466b19ca0',
+      classes: 86,
     })
     expect(corners['unsigned+signed']).toEqual({
-      bytes: 32_541,
-      sha256: '36405d2d684759bb',
-      classes: 74,
+      bytes: 33_485,
+      sha256: '112f39c86a94f4d3',
+      classes: 78,
     })
     expect(corners['unsigned+unsigned']).toEqual({
-      bytes: 31_255,
-      sha256: '2d6c912b80008dbb',
-      classes: 70,
+      bytes: 32_199,
+      sha256: '7582701a4450f7d2',
+      classes: 74,
     })
   })
 
@@ -452,8 +456,8 @@ describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () =>
     },
   )
 
-  it('builds overlay alone, with the 21 new classes out of the atom map, at 32,162 B 8e82bfb6 and 65 classes, and its all-unsigned state at 25,509 B 80d3a2f2 and 53', async () => {
-    const without = withoutRing(await buildWithoutClasses(NEW_CLASSES_FEEDBACK))
+  it('builds overlay alone, with the 21 new classes and the four listbox classes out of the atom map, at 32,162 B 8e82bfb6 and 65 classes, and its all-unsigned state at 25,509 B 80d3a2f2 and 53', async () => {
+    const without = withoutRing(await buildWithoutClasses(APPENDED_CLASSES))
     const unsigned = deriveState(without.text, ALL_OVERLAY)
 
     expect({
@@ -468,17 +472,17 @@ describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () =>
     }).toEqual(corners['overlay-unsigned'])
   })
 
-  it('composes the overlay sheet of every one of its 64 states with the whole block, byte for byte, in the table', () => {
-    const block = blockFor()
+  it('composes the overlay sheet of every one of its 64 states with the whole block and the listbox rules, byte for byte, in the table', () => {
+    const appended = appendedBlock()
     const composed = states.map(([, unsigned]) => expectedSheet(unsigned))
 
-    expect(composed.every((sheet) => sheet.endsWith(`${block}}\n`))).toBe(true)
+    expect(composed.every((sheet) => sheet.endsWith(`${appended}}\n`))).toBe(true)
     expect(
       composed.map(
         (sheet, index) =>
           bytesOf(sheet) - bytesOf(deriveState(allSigned, states[index]?.[1] ?? [])),
       ),
-    ).toEqual(composed.map(() => 7032))
+    ).toEqual(composed.map(() => bytesOf(appended)))
   })
 
   it('reds on a corner built with the overlay sheet of another state: all-unsigned overlay with the all-signed one swapped in (control)', () => {

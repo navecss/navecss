@@ -39,6 +39,7 @@ interface ConfigShape {
   pageExtensions?: string[]
   transpilePackages?: string[]
   turbopack?: Record<string, unknown> & { root?: string }
+  typescript?: Record<string, unknown> & { tsconfigPath?: string }
   webpack?: (config: unknown, context: WebpackContext) => unknown
 }
 
@@ -71,6 +72,17 @@ function distDirOf(config: ConfigShape): string {
 }
 
 /**
+ * The config the project's aliases are read from in place of `tsconfig.json`, or `undefined` when
+ * it names none. Next.js reads `typescript.tsconfigPath || 'tsconfig.json'`, so `''` and `null`
+ * name none.
+ */
+function tsconfigPathOf(config: ConfigShape): string | undefined {
+  const named = config.typescript?.tsconfigPath
+  if (!named) return undefined
+  return named
+}
+
+/**
  * Puts the hand-off for `config` in the environment, for the PostCSS plugin to read, with the
  * phase Next.js called a function config with.
  */
@@ -83,12 +95,14 @@ function setHandoff(
   const { dir, isBundlerDir } = project
   // Next.js builds from `outputFileTracingRoot` when both are set (and warns), so it comes first.
   const root = config.outputFileTracingRoot ?? config.turbopack?.root
+  const tsconfigPath = tsconfigPathOf(config)
   const handoff: Handoff = {
     options,
     dir,
     distDir: distDirOf(config),
     ...(root !== undefined && { root }),
     ...(config.pageExtensions !== undefined && { pageExtensions: config.pageExtensions }),
+    ...(tsconfigPath !== undefined && { tsconfigPath }),
     ...(phase !== undefined && { phase }),
     ...(isBundlerDir && { isBundlerDir }),
   }
@@ -147,7 +161,7 @@ function wrapConfig(
       if (dir !== undefined) setHandoff(config, options, { dir, isBundlerDir: true }, phase)
       const result = user ? user(webpackConfig, context) : webpackConfig
       if (dir !== undefined && webpack !== undefined)
-        guardAgainstStaleStylesheet(result, webpack, dir)
+        guardAgainstStaleStylesheet(result, webpack, { dir, tsconfigPath: tsconfigPathOf(config) })
       return result
     },
   }
