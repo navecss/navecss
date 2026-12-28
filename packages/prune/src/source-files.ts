@@ -46,6 +46,22 @@ export function isDependencyPath(file: string): boolean {
 }
 
 /**
+ * Whether a specifier is relative to the file that writes it: `.`, `..`, or one that begins with
+ * `./` or `../`. One that only begins with a dot (`.app/Card`) can be an alias.
+ */
+export function isRelativeSpecifier(specifier: string): boolean {
+  return /^\.\.?(?:$|[/\\])/u.test(specifier)
+}
+
+/**
+ * Whether a specifier names a path: it is relative or absolute. An absolute one can also have an
+ * alias.
+ */
+export function isPathSpecifier(specifier: string): boolean {
+  return isRelativeSpecifier(specifier) || path.isAbsolute(specifier)
+}
+
+/**
  * The path relative to `dir` with forward slashes, `../` included for a file outside it.
  */
 export function relativeTo(dir: string, file: string): string {
