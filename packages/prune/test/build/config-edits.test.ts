@@ -1,6 +1,6 @@
 /**
- * An edit to where the project's config sends an import, on webpack, with the cache of the build
- * before it in place: the page holds the component the config names now, and the stylesheet the
+ * AC-nextjs-used-atoms-45: an edit to where the project's config sends an import, on webpack, with
+ * the cache of the build before it in place: the page holds the component the config names now, and the stylesheet the
  * rule of its atom. Webpack's saved cache does not know the config, so it kept the component it
  * had resolved before the edit, while the stylesheet followed the edit.
  */
@@ -34,6 +34,18 @@ const WEBPACK_NEWEST = cells(['newest']).find((cell) => cell.bundler === 'webpac
  */
 const cardUsing = (atom: string): string =>
   `import { cx } from '@navecss/core/cx'\n\nexport const Card = () => <p className={cx('${atom}')}>card</p>\n`
+
+/**
+ * The card of the package `kit`, whose atom is `grid`. Webpack does not compile JSX in a package,
+ * so it has none.
+ */
+const PACKAGE_CARD = [
+  "import { cx } from '@navecss/core/cx'",
+  "import { createElement } from 'react'",
+  '',
+  "export const Card = () => createElement('p', { className: cx('grid') }, 'card')",
+  '',
+].join('\n')
 
 /**
  * A page showing the card `specifier` names.
@@ -147,6 +159,32 @@ describe.skipIf(SKIP_REASON !== undefined)(
 
         app.write({ 'config/base.json': configWith({ paths: { '@/*': ['../b/*'] } }) })
         expect(await build(app, WEBPACK_NEWEST)).toEqual(CARD_B)
+      },
+      TIMEOUT,
+    )
+
+    it(
+      'webpack, newest: paths added to a jsconfig.json that had them only from an extended config',
+      async () => {
+        // Webpack reads only the `jsconfig.json`, so before the edit the import goes to the package
+        // `kit`, and after it to `a/`.
+        const app = await appWithTwoCards(WEBPACK_NEWEST, {
+          'jsconfig.json': JSON.stringify({ extends: './config/base.json' }),
+          'config/base.json': configWith({ paths: { kit: ['../a/card'] } }),
+          'node_modules/kit/package.json': JSON.stringify({ name: 'kit', main: './card.js' }),
+          'node_modules/kit/card.js': PACKAGE_CARD,
+          'app/page.jsx': pageImporting('kit'),
+        })
+        const before = await build(app, WEBPACK_NEWEST)
+        expect(before.page).toEqual(['grid'])
+
+        app.write({
+          'jsconfig.json': JSON.stringify({
+            extends: './config/base.json',
+            compilerOptions: { paths: { kit: ['./a/card'] } },
+          }),
+        })
+        expect(await build(app, WEBPACK_NEWEST)).toEqual({ page: ['flex'], css: ['flex'] })
       },
       TIMEOUT,
     )

@@ -19,16 +19,23 @@
  * same version: webpack does not know that config, so after an edit to `paths` or `baseUrl` a saved
  * cache still holds the components the old aliases led to. This package reads the config as it is
  * now, so the page would show one component and the stylesheet hold the rules of another. An edit
- * to anything else in the config leaves the digest as it was, and the cache in use.
+ * that changes neither leaves the digest as it was, and the cache in use. Webpack takes the version
+ * once, when it starts, so what a running `next dev` resolves after an edit is saved under the
+ * digest from before it, and can come back when the edit is undone.
  *
  * All three can only make webpack do more work: none makes it skip any, and none changes what
  * another module or loader reads.
  */
 import { readFileSync } from 'node:fs'
 
-import { resolverConfigs } from './config-chain.ts'
+import type { ConfigFile } from './config-chain.ts'
+import type { Reading } from './config-extends.ts'
+
+import { extendsChain, resolverConfigs } from './config-chain.ts'
+import { READINGS } from './config-extends.ts'
 import { configPathsOf } from './config-paths.ts'
 import { digestOf } from './digest.ts'
+import { compilerOptionsOf } from './path-aliases.ts'
 
 interface Hook<Argument> {
   readonly tap: (name: string, run: (argument: Argument) => void) => void
@@ -156,13 +163,48 @@ function packageId(): string {
 }
 
 /**
- * A digest of the `paths` and `baseUrl` in effect for the project in `dir`, as a list, empty for a
- * project that sets neither.
+ * The `baseUrl` and `paths` of each config of the `extends` chain under `reading` that sets either,
+ * as written, `null` included.
+ */
+function writtenImportOptions(configs: readonly ConfigFile[], reading: Reading): object[] {
+  return extendsChain(configs, reading).flatMap(({ config }) => {
+    const { baseUrl, paths } = compilerOptionsOf(config)
+    return baseUrl === undefined && paths === undefined ? [] : [{ baseUrl, paths }]
+  })
+}
+
+/**
+ * Each of `values` as JSON, equal ones once.
+ */
+function distinctJson(values: readonly unknown[]): string[] {
+  return [...new Set(values.map((value) => JSON.stringify(value)))]
+}
+
+/**
+ * A digest of the project's `paths` and `baseUrl`, as a list, empty for a project where neither is
+ * in effect. It covers the settings in effect and also what each config of the chain sets, since
+ * webpack reads some configs differently from this package: it does not follow `extends` in a
+ * `jsconfig.json`, and `null` removes an inherited value. Both are taken per reading, equal
+ * readings once.
+ */
+function digestOfImportPaths(configs: readonly ConfigFile[]): string[] {
+  const inEffect = configPathsOf(configs)
+  const isSet = inEffect.some(({ baseUrl, paths }) => baseUrl !== undefined || paths.length > 0)
+  if (!isSet) return []
+  const written = READINGS.map((reading) => writtenImportOptions(configs, reading))
+  return [digestOf(JSON.stringify([distinctJson(inEffect), distinctJson(written)]))]
+}
+
+/**
+ * The digest for the project in `dir`, empty when its config cannot be read, such as a symbolic
+ * link to itself: the PostCSS plugin then stops the build and says why.
  */
 function importPathsDigest(dir: string): string[] {
-  const inEffect = configPathsOf(resolverConfigs(dir))
-  const isSet = inEffect.some(({ baseUrl, paths }) => baseUrl !== undefined || paths.length > 0)
-  return isSet ? [digestOf(JSON.stringify(inEffect))] : []
+  try {
+    return digestOfImportPaths(resolverConfigs(dir))
+  } catch {
+    return []
+  }
 }
 
 /**
