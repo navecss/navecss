@@ -1,7 +1,7 @@
 /**
  * The files one `extends` value could name, under each of the ways Next.js's bundlers read it.
  */
-import { statSync } from 'node:fs'
+import { realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { ResolverFactory } from 'oxc-resolver'
 
@@ -13,13 +13,23 @@ export function isFile(file: string): boolean {
 }
 
 /**
- * The two ways Next.js's bundlers find the config a package `extends` names: webpack reads it as
- * TypeScript does, Turbopack takes `main`, or the `exports` entry under `require` or `node`, before
- * the package's `tsconfig.json`. Relative paths are given one reading here.
+ * The two ways Next.js's bundlers read a config: webpack as TypeScript does, and Turbopack in its
+ * own way. They take a package `extends` names to different files, where Turbopack takes `main`, or
+ * the `exports` entry under `require` or `node`, before the package's `tsconfig.json`; and they
+ * read an extended config that is a symbolic link from different places (`placeOf`).
  */
 export const READINGS = ['typescript', 'turbopack'] as const
 
 export type Reading = (typeof READINGS)[number]
+
+/**
+ * The path that what the config in `file` names is relative to. Turbopack reads an extended config
+ * that is a symbolic link from the place it links to, and webpack from the link. Both read the
+ * project's own config, `project`, from the project.
+ */
+export function placeOf(file: string, project: string, reading: Reading): string {
+  return reading === 'turbopack' && file !== project && isFile(file) ? realpathSync(file) : file
+}
 
 export type FindPackageConfig = (from: string, value: string) => Readonly<Record<Reading, string[]>>
 
@@ -80,17 +90,15 @@ function pathCandidates(from: string, value: string): string[] {
 }
 
 /**
- * The paths an `extends` value could name from the config at `from`, under each reading: a path, or
- * the file a package of that name provides.
+ * The paths an `extends` value could name under `reading`, from `place`, where it reads the config:
+ * a path, or the file a package of that name provides.
  */
 export function extendsCandidates(
-  from: string,
+  place: string,
   value: string,
+  reading: Reading,
   findPackageConfig: FindPackageConfig,
-): Readonly<Record<Reading, string[]>> {
-  if (value.startsWith('.') || path.isAbsolute(value)) {
-    const candidates = pathCandidates(from, value)
-    return { typescript: candidates, turbopack: candidates }
-  }
-  return findPackageConfig(from, value)
+): string[] {
+  const isPath = value.startsWith('.') || path.isAbsolute(value)
+  return isPath ? pathCandidates(place, value) : findPackageConfig(place, value)[reading]
 }

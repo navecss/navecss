@@ -13,7 +13,7 @@ import { ResolverFactory } from 'oxc-resolver'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
 import { resolverConfigs, unreadableConfig } from './config-chain.ts'
-import { configPathsOf, specifierOf, specifiersFor } from './config-paths.ts'
+import { configPathsOf, specifierListsFor, specifierOf } from './config-paths.ts'
 import { configProblem } from './graph-parts.ts'
 import { pathAliasesOf } from './path-aliases.ts'
 import { emptyInputs, noteResolution } from './resolution-inputs.ts'
@@ -105,7 +105,7 @@ interface SetResolver {
 
 /**
  * The resolvers for each condition set and module system. None is given the project's config, which
- * `specifiersFor` applies.
+ * `specifierListsFor` applies.
  */
 function resolversFor(modes: readonly Mode[]): SetResolver[] {
   return CONDITION_SETS.flatMap((set) =>
@@ -249,10 +249,8 @@ export function createResolver(
       const found = resolveAcross(resolvers, {
         directory,
         isRequire,
-        specifierLists: configPaths.map((paths) =>
-          specifiersFor(paths, importer, specifier).flatMap((one) =>
-            fromProject(dir, directory, one),
-          ),
+        specifierLists: specifierListsFor(configPaths, importer, specifier).map((specifiers) =>
+          specifiers.flatMap((one) => fromProject(dir, directory, one)),
         ),
       })
       const resolution = {

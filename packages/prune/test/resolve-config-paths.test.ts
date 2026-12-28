@@ -1,7 +1,7 @@
 /**
  * Where the project's config sends an import: the plugin applies `paths` and `baseUrl` itself, so
  * each row holds one rule of how Next.js 16.5.1 reads them. A row whose bundlers disagree says
- * which one it follows.
+ * which one it follows. The rows that follow both are in resolve-config-bundlers.test.ts.
  */
 import { rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
@@ -377,15 +377,8 @@ describe('AC-nextjs-used-atoms-04: the options an extends chain leaves in effect
       files: { 'a.json': { extends: './b.json' }, 'b.json': '{ ' },
       at: 'b.json',
     },
-    { name: 'missing, second in a list', files: { 'a.json': {} }, at: 'tsconfig.json' },
-    {
-      name: 'not JSON, second in a list',
-      files: { 'a.json': {}, 'gone.json': '{ ' },
-      at: 'gone.json',
-    },
-  ])('report a config further down the chain that is $name', ({ name, files, at }) => {
-    const extended = name.endsWith('second in a list') ? ['./a.json', './gone.json'] : './a.json'
-    const problems = resolverOf(projectWith({ extends: extended }, [], files)).configProblems
+  ])('report a config further down the chain that is $name', ({ files, at }) => {
+    const problems = resolverOf(projectWith({ extends: './a.json' }, [], files)).configProblems
     expect(problems.map((problem) => problem.file)).toEqual([at])
   })
 
@@ -430,14 +423,6 @@ describe('AC-nextjs-used-atoms-04: the options an extends chain leaves in effect
     const project = projectWith('', ['x.ts', 'shared/x.ts'], { 'shared/next.json': ALIAS })
     linkConfig(project, 'tsconfig.json', 'shared/next.json')
     expect(filesOf(project, '@/x')).toEqual(['x.ts'])
-  })
-
-  it('are relative to the linked file when an extended config is one, as on Turbopack', () => {
-    const project = projectWith({ extends: './base.json' }, ['x.ts', 'shared/x.ts'], {
-      'shared/next.json': ALIAS,
-    })
-    linkConfig(project, 'base.json', 'shared/next.json')
-    expect(filesOf(project, '@/x')).toEqual(['shared/x.ts'])
   })
 })
 

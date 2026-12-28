@@ -14,7 +14,7 @@ import postcss from 'postcss'
 import type { Graph } from './graph-types.ts'
 
 import { resolverConfigs } from './config-chain.ts'
-import { configPathsOf, specifiersFor } from './config-paths.ts'
+import { configPathsOf, specifierListsFor } from './config-paths.ts'
 import { digestOf } from './digest.ts'
 import { firstResolved } from './resolve.ts'
 import { isStylesheetFile } from './source-files.ts'
@@ -103,8 +103,7 @@ function createStylesheetResolver(
     const found = new Set<string>()
     const relative = path.resolve(directory, specifier)
     if (isFile(relative)) found.add(relative)
-    for (const paths of configPaths) {
-      const specifiers = specifiersFor(paths, importer, specifier)
+    for (const specifiers of specifierListsFor(configPaths, importer, specifier)) {
       for (const factory of factories) {
         const resolved = firstResolved(factory, directory, specifiers)?.path
         if (resolved !== undefined) found.add(resolved)
