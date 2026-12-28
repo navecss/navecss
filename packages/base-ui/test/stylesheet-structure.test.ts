@@ -1262,6 +1262,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['item', '[data-highlighted]'],
     ['item-indicator', '[data-checked]'],
     ['item-indicator', ':empty'],
+    ['item-indicator', '[data-checked]:empty::before'],
     ['popup-fade', '[data-instant]'],
     ['chip', '[data-invalid]'],
     ['combobox-trigger', '[aria-haspopup="menu"]'],
