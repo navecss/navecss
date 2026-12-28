@@ -16,8 +16,8 @@ import { checkLayerOrder } from '../../src/layer-order.ts'
 import { PROBE_CSS, SETUP_CSS } from './layer-order-next-apps.ts'
 import { CX } from './layer-order-probes.ts'
 import { buildSplit, configOf } from './layer-order-strict-next.ts'
-import { createNextApp } from './next-app.ts'
 import { nextRootOf } from './next-cells.ts'
+import { createUnorderedApp } from './unordered-app.ts'
 
 export type EntryKind =
   'error' | 'loading' | 'not-found' | 'slot' | 'template (client)' | 'template (server)'
@@ -263,7 +263,7 @@ export async function withGuarded<Result>(
   shape: Shape,
   then: (built: GuardedApp, app: NextApp) => Promise<Result>,
 ): Promise<Result> {
-  const app = createNextApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
   try {
     writeApp(app, files)
     const run = await buildSplit(app, cell)

@@ -48,10 +48,10 @@ export interface FixedSentence {
 
 /**
 The sentences the README carries as written, markdown source and no trailing newline: those of the
-first release, the one on focus inside the filtering parts of the Menu and the Select, and the two
-paragraphs on lengths that follow the root font size. The reduced-motion sentence is not among them:
-the combined package's README carries the one that lists its own transitions too
-(`w9-sentences.ts`).
+first release, the one on focus inside the filtering parts of the Menu and the Select, the two
+paragraphs on lengths that follow the root font size, and the two on naming the Password Field's
+toggle. The reduced-motion sentence is not among them: the combined package's README carries the one
+that lists its own transitions too (`w9-sentences.ts`).
  */
 export const FIXED_SENTENCES: readonly FixedSentence[] = [
   {
@@ -95,6 +95,12 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     name: 'sizes follow the root',
     prefix: 'f1134e82a7c8cc44',
     text: "Sizes follow the page's root font size: text, controls, spacing, corners, borders, the focus ring and a popup's arrow. A `sideOffset` you pass is in pixels and does not, so at a large root an arrow needs a larger one to stay clear of its trigger. If your page sets `html { font-size: 62.5% }`, see [Sizes follow the root font size](https://github.com/navecss/navecss/tree/main/packages/tokens#sizes-follow-the-root-font-size).",
+  },
+  {
+    bytes: 210,
+    name: 'password toggle name',
+    prefix: '4bd6e48526448862',
+    text: "The toggle is as wide as an icon, so give it an icon and put its name in `aria-label`, in the user's language. Base UI marks the toggle as pressed while the password shows, so keep the same name in both states.",
   },
 ]
 

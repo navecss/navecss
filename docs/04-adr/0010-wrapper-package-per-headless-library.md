@@ -78,7 +78,12 @@ measured.
   older version could not build the root, and the peer range does not change. The first two
   are the Password Field and the Listbox (Base UI 1.10.0), exported as `PasswordFieldPreview` and
   `ListboxPreview`, the names Base UI gives a preview. Their registry items ask for
-  `@base-ui/react` `^1.10.0`.
+  `@base-ui/react` `^1.10.0`. Two costs come with this. Base UI may change or rename a preview in
+  a minor release, which the peer range allows, so such a subpath can stop building on a later
+  Base UI until a release of this package follows. And the wrapper takes its declarations from
+  the Base UI it is built with, so once the package is built with a later minor than the one a
+  component came in, the generator stops with an error until those declarations are narrowed to
+  that version's, as the other components' are to the oldest's.
 
 **2. The styling is one stylesheet in `components.nave`, built when the package is built.**
 `@navecss/base-ui/styles.css` is made by expanding Nave's own atoms through the `@nave`

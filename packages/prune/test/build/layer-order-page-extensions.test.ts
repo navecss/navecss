@@ -18,8 +18,9 @@ import {
   stopCount,
   textLines,
 } from '../helpers/layer-order-strict-next.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -38,7 +39,7 @@ async function built(
   imports: readonly string[],
 ): ReturnType<typeof buildSplit> {
   const config = configOf(shape, "{ pageExtensions: ['page.jsx', 'page.js'] }")
-  const app = createNextApp(config, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(config, { nextRoot: await nextRootOf(cell) })
   try {
     app.delete('app/layout.jsx')
     app.delete('app/page.jsx')

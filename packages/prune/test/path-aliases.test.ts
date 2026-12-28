@@ -2,6 +2,7 @@
  * What a `paths` pattern captures from a specifier, and where it puts the capture in each target:
  * the capture goes in as written, whatever characters it holds.
  */
+import { symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -87,5 +88,58 @@ describe('the config a project reads its aliases from', () => {
     const { config } = readFrom('{ "a": ["x,", "y,",], "b": "z,", }')
 
     expect(config).toEqual({ a: ['x,', 'y,'], b: 'z,' })
+  })
+})
+
+describe('the places the aliases list besides those beside the config', () => {
+  const make = scratchProjects()
+
+  function candidatesOf(files: Record<string, string>, specifier: string, link?: string): string[] {
+    const project = make(files)
+    if (link !== undefined) symlinkSync('shared/base.json', path.join(project.dir, link))
+    const candidates = aliasCandidates(pathAliasesOf(resolverConfigs(project.dir)), specifier)
+    return candidates.map((file) => path.relative(project.dir, file).split(path.sep).join('/'))
+  }
+
+  const extending = JSON.stringify({ extends: './base.json' })
+
+  it('includes paths targets beside the file a linked extended config points to', () => {
+    const files = {
+      'tsconfig.json': extending,
+      'shared/base.json': JSON.stringify({ compilerOptions: { paths: { '@/*': ['./a/*'] } } }),
+    }
+    expect(candidatesOf(files, '@/x', 'base.json')).toContain('shared/a/x')
+  })
+
+  it('includes the baseUrl beside the file a linked extended config points to', () => {
+    const files = {
+      'tsconfig.json': extending,
+      'shared/base.json': JSON.stringify({ compilerOptions: { baseUrl: './src' } }),
+    }
+    expect(candidatesOf(files, 'x', 'base.json')).toContain('shared/src/x')
+  })
+
+  it.each([
+    { name: 'alone', more: {}, listed: ['src/kit'] },
+    {
+      name: 'for a fallback list',
+      more: { paths: { kit: ['./a/kit', './b/kit'] } },
+      listed: ['src/kit', 'src/a/kit', 'src/b/kit'],
+    },
+  ])('expands ${configDir} in baseUrl, $name', ({ more, listed }) => {
+    const config = { compilerOptions: { baseUrl: '${configDir}/src', ...more } }
+    const found = candidatesOf({ 'tsconfig.json': JSON.stringify(config) }, 'kit')
+    expect(found).toEqual(expect.arrayContaining(listed))
+  })
+
+  it.each([
+    { setting: 'baseUrl', options: { baseUrl: '${configDir}/src' } },
+    { setting: 'a paths target', options: { paths: { k: ['${configDir}/src/k'] } } },
+  ])('reads ${configDir} in $setting of an extended config as the project', ({ options }) => {
+    const files = {
+      'tsconfig.json': JSON.stringify({ extends: './cfg/b.json' }),
+      'cfg/b.json': JSON.stringify({ compilerOptions: options }),
+    }
+    expect(candidatesOf(files, 'k')).toContain('src/k')
   })
 })

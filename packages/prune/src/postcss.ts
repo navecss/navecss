@@ -1,9 +1,10 @@
 /**
- * The Nave PostCSS plugin for Next.js. It expands `@nave` in every stylesheet. In the stylesheet
- * that holds Nave's `@layer atomic` block (core's own `atomic.css`) it reads the import graph from
- * Next.js's entries, keeps the atoms the code uses, and tells the bundler every file and directory
- * it read. It never throws: a problem in the code it reads goes into the record under
- * `<distDir>/cache` for the build's own check to report.
+ * The Nave PostCSS plugin for Next.js. In every stylesheet it expands `@nave` and, where the
+ * stylesheet registers one of Nave's layers, writes Nave's `@layer` order statement, both through
+ * core's own plugin. In the stylesheet that holds Nave's `@layer atomic` block (core's own
+ * `atomic.css`) it reads the import graph from Next.js's entries, keeps the atoms the code uses, and
+ * tells the bundler every file and directory it read. It never throws: a problem in the code it
+ * reads goes into the record under `<distDir>/cache` for the build's own check to report.
  */
 import type { Plugin, Result, Root } from 'postcss'
 
@@ -15,7 +16,12 @@ import type { Handoff } from './handoff.ts'
 import type { DirectiveProblem } from './record.ts'
 
 import { reportInDev } from './dev-report.ts'
-import { corePluginFor, expandDirectives, hasNaveDirective } from './directive.ts'
+import {
+  corePluginFor,
+  expandDirectives,
+  hasNaveDirective,
+  isCorePluginNeeded,
+} from './directive.ts'
 import { extendFileIn, loadExtend } from './extend.ts'
 import { readHandoff } from './handoff.ts'
 import { dependencyMessages } from './messages.ts'
@@ -92,11 +98,11 @@ async function expand(
 }
 
 /**
- * Expands `@nave` with no options, when there is no hand-off to read them from: every problem is
- * printed, as `'warn'` prints it.
+ * Runs core's plugin with no options, when there is no hand-off to read them from: every problem in
+ * a `@nave` directive is printed, as `'warn'` prints it.
  */
 async function expandWithoutOptions(root: Root, result: Result): Promise<void> {
-  const plugin = hasNaveDirective(root) ? corePluginFor(undefined, 'warn') : undefined
+  const plugin = isCorePluginNeeded(root) ? corePluginFor(undefined, 'warn') : undefined
   const { findings, orderWarnings } = await expandDirectives(root, {
     plugin,
     from: result.opts.from,
@@ -112,16 +118,17 @@ interface SheetPlugin {
    */
   readonly failure: string | undefined
   /**
-   * Core's plugin for the stylesheet, made only when there is a map to validate or a `@nave` to
-   * expand.
+   * Core's plugin for the stylesheet, made only when there is a map to validate, a `@nave` to
+   * expand, or an `@layer` that may need the order statement.
    */
   readonly plugin: Plugin | undefined
 }
 
 /**
- * Reads `extend` and makes the stylesheet's one core plugin, which validates the map and expands
- * `@nave`. A failure is added to `failures`, which are recorded and not printed (the run over the
- * atom layer says it, once), and the stylesheet goes on with Nave's own atoms only.
+ * Reads `extend` and makes the stylesheet's one core plugin, which validates the map, writes the
+ * order statement and expands `@nave`. A failure is added to `failures`, which are recorded and not
+ * printed (the run over the atom layer says it, once), and the stylesheet goes on with Nave's own
+ * atoms only.
  */
 async function sheetPluginOf(
   root: Root,
@@ -131,7 +138,7 @@ async function sheetPluginOf(
   const { onUnknown } = handoff.options
   try {
     const extend = await loadExtend(handoff.options, handoff.dir)
-    const isNeeded = extend !== undefined || hasNaveDirective(root)
+    const isNeeded = extend !== undefined || isCorePluginNeeded(root)
     return {
       extend,
       failure: undefined,
@@ -140,7 +147,7 @@ async function sheetPluginOf(
   } catch (error) {
     const failure = `the extend option could not be used: ${String(error)}`
     failures.push(`${LISTED_NAME} expanded @nave with Nave's own atoms only, because ${failure}`)
-    const plugin = hasNaveDirective(root) ? corePluginFor(undefined, onUnknown) : undefined
+    const plugin = isCorePluginNeeded(root) ? corePluginFor(undefined, onUnknown) : undefined
     return { extend: undefined, failure, plugin }
   }
 }

@@ -13,9 +13,11 @@ import {
   PLAIN_CONFIG,
   writeFixture,
 } from '../helpers/layer-order-next-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { endedBy, isStopBuild } from '../helpers/next-stop.ts'
+import { configOf } from '../helpers/order-remover.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -59,7 +61,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
           const without = await guardedBuild(cell, 'bad')
           expect(isStopBuild(without, cell), `${endedBy(without)}\n${without.output}`).toBe(true)
 
-          const app = createNextApp(INLINE_CSS_CONFIG, { nextRoot: await nextRootOf(cell) })
+          const app = createUnorderedApp(INLINE_CSS_CONFIG, { nextRoot: await nextRootOf(cell) })
           try {
             writeFixture(app, 'bad')
             const run = await app.next(['build', ...cell.flags])
@@ -82,15 +84,18 @@ describe.skipIf(SKIP_REASON !== undefined)(
       it(
         `AC-layer-order-guard-36: ${cell.name}: the build's other checks still run with the option (a stray built-in atom fails it)`,
         async () => {
-          const app = createNextApp(INLINE_CSS_CONFIG, { nextRoot: await nextRootOf(cell) })
+          const app = createUnorderedApp(INLINE_CSS_CONFIG, { nextRoot: await nextRootOf(cell) })
           try {
             writeFixture(app, 'good')
             app.write({
               'node_modules/nave-stray-atom/index.js': STRAY_PLUGIN,
               'node_modules/nave-stray-atom/package.json':
                 '{ "name": "nave-stray-atom", "main": "index.js" }',
-              'postcss.config.mjs':
-                "export default { plugins: { '@navecss/prune/postcss': {}, 'nave-stray-atom': {} } }\n",
+              'postcss.config.mjs': configOf([
+                '@navecss/prune/postcss',
+                'order-remover',
+                'nave-stray-atom',
+              ]),
             })
             const run = await app.next(['build', ...cell.flags])
             expect(run.code, run.output).not.toBe(0)
@@ -114,7 +119,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       it(
         `AC-layer-order-guard-39: ${cell.name}: next dev serving bad prints nothing from the check`,
         async () => {
-          const app = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
+          const app = createUnorderedApp(undefined, { nextRoot: await nextRootOf(cell) })
           try {
             writeFixture(app, 'bad')
             const server = await app.dev(cell.flags)
@@ -131,7 +136,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       it(
         `AC-layer-order-guard-39: ${cell.name}: a build of bad with core's PostCSS plugin and no withNave() exits 0, and withNave() fails the same app`,
         async () => {
-          const app = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
+          const app = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
           try {
             writeFixture(app, 'bad')
             app.write({ 'postcss.config.mjs': CORE_POSTCSS })
