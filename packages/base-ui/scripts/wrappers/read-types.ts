@@ -173,7 +173,7 @@ const partTypes = (
 }
 
 /**
-Reads the subpaths, by default every one the floor has, of the Base UI the version names.
+Reads the named subpaths of the given Base UI version; by default, every subpath the floor has.
  */
 export const readBaseUiTypes = (
   version: BaseUiVersion,
