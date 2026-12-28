@@ -119,7 +119,7 @@ export const readOracle = (name: string): string =>
 export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
-The rules added after the spec, which ship last and in every state: the Listbox's two, then the four
+The rules added after the spec, which ship last and in every state: the Listbox's two, then the six
 for the mark of a selected item.
  */
 export const laterBlock = (): string =>
@@ -169,6 +169,8 @@ export const APPENDED_CLASSES: readonly string[] = [
   `${BASE}selectable-item`,
   `${BASE}selectable-option`,
   `${BASE}item-indicator`,
+  `${BASE}checkbox-item-indicator`,
+  `${BASE}radio-item-indicator`,
   `${BASE}menu-popup`,
 ]
 

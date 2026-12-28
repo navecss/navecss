@@ -8,11 +8,13 @@ import type { Declarations } from './shared.ts'
 import {
   borderControl,
   disabledControl,
+  dot,
   invalidBoundary,
   motionOff,
   placeholder,
   reducedMotion,
   ringRoom,
+  tick,
   V,
 } from './shared.ts'
 
@@ -126,16 +128,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
     },
   },
   baseUiCheckboxIndicator: {
-    declarations: {
-      'box-sizing': 'border-box',
-      display: 'block',
-      'inline-size': '0.3125rem',
-      'block-size': '0.5625rem',
-      'margin-block-start': '-0.125rem',
-      'border-right': `${V('border-width-mark')} solid currentColor`,
-      'border-bottom': `${V('border-width-mark')} solid currentColor`,
-      rotate: '45deg',
-    },
+    declarations: tick,
     pseudos: {
       '[aria-checked="mixed"] > &': {
         'inline-size': '0.5rem',
@@ -155,14 +148,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
     },
   },
   baseUiRadioIndicator: {
-    declarations: {
-      'box-sizing': 'border-box',
-      display: 'block',
-      'inline-size': '0',
-      'block-size': '0',
-      border: `${V('border-width-lg')} solid currentColor`,
-      'border-radius': V('radius-full'),
-    },
+    declarations: dot,
   },
   baseUiChoiceGroup: {
     declarations: {

@@ -92,10 +92,9 @@ export const SELECTABLE_ITEMS = [
   'Select.Item',
 ]
 
-export const ITEM_INDICATORS = [
+export const CHECKBOX_ITEM_INDICATORS = [
   'Menu.CheckboxItemIndicator',
-  'Menu.RadioItemIndicator',
   'ContextMenu.CheckboxItemIndicator',
-  'ContextMenu.RadioItemIndicator',
-  'Select.ItemIndicator',
 ]
+
+export const RADIO_ITEM_INDICATORS = ['Menu.RadioItemIndicator', 'ContextMenu.RadioItemIndicator']

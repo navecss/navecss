@@ -769,13 +769,27 @@ interface Place {
 const isCurrentPage = (owner: string, node: Attribute): boolean =>
   owner === `${PREFIX}current-link` && node.operator === '=' && node.value === 'page'
 
-// Read only to say that the state is absent: a kept mark of an item that has no state is hidden.
-const isUnmarkedRead = ({ owner }: Place, _node: Attribute, inside: readonly string[]): boolean =>
-  owner === `${PREFIX}item-indicator` && inside.includes(':not')
-
 const isInstantAdmitted = ({ owner, isInGuard }: Place): boolean =>
   [`${PREFIX}popup-motion`, `${PREFIX}tooltip-motion`].includes(owner) ||
   (isInGuard && MOTION_CLASSES.some((name) => owner === `${PREFIX}${name}`))
+
+/**
+The two classes that draw a mark in an empty indicator of a checked menu item.
+ */
+const DRAWN_MARKS = ['checkbox-item-indicator', 'radio-item-indicator']
+
+const isDrawnMark = (owner: string): boolean =>
+  DRAWN_MARKS.some((name) => owner === `${PREFIX}${name}`)
+
+/**
+The one key of those two classes, whole: a checked item's indicator that holds nothing.
+ */
+const isDrawnKey = ({ owner, selector }: Place): boolean =>
+  isDrawnMark(owner) && selector === `.${owner}[data-checked]:empty::before`
+
+// Read only to say that the state is absent: a kept mark of an item that has no state is hidden.
+const isUnmarkedRead = ({ owner }: Place, _node: Attribute, inside: readonly string[]): boolean =>
+  owner === `${PREFIX}item-indicator` && inside.includes(':not')
 
 /**
  * The attributes beyond the fourteen, each with where it may appear.
@@ -796,7 +810,10 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
         node.operator === '=' &&
         POPUP_VALUES.includes(node.value ?? '')),
   ],
-  ['data-checked', isUnmarkedRead],
+  [
+    'data-checked',
+    (place, node, inside) => isUnmarkedRead(place, node, inside) || isDrawnKey(place),
+  ],
   [
     'data-empty',
     ({ owner, selector }) =>
@@ -854,9 +871,11 @@ const isRingPseudo = (owner: string, inside: readonly string[]): boolean =>
 const isThumbPseudo = (owner: string, inside: readonly string[]): boolean =>
   owner === THUMB && inside.includes(':has')
 
-const isPseudoOutside = (value: string, inside: readonly string[], owner: string): boolean => {
+const isPseudoOutside = (value: string, inside: readonly string[], place: Place): boolean => {
+  const { owner } = place
   if (value.startsWith('::')) return !PSEUDO_ELEMENTS.has(value)
   if (PSEUDO_CLASSES.has(value)) return false
+  if (value === ':empty') return !isDrawnKey(place)
   if (value === ':is') return !(owner === `${PREFIX}button` && inside.length === 0)
   const isFocus = value === ':focus-visible'
   return !(isFocus && (isRingPseudo(owner, inside) || isThumbPseudo(owner, inside)))
@@ -882,7 +901,7 @@ const isNodeOutside = ({ node, inside }: SelectorNode, place: Place): boolean =>
       return node.value !== '>'
     }
     case 'pseudo': {
-      return isPseudoOutside(node.value, inside, place.owner)
+      return isPseudoOutside(node.value, inside, place)
     }
     case 'tag': {
       return !isTypeAdmitted(node.value, inside, place.owner)
@@ -1125,6 +1144,29 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(new Set(ownersKeyedOn('aria-haspopup'))).toEqual(new Set(['button', 'combobox-trigger']))
   })
 
+  it('keys on data-checked only in the classes that draw a mark, and as absent on the indicator', () => {
+    expect(new Set(ownersKeyedOn('data-checked'))).toEqual(
+      new Set([...DRAWN_MARKS, 'item-indicator']),
+    )
+  })
+
+  it.each([
+    ['[data-checked]'],
+    [':empty'],
+    ['[data-checked]:empty'],
+    ['[data-checked]::before'],
+    [':empty::before'],
+    [':not([data-checked])'],
+    ['[data-checked="false"]:empty::before'],
+  ])(
+    'admits the drawn mark key whole only: reds on %s of a class that draws one (control)',
+    (key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}radio-item-indicator${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
   it('keys data-instant outside the guard only in popup-motion and tooltip-motion', () => {
     const outside = flattenRules(readStylesheet())
       .filter((item) => item.atRules.every((rule) => !rule.startsWith('@media')))
@@ -1210,6 +1252,8 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['item-highlight', '[data-popup-open]'],
     ['title', '[data-highlighted]'],
     ['item', '[data-highlighted]'],
+    ['item-indicator', '[data-checked]'],
+    ['item-indicator', ':empty'],
     ['popup-fade', '[data-instant]'],
     ['chip', '[data-invalid]'],
     ['combobox-trigger', '[aria-haspopup="menu"]'],
@@ -1229,7 +1273,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(vocabularyViolations(css)).toEqual([])
   })
 
-  it('admits the fourteen attribute names, overlay five scoped ones and this spec six scoped ones: the vocabulary gains exactly the six names, and the two mark states', () => {
+  it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones and the two mark states: the spec gives the vocabulary exactly the six names', () => {
     const scoped = SCOPED_ATTRIBUTES.keys().toArray().toSorted(byText)
 
     expect(ATTRIBUTES.size).toBe(14)

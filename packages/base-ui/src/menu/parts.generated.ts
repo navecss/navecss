@@ -22,7 +22,7 @@ export declare namespace CheckboxItem {
   export type ChangeEventReason = Base.CheckboxItem.ChangeEventReason
   export type ChangeEventDetails = Base.CheckboxItem.ChangeEventDetails
 }
-export const CheckboxItemIndicator: typeof Base.CheckboxItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.CheckboxItemIndicator, 'nave-base-ui-item-indicator'))()
+export const CheckboxItemIndicator: typeof Base.CheckboxItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.CheckboxItemIndicator, 'nave-base-ui-item-indicator nave-base-ui-checkbox-item-indicator'))()
 export declare namespace CheckboxItemIndicator {
   export type Props = Base.CheckboxItemIndicator.Props
   export type State = Base.CheckboxItemIndicator.State
@@ -74,7 +74,7 @@ export declare namespace RadioItem {
   export type State = Base.RadioItem.State
   export type Props = Base.RadioItem.Props
 }
-export const RadioItemIndicator: typeof Base.RadioItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.RadioItemIndicator, 'nave-base-ui-item-indicator'))()
+export const RadioItemIndicator: typeof Base.RadioItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.RadioItemIndicator, 'nave-base-ui-item-indicator nave-base-ui-radio-item-indicator'))()
 export declare namespace RadioItemIndicator {
   export type Props = Base.RadioItemIndicator.Props
   export type State = Base.RadioItemIndicator.State

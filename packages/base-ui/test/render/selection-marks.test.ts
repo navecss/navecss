@@ -1,9 +1,12 @@
 /**
  * What the stylesheet reads off the items and marks Base UI renders: the roles that decide which
- * items of a menu keep room for a mark, and the attributes that say a kept mark's item is selected.
+ * items of a menu keep room for a mark, the attributes that say a kept mark's item is selected, and
+ * what tells the empty indicator of a checked menu item apart.
  */
 import { type ElementType, createElement as h, type ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
+
+import type { Props } from '../support/scenes.ts'
 
 import { partsNamed } from '../support/dom.ts'
 import { cleanup, render } from '../support/react.ts'
@@ -82,6 +85,19 @@ describe.each([
   })
 })
 
+const INDICATORS = ['CheckboxItemIndicator', 'RadioItemIndicator'] as const
+
+/**
+The menu's scene, open, with indicators that hold nothing and are in every item.
+ */
+const emptyIndicators = (name: string, items: Record<string, Props>): Record<string, Props> => ({
+  ...openProps(),
+  ...items,
+  ...Object.fromEntries(
+    INDICATORS.map((part) => [`${name}.${part}`, { children: '', keepMounted: true }]),
+  ),
+})
+
 describe.each([
   ['Menu', 'menu'],
   ['ContextMenu', 'context-menu'],
@@ -95,6 +111,32 @@ describe.each([
       expect(item !== undefined && popup?.contains(item), part).toBe(true)
       recordRelated(popup, item, 'role', role)
     }
-    expect(unrecordedPairs(SELECTION_PAIRS)).toEqual([])
   })
+
+  it('say on the indicator whether its item is checked, and leave it empty', async () => {
+    await render(scenes[subpath]?.render(nave, { props: emptyIndicators(name, {}) }) as never)
+    for (const part of INDICATORS) {
+      const [indicator] = partsNamed(`${name}.${part}`)
+      expect(indicator?.matches('[data-checked]:empty'), part).toBe(true)
+      recordCarried(indicator, 'data-checked')
+    }
+  })
+
+  it('do not say so on the indicator of an unchecked item', async () => {
+    const unchecked = {
+      [`${name}.CheckboxItem`]: { defaultChecked: false },
+      [`${name}.RadioGroup`]: { defaultValue: 'none' },
+    }
+    await render(
+      scenes[subpath]?.render(nave, { props: emptyIndicators(name, unchecked) }) as never,
+    )
+    for (const part of INDICATORS) {
+      const [indicator] = partsNamed(`${name}.${part}`)
+      expect(indicator?.matches(':not([data-checked]):empty'), part).toBe(true)
+    }
+  })
+})
+
+it('covers every pair of the marks', () => {
+  expect(unrecordedPairs(SELECTION_PAIRS)).toEqual([])
 })

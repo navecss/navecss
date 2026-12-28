@@ -18,6 +18,8 @@ const button: StyledPart = { ...atoms('baseUiButton'), variants: 'variant' }
 const item = atoms('baseUiItem', 'baseUiItemHighlight')
 const selectableItem = atoms('baseUiItem', 'baseUiItemHighlight', 'baseUiSelectableItem')
 const itemIndicator = atoms('baseUiItemIndicator')
+const checkboxItemIndicator = atoms('baseUiItemIndicator', 'baseUiCheckboxItemIndicator')
+const radioItemIndicator = atoms('baseUiItemIndicator', 'baseUiRadioItemIndicator')
 const menuPopup = atoms('baseUiListPopup', 'baseUiPopupMotion', 'baseUiMenuPopup')
 const popupArrow = atoms('baseUiArrow', 'baseUiArrowInline')
 
@@ -30,13 +32,13 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'AlertDialog.Trigger': button,
   'ContextMenu.Arrow': popupArrow,
   'ContextMenu.CheckboxItem': selectableItem,
-  'ContextMenu.CheckboxItemIndicator': itemIndicator,
+  'ContextMenu.CheckboxItemIndicator': checkboxItemIndicator,
   'ContextMenu.GroupLabel': atoms('baseUiGroupLabel'),
   'ContextMenu.Item': item,
   'ContextMenu.LinkItem': item,
   'ContextMenu.Popup': menuPopup,
   'ContextMenu.RadioItem': selectableItem,
-  'ContextMenu.RadioItemIndicator': itemIndicator,
+  'ContextMenu.RadioItemIndicator': radioItemIndicator,
   'ContextMenu.Separator': atoms('baseUiSeparator'),
   'ContextMenu.SubmenuTrigger': item,
   Menubar: atoms('baseUiToolbar'),
@@ -99,13 +101,13 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   Input: atoms('baseUiInput'),
   'Menu.Arrow': popupArrow,
   'Menu.CheckboxItem': selectableItem,
-  'Menu.CheckboxItemIndicator': itemIndicator,
+  'Menu.CheckboxItemIndicator': checkboxItemIndicator,
   'Menu.GroupLabel': atoms('baseUiGroupLabel'),
   'Menu.Item': item,
   'Menu.LinkItem': item,
   'Menu.Popup': menuPopup,
   'Menu.RadioItem': selectableItem,
-  'Menu.RadioItemIndicator': itemIndicator,
+  'Menu.RadioItemIndicator': radioItemIndicator,
   'Menu.Separator': atoms('baseUiSeparator'),
   'Menu.SubmenuTrigger': item,
   'Menu.Trigger': button,

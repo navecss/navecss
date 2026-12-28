@@ -21,17 +21,32 @@ import {
 
 afterEach(closeScenes)
 
-const MARK = `<span ${classed('item-indicator')}><svg style="inline-size: 1rem; block-size: 1rem"></svg></span>`
+const ICON = `<span ${classed('item-indicator')}><svg data-mark style="inline-size: 1rem; block-size: 1rem"></svg></span>`
+// What Base UI renders for an empty indicator of a checked menu item.
+const TICK = `<span data-mark data-checked ${classed('item-indicator', 'checkbox-item-indicator')}></span>`
+const DOT = `<span data-mark data-checked ${classed('item-indicator', 'radio-item-indicator')}></span>`
 const text = (words: string): string => `<span data-text>${words}</span>`
 
 const LISTS = [
   {
     name: 'a Select, a Listbox or a menu',
     item: classed('item', 'item-highlight', 'selectable-item'),
+    mark: ICON,
   },
   {
     name: 'a Combobox',
     item: classed('item', 'item-highlight', 'active-option', 'selectable-option'),
+    mark: ICON,
+  },
+  {
+    name: 'a menu, with the tick Nave draws',
+    item: classed('item', 'item-highlight', 'selectable-item'),
+    mark: TICK,
+  },
+  {
+    name: 'a menu, with the dot Nave draws',
+    item: classed('item', 'item-highlight', 'selectable-item'),
+    mark: DOT,
   },
 ] as const
 
@@ -41,10 +56,10 @@ const DIRECTIONS = ['ltr', 'rtl'] as const
 One marked after its text, one marked before it and highlighted, one with no mark, and a plain
 item of the same menu.
  */
-const listOf = (item: string, direction: string): string =>
+const listOf = (item: string, direction: string, mark = ICON): string =>
   `<div dir="${direction}" ${classed('menu-popup')} style="inline-size: 20rem">
-    <div data-item role="menuitemcheckbox" ${item}>${text('A long name')}${MARK}</div>
-    <div data-item role="menuitemcheckbox" ${item} data-highlighted>${MARK}${text('B')}</div>
+    <div data-item role="menuitemcheckbox" ${item}>${text('A long name')}${mark}</div>
+    <div data-item role="menuitemcheckbox" ${item} data-highlighted>${mark}${text('B')}</div>
     <div data-item role="menuitemcheckbox" ${item}>${text('C')}</div>
     <div data-item role="menuitem" ${classed('item', 'item-highlight')}>${text('Plain')}</div>
   </div>`
@@ -68,7 +83,7 @@ const problemsIn = (page: Scene) => (): string[] => {
     const edge = read(item, 'padding-inline-start')
     const wanted = edge + lengthOf('var(--nave-size-icon-sm)') + read(item, 'column-gap')
     const start = startOf(item.querySelector('[data-text]')!, item)
-    const mark = item.querySelector('svg')
+    const mark = item.querySelector('[data-mark]')
     return [
       ...(isSame(start, wanted, 0.1) ? [] : [`text ${String(index)} at ${String(start)}`]),
       ...(mark === null || isSame(startOf(mark, item), edge, 0.1)
@@ -81,11 +96,42 @@ const problemsIn = (page: Scene) => (): string[] => {
   })
 }
 
-describe.each(LISTS)('the marks in $name', ({ item }) => {
+describe.each(LISTS)('the marks in $name', ({ item, mark }) => {
   it.each(DIRECTIONS)('share a column before the text, which lines up: %s', (direction) => {
-    const page = openScene(listOf(item, direction), [tokens, stylesheet])
+    const page = openScene(listOf(item, direction, mark), [tokens, stylesheet])
 
     expect(problemsAtRoots(page, problemsIn(page))).toEqual([])
+  })
+})
+
+/**
+The width and height of what an empty indicator draws, borders included, and its line's colour.
+ */
+const drawnIn = (mark: Element): Record<string, string> => {
+  const { blockSize, borderBottomColor, inlineSize } = getComputedStyle(mark, '::before')
+  return { blockSize, color: borderBottomColor, inlineSize }
+}
+
+describe('the marks Nave draws in a menu', () => {
+  it.each([
+    { mark: TICK, name: 'tick', size: { blockSize: '9px', inlineSize: '5px' } },
+    { mark: DOT, name: 'dot', size: { blockSize: '8px', inlineSize: '8px' } },
+  ])('are in the colour of the text, at the size of the $name', ({ mark, size }) => {
+    const page = openScene(`<div style="color: rgb(1, 2, 3)">${mark}</div>`, [tokens, stylesheet])
+
+    expect(drawnIn(page.find('[data-mark]'))).toEqual({ ...size, color: 'rgb(1, 2, 3)' })
+  })
+
+  it.each([TICK, DOT])('give way to an icon, and are not in an unchecked item', (mark) => {
+    const page = openScene(
+      `${mark.replace('></span>', '><svg></svg></span>')}${mark.replace(' data-checked', '')}`,
+      [tokens, stylesheet],
+    )
+
+    for (const place of [':has(svg)', ':empty']) {
+      const drawn = getComputedStyle(page.find(`[data-mark]${place}`), '::before')
+      expect(drawn.content, place).toBe('none')
+    }
   })
 })
 

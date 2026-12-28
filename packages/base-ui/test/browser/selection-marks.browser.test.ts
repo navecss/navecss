@@ -129,6 +129,55 @@ const radioItems = (parts: Parts): ReactNode =>
     ),
   )
 
+/**
+Checked and unchecked items of each kind, whose indicators hold nothing, kept mounted or not, and
+a checked one of each kind whose indicator holds an icon. Every item and indicator takes the class
+the README's CSS names.
+ */
+const markedItem = (
+  parts: { readonly indicator: unknown; readonly item: unknown },
+  id: string,
+  { content, ...extra }: { readonly content?: ReactNode; readonly defaultChecked?: boolean } = {},
+): ReactNode =>
+  h(
+    parts.item,
+    { className: 'item', 'data-testid': id, key: id, value: id, ...extra },
+    h(
+      parts.indicator,
+      {
+        className: 'indicator',
+        'data-testid': `mark-${id}`,
+        keepMounted: id.endsWith('-kept'),
+      },
+      content,
+    ),
+    id,
+  )
+
+const CHECKBOXES = ['tick-on', 'tick-on-kept', 'tick-off', 'tick-off-kept'] as const
+
+const RADIOS = [
+  ['dot-on-kept', 'dot-off-kept'],
+  ['dot-on', 'dot-off'],
+] as const
+
+const emptyMarks = (parts: Parts): ReactNode[] => {
+  const checkbox = { indicator: parts.CheckboxItemIndicator, item: parts.CheckboxItem }
+  const radio = { indicator: parts.RadioItemIndicator, item: parts.RadioItem }
+  const group = (value: string, ...items: ReactNode[]): ReactNode =>
+    h(parts.RadioGroup, { defaultValue: value, key: value }, ...items)
+  return [
+    ...CHECKBOXES.map((id) => markedItem(checkbox, id, { defaultChecked: id.includes('-on') })),
+    markedItem(checkbox, 'tick-own', { content: icon(), defaultChecked: true }),
+    ...RADIOS.map(([on, off]) => group(on, markedItem(radio, on), markedItem(radio, off))),
+    group('dot-own', markedItem(radio, 'dot-own', { content: icon() })),
+  ]
+}
+
+const DRAWN = ['tick-on', 'tick-on-kept', 'dot-on', 'dot-on-kept']
+const BLANK = ['tick-off-kept', 'dot-off-kept', 'tick-own', 'dot-own']
+const ABSENT = ['tick-off', 'dot-off']
+
 const menu =
   (parts: Parts, ...items: ReactNode[]) =>
   (): ReactNode =>
@@ -334,6 +383,20 @@ const ringRows = async (item: HTMLElement): Promise<{ above: number; below: numb
   return { above: count(box.top - 8, box.top), below: count(box.bottom, box.bottom + 8) }
 }
 
+/**
+What Nave draws in an item's indicator: the `content` of its `::before`, or that it has none.
+ */
+const drawnIn = (id: string): string => {
+  const mark = byTestId(`mark-${id}`)
+  return mark === undefined ? 'no indicator' : getComputedStyle(mark, '::before').content
+}
+
+const expectDrawnMarks = (): void => {
+  for (const id of DRAWN) expect([drawnIn(id), isSeen(id)], id).toEqual(['""', true])
+  for (const id of BLANK) expect(drawnIn(id), id).toBe('none')
+  for (const id of ABSENT) expect(drawnIn(id), id).toBe('no indicator')
+}
+
 describe('the marks of selected items in a browser', () => {
   let removeSheets: (() => void) | undefined
   let page: Page | undefined
@@ -529,6 +592,50 @@ describe('the marks of selected items in a browser', () => {
       removeOwn()
     }
   })
+
+  const MENUS = [
+    { name: 'Menu', parts: Menu },
+    { name: 'Context Menu', parts: ContextMenu },
+  ] as const
+
+  it.each(MENUS)(
+    'draws a mark in the empty indicator of a checked item: $name',
+    async ({ name, parts }) => {
+      await open(name, menu(parts, ...emptyMarks(parts)))
+
+      expectDrawnMarks()
+      expect(new Set(textStarts([...DRAWN, ...BLANK, ...ABSENT])).size).toBe(1)
+
+      await userEvent.click(byTestId('tick-off-kept')!)
+      await settled(() =>
+        drawnIn('tick-off-kept') === '""' ? byTestId('tick-off-kept') : undefined,
+      )
+    },
+  )
+
+  it.each(MENUS)(
+    'still draws it, inside its item, with the CSS the README prints: $name',
+    async ({ name, parts }) => {
+      const removeOwn = useSheets(readmeOptOut())
+      try {
+        await open(name, menu(parts, ...emptyMarks(parts)))
+
+        expectDrawnMarks()
+        for (const id of DRAWN) {
+          const mark = markOf(id).getBoundingClientRect()
+          const item = byTestId(id)!.getBoundingClientRect()
+
+          expect(Math.min(mark.width, mark.height), id).toBeGreaterThan(0)
+          expect(mark.left, id).toBeGreaterThanOrEqual(item.left)
+          expect(mark.right, id).toBeLessThanOrEqual(item.right)
+          expect(mark.top, id).toBeGreaterThanOrEqual(item.top)
+          expect(mark.bottom, id).toBeLessThanOrEqual(item.bottom)
+        }
+      } finally {
+        removeOwn()
+      }
+    },
+  )
 
   it('leaves the text where it is when an item is checked', async () => {
     await open('Menu', menu(Menu, ...mixed(Menu)))

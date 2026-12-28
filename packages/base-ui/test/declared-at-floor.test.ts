@@ -169,6 +169,13 @@ const overlayRows: readonly OverlayRow[] = [
     items: ['data-highlighted'],
   },
   {
+    files: [
+      'menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.d.ts',
+      'menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.d.ts',
+    ],
+    items: ['data-checked'],
+  },
+  {
     files: ['menu/link-item/MenuLinkItemDataAttributes.d.ts'],
     items: ['data-highlighted'],
   },
@@ -216,13 +223,6 @@ const overlayRows: readonly OverlayRow[] = [
       'combobox/item/ComboboxtemDataAttributes.d.ts',
     ],
     items: ['data-selected'],
-  },
-  {
-    files: [
-      'menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.d.ts',
-      'menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.d.ts',
-    ],
-    items: ['data-checked'],
   },
 ]
 

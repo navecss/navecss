@@ -10,8 +10,9 @@ import { feedbackRows } from './table-p-feedback-rows.ts'
 import {
   always,
   BASE,
-  ITEM_INDICATORS,
+  CHECKBOX_ITEM_INDICATORS,
   PLAIN_ITEMS,
+  RADIO_ITEM_INDICATORS,
   row,
   rowWith,
   SELECTABLE_ITEMS,
@@ -53,7 +54,9 @@ const rows: readonly Row[] = [
     signedWith('highlight-fill', 'item-highlight'),
     always('selectable-item'),
   ),
-  row(ITEM_INDICATORS, always('item-indicator')),
+  row(CHECKBOX_ITEM_INDICATORS, always('item-indicator'), always('checkbox-item-indicator')),
+  row(RADIO_ITEM_INDICATORS, always('item-indicator'), always('radio-item-indicator')),
+  row(['Select.ItemIndicator'], always('item-indicator')),
   row(['Menu.Separator', 'Select.Separator'], always('separator')),
   row(['Menu.GroupLabel', 'Select.GroupLabel'], always('group-label')),
   row(
@@ -226,6 +229,8 @@ const LATER_CLASSES: readonly string[] = [
   `${BASE}selectable-item`,
   `${BASE}selectable-option`,
   `${BASE}item-indicator`,
+  `${BASE}checkbox-item-indicator`,
+  `${BASE}radio-item-indicator`,
   `${BASE}menu-popup`,
 ]
 

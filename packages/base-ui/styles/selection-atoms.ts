@@ -4,7 +4,7 @@ those items only, so every item keeps room for it and the text of all of them li
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { type Declarations, V } from './shared.ts'
+import { type Declarations, dot, tick, V } from './shared.ts'
 
 const markRoom: Declarations = {
   content: '""',
@@ -32,6 +32,16 @@ export const selectionAtoms: Record<string, AtomDefinition> = {
     },
     // `keepMounted` renders the mark in items that are not selected too.
     pseudos: { '&:not([data-selected], [data-checked])': { visibility: 'hidden' } },
+  },
+  // Base UI leaves an empty indicator of a menu blank, so Nave draws the mark. The unchecked items
+  // have an indicator too when it is kept mounted.
+  baseUiCheckboxItemIndicator: {
+    declarations: {},
+    pseudos: { '&[data-checked]:empty::before': { content: '""', ...tick } },
+  },
+  baseUiRadioItemIndicator: {
+    declarations: {},
+    pseudos: { '&[data-checked]:empty::before': { content: '""', ...dot } },
   },
   // The other items of a menu keep the room only beside items that can have a mark.
   baseUiMenuPopup: {

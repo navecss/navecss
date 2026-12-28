@@ -6,6 +6,14 @@
     } }
   .nave-base-ui-item-indicator { position: absolute; display: flex; justify-content: center; inline-size: var(--nave-size-icon-sm); &:not([data-selected], [data-checked]){ visibility: hidden;
     } }
+  .nave-base-ui-checkbox-item-indicator {
+
+    &[data-checked]:empty::before{ content: ""; box-sizing: border-box; display: block; inline-size: 0.3125rem; block-size: 0.5625rem; margin-block-start: -0.125rem; border-right: var(--nave-border-width-mark) solid currentColor; border-bottom: var(--nave-border-width-mark) solid currentColor; rotate: 45deg;
+    } }
+  .nave-base-ui-radio-item-indicator {
+
+    &[data-checked]:empty::before{ content: ""; box-sizing: border-box; display: block; inline-size: 0; block-size: 0; border: var(--nave-border-width-lg) solid currentColor; border-radius: var(--nave-radius-full);
+    } }
   .nave-base-ui-menu-popup {
 
     &:has([role="menuitemcheckbox"], [role="menuitemradio"]) [role="menuitem"]::before{ content: ""; flex: none; inline-size: var(--nave-size-icon-sm);
