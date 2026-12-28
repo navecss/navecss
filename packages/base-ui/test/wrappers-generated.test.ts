@@ -3,6 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { generateWrappers } from '../scripts/generate-wrappers.ts'
+import { readLaterTypes } from '../scripts/wrappers/floor.ts'
 import { filesUnder, SRC_DIR } from './support/dist.ts'
 import {
   FEEDBACK_PASS_THROUGHS,
@@ -56,6 +57,15 @@ describe('the generated wrapper modules', () => {
       .map(([file]) => file)
       .toArray()
     expect(stale).toEqual([])
+  })
+
+  it('refuses a subpath newer than the floor once the current Base UI is a later minor than the one it came in', () => {
+    expect(() => readLaterTypes({ 'password-field': '1.10.0' }, '1.11.0')).toThrow(
+      'password-field came in Base UI 1.10.0 and the current one is 1.11.0',
+    )
+    expect(
+      readLaterTypes({ 'password-field': '1.10.0' }, '1.10.1').map(({ subpath }) => subpath),
+    ).toEqual(['password-field'])
   })
 
   it('has an index module and a parts module for each of the six', () => {

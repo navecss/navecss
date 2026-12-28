@@ -7,10 +7,17 @@
  * that imports a wrapper reading it fails to build, since a bundler treats a missing member of Base
  * UI's module as an error. The parts left out are listed in `test/support/left-out.ts`, and the
  * export checks red on any part Base UI has that the package neither carries nor lists there.
+ *
+ * A subpath Base UI added after the floor is held to the version it came in instead. That is the
+ * current one, so its declarations are taken as they are.
  */
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
 import type { PartTypes, SubpathTypes } from './read-types.ts'
 
 import { readBaseUiTypes } from './read-types.ts'
+import { LATER_SUBPATHS } from './subpaths.ts'
 
 const sharedPart = (part: PartTypes, atFloor: PartTypes | undefined): PartTypes | undefined => {
   if (atFloor === undefined) {
@@ -39,6 +46,34 @@ const sharedSubpath = (current: SubpathTypes, atFloor: SubpathTypes | undefined)
       current.typeMembers.some((candidate) => candidate.name === member.name),
     ),
   }
+}
+
+const minorOf = (version: string): string => version.split('.', 2).join('.')
+
+const currentVersion = (): string => {
+  const manifest = fileURLToPath(
+    new URL('../../node_modules/@base-ui/react/package.json', import.meta.url),
+  )
+  return (JSON.parse(readFileSync(manifest, 'utf8')) as { version: string }).version
+}
+
+/**
+ * The subpaths newer than the floor. Throws once the current Base UI is a later minor than the one
+ * a subpath came in: from then on its declarations have to be narrowed to that version's, as the
+ * other subpaths' are to the floor's.
+ */
+export const readLaterTypes = (
+  later: Readonly<Record<string, string>> = LATER_SUBPATHS,
+  current: string = currentVersion(),
+): SubpathTypes[] => {
+  for (const [subpath, version] of Object.entries(later)) {
+    if (minorOf(version) !== minorOf(current)) {
+      throw new Error(
+        `${subpath} came in Base UI ${version} and the current one is ${current}: narrow its declarations to ${version}`,
+      )
+    }
+  }
+  return readBaseUiTypes('current', Object.keys(later))
 }
 
 /**

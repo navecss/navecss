@@ -55,11 +55,11 @@ describe('the registry generator, run in this process', () => {
     ).toBe(true)
   })
 
-  it('builds all 35 modules, the Slider thumb with its outline-style: solid in &:has(:focus-visible)', async () => {
+  it('builds all 36 modules, the Slider thumb with its outline-style: solid in &:has(:focus-visible)', async () => {
     const out = path.join(directory(), 'registry')
     expect(await main({ out })).toBe(0)
     const items = readdirSync(out).filter((name) => /^base-ui-[\w-]+\.json$/.test(name))
-    expect(items).toHaveLength(35)
+    expect(items).toHaveLength(36)
     const slider = JSON.parse(readFileSync(path.join(out, 'base-ui-slider.json'), 'utf8')) as {
       files: { content: string; target: string }[]
     }
