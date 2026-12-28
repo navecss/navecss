@@ -64,6 +64,13 @@ const choiceHitArea: Declarations = {
   'margin-inline-start': `calc(${V('size-control-xs')} / -2)`,
 }
 
+/**
+ * A field's input with a control on both sides of it. Its corners are square there: a rounded focus
+ * ring would run along the box's border. A control is a button, or any element with a `tabindex`,
+ * which Base UI sets on a stepper, a clear or a trigger rendered as another element.
+ */
+const betweenControls = ':is(button, [tabindex]) ~ &:has(~ :is(button, [tabindex]))'
+
 const switchWidth = `calc(2 * ${V('size-icon-md')})`
 
 export const fieldAtoms: Record<string, AtomDefinition> = {
@@ -254,12 +261,16 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
       'padding-block': '0',
       'padding-inline': lessAbsorbed('spacing-control-md'),
       border: '0',
+      'border-radius': `calc(${V('radius-control')} - ${V('border-width-mark')})`,
       'background-color': 'transparent',
       color: 'inherit',
       'font-family': 'inherit',
       'font-size': V('font-size-sm'),
     },
-    pseudos: { '&::placeholder': placeholder },
+    pseudos: {
+      '&::placeholder': placeholder,
+      [betweenControls]: { 'border-radius': '0' },
+    },
   },
   baseUiNumberFieldStepper: {
     declarations: {

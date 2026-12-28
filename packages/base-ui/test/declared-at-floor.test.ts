@@ -288,12 +288,18 @@ const isSharedItemDeclared = (file: string, shared: SharedItem, root: string = F
   return isAssigned && isMapped
 }
 
+/**
+ * Attributes Base UI's own files do not declare: ARIA's, HTML's `tabindex`, and Nave's. The render
+ * tests hold `tabindex` on the parts.
+ */
+const NOT_BASE_UIS = /^(?:aria-|data-nave-|tabindex$)/
+
 const keyedAttributes = (css: string): string[] =>
   flatten(css)
     .flatMap(({ selectors }) =>
       selectors.flatMap((selector) => attributeReads(selector).map(({ name }) => name)),
     )
-    .filter((name) => !name.startsWith('aria-') && !name.startsWith('data-nave-'))
+    .filter((name) => !NOT_BASE_UIS.test(name))
 
 const keyedVariables = (css: string): string[] =>
   flatten(css)

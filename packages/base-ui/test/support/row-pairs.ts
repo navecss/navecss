@@ -54,6 +54,23 @@ export const recordRelated = (
 }
 
 /**
+Records, for each class the owner carries, the pair with the item, when a sibling of the owner holds
+the item (with the value, when one is given): the pair a rule on the owner reads off the parts
+beside it.
+ */
+export const recordBeside = (
+  owner: Element | undefined,
+  holder: Element | undefined,
+  item: string,
+  value?: string,
+): void => {
+  const isBeside = owner !== holder && owner?.parentElement === holder?.parentElement
+  if (owner !== undefined && isBeside && hasItem(holder, item, value)) {
+    recordPairs([...owner.classList].map((cls) => [cls, item] as const))
+  }
+}
+
+/**
 The pairs of the table no row has recorded.
  */
 export const unrecordedPairs = (table: Readonly<Record<string, readonly Pair[]>>): string[] =>

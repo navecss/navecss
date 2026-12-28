@@ -124,7 +124,7 @@ The Listbox's four rules, which ship last and in every state.
 export const listboxBlock = (): string => readOracle('listbox-block.css')
 
 /**
- * The all-signed overlay sheet, built independently of this package's atoms (32,162 B).
+ * The all-signed overlay sheet, built independently of this package's atoms (32,327 B).
  */
 export const sheetOverlay = (): string => readOracle('independent-build.css')
 
