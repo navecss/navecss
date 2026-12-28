@@ -26,7 +26,7 @@ const JSCONFIG = 'jsconfig.json'
 /**
  * What the configs for one directory set.
  */
-export interface ImportSettings {
+interface ImportSettings {
   /**
    * Every place the `paths` and `baseUrl` could send an import, to be watched.
    */
