@@ -131,9 +131,9 @@ function noteStem(inputs: ResolutionInputs, directory: string, stem: string): vo
  * Notes the `package.json` in `directory`, by its real path, as the resolver returns files; nothing
  * when there is none.
  */
-function noteManifestIn(files: Set<string>, directory: string): void {
+function noteManifestIn(inputs: ResolutionInputs, directory: string): void {
   try {
-    files.add(realpathSync(path.join(directory, 'package.json')))
+    inputs.files.add(realpathSync(path.join(directory, 'package.json')))
   } catch {
     // No `package.json` there.
   }
@@ -156,7 +156,7 @@ function noteRelative(
     return
   }
   noteStem(inputs, target, 'index')
-  noteManifestIn(inputs.files, target)
+  noteManifestIn(inputs, target)
 }
 
 /**
@@ -202,7 +202,7 @@ function noteLinks(inputs: ResolutionInputs, importerDirectory: string, specifie
   const { found, looked } = packagePlaces(importerDirectory, name)
   if (found === undefined) return
   for (const place of looked) inputs.links.add(place)
-  noteManifestIn(inputs.files, found)
+  noteManifestIn(inputs, found)
 }
 
 /**
@@ -231,7 +231,9 @@ export function noteExtendedPackage(
   for (const holder of holders) {
     if (statSync(holder, { throwIfNoEntry: false })?.isDirectory() !== true) continue
     if (isInstalled) inputs.configManifests.add(path.join(holder, 'package.json'))
-    noteManifestIn(inputs.configManifests, holder)
+    // Noted when it is not there too: one created later can name another file.
+    const manifest = path.join(realpathSync(holder), 'package.json')
+    inputs.configManifests.add(existsSync(manifest) ? realpathSync(manifest) : manifest)
   }
 }
 

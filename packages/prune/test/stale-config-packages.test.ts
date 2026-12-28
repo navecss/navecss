@@ -175,6 +175,20 @@ describe('a package a config extends', () => {
     expect(await stoppedWith(project)).toContain('store/one/package.json changed after')
   })
 
+  it('that is given a package.json naming another file stops the build', async () => {
+    const project = projectExtending('cfg', {
+      'store/one/tsconfig.json': TO_A,
+      'store/one/b.json': TO_B,
+    })
+    await built(project)
+    expect(recordOf(project).atoms).toEqual(['flex'])
+    expect(await runCheck(project)).toEqual(NOTHING)
+
+    project.write({ 'store/one/package.json': JSON.stringify({ main: './b.json' }) })
+
+    expect(await stoppedWith(project)).toContain('store/one/package.json changed after')
+  })
+
   it('whose subdirectory has a package.json that names another file stops the build', async () => {
     const project = projectExtending('cfg/strict', {
       'store/one/package.json': JSON.stringify({ name: 'cfg' }),

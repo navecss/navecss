@@ -90,12 +90,12 @@ function nearestConfigs(
     if (files.some((file) => isFile(file))) {
       const nearest = resolverConfigs(directory)
       noteConfigs(inputs, nearest)
-      return settingsOf([...chains, nearest])
+      return settingsOf([alone, nearest])
     }
     // A config created here would be the nearest one.
     for (const file of files) inputs.files.add(file)
     const parent = path.dirname(directory)
-    return parent === directory ? own : settingsFor(parent)
+    return parent === directory ? settingsOf([alone]) : settingsFor(parent)
   }
   const settingsFor = (directory: string): ImportSettings => {
     if (isDependencyPath(directory)) return own

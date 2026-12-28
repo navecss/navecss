@@ -112,6 +112,25 @@ describe('an import written in a workspace package of an app without a tsconfig.
     ])
   })
 
+  it.each([
+    ['with a config of its own', { [`${UI}/jsconfig.json`]: aliasTo('./src/*') }, ['src/card.js']],
+    ['with none', {}, []],
+  ])(
+    'does not follow what the app jsconfig.json extends, which no bundler reads there, %s',
+    (_which, config, found) => {
+      const project = appWith(
+        {
+          'jsconfig.json': JSON.stringify({ extends: './base.json' }),
+          'base.json': aliasTo('./*'),
+          ...config,
+        },
+        MODULES,
+      )
+      const expected = found.map((name) => `${UI}/${name}`)
+      expect(filesOf(project, '@/card', `${UI}/index.js`)).toEqual(expected)
+    },
+  )
+
   it('reaches the file its own config names when the app has no config', () => {
     const project = appWith({ [`${UI}/jsconfig.json`]: aliasTo('./src/*') }, MODULES)
     expect(filesOf(project, '@/card', `${UI}/index.js`)).toEqual([`${UI}/src/card.js`])
@@ -218,7 +237,7 @@ describe('a jsconfig.json webpack accepts and Turbopack does not', () => {
     ],
     [
       'values of every other kind beside the aliases',
-      "{ a: +1, b: -.5, c: 0xF, d: Infinity, e: -NaN, f: null, g: true, h: 'x\\\ny', compilerOptions: { paths: { '@/*': ['./a/*'] } } }",
+      "{ a: +1, b: -.5, c: 0xF, i: 2., j: 10.5E-3, d: Infinity, e: -NaN, f: null, g: true, h: 'x\\\ny', compilerOptions: { paths: { '@/*': ['./a/*'] } } }",
     ],
   ])('is read when it has %s', (_what, text) => {
     const project = appWith({ 'jsconfig.json': text }, ['a/card.js'])
@@ -266,6 +285,11 @@ describe('a config neither bundler can read', () => {
     ['holds a spread', '{ ...compilerOptions }'],
     ['holds a hole in a list', '{ include: [,] }'],
     ['holds a regular expression', '{ include: /a/ }'],
+    ['holds a number with separators', '{ a: 1_000 }'],
+    ['holds a binary number', '{ a: 0b10 }'],
+    ['holds an octal number', '{ a: 0o10 }'],
+    ['holds a value in parentheses', '{ compilerOptions: ({}) }'],
+    ['is in parentheses', '({})'],
     ['holds two values', '{} {}'],
     ['ends the value and starts another statement', '{}); ({}'],
   ])('is a problem in jsconfig.json when it %s', (_what, text) => {

@@ -32,11 +32,17 @@ function refused({ type }: Node): SyntaxError {
 }
 
 /**
- * The value of a string, number, boolean or `null`. A regular expression or a big integer, which
- * are literals of JavaScript too, is refused.
+ * A number as JSON5 writes it. JavaScript also has binary and octal ones, and `_` between digits.
+ */
+const NUMBER = /^(?:0x[\da-f]+|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/iu
+
+/**
+ * The value of a string, number, boolean or `null`. A regular expression, a big integer or a
+ * number JSON5 has no way to write, which are literals of JavaScript too, is refused.
  */
 function literalOf(node: Node): unknown {
-  const { value } = node as Node & { readonly value: unknown }
+  const { raw, value } = node as Node & { readonly raw: string; readonly value: unknown }
+  if (typeof value === 'number' && !NUMBER.test(raw)) throw refused(node)
   if (value === null && !('regex' in node)) return value
   if (['boolean', 'number', 'string'].includes(typeof value)) return value
   throw refused(node)
@@ -116,15 +122,17 @@ export function parseJson5(text: string): unknown {
   // The line break ends a comment on the last line.
   const { errors, program } = parseSync('value.js', `(${text}\n)`, {
     lang: 'js',
-    preserveParens: false,
+    preserveParens: true,
     sourceType: 'module',
   })
   const [statement, ...others] = program.body as readonly Node[]
   if (errors.length > 0 || statement?.type !== 'ExpressionStatement' || others.length > 0) {
     return undefined
   }
+  const { expression: whole } = statement as Node & { readonly expression: Node }
   try {
-    return valueOf((statement as Node & { readonly expression: Node }).expression)
+    // The parentheses put around the text; any others are not JSON5.
+    return valueOf((whole as Node & { readonly expression: Node }).expression)
   } catch {
     return undefined
   }
