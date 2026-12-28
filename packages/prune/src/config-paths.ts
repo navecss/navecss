@@ -142,7 +142,7 @@ function governingAlias(paths: readonly PathAlias[], name: string): PathAlias | 
  * project's own path is not read as a query, and keeps the slash at the end of one that names a
  * directory and never the file beside it.
  */
-function specifierOf(directory: string, target: string): string {
+export function specifierOf(directory: string, target: string): string {
   const relative = relativeTo(directory, target)
   return `./${relative}${relative !== '' && target.endsWith('/') ? '/' : ''}`
 }

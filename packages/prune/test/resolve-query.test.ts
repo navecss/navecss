@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
+import { emptyInputs } from '../src/resolution-inputs.ts'
 import { createResolver, withoutQuery } from '../src/resolve.ts'
 import { installNext, runAndRead, scratchProjects } from './helpers/graph-fixture.ts'
 import { createProject } from './helpers/project.ts'
@@ -118,4 +119,33 @@ describe('withoutQuery', () => {
       })
     },
   )
+})
+
+describe('an import with a query or a fragment whose file is not there yet', () => {
+  const make = scratchProjects()
+
+  it.each([
+    { specifier: '../ui/card?raw', watched: ['ui:card'] },
+    { specifier: '../ui/card#part', watched: ['ui:card'] },
+    { specifier: '../ui/card.js?v=a/b#c', watched: ['ui:card'] },
+    { specifier: '../ui/a#b?raw', watched: ['ui:a#b', 'ui:a'] },
+    { specifier: '/ui/card?raw', watched: ['ui:card'] },
+    { specifier: '@/card?raw', watched: ['ui:card'] },
+    { specifier: '@/card#part', watched: ['ui:card'] },
+    { specifier: 'exact?raw', watched: ['ui:exact'] },
+  ])('$specifier has $watched watched', ({ specifier, watched }) => {
+    const project = make({
+      'tsconfig.json': JSON.stringify({
+        compilerOptions: { paths: { '@/*': ['./ui/*'], exact: ['./ui/exact'] } },
+      }),
+    })
+    const inputs = emptyInputs()
+    const resolver = createResolver(project.dir, ['production'], inputs)
+    resolver.resolve(path.join(project.dir, 'app/page.tsx'), specifier, false)
+    const noted = inputs.stems
+      .values()
+      .map(({ directory, stem }) => `${path.relative(project.dir, directory)}:${stem}`)
+      .toArray()
+    expect(noted).toEqual(expect.arrayContaining(watched))
+  })
 })

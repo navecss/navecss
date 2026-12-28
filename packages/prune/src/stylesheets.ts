@@ -83,8 +83,11 @@ function isFile(file: string): boolean {
  * stylesheet first, which is what a URL is in CSS, and then as a module, the way the bundlers'
  * CSS loaders read a bare specifier.
  */
-function createStylesheetResolver(dir: string): (importer: string, url: string) => string[] {
-  const configPaths = configPathsOf(resolverConfigs(dir))
+function createStylesheetResolver(
+  dir: string,
+  tsconfigPath: string | undefined,
+): (importer: string, url: string) => string[] {
+  const configPaths = configPathsOf(resolverConfigs(dir, tsconfigPath))
   const factories = CONDITION_SETS.map(
     (conditionNames) =>
       new ResolverFactory({
@@ -151,8 +154,12 @@ function textOf(file: string): string | undefined {
  * graph's unread stylesheets: what it imports is not known. `running` is the stylesheet the
  * plugin is running over: it is counted, and not read again.
  */
-export function readStylesheets(graph: Graph, dir: string, running: string | undefined): void {
-  const resolve = createStylesheetResolver(dir)
+export function readStylesheets(
+  graph: Graph,
+  project: { readonly dir: string; readonly tsconfigPath?: string },
+  running: string | undefined,
+): void {
+  const resolve = createStylesheetResolver(project.dir, project.tsconfigPath)
   const queue = [...graph.stylesheets].filter((file) => file !== running)
   if (running !== undefined) graph.stylesheets.add(running)
   while (queue.length > 0) {
