@@ -237,7 +237,7 @@ describe('a jsconfig.json webpack accepts and Turbopack does not', () => {
     ],
     [
       'values of every other kind beside the aliases',
-      "{ a: +1, b: -.5, c: 0xF, i: 2., j: 10.5E-3, d: Infinity, e: -NaN, f: null, g: true, h: 'x\\\ny', compilerOptions: { paths: { '@/*': ['./a/*'] } } }",
+      "{ a: +1, b: -.5, c: 0xF, i: 2., j: 10.5E-3, d: Infinity, e: -NaN, f: null, g: true, h: 'x\\\ny', k: 0, l: 0.5, m: 1e05, compilerOptions: { paths: { '@/*': ['./a/*'] } } }",
     ],
   ])('is read when it has %s', (_what, text) => {
     const project = appWith({ 'jsconfig.json': text }, ['a/card.js'])
@@ -288,6 +288,10 @@ describe('a config neither bundler can read', () => {
     ['holds a number with separators', '{ a: 1_000 }'],
     ['holds a binary number', '{ a: 0b10 }'],
     ['holds an octal number', '{ a: 0o10 }'],
+    ['holds a number that starts with a zero', '{ a: 08 }'],
+    ['holds an octal number written with a zero alone', '{ a: 010 }'],
+    ['holds a zero written twice', '{ a: 00 }'],
+    ['holds a negative number that starts with a zero', '{ a: -08.5 }'],
     ['holds a value in parentheses', '{ compilerOptions: ({}) }'],
     ['is in parentheses', '({})'],
     ['holds two values', '{} {}'],

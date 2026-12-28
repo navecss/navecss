@@ -32,9 +32,10 @@ function refused({ type }: Node): SyntaxError {
 }
 
 /**
- * A number as JSON5 writes it. JavaScript also has binary and octal ones, and `_` between digits.
+ * A number as JSON5 writes it. JavaScript also has binary and octal ones, `_` between digits, and
+ * whole parts that start with a zero, such as `08`, which the parser reports no error for.
  */
-const NUMBER = /^(?:0x[\da-f]+|(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/iu
+const NUMBER = /^(?:0x[\da-f]+|(?:(?:0|[1-9]\d*)(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?)$/iu
 
 /**
  * The value of a string, number, boolean or `null`. A regular expression, a big integer or a
