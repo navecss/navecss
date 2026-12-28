@@ -132,8 +132,9 @@ const UI = 'packages/ui'
  * The monorepo whose workspace package imports `@/card`: the app's own card uses `flex`, the
  * package's `grid`.
  */
-function appWithPackage(): NextApp {
+function appWithPackage(nextConfig?: string): NextApp {
   const app = tracked(createMonorepoApp())
+  if (nextConfig !== undefined) app.write({ 'next.config.mjs': nextConfig })
   writeIn(app.top, {
     [`${UI}/index.js`]: "export { look } from '@/card'\n",
     [`${UI}/src/card.js`]: cardUsing('grid'),
@@ -173,30 +174,44 @@ function installConfigPackage(app: NextApp, first: string, second: string): Conf
 }
 
 /**
- * A TypeScript app whose `tsconfig.json` extends the package `cfg`, with a card in `a/` that uses
- * `flex` and one in `b/` that uses `grid`. Next.js installs the React types when a TypeScript app
- * cannot see them, so they are linked.
+ * A `next.config` whose `typescript` key is `typescript`.
  */
-function appExtendingPackage(): NextApp {
-  const app = tracked(
-    createNextApp(
-      "import { withNave } from '@navecss/prune'\n\nexport default withNave({ typescript: { ignoreBuildErrors: true } })\n",
-    ),
-  )
-  app.delete('jsconfig.json')
-  app.delete('app/page.jsx')
-  app.write({
-    'tsconfig.json': JSON.stringify({ extends: 'cfg', include: ['app'] }),
-    'app/page.tsx': pageImporting('@/card'),
-    'a/card.js': cardUsing('flex'),
-    'b/card.js': cardUsing('grid'),
-  })
+const configWith = (typescript: object): string =>
+  `import { withNave } from '@navecss/prune'\n\nexport default withNave({ typescript: ${JSON.stringify(typescript)} })\n`
+
+const NAMED = 'tsconfig.build.json'
+
+/**
+ * Links the React types into the app: Next.js installs them when an app that has a TypeScript
+ * config cannot see them.
+ */
+function linkReactTypes(app: NextApp): void {
   mkdirSync(path.join(app.dir, 'node_modules/@types'), { recursive: true })
   symlinkSync(
     path.resolve(PACKAGE_ROOT, '../base-ui/node_modules/@types/react'),
     path.join(app.dir, 'node_modules/@types/react'),
     'dir',
   )
+}
+
+/**
+ * A TypeScript app whose `tsconfig.json`, or the config `named` that `typescript.tsconfigPath`
+ * gives in its place, extends the package `cfg`, with a card in `a/` that uses `flex` and one in
+ * `b/` that uses `grid`.
+ */
+function appExtendingPackage(named?: string): NextApp {
+  const app = tracked(
+    createNextApp(configWith({ ignoreBuildErrors: true, ...(named && { tsconfigPath: named }) })),
+  )
+  app.delete('jsconfig.json')
+  app.delete('app/page.jsx')
+  app.write({
+    [named ?? 'tsconfig.json']: JSON.stringify({ extends: 'cfg', include: ['app'] }),
+    'app/page.tsx': pageImporting('@/card'),
+    'a/card.js': cardUsing('flex'),
+    'b/card.js': cardUsing('grid'),
+  })
+  linkReactTypes(app)
   return app
 }
 
@@ -218,6 +233,35 @@ describe.skipIf(SKIP_REASON !== undefined)(
         const { page, css } = await build(app, cell)
         expect(page).toEqual([atom])
         expect(css).toContain(atom)
+      },
+      TIMEOUT,
+    )
+
+    it.each([TURBOPACK, WEBPACK])(
+      '$name: a workspace package follows the config next.config names, and not its own',
+      async (cell) => {
+        const app = appWithPackage(configWith({ ignoreBuildErrors: true, tsconfigPath: NAMED }))
+        writeIn(app.top, { [`${UI}/jsconfig.json`]: aliasTo('./src/*') })
+        linkReactTypes(app)
+        app.write({
+          [NAMED]: JSON.stringify({
+            extends: './base.json',
+            compilerOptions: { allowJs: true },
+            include: ['app'],
+          }),
+          'base.json': aliasTo('./*'),
+        })
+        expect(await build(app, cell)).toEqual(FIRST)
+      },
+      TIMEOUT,
+    )
+
+    it(
+      'webpack: a workspace package follows the jsconfig.json when the config next.config names is not there',
+      async () => {
+        const app = appWithPackage(configWith({ tsconfigPath: NAMED }))
+        writeIn(app.top, { [`${UI}/jsconfig.json`]: aliasTo('./src/*') })
+        expect(await build(app, WEBPACK)).toEqual(FIRST)
       },
       TIMEOUT,
     )
@@ -249,14 +293,34 @@ describe.skipIf(SKIP_REASON !== undefined)(
     )
 
     it.each([
-      ['turbopack', 'follows', TURBOPACK, 'grid'],
-      ['webpack', 'does not follow', WEBPACK, 'block'],
-    ] as const)(
-      '%s: a jsconfig.json %s what it extends',
-      async (_name, _follows, cell, atom) => {
-        const app = tracked(createNextApp())
+      { cell: TURBOPACK, follows: 'follows', sets: 'sets no tsconfigPath', atom: 'grid' },
+      { cell: WEBPACK, follows: 'does not follow', sets: 'sets no tsconfigPath', atom: 'block' },
+      {
+        cell: TURBOPACK,
+        follows: 'follows',
+        sets: 'names it',
+        named: 'jsconfig.json',
+        atom: 'grid',
+      },
+      { cell: WEBPACK, follows: 'follows', sets: 'names it', named: 'jsconfig.json', atom: 'grid' },
+      {
+        cell: WEBPACK,
+        follows: 'does not follow',
+        sets: 'names no file',
+        named: NAMED,
+        atom: 'block',
+      },
+    ])(
+      '$cell.name: a jsconfig.json $follows what it extends when next.config $sets',
+      async ({ cell, named, atom }) => {
+        const app = tracked(
+          createNextApp(
+            configWith({ ignoreBuildErrors: true, ...(named && { tsconfigPath: named }) }),
+          ),
+        )
+        linkReactTypes(app)
         app.write({
-          'jsconfig.json': JSON.stringify({ extends: './base.json' }),
+          'jsconfig.json': JSON.stringify({ extends: './base.json', include: ['app'] }),
           'base.json': JSON.stringify({ compilerOptions: { paths: { kit: ['./src/kit'] } } }),
           'app/page.jsx': pageImporting('kit'),
           'src/kit.js': cardUsing('grid'),
@@ -264,7 +328,8 @@ describe.skipIf(SKIP_REASON !== undefined)(
         })
         const { page, css } = await build(app, cell)
         expect(page).toEqual([atom])
-        expect(css).toContain(atom)
+        // Without a tsconfigPath the two bundlers differ, and the CSS holds the atoms of both.
+        expect(css).toEqual(named === undefined ? ['grid', 'block'] : [atom])
       },
       TIMEOUT,
     )
@@ -275,10 +340,13 @@ describe.skipIf(SKIP_REASON !== undefined)(
   `a package the config extends${SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`}`,
   { retry: RETRY_ON_NEXT_CRASH },
   () => {
-    it(
-      'turbopack: next dev serves the rule the page needs once the package is upgraded',
-      async () => {
-        const app = appExtendingPackage()
+    it.each([
+      ['tsconfig.json', undefined],
+      ['the config next.config names', NAMED],
+    ])(
+      'turbopack: next dev serves the rule the page needs once the package %s extends is upgraded',
+      async (_which, named) => {
+        const app = appExtendingPackage(named)
         const { upgrade } = installConfigPackage(app, 'a', 'b')
         const server = await app.dev(TURBOPACK.flags)
         await untilServed(server, 'flex')
@@ -331,16 +399,21 @@ describe.skipIf(SKIP_REASON !== undefined)(
       TIMEOUT,
     )
 
-    it(
-      'turbopack: a build after an upgrade that moves the aliases ships the new component and its rule',
-      async () => {
-        const app = appExtendingPackage()
+    it.each([
+      [TURBOPACK.name, 'tsconfig.json', TURBOPACK, undefined],
+      [WEBPACK.name, 'tsconfig.json', WEBPACK, undefined],
+      [TURBOPACK.name, 'the config next.config names', TURBOPACK, NAMED],
+      [WEBPACK.name, 'the config next.config names', WEBPACK, NAMED],
+    ])(
+      '%s: a build after an upgrade that moves the aliases of %s ships the new component and its rule',
+      async (_name, _which, cell, named) => {
+        const app = appExtendingPackage(named)
         const { upgrade } = installConfigPackage(app, 'a', 'b')
-        expect(await build(app, TURBOPACK)).toEqual(FIRST)
+        expect(await build(app, cell)).toEqual(FIRST)
 
         upgrade()
 
-        expect(await build(app, TURBOPACK)).toEqual(SECOND)
+        expect(await build(app, cell)).toEqual(SECOND)
       },
       TIMEOUT,
     )

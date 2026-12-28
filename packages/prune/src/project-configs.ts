@@ -86,6 +86,13 @@ function noteConfigs(inputs: ResolutionInputs, configs: readonly ConfigFile[]): 
 }
 
 /**
+ * Webpack's reading of the app's `jsconfig.json`: the file by itself, or nothing without one.
+ */
+function withoutExtends(config: ConfigFile | undefined): ConfigFile[] {
+  return config === undefined ? [] : [{ ...config, extended: [] }]
+}
+
+/**
  * The same configs for every file, `unreadable` when a bundler cannot read them.
  */
 function sharedConfigs(configs: readonly ConfigFile[]): ProjectConfigs {
@@ -102,8 +109,7 @@ function nearestConfigs(
   inputs: ResolutionInputs,
 ): ProjectConfigs {
   const main = projectConfig(configs)
-  // Webpack's reading of the `jsconfig.json`: the file by itself.
-  const alone = main === undefined ? [] : [{ ...main, extended: [] }]
+  const alone = withoutExtends(main)
   const chains = main !== undefined && main.extended.length > 0 ? [configs, alone] : [configs]
   const own = settingsOf(chains)
   const known = new Map(main === undefined ? [] : [[dir, own]])
@@ -130,7 +136,8 @@ function nearestConfigs(
 
 /**
  * Reads the configs of the project. The files they are read from, the places a nearer one would be
- * and how each package they extend was found are noted in `inputs`.
+ * and how each package they extend was found are noted in `inputs`. When `next.config` names a
+ * config that is not there, Turbopack stops, so only webpack's reading is left.
  */
 export function readProjectConfigs(
   { dir, tsconfigPath }: ProjectPlace,
@@ -140,5 +147,6 @@ export function readProjectConfigs(
   noteConfigs(inputs, configs)
   const main = projectConfig(configs)
   if (main?.file === path.join(dir, tsconfigPath ?? TSCONFIG)) return sharedConfigs(configs)
+  if (tsconfigPath !== undefined) return sharedConfigs(withoutExtends(main))
   return nearestConfigs(dir, configs, inputs)
 }

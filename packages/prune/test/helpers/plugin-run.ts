@@ -41,6 +41,10 @@ export interface PipelineOptions {
    */
   readonly phase?: string
   /**
+   * The `typescript.tsconfigPath` of `next.config`; absent when it sets none.
+   */
+  readonly tsconfigPath?: string
+  /**
    * The options object listed on the PostCSS entry.
    */
   readonly entryOptions?: object
@@ -81,6 +85,7 @@ function handoffFor(project: Project, run: PipelineOptions): Handoff {
     distDir: run.distDir ?? '.next',
     root: run.root ?? project.dir,
     ...(run.phase !== undefined && { phase: run.phase }),
+    ...(run.tsconfigPath !== undefined && { tsconfigPath: run.tsconfigPath }),
     ...(run.isBundlerDir === true && { isBundlerDir: true }),
   }
 }

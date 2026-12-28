@@ -12,6 +12,10 @@ The plugin reads both, so CSS that one of them needs is no longer missing with n
 - on webpack, when your `jsconfig.json` extends another config. webpack does not follow `extends`
   there.
 
+When `next.config` sets `typescript.tsconfigPath`, the config it names counts as the
+`tsconfig.json`, and every file follows it. If that config is not there, Turbopack stops and webpack
+reads your `jsconfig.json` alone, so the plugin does too.
+
 A build that was right no longer stops in these cases:
 
 - on webpack, a `jsconfig.json` with keys without quotes or another JSON5 form, or one that extends
