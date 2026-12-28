@@ -212,6 +212,13 @@ describe('an app whose next.config names a config that is not there', () => {
     expect([...inputs.configManifests, ...inputs.links]).toEqual([])
   })
 
+  it('has the path not recorded when it is a directory', () => {
+    const project = appWith({ 'jsconfig.json': aliasTo('./a/*'), 'config/base.json': '{}' })
+    const inputs = emptyInputs()
+    createResolver(project.dir, ['production'], inputs, 'config')
+    expect(relativeTo(project, inputs.files)).not.toContain('config')
+  })
+
   it('has no problem with an extends of its jsconfig.json that names no file', () => {
     const project = appWith({ 'jsconfig.json': extending('./gone.json') })
     expect(problemsOf(project)).toEqual([])

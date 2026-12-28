@@ -7,6 +7,8 @@
 import { parseSync } from 'oxc-parser'
 
 interface Node {
+  readonly end: number
+  readonly start: number
   readonly type: string
 }
 
@@ -58,10 +60,10 @@ function literalOf(node: Node): unknown {
 }
 
 /**
- * The number a name stands for.
+ * The number a name stands for. The name is taken as written, since JSON5 has no escapes there.
  */
-function namedNumberOf(node: Node): number {
-  const value = NAMED_NUMBERS.get((node as Node & { readonly name: string }).name)
+function namedNumberOf(node: Node, source: string): number {
+  const value = NAMED_NUMBERS.get(source.slice(node.start, node.end))
   if (value === undefined) throw refused(node)
   return value
 }
@@ -69,54 +71,62 @@ function namedNumberOf(node: Node): number {
 /**
  * The value of a number with a sign.
  */
-function signedOf(node: Node): number {
+function signedOf(node: Node, source: string): number {
   const { operator, argument } = node as Node & {
     readonly argument: Node
     readonly operator: string
   }
-  const value = argument.type === 'UnaryExpression' ? undefined : valueOf(argument)
+  const value = argument.type === 'UnaryExpression' ? undefined : valueOf(argument, source)
   if (typeof value !== 'number' || !['+', '-'].includes(operator)) throw refused(node)
   return operator === '-' ? -value : value
 }
 
 /**
+ * The key an object's member is given by a name without quotes. JSON5 has the escape `\u0061` in
+ * one, and not `\u{61}`.
+ */
+function nameOf(key: Node, source: string): string {
+  if (source.slice(key.start, key.end).includes('u{')) throw refused(key)
+  return (key as Node & { readonly name: string }).name
+}
+
+/**
  * The key and value of one member of an object.
  */
-function memberOf(node: Node): [string, unknown] {
+function memberOf(node: Node, source: string): [string, unknown] {
   const { computed, key, kind, method, shorthand, value } = node as Property
   if (computed || method || shorthand || kind !== 'init' || node.type !== 'Property') {
     throw refused(node)
   }
-  const name =
-    key.type === 'Identifier' ? (key as Node & { readonly name: string }).name : literalOf(key)
+  const name = key.type === 'Identifier' ? nameOf(key, source) : literalOf(key)
   if (typeof name !== 'string') throw refused(key)
-  return [name, valueOf(value)]
+  return [name, valueOf(value, source)]
 }
 
 /**
- * The value a node writes.
+ * The value a node of the parsed `source` writes.
  */
-function valueOf(node: Node): unknown {
+function valueOf(node: Node, source: string): unknown {
   switch (node.type) {
     case 'ArrayExpression': {
       const { elements } = node as Node & { readonly elements: readonly (Node | null)[] }
       return elements.map((element) => {
         if (element === null) throw refused(node)
-        return valueOf(element)
+        return valueOf(element, source)
       })
     }
     case 'Identifier': {
-      return namedNumberOf(node)
+      return namedNumberOf(node, source)
     }
     case 'Literal': {
       return literalOf(node)
     }
     case 'ObjectExpression': {
       const { properties } = node as Node & { readonly properties: readonly Node[] }
-      return Object.fromEntries(properties.map((property) => memberOf(property)))
+      return Object.fromEntries(properties.map((property) => memberOf(property, source)))
     }
     case 'UnaryExpression': {
-      return signedOf(node)
+      return signedOf(node, source)
     }
     default: {
       throw refused(node)
@@ -129,7 +139,8 @@ function valueOf(node: Node): unknown {
  */
 export function parseJson5(text: string): unknown {
   // The line break ends a comment on the last line.
-  const { errors, program } = parseSync('value.js', `(${text}\n)`, {
+  const source = `(${text}\n)`
+  const { errors, program } = parseSync('value.js', source, {
     lang: 'js',
     preserveParens: true,
     sourceType: 'module',
@@ -141,7 +152,7 @@ export function parseJson5(text: string): unknown {
   const { expression: whole } = statement as Node & { readonly expression: Node }
   try {
     // The parentheses put around the text; any others are not JSON5.
-    return valueOf((whole as Node & { readonly expression: Node }).expression)
+    return valueOf((whole as Node & { readonly expression: Node }).expression, source)
   } catch {
     return undefined
   }

@@ -279,6 +279,10 @@ describe('a jsconfig.json webpack accepts and Turbopack does not', () => {
       "{ a: +1, b: -.5, c: 0xF, i: 2., j: 10.5E-3, d: Infinity, e: -NaN, f: null, g: true, h: 'x\\\ny', k: 0, l: 0.5, m: 1e05, compilerOptions: { paths: { '@/*': ['./a/*'] } } }",
     ],
     [
+      'an escape in a name that JSON5 has too',
+      String.raw`{ \u0061: 1, compilerOptions: { p\u0061ths: { '@/*': ['./a/*'] } } }`,
+    ],
+    [
       'escapes in strings that JSON5 has too',
       String.raw`{ a: '\\1', b: '\0', c: '\\u{41}', d: '\x41\u0041\q', compilerOptions: { paths: { '@/*': ['./a/*'] } } }`,
     ],
@@ -341,6 +345,10 @@ describe('a config neither bundler can read', () => {
     [String.raw`holds the escape \u{41}`, String.raw`{ a: '\u{41}' }`],
     ['holds one of these after an escaped backslash', String.raw`{ a: '\\\1' }`],
     ['holds one of these in a key', String.raw`{ '\1': 1 }`],
+    ['holds a braced escape in a name', String.raw`{ \u{61}: 1 }`],
+    ['holds a braced escape later in a name', String.raw`{ a\u{62}: 1 }`],
+    ['holds a braced escape in the name of a number', String.raw`{ a: \u{49}nfinity }`],
+    ['holds an escape in the name of a number', String.raw`{ a: -\u0049nfinity }`],
     ['holds a name for a value', '{ a: foo }'],
     ['holds a number with two signs', '{ a: - -1 }'],
     ['holds an operator other than a sign', '{ a: !1 }'],
