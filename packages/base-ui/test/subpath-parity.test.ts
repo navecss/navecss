@@ -8,13 +8,12 @@ import { LATER_SUBPATH_NAMES, SUBPATHS } from './support/subpaths.ts'
 /**
  * The Base UI subpaths this package does not wrap. Each is a decision: a subpath Base UI adds
  * is either wrapped (it joins `SUBPATHS`) or listed here, so a new one is never missed silently.
- * `otp-field` came in Base UI 1.4; `listbox` came in 1.10, as a preview.
+ * `otp-field` came in Base UI 1.4.
  */
 const NOT_WRAPPED: ReadonlySet<string> = new Set([
   'csp-provider',
   'direction-provider',
   'drawer',
-  'listbox',
   'merge-props',
   'otp-field',
   'types',

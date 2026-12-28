@@ -49,9 +49,10 @@ export interface FixedSentence {
 /**
 The sentences the README carries as written, markdown source and no trailing newline: those of the
 first release, the one on focus inside the filtering parts of the Menu and the Select, the two
-paragraphs on lengths that follow the root font size, and the two on naming the Password Field's
-toggle. The reduced-motion sentence is not among them: the combined package's README carries the one
-that lists its own transitions too (`w9-sentences.ts`).
+paragraphs on lengths that follow the root font size, the two on naming the Password Field's toggle,
+and the Listbox's on what shows its selection and on `Field` and forms. The reduced-motion sentence
+is not among them: the combined package's README carries the one that lists its own transitions too
+(`w9-sentences.ts`).
  */
 export const FIXED_SENTENCES: readonly FixedSentence[] = [
   {
@@ -101,6 +102,18 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     name: 'password toggle name',
     prefix: '4bd6e48526448862',
     text: "The toggle is as wide as an icon, so give it an icon and put its name in `aria-label`, in the user's language. Base UI marks the toggle as pressed while the password shows, so keep the same name in both states.",
+  },
+  {
+    bytes: 126,
+    name: 'listbox selection mark',
+    prefix: 'ef81e84124a9f32e',
+    text: 'Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection.',
+  },
+  {
+    bytes: 373,
+    name: 'listbox and Field',
+    prefix: 'e1d299bbbc147687',
+    text: "Base UI's Listbox does not work with `Field`, and a form does not send its value. Inside a `Field.Root`, the field's label does not name the list, and the field's disabled and invalid states do not reach it. Name the list with `Listbox.Label`, or with `aria-label` on `Listbox.List`, and disable it with `disabled` on `Listbox.Root`. For a choice in a form, use the Select.",
   },
 ]
 

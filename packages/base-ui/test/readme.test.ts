@@ -352,9 +352,17 @@ describe('AC-base-ui-overlay-completion-39: the README carries each listed item,
     expect(hasProseSentenceWith([/`@navecss\/base-ui` itself does not export it/])).toBe(true)
   })
 
+  it('names the Listbox, the Base UI version it needs, and what shows its selection', () => {
+    expect(prose).toContain('`@navecss/base-ui/listbox`')
+    expect(hasProseSentenceWith([/`ListboxPreview`/, /`@base-ui\/react` 1\.10 or later/])).toBe(
+      true,
+    )
+    expect(hasProseSentenceWith([/`Listbox\.ItemIndicator` in every item/])).toBe(true)
+  })
+
   it('says what an older or a later Base UI does to the Password Field import, and how to hold Base UI back', () => {
     // How many components need a later Base UI than the peer range's floor: one line to change.
-    expect(hasProseSentenceWith([/^One component needs a later Base UI/, /1\.10/])).toBe(true)
+    expect(hasProseSentenceWith([/^Two components need a later Base UI/, /1\.10/])).toBe(true)
     for (const facts of [
       [/older Base UI/, /`@navecss\/base-ui\/password-field`/, /fails when your app is bundled/],
       [/type check alone/, /`skipLibCheck`/, /`any`/],

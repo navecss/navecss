@@ -85,16 +85,16 @@ const loadFloor = (subpath: string): Promise<Record<string, unknown>> =>
 const EARLIER_SUBPATHS: readonly string[] = [...FIRST_RELEASE_SUBPATHS, ...COMPLETION_SUBPATHS]
 
 describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-completion-01 and AC-base-ui-bridge-01 for the combined package): the export map mirrors Base UI, and each subpath exports what Base UI does', () => {
-  it('has exactly the package root, the stylesheet, the manifest, the 23 first-release subpaths, the six, the seven and the one newer than the floor', () => {
+  it('has exactly the package root, the stylesheet, the manifest, the 23 first-release subpaths, the six, the seven and the two newer than the floor', () => {
     expect(FIRST_RELEASE_SUBPATHS).toHaveLength(23)
     expect(COMPLETION_SUBPATHS).toHaveLength(6)
     expect(FEEDBACK_SUBPATHS).toHaveLength(7)
-    // 36 component subpaths at the floor, one newer, plus `.`, `./styles.css` and
-    // `./package.json`: 40 in all.
+    // 36 component subpaths at the floor, two newer, plus `.`, `./styles.css` and
+    // `./package.json`: 41 in all.
     expect(EARLIER_SUBPATHS.length + FEEDBACK_SUBPATHS.length).toBe(36)
     const keys = Object.keys(manifest().exports)
-    expect(LATER_SUBPATH_NAMES).toEqual(['password-field'])
-    expect(keys).toHaveLength(40)
+    expect(LATER_SUBPATH_NAMES).toEqual(['listbox', 'password-field'])
+    expect(keys).toHaveLength(41)
     expect(keys.toSorted(byCodeUnit)).toEqual(
       [
         '.',
@@ -114,6 +114,7 @@ describe('AC-base-ui-feedback-navigation-01 (supersedes AC-base-ui-overlay-compl
         './progress',
         './avatar',
         './separator',
+        './listbox',
         './password-field',
       ].toSorted(byCodeUnit),
     )

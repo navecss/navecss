@@ -26,6 +26,7 @@ import { Combobox } from '../../dist/combobox/index.js'
 import { Dialog } from '../../dist/dialog/index.js'
 import { Field } from '../../dist/field/index.js'
 import { Input } from '../../dist/input/index.js'
+import { ListboxPreview as Listbox } from '../../dist/listbox/index.js'
 import { Menu } from '../../dist/menu/index.js'
 import { Menubar } from '../../dist/menubar/index.js'
 import { NumberField } from '../../dist/number-field/index.js'
@@ -284,6 +285,20 @@ const rows: readonly Row[] = [
       ),
     ),
   ),
+  {
+    part: 'ListboxPreview.Item',
+    scene: () =>
+      h(
+        Listbox.Root,
+        {},
+        h(
+          Listbox.List,
+          { 'aria-label': 'Fruit' },
+          h(Listbox.Item, { ...subject, value: 'apple' }, 'Apple'),
+        ),
+      ),
+    state: 'default',
+  },
   {
     part: 'Menu.Item',
     scene: () => openMenu(h(Menu.Item, { ...subject }, 'Item')),
