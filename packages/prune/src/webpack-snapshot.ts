@@ -16,16 +16,17 @@
  * can hold a stale one that webpack never builds. With a `next.config.ts` webpack does not notice
  * that this package was upgraded, so it would keep using that cache.
  *
- * A digest of what decides where an import goes in the project's `tsconfig.json` or `jsconfig.json`
- * and the configs it extends, added to the same version when one of them sets `paths` or `baseUrl`
- * or cannot be parsed: those two as written, which files extend which, and the text of a config
- * that cannot be parsed. Webpack does not know that config, so after an edit to `paths` or
- * `baseUrl` a saved cache still holds the components the old aliases led to. This package reads the
- * config as it is now, so the page would show one component and the stylesheet hold the rules of
- * another. An edit to `extends` drops the cache even when no import moves; one to a setting such as
- * `strict`, in a config that parses, leaves the digest as it was, and the cache in use. Webpack
- * takes the version once, when it starts, so what a running `next dev` resolves after an edit is
- * saved under the digest from before it, and can come back when the edit is undone.
+ * A digest of what decides where an import goes in the project's `tsconfig.json` (or the file
+ * `typescript.tsconfigPath` names in its place) or `jsconfig.json` and the configs it extends,
+ * added to the same version when one of them sets `paths` or `baseUrl` or cannot be parsed: those
+ * two as written, which files extend which, and the text of a config that cannot be parsed. Webpack
+ * does not know that config, so after an edit to `paths` or `baseUrl` a saved cache still holds the
+ * components the old aliases led to. This package reads the config as it is now, so the page would
+ * show one component and the stylesheet hold the rules of another. An edit to `extends` drops the
+ * cache even when no import moves; one to a setting such as `strict`, in a config that parses,
+ * leaves the digest as it was, and the cache in use. Webpack takes the version once, when it
+ * starts, so what a running `next dev` resolves after an edit is saved under the digest from before
+ * it, and can come back when the edit is undone.
  *
  * All three can only make webpack do more work: none makes it skip any, and none changes what
  * another module or loader reads.
@@ -210,13 +211,22 @@ function digestOfImportSettings(configs: readonly ConfigFile[]): string[] {
 }
 
 /**
+ * The project a `webpack` function is called for: its directory, and the config `next.config`
+ * names in place of `tsconfig.json`, if any.
+ */
+interface ProjectConfig {
+  readonly dir: string
+  readonly tsconfigPath: string | undefined
+}
+
+/**
  * The digest for the project in `dir`. When its config cannot be read, such as a symbolic link to
  * itself, a fixed marker stands in, so the cache saved by that build is never the one of a project
  * that sets neither option. The PostCSS plugin stops the build and says why.
  */
-function importPathsDigest(dir: string): string[] {
+function importPathsDigest({ dir, tsconfigPath }: ProjectConfig): string[] {
   try {
-    return digestOfImportSettings(resolverConfigs(dir))
+    return digestOfImportSettings(resolverConfigs(dir, tsconfigPath))
   } catch {
     return ['config not read']
   }
@@ -228,10 +238,10 @@ function importPathsDigest(dir: string): string[] {
  * and the one saved before an edit to those settings. The `cache` object is replaced, not written
  * into, so a frozen one is no problem. Any other `cache` is left as it is.
  */
-function versionSavedCache(config: WebpackConfig, dir: string): void {
+function versionSavedCache(config: WebpackConfig, project: ProjectConfig): void {
   const { cache } = config
   if (!isFilesystemCache(cache)) return
-  const version = [cache.version ?? '', packageId(), ...importPathsDigest(dir)].join('|')
+  const version = [cache.version ?? '', packageId(), ...importPathsDigest(project)].join('|')
   config.cache = { ...cache, version }
 }
 
@@ -241,11 +251,16 @@ function versionSavedCache(config: WebpackConfig, dir: string): void {
  * returned, whichever object that is. Anything that is not a config is left for Next.js to report.
  * @param config What the `webpack` function returned.
  * @param webpack The `webpack` Next.js passed to it.
- * @param dir The project directory Next.js passed to it.
+ * @param project The project directory Next.js passed to it, and the config that `next.config`
+ * names in place of `tsconfig.json`, if any.
  */
-export function guardAgainstStaleStylesheet(config: unknown, webpack: Webpack, dir: string): void {
+export function guardAgainstStaleStylesheet(
+  config: unknown,
+  webpack: Webpack,
+  project: ProjectConfig,
+): void {
   if (typeof config !== 'object' || config === null) return
   const target = config as WebpackConfig
-  target.plugins = [...(target.plugins ?? []), lostSnapshotPlugin(webpack, dir)]
-  versionSavedCache(target, dir)
+  target.plugins = [...(target.plugins ?? []), lostSnapshotPlugin(webpack, project.dir)]
+  versionSavedCache(target, project)
 }
