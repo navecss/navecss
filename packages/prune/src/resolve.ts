@@ -26,15 +26,16 @@ import { isDependencyPath, isRelativeSpecifier, relativeTo } from './source-file
  * three extensions, so a file with one of them comes after every other.
  *
  * An app can set its own list (`turbopack.resolveExtensions`, or webpack's `resolve.extensions`),
- * which this package does not read, so the order in `TYPESCRIPT_FIRST_EXTENSIONS` is tried too and
- * both files are read.
+ * which this package does not read, so the order in `TYPESCRIPT_FIRST_EXTENSIONS` is tried too, and
+ * where the two orders pick different files both are read. A list that puts first a file neither
+ * picks, such as `.jsx` ahead of `.js`, is not followed.
  */
 const EXTENSIONS = ['.tsx', '.ts', '.js', '.jsx', '.mjs', '.json', '.mts', '.cts', '.cjs']
 
 /**
  * A second order for a specifier written without an extension, with TypeScript files ahead of
  * JavaScript ones. It is tried as well as `EXTENSIONS`, since an app's own list of extensions can
- * have a bundler take the file that the default list does not.
+ * have a bundler take a file that the default list does not, and this order picks some of those.
  */
 const TYPESCRIPT_FIRST_EXTENSIONS = [
   '.ts',
@@ -50,8 +51,8 @@ const TYPESCRIPT_FIRST_EXTENSIONS = [
 
 /**
  * The files `experimental.extensionAlias` can have webpack take for a JavaScript extension.
- * Without it, both bundlers take the file as written, so each specifier is resolved with and
- * without it, and with each order of extensions.
+ * Without it, both bundlers take the file as written, so each specifier is resolved both without
+ * it, in the order of `EXTENSIONS`, and with it, in the order of `TYPESCRIPT_FIRST_EXTENSIONS`.
  */
 const EXTENSION_ALIAS = {
   '.cjs': ['.cts', '.cjs'],

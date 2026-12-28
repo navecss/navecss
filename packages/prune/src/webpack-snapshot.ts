@@ -17,15 +17,16 @@
  * that this package was upgraded, so it would keep using that cache.
  *
  * A digest of what decides where an import goes in the project's `tsconfig.json` (or the file
- * `typescript.tsconfigPath` names in its place) or `jsconfig.json` and the configs it extends, added to the same version when one of them sets `paths` or `baseUrl`
- * or cannot be parsed: those two as written, which files extend which, and the text of a config
- * that cannot be parsed. Webpack does not know that config, so after an edit to `paths` or
- * `baseUrl` a saved cache still holds the components the old aliases led to. This package reads the
- * config as it is now, so the page would show one component and the stylesheet hold the rules of
- * another. An edit to `extends` drops the cache even when no import moves; one to a setting such as
- * `strict`, in a config that parses, leaves the digest as it was, and the cache in use. Webpack
- * takes the version once, when it starts, so what a running `next dev` resolves after an edit is
- * saved under the digest from before it, and can come back when the edit is undone.
+ * `typescript.tsconfigPath` names in its place) or `jsconfig.json` and the configs it extends,
+ * added to the same version when one of them sets `paths` or `baseUrl` or cannot be parsed: those
+ * two as written, which files extend which, and the text of a config that cannot be parsed. Webpack
+ * does not know that config, so after an edit to `paths` or `baseUrl` a saved cache still holds the
+ * components the old aliases led to. This package reads the config as it is now, so the page would
+ * show one component and the stylesheet hold the rules of another. An edit to `extends` drops the
+ * cache even when no import moves; one to a setting such as `strict`, in a config that parses,
+ * leaves the digest as it was, and the cache in use. Webpack takes the version once, when it
+ * starts, so what a running `next dev` resolves after an edit is saved under the digest from before
+ * it, and can come back when the edit is undone.
  *
  * All three can only make webpack do more work: none makes it skip any, and none changes what
  * another module or loader reads.

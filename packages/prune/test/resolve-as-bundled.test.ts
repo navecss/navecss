@@ -1,7 +1,7 @@
 /**
- * The file an import names when both of Next.js's bundlers agree on it: which extension is tried
- * first, what a specifier written with an extension names, and where an absolute one starts. Each
- * row was measured on `next build`, with Turbopack and with webpack, on Next.js 16.5.1.
+ * The files the plugin reads for an import: which extension is tried first, what a specifier written
+ * with an extension names, and where an absolute one starts. The rules come from `next build` on
+ * Next.js 16.5.1, with Turbopack and with webpack: where the two agree on a file, it is read.
  */
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -30,6 +30,8 @@ function filesOf(project: Project, specifier: string, from = 'app/page.tsx'): st
 }
 
 describe('a specifier with no extension', () => {
+  // Where the bundlers disagree (`.js` beside `.ts`, `.tsx` or `.jsx`; `.mjs` beside those), these
+  // rows hold what the plugin reads, not what both take.
   it.each([
     { taken: 'tsx', beside: ['js', 'jsx', 'mjs', 'mts', 'cts', 'cjs', 'json'] },
     { taken: 'ts', beside: ['js', 'jsx', 'mts', 'cts', 'cjs', 'json'] },
@@ -44,8 +46,8 @@ describe('a specifier with no extension', () => {
     }
   })
 
-  // A bundler's list of extensions can be changed, so the file the default list does not take is
-  // read too: these are the pairs where the order TypeScript files come first in picks another one.
+  // A bundler's list of extensions can be changed. In these pairs the order with TypeScript files
+  // first picks another file than the default one, so both are read.
   it.each([
     { first: 'tsx', second: 'ts' },
     { first: 'js', second: 'mts' },

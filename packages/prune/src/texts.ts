@@ -37,7 +37,7 @@ export const DEV_FIXED_LINE = 'Nave: the problems listed earlier are fixed.'
  * The alias line of the remedy block, printed once when an import cannot be resolved.
  */
 export const ALIAS_REMEDY =
-  "If Next.js resolves an import above through an alias set in next.config (turbopack.resolveAlias or webpack's resolve.alias), set the same alias in compilerOptions.paths in tsconfig.json or jsconfig.json. If next.config sets typescript.tsconfigPath, put the alias in the file that option names instead."
+  "If Next.js resolves an import above through an alias set in next.config (turbopack.resolveAlias or webpack's resolve.alias), set the same alias in compilerOptions.paths in tsconfig.json or jsconfig.json. If next.config sets typescript.tsconfigPath to a path, put the alias in the file that option names instead."
 
 /**
  * Where the report's reader learns to ship every atom, the end of the line for a listed package's
