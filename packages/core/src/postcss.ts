@@ -1,13 +1,15 @@
 /**
- * Nave PostCSS plugin — resolves @nave directives.
+ * Nave PostCSS plugin: resolves @nave directives, and writes Nave's `@layer` order statement into
+ * a stylesheet that registers one of Nave's layers.
  *
  * A thin adapter over the host-free directive core (`src/directive/`):
  * `plan()` decides what a directive expands to and where it goes, this
  * file only wires the PostCSS plugin lifecycle to `handleAtRule()`
  * (`postcss-at-rule.ts`), which walks the AST to answer `plan()`'s three
- * facts and splices its result back in as PostCSS nodes. Setup, options and
- * observable behaviour are unchanged except where this package's CHANGELOG
- * says so.
+ * facts and splices its result back in as PostCSS nodes. The order statement
+ * is `postcss-layer-order.ts`'s, and goes in first, before `extend` loads and
+ * before any directive expands. Setup, options and observable behaviour are
+ * unchanged except where this package's CHANGELOG says so.
  *
  * Setup:
  *   import { navePlugin } from '@navecss/core/postcss'
@@ -53,6 +55,7 @@ import type { ExtendMap } from './directive/resolve.ts'
 
 import { applyExtendModule, resolveExtendSpecifier } from './postcss-extend-module.ts'
 import { createFold, foldError } from './postcss-fold.ts'
+import { writeLayerOrder } from './postcss-layer-order.ts'
 import { expandLeftovers, handleDirective } from './postcss-rule.ts'
 import { snapshotExtendMap } from './snapshot-extend-atoms.ts'
 import { validateExtendAtoms } from './validate-extend-atoms.ts'
@@ -127,8 +130,9 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
       let extend: ExtendMap = staticExtend
 
       return {
-        Once() {
+        Once(root, { AtRule }) {
           fold.entries.length = 0
+          writeLayerOrder(root, AtRule)
           if (extendFile === undefined) return
           // Pushed before the load, unconditionally, so a host's dependency
           // graph sees the module whether or not this stylesheet errors.

@@ -13,7 +13,7 @@ import type { PathAlias } from './path-aliases.ts'
 
 import { packageNameOfSpecifier } from './packages.ts'
 import { aliasCandidates } from './path-aliases.ts'
-import { isDependencyPath } from './source-files.ts'
+import { isDependencyPath, isPathSpecifier, isRelativeSpecifier } from './source-files.ts'
 
 const MODULE_EXTENSIONS = new Set([
   '.cjs',
@@ -219,12 +219,14 @@ export function noteResolution(
   const { importer, specifier, resolved, aliases } = input
   const importerDirectory = path.dirname(importer)
   noteManifestOf(inputs, importerDirectory)
-  const isRelative = specifier.startsWith('.') || path.isAbsolute(specifier)
-  if (isRelative) {
+  if (isPathSpecifier(specifier)) {
     noteRelative(inputs, importerDirectory, specifier)
-  } else if (!isBuiltin(specifier)) {
-    if (!specifier.startsWith('#')) noteLinks(inputs, importerDirectory, specifier)
-    if (!isDependencyPath(importerDirectory)) noteAliasTargets(inputs, aliases, specifier)
+  } else if (!isBuiltin(specifier) && !specifier.startsWith('#')) {
+    noteLinks(inputs, importerDirectory, specifier)
+  }
+  const isAliasable = !isRelativeSpecifier(specifier) && !isBuiltin(specifier)
+  if (isAliasable && !isDependencyPath(importerDirectory)) {
+    noteAliasTargets(inputs, aliases, specifier)
   }
   for (const file of resolved) {
     noteManifestOf(inputs, path.dirname(file))

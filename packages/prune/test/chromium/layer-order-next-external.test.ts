@@ -30,10 +30,11 @@ import {
 import { textsOf } from '../helpers/layer-order-next-apps-readers.ts'
 import { checkLines, linkedSheets, WITH_NAVE } from '../helpers/layer-order-next-apps.ts'
 import { measure, recipeOf } from '../helpers/layer-order-recipe.ts'
-import { CORE_ROOT, createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { CORE_ROOT, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { FLOOR_VERSION } from '../helpers/next-floor.ts'
 import { NEXT_ROOT, PACKAGE_ROOT } from '../helpers/next-process.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 import { headingsOf, readmeOf, sectionOf } from '../support/readme.ts'
 
 const TIMEOUT = 900_000
@@ -90,7 +91,7 @@ function measureExternal(cell: Cell, name: ExternalFixture | 'six'): Promise<Ext
   if (result === undefined) {
     result = (async () => {
       const external = await externalSheet()
-      const app = createNextApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
+      const app = createUnorderedApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
       try {
         app.write(name === 'six' ? sixRouteFiles(external.url) : externalFiles(name, external.url))
         const run = await app.next(['build', ...cell.flags])

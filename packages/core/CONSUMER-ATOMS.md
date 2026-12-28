@@ -98,7 +98,8 @@ the atoms themselves in the file you name.
 ## Using consumer atoms
 
 Like the rest of your component CSS, the rule goes in `@layer components.consumer`,
-and the directive expands inside it:
+and the directive expands inside it. The outputs on this page are the PostCSS plugin's: each
+opens with the layer order statement, which the Vite plugin does not write.
 
 ```css
 /* button.module.css */
@@ -112,6 +113,7 @@ and the directive expands inside it:
 Compiles to:
 
 ```css
+@layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;
 @layer components.consumer {
   .root {
     cursor: pointer;
@@ -287,6 +289,7 @@ export const myAtoms: Record<string, AtomDefinition> = {
 Compiles to:
 
 ```css
+@layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;
 @layer components.consumer {
   .root {
     display: flex;

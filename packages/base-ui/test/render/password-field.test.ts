@@ -12,7 +12,7 @@ import { describeDocument, parityViolations, partsNamed } from '../support/dom.t
 import { describeAtRest, naveClassesOf } from '../support/feedback-render.ts'
 import { cleanup, render, user } from '../support/react.ts'
 import { copyParityViolations } from '../support/registry/render-parity.ts'
-import { prepareCopies, removeScratchDirectories } from '../support/registry/render-prepare.ts'
+import { preparedOnce, removeScratchDirectories } from '../support/registry/render-prepare.ts'
 import { partOf, scenes } from '../support/scenes.ts'
 import { loadBare, loadNave } from '../support/sources.ts'
 import { runMinor } from '../support/w6-minors.ts'
@@ -74,10 +74,14 @@ const classOfState = ({ revealed }: { revealed: boolean }): string =>
 
 describe.runIf(isAtFloor)('at the floor, which has no Password Field', () => {
   it('fails for this component alone', () => {
-    expect(() => nave('password-field')).toThrow('no component for the subpath password-field')
+    expect(() => nave('password-field')).toThrow(
+      /no component for the subpath password-field: "\.\/password-field" is not exported/,
+    )
     expect(nave('number-field')).toBeDefined()
   })
 })
+
+const prepared = preparedOnce(['field', 'password-field'], bare)
 
 describe.skipIf(isAtFloor)('the Password Field through the wrapper', () => {
   for (const [state, build] of Object.entries(STATES)) {
@@ -148,7 +152,7 @@ describe.skipIf(isAtFloor)('the Password Field through the wrapper', () => {
   })
 
   it("renders the package's document from the registry's copy", async () => {
-    const { atomOfToken, copies } = await prepareCopies(['field', 'password-field'], bare)
+    const { atomOfToken, copies } = await prepared()
     for (const build of Object.values(STATES)) {
       await render(build(nave))
       const expected = await describeAtRest()
@@ -156,4 +160,18 @@ describe.skipIf(isAtFloor)('the Password Field through the wrapper', () => {
       expect(copyParityViolations(expected, await describeAtRest(), atomOfToken)).toEqual([])
     }
   })
+
+  it.each([...STYLED, `${TOP}.ToggleIndicator`])(
+    "%s forwards its ref through the registry's copy",
+    async (part) => {
+      const { copies } = await prepared()
+      const ofPackage = createRef<HTMLElement>()
+      await render(fieldOf(nave, { [part]: { ref: ofPackage } }))
+      const tag = ofPackage.current?.tagName
+      const ref = createRef<HTMLElement>()
+      await render(fieldOf(copies, { [part]: { ref } }))
+      expect(ref.current).toBe(only(part))
+      expect(ref.current?.tagName).toBe(tag)
+    },
+  )
 })

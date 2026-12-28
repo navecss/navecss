@@ -23,9 +23,10 @@ import {
   writeFixture,
 } from '../helpers/layer-order-next-apps.ts'
 import { CX } from '../helpers/layer-order-probes.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { endedBy, isStopBuild } from '../helpers/next-stop.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -84,7 +85,7 @@ async function build(
   config: string | undefined,
   prepare: (app: NextApp) => void,
 ): Promise<Run & { app: NextApp }> {
-  const app = createNextApp(config, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(config, { nextRoot: await nextRootOf(cell) })
   prepare(app)
   const run = await app.next(['build', ...cell.flags])
   return { ...run, app }

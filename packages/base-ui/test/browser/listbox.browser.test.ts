@@ -216,6 +216,43 @@ describe('the Listbox in a browser', () => {
     })
   })
 
+  it('keeps the mark on its item as the list scrolls, and its room beside a long word', async () => {
+    page?.dispose()
+    const icon = h('svg', { height: 16, viewBox: '0 0 16 16', width: 16 })
+    const names = ['Supercalifragilisticexpialidociouswordwithnobreak', ...FRUIT]
+    page = mount(
+      h(
+        Listbox.Root,
+        { defaultValue: [...names], multiple: true },
+        h(
+          Listbox.List,
+          { 'data-testid': 'list', style: { blockSize: 96, inlineSize: 200 } },
+          ...names.map((name) =>
+            h(
+              Listbox.Item,
+              { 'data-testid': name, key: name, value: name },
+              h(Listbox.ItemIndicator, { 'data-testid': `mark-${name}` }, icon),
+              name,
+            ),
+          ),
+        ),
+      ),
+    )
+    const list = await found('list')
+    const [item, mark] = [await found('fig'), await found('mark-fig')]
+    const offset = (): number => mark.getBoundingClientRect().top - item.getBoundingClientRect().top
+    const before = offset()
+    list.scrollTop = list.scrollHeight
+    expect(list.scrollTop).toBeGreaterThan(0)
+    expect(offset()).toBe(before)
+    for (const name of [names[0]!, 'fig']) {
+      const row = await found(name)
+      const { width } = await boxOf(`mark-${name}`)
+      expect(width, name).toBe(16)
+      expect(getComputedStyle(row, '::before').width, name).toBe('16px')
+    }
+  })
+
   it('keeps its height when an item with an icon is selected', async () => {
     page?.dispose()
     const icon = h('svg', { height: 16, viewBox: '0 0 16 16', width: 16 })
@@ -250,5 +287,18 @@ describe('the Listbox in a browser', () => {
     const row = { first: await boxOf('apple'), second: await boxOf('banana') }
     expect(row.second.top).toBe(row.first.top)
     expect(row.second.left).toBeGreaterThanOrEqual(row.first.right)
+  })
+
+  it('keeps the items of a horizontal list on one line, and scrolls sideways', async () => {
+    const names = Array.from({ length: 12 }, (_, index) => `passion fruit ${index}`)
+    const list = await show({ orientation: 'horizontal' }, { style: { inlineSize: 240 } }, names)
+    for (const name of names) {
+      const item = await found(name)
+      const range = document.createRange()
+      range.selectNodeContents(item)
+      const tops = new Set([...range.getClientRects()].map((rect) => Math.round(rect.top)))
+      expect(tops.size, name).toBe(1)
+    }
+    expect(list.scrollWidth).toBeGreaterThan(list.clientWidth)
   })
 })

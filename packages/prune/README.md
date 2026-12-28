@@ -77,6 +77,27 @@ layout, never with an `@import` in your CSS: Next.js can move that `@import` abo
 [Layer order on Next.js](https://github.com/navecss/navecss/tree/main/packages/core#layer-order-on-nextjs)
 has the recipe for the App Router and the Pages Router.
 
+The plugin also writes Nave's order statement into each stylesheet with an `@layer` rule that names
+one of Nave's layers, just before the first such rule or the outermost rule around it, as
+`@navecss/core/postcss` does. Nave's order then holds even where one of those stylesheets loads
+first. If that rule is a list with no rule around it, your own top-level layers in it keep their
+places among Nave's. A layer of your own first named inside that outermost rule, such as an
+`@media`, comes after Nave's, in a list too: to keep it ahead, declare it above that rule. A list
+that by itself puts all seven of Nave's layers in order is left as it is. To keep an order of your
+own, write such a list in a stylesheet that holds nothing else, and import that before everything,
+`@navecss/core/layers` included.
+
+Some things are left to you: a layer that `@import './x.css' layer(overrides)` brings in, since an
+`@import` alone gets no statement; another site's stylesheet that you `@import`; layers that a
+PostCSS plugin listed after this one writes; and a stylesheet this plugin does not process, such as
+a file in `public/`. The place of your own layers can still depend on which stylesheet loads first.
+With Tailwind CSS 4, list this plugin before `@tailwindcss/postcss`, import the stylesheet that
+opens with the whole order first, and see
+[Plugin order](https://github.com/navecss/navecss/tree/main/packages/core#plugin-order): Tailwind
+removes `@nave` from the stylesheets it compiles.
+[The order statement it writes](https://github.com/navecss/navecss/tree/main/packages/core#the-order-statement-it-writes)
+has the details.
+
 `next build` checks the order. For each App Router route, `withNave()` reads the stylesheets
 Next.js links for it, in the order it links them: the root layout's, then each nested layout's,
 then the page's. If one of them registers a layer of Nave's before Nave's layers are registered,
@@ -86,6 +107,11 @@ registers it whenever the condition holds. The build cannot know which condition
 page is viewed, so it counts such a layer even when its condition is false there, and can stop a
 build whose order holds in the browser. Making `@navecss/core/layers` the first import of the root
 layout clears that too.
+
+A stylesheet the plugin wrote the statement into declares Nave's layers in order, so importing it
+ahead of `@navecss/core/layers` does not stop the build. What can is a layer the statement does not
+cover: one that `@import './x.css' layer(overrides)` brings in, or one that a PostCSS plugin listed
+after this one writes.
 
 Next.js lists a route's stylesheets in files it writes for its own use, not in a documented API, so
 the build stops only on what it could read whole: every stylesheet it counts ahead of the inversion
@@ -103,10 +129,11 @@ section says. Two of these reasons are worth knowing:
   page. A bare `@layer tokens` or `@layer components` counts as one. Next.js links that stylesheet
   after the layouts above that entry, and the build cannot read where. It is ignored if those
   layouts register all seven first, outside any condition. So is one that opens with
-  `@import url('@navecss/core/layers');`, if the layouts and the page also register all seven first,
-  or none. Otherwise the warning names the entry, and this clears it: make `@navecss/core/layers`
-  the first import of the root layout. That import does not reach an entry above the root layout, as
-  `app/template` is above `app/(shop)/layout`: open its stylesheet with that `@import` too.
+  `@import url('@navecss/core/layers');`, if the layouts and the page also register all seven
+  first, or none. On the same terms, so is one the plugin wrote the statement into. Otherwise the
+  warning names the entry, and this clears it: make `@navecss/core/layers` the first import of the
+  root layout. That import does not reach an entry above the root layout, as `app/template` is
+  above `app/(shop)/layout`: open its stylesheet with that `@import` too.
 - An `@import` of another site's stylesheet ahead of Nave's layers, because the build cannot read
   which layers that stylesheet declares. A route that uses no Nave CSS and imports one this way is
   named too, since the build cannot tell that it registers none. The warning says to load it with a
@@ -137,11 +164,11 @@ What it does not check:
 
 - The Pages Router. Its recipe is an inline statement in `pages/_document`, which the build does
   not see, so a check would stop a build whose order is right.
-- A page that fails on the server on Next.js 16.5.1, `global-error` and `global-not-found`. The
-  check judges pages whose stylesheets Next.js links. When a page throws or calls `notFound()` with
-  no Suspense boundary above it, Next.js 16.5.1 links none, and the browser adds them in no fixed
-  order; the recipe linked above says how to keep Nave's order there. `global-error` and
-  `global-not-found` are documents of their own, without the root layout.
+- A page that fails on the server, `global-error` and `global-not-found`. The check judges pages
+  whose stylesheets Next.js links. When a page throws or calls `notFound()` with no Suspense
+  boundary above it, Next.js links none, and since 16.3.0 the browser adds them in no fixed order.
+  The statement the plugin writes keeps Nave's order there. `global-error` and `global-not-found`
+  are documents of their own, without the root layout.
 - CSS that reaches a page after it loads, on client-side navigation or through `next/dynamic`. The
   build reads each route as it loads on its own, and where Next.js puts that later CSS was not
   measured.

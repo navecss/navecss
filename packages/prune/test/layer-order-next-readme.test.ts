@@ -107,15 +107,15 @@ const EXCLUSION_FACTS: readonly Fact[] = [
     drop: '- The Pages Router. Its recipe is an inline statement in `pages/_document`, which the build does\n  not see, so a check would stop a build whose order is right.\n',
   },
   {
-    name: 'a page that fails on the server on Next.js 16.5.1, with the reason',
+    name: 'a page that fails on the server, with the reason',
     isPresent: (section) =>
       hasBlock(
         section,
-        'a page that fails on the server on next.js 16.5.1',
+        'a page that fails on the server, `global-error`',
         'judges pages whose stylesheets next.js links',
-        'next.js 16.5.1 links none',
+        'next.js links none, and since 16.3.0',
       ),
-    drop: '- A page that fails on the server on Next.js 16.5.1, `global-error` and `global-not-found`. The\n  check judges pages whose stylesheets Next.js links. ',
+    drop: '- A page that fails on the server, `global-error` and `global-not-found`. The check judges pages\n  whose stylesheets Next.js links. ',
   },
   {
     name: '`global-error`, with the reason',
@@ -489,14 +489,14 @@ const BEHAVIOUR_ROWS: readonly (readonly [RegExp, string])[] = [
 
 /**
  * What the docs name that no behaviour row shows. The test lists them: client-side navigation,
- * `next/dynamic`, CSS a page's scripts add after it loads, a page that fails on the server on
- * Next.js 16.5.1, `global-error` and `global-not-found`.
+ * `next/dynamic`, CSS a page's scripts add after it loads, a page that fails on the server,
+ * `global-error` and `global-not-found`.
  */
 const DOCS_ONLY = [
   'client-side navigation',
   '`next/dynamic`',
   "page's scripts add after it loads",
-  'a page that fails on the server on next.js 16.5.1',
+  'a page that fails on the server',
   '`global-error`',
   '`global-not-found`',
 ]

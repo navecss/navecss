@@ -360,6 +360,21 @@ describe('AC-base-ui-overlay-completion-39: the README carries each listed item,
     expect(hasProseSentenceWith([/`Listbox\.ItemIndicator` in every item/])).toBe(true)
   })
 
+  it('says what an older or a later Base UI does to the Password Field import, and how to hold Base UI back', () => {
+    // How many components need a later Base UI than the peer range's floor: one line to change.
+    expect(hasProseSentenceWith([/^Two components need a later Base UI/, /1\.10/])).toBe(true)
+    for (const facts of [
+      [/older Base UI/, /`@navecss\/base-ui\/password-field`/, /fails when your app is bundled/],
+      [/type check alone/, /`skipLibCheck`/, /`any`/],
+      [/preview/, /export is named `PasswordFieldPreview`/],
+      [/may change or rename a preview/, /minor release/],
+      [/`@navecss\/base-ui\/password-field`/, /can stop building/],
+      [/`~1\.10\.0`/, /`package\.json`/],
+    ]) {
+      expect(hasProseSentenceWith(facts), String(facts)).toBe(true)
+    }
+  })
+
   it('has exactly one Combobox example, which puts Input inside InputGroup and never inside the popup', () => {
     expect(comboboxExamples).toHaveLength(1)
     const placements = inputPlacements(comboboxExamples[0]?.body ?? '', 'README.md')

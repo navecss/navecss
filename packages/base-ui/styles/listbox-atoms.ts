@@ -20,7 +20,7 @@ export const listboxAtoms: Record<string, AtomDefinition> = {
       'scroll-padding': ringRoom(6, 'spacing-control-sm'),
     },
     pseudos: {
-      '[data-orientation="horizontal"]': { display: 'flex' },
+      '[data-orientation="horizontal"]': { display: 'flex', 'white-space': 'nowrap' },
       '[aria-disabled="true"]': { 'border-color': V('color-border-disabled') },
     },
   },

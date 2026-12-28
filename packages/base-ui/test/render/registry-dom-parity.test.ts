@@ -253,4 +253,13 @@ describe('AC-base-ui-registry-18, controls', () => {
       expect.stringContaining('Dialog.Trigger: data-nave-size is sm, the package has absent'),
     ])
   })
+  // The rows above compare only the components the oldest Base UI has, so a later one needs the
+  // comparison in a file of its own.
+  it('every styled subpath newer than the floor has a render file that compares its copy', () => {
+    const later = styledSubpaths().filter((subpath) => !isAtFloor(subpath))
+    expect(later.length).toBeGreaterThan(0)
+    expect(
+      later.filter((s) => !sourceOf(`test/render/${s}.test.ts`).includes('copyParityViolations(')),
+    ).toEqual([])
+  })
 })

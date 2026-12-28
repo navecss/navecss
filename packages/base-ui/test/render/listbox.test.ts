@@ -12,7 +12,7 @@ import { describeDocument, parityViolations, partsNamed } from '../support/dom.t
 import { describeAtRest, naveClassesOf } from '../support/feedback-render.ts'
 import { cleanup, render, user } from '../support/react.ts'
 import { copyParityViolations } from '../support/registry/render-parity.ts'
-import { prepareCopies, removeScratchDirectories } from '../support/registry/render-prepare.ts'
+import { preparedOnce, removeScratchDirectories } from '../support/registry/render-prepare.ts'
 import { recordCarried, unrecordedPairs } from '../support/row-pairs.ts'
 import { scenes } from '../support/scenes.ts'
 import { loadBare, loadNave } from '../support/sources.ts'
@@ -41,6 +41,9 @@ const CLASSES: Readonly<Record<string, readonly string[]>> = {
   [`${TOP}.List`]: ['nave-base-ui-listbox'],
 }
 const STYLED = Object.keys(CLASSES)
+// Every part that renders an element: Root renders none.
+const WITH_ELEMENT = [...STYLED, `${TOP}.Group`]
+const prepared = preparedOnce(['listbox'], bare)
 
 const NOTHING_SELECTED = 'with nothing selected'
 /**
@@ -116,7 +119,7 @@ describe.skipIf(isAtFloor)('the Listbox through the wrapper', () => {
     },
   )
 
-  it.each([...STYLED, `${TOP}.Group`])('%s forwards its ref', async (part) => {
+  it.each(WITH_ELEMENT)('%s forwards its ref', async (part) => {
     const ref = createRef<HTMLElement>()
     await render(listOf(nave, { [part]: { ref } }))
     expect(ref.current).toBe(only(part))
@@ -146,13 +149,24 @@ describe.skipIf(isAtFloor)('the Listbox through the wrapper', () => {
   })
 
   it("renders the package's document from the registry's copy", async () => {
-    const { atomOfToken, copies } = await prepareCopies(['listbox'], bare)
+    const { atomOfToken, copies } = await prepared()
     for (const build of Object.values(STATES)) {
       await render(build(nave))
       const expected = await describeAtRest()
       await render(build(copies))
       expect(copyParityViolations(expected, await describeAtRest(), atomOfToken)).toEqual([])
     }
+  })
+
+  it.each(WITH_ELEMENT)("%s forwards its ref through the registry's copy", async (part) => {
+    const { copies } = await prepared()
+    const ofPackage = createRef<HTMLElement>()
+    await render(listOf(nave, { [part]: { ref: ofPackage } }))
+    const tag = ofPackage.current?.tagName
+    const ref = createRef<HTMLElement>()
+    await render(listOf(copies, { [part]: { ref } }))
+    expect(ref.current).toBe(only(part))
+    expect(ref.current?.tagName).toBe(tag)
   })
 
   it('has a row for every attribute the stylesheet reads off the list', () => {

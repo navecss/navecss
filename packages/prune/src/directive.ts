@@ -1,7 +1,7 @@
 /**
- * Expanding `@nave` in a stylesheet with core's own PostCSS plugin, and keeping the problems it
- * finds instead of throwing them: a throw on Turbopack is cached with no file dependencies, so
- * the next build would fail with the stale report after the fix.
+ * Running core's own PostCSS plugin on a stylesheet: it expands `@nave` and writes Nave's `@layer`
+ * order statement. The problems it finds are kept instead of thrown: a throw on Turbopack is cached
+ * with no file dependencies, so the next build would fail with the stale report after the fix.
  */
 import { isOrderWarning, navePlugin } from '@navecss/core/postcss'
 import postcss from 'postcss'
@@ -31,21 +31,65 @@ export interface Expansion {
   readonly orderWarnings: readonly DirectiveFinding[]
 }
 
+// As core's tokenizer reads CSS: only these five characters and CRLF end a hex escape, and only these
+// characters past ASCII belong to a name (U+0000 reads as U+FFFD, so it is one of them).
+const HEX_ESCAPE = String.raw`\\([\da-f]{1,6})(?:\r\n|[\t\n\f\r ])?`
+const NON_ASCII = String.raw`\0\xb7\xc0-\xd6\xd8-\xf6\xf8-\u{37d}\u{37f}-\u{1fff}\u{200c}-\u{200d}\u{203f}-\u{2040}\u{2070}-\u{218f}\u{2c00}-\u{2fef}\u{3001}-\u{d7ff}\u{d800}-\u{dfff}\u{f900}-\u{fdcf}\u{fdf0}-\u{fffd}\u{10000}-\u{10ffff}`
+const NAME = new RegExp(
+  String.raw`^(?:${HEX_ESCAPE}|\\[^\n\f\r\da-f]|\\$|[\w\-${NON_ASCII}])+`,
+  'iu',
+)
+const ESCAPE = new RegExp(String.raw`${HEX_ESCAPE}|\\(.)`, 'giu')
+
 /**
- * Whether the root holds a `@nave` at-rule, matched as core matches the name.
+ * The name of an at-rule in lower case, read as core reads it. PostCSS cuts a name at a backslash
+ * and leaves the rest in the params (`@n\61ve flex` is named `n`), and keeps punctuation that ends a
+ * name in CSS (`@nave.flex` is named `nave.flex`).
  */
-export function hasNaveDirective(root: postcss.Root): boolean {
+function nameOf({ name, params, raws }: postcss.AtRule): string {
+  const isCut = raws.afterName === '' && params.startsWith('\\')
+  const [read = ''] = NAME.exec(isCut ? `${name}${params}` : name) ?? []
+  return read
+    .replaceAll(ESCAPE, (_escape, hex: string | undefined, character: string) =>
+      hex === undefined ? character : characterOf(Number.parseInt(hex, 16)),
+    )
+    .toLowerCase()
+}
+
+/**
+ * The character a number in an escape stands for: the replacement character when it is none.
+ */
+const characterOf = (code: number): string =>
+  code === 0 || code > 0x10_ff_ff ? '\u{FFFD}' : String.fromCodePoint(code)
+
+/**
+ * Whether the root holds an at-rule of one of these names.
+ */
+function hasAtRule(root: postcss.Root, names: readonly string[]): boolean {
   let isFound = false
-  root.walkAtRules(/^nave$/i, () => {
-    isFound = true
-    return false
+  root.walkAtRules((rule) => {
+    isFound = names.includes(nameOf(rule))
+    return isFound ? false : undefined
   })
   return isFound
 }
 
 /**
+ * Whether the root holds a `@nave` at-rule, matched as core matches the name.
+ */
+export const hasNaveDirective = (root: postcss.Root): boolean => hasAtRule(root, ['nave'])
+
+/**
+ * Whether core's plugin has anything to do in the root: a `@nave` to expand, or an `@layer` that may
+ * need the order statement.
+ */
+export const isCorePluginNeeded = (root: postcss.Root): boolean =>
+  hasAtRule(root, ['nave', 'layer'])
+
+/**
  * Core's PostCSS plugin for one stylesheet, with the consumer's own atoms `extend`, already read.
- * Making it validates the map, so a stylesheet makes one and uses it for the expansion too.
+ * Making it validates the map, so a stylesheet makes one and uses it for the expansion too. It also
+ * writes the layer order statement, so a stylesheet that holds `@layer` and no `@nave` needs one.
  * Under `'ignore'` a problem is skipped; otherwise it is raised as a warning, which the expansion
  * returns, as is an order warning, which core raises whatever `onUnknown` says. Core prints a
  * warning instead under Turbopack unless told not to, and then this package would see none and
@@ -63,8 +107,9 @@ export function corePluginFor(
 }
 
 /**
- * Expands the `@nave` directives of `root` with `plugin`, made by `corePluginFor()`. A problem is
- * returned as a finding, for the caller to record (`'error'`) or print (`'warn'`).
+ * Runs `plugin`, made by `corePluginFor()`, on `root`: it writes the layer order statement and
+ * expands the `@nave` directives. A problem is returned as a finding, for the caller to record
+ * (`'error'`) or print (`'warn'`).
  */
 export async function expandDirectives(
   root: postcss.Root,
@@ -72,8 +117,7 @@ export async function expandDirectives(
 ): Promise<Expansion> {
   const hasDirective = hasNaveDirective(root)
   const { from, plugin } = input
-  if (!hasDirective || plugin === undefined)
-    return { hasDirective, findings: [], orderWarnings: [] }
+  if (plugin === undefined) return { hasDirective, findings: [], orderWarnings: [] }
   const expanded = await postcss([plugin]).process(root, { from })
   const located = expanded.warnings().map((warning) => {
     const isOrder = isOrderWarning(warning)

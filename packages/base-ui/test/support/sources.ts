@@ -87,13 +87,13 @@ not every scene of the other 29. The specifier is computed, because a transform 
 a literal one fails the whole file; the module runner resolves it relative to this file at run time
 and applies the run's aliases to everything the module imports, as it does for a literal one.
  */
-const feedbackModule = (subpath: string): (() => Promise<Record<string, unknown>>) => {
+const wrapperModule = (subpath: string): (() => Promise<Record<string, unknown>>) => {
   return () => import(/* @vite-ignore */ `../../src/${subpath}/index.ts`)
 }
 
 const naveFeedbackLoaders: Loaders = Object.fromEntries(
   ['toast', 'navigation-menu', 'scroll-area', 'meter', 'progress', 'avatar', 'separator'].map(
-    (subpath) => [subpath, feedbackModule(subpath)],
+    (subpath) => [subpath, wrapperModule(subpath)],
   ),
 )
 
@@ -145,28 +145,34 @@ const load = async (loaders: Loaders, optional: Loaders = {}): Promise<Source> =
 }
 
 /**
- * The components Base UI added after the floor, from either side. They are in a module of their own
- * because the floor has none of them: a transform that cannot resolve an import fails the whole
- * file, and here that is a file only a test that asks for one of these needs.
+ * The components Base UI added after the floor, bare. They are in a module of their own because the
+ * floor has none of them: a transform that cannot resolve an import fails the whole file, and here
+ * that is a file only a test that asks for one of these needs.
  */
-const laterLoaders = (side: 'bareLater' | 'naveLater'): Loaders =>
-  Object.fromEntries(
-    LATER_SUBPATH_NAMES.map((subpath) => [
-      subpath,
-      async () => {
-        const modules = await import('./later-sources.ts')
-        return modules[side][subpath]()
-      },
-    ]),
-  )
+const bareLaterLoaders: Loaders = Object.fromEntries(
+  LATER_SUBPATH_NAMES.map((subpath) => [
+    subpath,
+    async () => {
+      const { bareLater } = await import('./later-sources.ts')
+      return bareLater[subpath]()
+    },
+  ]),
+)
+
+/**
+Their wrappers, each loaded on its own, so that at the floor each one fails naming its own module.
+ */
+const naveLaterLoaders: Loaders = Object.fromEntries(
+  LATER_SUBPATH_NAMES.map((subpath) => [subpath, wrapperModule(subpath)]),
+)
 
 /**
 Base UI's components, from the Base UI the run installed.
  */
-export const loadBare = (): Promise<Source> => load(bareLoaders, laterLoaders('bareLater'))
+export const loadBare = (): Promise<Source> => load(bareLoaders, bareLaterLoaders)
 
 /**
 The wrapped components of this package's source.
  */
 export const loadNave = (): Promise<Source> =>
-  load(naveLoaders, { ...naveFeedbackLoaders, ...laterLoaders('naveLater') })
+  load(naveLoaders, { ...naveFeedbackLoaders, ...naveLaterLoaders })

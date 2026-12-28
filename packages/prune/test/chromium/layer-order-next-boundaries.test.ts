@@ -20,9 +20,10 @@ import {
   writeFixture,
 } from '../helpers/layer-order-next-apps.ts'
 import { rootBoundaryFiles } from '../helpers/layer-order-strict-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { endedBy, isStopBuild } from '../helpers/next-stop.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -60,7 +61,7 @@ describe.skipIf(SKIP !== undefined)(
       it(
         `AC-layer-order-guard-47: ${cell.name}: two routes, the bad order and three root boundaries with CSS Modules: the build stops naming both routes, as the browser computes`,
         async () => {
-          const guarded = createNextApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
+          const guarded = createUnorderedApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
           try {
             writeBoundaries(guarded, 'bad')
             expect.hasAssertions()
@@ -69,7 +70,7 @@ describe.skipIf(SKIP !== undefined)(
             await guarded.remove()
           }
 
-          const plain = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
+          const plain = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
           try {
             plain.write({ 'postcss.config.mjs': CORE_POSTCSS })
             writeBoundaries(plain, 'bad')
@@ -95,7 +96,7 @@ describe.skipIf(SKIP !== undefined)(
       it(
         `AC-layer-order-guard-47: ${cell.name}: the same app in the good order builds and prints nothing`,
         async () => {
-          const app = createNextApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
+          const app = createUnorderedApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
           try {
             writeBoundaries(app, 'good')
             const run = await app.next(['build', ...cell.flags])
@@ -112,7 +113,7 @@ describe.skipIf(SKIP !== undefined)(
       it(
         `AC-layer-order-guard-47: ${cell.name}: control: the same two routes without the CSS Modules stop the build on both`,
         async () => {
-          const app = createNextApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
+          const app = createUnorderedApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
           try {
             writeFixture(app, 'bad')
             app.write({ 'app/about/page.jsx': PAGE })
