@@ -318,6 +318,17 @@ describe('AC-nextjs-used-atoms-04: an option set to null over an inherited one',
     expect(filesOf(project, 'kit')).toEqual(FILES)
   })
 
+  it('that is baseUrl is kept on Turbopack', () => {
+    const project = projectWith(
+      {
+        'tsconfig.json': '{ "extends": "./base.json", "compilerOptions": { "baseUrl": null } }',
+        'base.json': baseUrlOf('./src'),
+      },
+      ['src/x.ts'],
+    )
+    expect(filesOf(project, 'x')).toEqual(['src/x.ts'])
+  })
+
   it('that is baseUrl has inherited paths start from the project on webpack', () => {
     const project = projectWith(
       {

@@ -39,8 +39,8 @@ function referencedConfig(from: string, reference: unknown): string[] {
 
 /**
  * The `extends` values of a config each reading follows, in order. Turbopack follows one string and
- * passes over a list. Webpack passes over both in the `jsconfig.json` a project has in place of a
- * `tsconfig.json`, which it reads alone: `isJsConfig` says the config is that one.
+ * passes over a list. Webpack follows neither when the project has a `jsconfig.json` in place of a
+ * `tsconfig.json`, since it reads that file alone: `isJsConfig` says it does.
  */
 function extendsOf(config: unknown, isJsConfig: boolean): Readonly<Record<Reading, string[]>> {
   if (typeof config !== 'object' || config === null) return { typescript: [], turbopack: [] }
@@ -100,7 +100,8 @@ function readConfig(file: string): unknown {
 
 /**
  * Adds the config file and everything it names, recursively, to `found`. `project` is the config
- * the chain starts from, and `isJsConfig` whether it stands in for a `tsconfig.json`.
+ * the chain starts from, and `isJsConfig` whether it is a `jsconfig.json` in place of a
+ * `tsconfig.json`.
  */
 function addChain(
   found: Map<string, ConfigFile>,
@@ -114,7 +115,7 @@ function addChain(
   if (found.has(file) || isDirectory(file)) return
   const { findPackageConfig, isJsConfig, project } = context
   const config = readConfig(file)
-  const values = extendsOf(config, isJsConfig && file === project)
+  const values = extendsOf(config, isJsConfig)
   const candidatesUnder = (reading: Reading): { candidates: string[]; value: string }[] => {
     const place = placeOf(file, project, reading)
     return values[reading].map((value) => ({
