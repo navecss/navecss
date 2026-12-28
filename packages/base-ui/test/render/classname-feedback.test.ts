@@ -16,6 +16,7 @@ import { cleanup, render } from '../support/react.ts'
 import { scenes } from '../support/scenes.ts'
 import { topName } from '../support/subpaths.ts'
 import { tableP } from '../support/table-p.ts'
+import { FLOOR_MINOR, runMinor } from '../support/w6-minors.ts'
 
 afterEach(cleanup)
 
@@ -70,10 +71,14 @@ const FORMS: readonly Form[] = [
 ]
 
 /**
- * The class Base UI adds to a part itself, after the ones composed from `className` (it hides the
- * native scrollbar of the Scroll Area's viewport with it).
+ * The class Base UI adds to a part itself, after the ones composed from `className`: it hides the
+ * native scrollbar of the Scroll Area's viewport with one, and from 1.10.0 stops the overflow
+ * variables from inheriting into the content with another. The floor has only the first.
  */
 const BASE_UI_CLASSES: Readonly<Record<string, string>> = {
+  ...(runMinor().version !== FLOOR_MINOR.version && {
+    'ScrollArea.Content': 'base-ui-scroll-area-content',
+  }),
   'ScrollArea.Viewport': 'base-ui-disable-scrollbar',
 }
 
@@ -108,10 +113,11 @@ const problemsOf = async (
         // The Scroll Area's corner and the Avatar's image show under one setup only.
         continue
       }
-      const expected = [form.suffix(classes(part), received.get(part)), BASE_UI_CLASSES[part]]
+      const composed = form.suffix(classes(part), received.get(part)).trim()
+      const expected = [composed, BASE_UI_CLASSES[part]]
         .filter((name) => name !== undefined && name !== '')
         .join(' ')
-      if (element.className.trim() !== expected.trim()) {
+      if (element.className.trim() !== expected) {
         found.push(`${part} (${form.label}): "${element.className}", expected "${expected}"`)
       } else if (form.tag !== undefined && element.tagName !== form.tag) {
         found.push(`${part} (${form.label}): <${element.tagName}>`)
