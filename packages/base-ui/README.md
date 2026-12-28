@@ -360,7 +360,9 @@ export default function FruitListbox() {
 }
 ```
 
-Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. Nave puts it before the text and keeps room for it in every item, so the text lines up; the room fits an icon up to 16px wide. The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
+Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. Nave puts it before the text and keeps room for it in every item, so the text lines up; the room is 1rem wide (16px at the default root size), so size the icon to fit it. The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row, each on one line, and the list scrolls when they do not fit. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
+
+Base UI's Listbox does not work with `Field`, and a form does not send its value. Inside a `Field.Root`, the field's label does not name the list, and the field's disabled and invalid states do not reach it. Name the list with `Listbox.Label`, or with `aria-label` on `Listbox.List`, and disable it with `disabled` on `Listbox.Root`. For a choice in a form, use the Select.
 
 ## Feedback and navigation
 

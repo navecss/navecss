@@ -288,6 +288,7 @@ describe('the Listbox in a browser', () => {
     expect(row.second.top).toBe(row.first.top)
     expect(row.second.left).toBeGreaterThanOrEqual(row.first.right)
   })
+
   it('keeps the items of a horizontal list on one line, and scrolls sideways', async () => {
     const names = Array.from({ length: 12 }, (_, index) => `passion fruit ${index}`)
     const list = await show({ orientation: 'horizontal' }, { style: { inlineSize: 240 } }, names)

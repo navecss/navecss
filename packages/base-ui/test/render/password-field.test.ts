@@ -12,7 +12,7 @@ import { describeDocument, parityViolations, partsNamed } from '../support/dom.t
 import { describeAtRest, naveClassesOf } from '../support/feedback-render.ts'
 import { cleanup, render, user } from '../support/react.ts'
 import { copyParityViolations } from '../support/registry/render-parity.ts'
-import { prepareCopies, removeScratchDirectories } from '../support/registry/render-prepare.ts'
+import { preparedOnce, removeScratchDirectories } from '../support/registry/render-prepare.ts'
 import { partOf, scenes } from '../support/scenes.ts'
 import { loadBare, loadNave } from '../support/sources.ts'
 import { runMinor } from '../support/w6-minors.ts'
@@ -81,13 +81,7 @@ describe.runIf(isAtFloor)('at the floor, which has no Password Field', () => {
   })
 })
 
-/**
-The registry's copies, written and loaded once for the file.
- */
-const prepared = (() => {
-  let made: ReturnType<typeof prepareCopies> | undefined
-  return () => (made ??= prepareCopies(['field', 'password-field'], bare))
-})()
+const prepared = preparedOnce(['field', 'password-field'], bare)
 
 describe.skipIf(isAtFloor)('the Password Field through the wrapper', () => {
   for (const [state, build] of Object.entries(STATES)) {
