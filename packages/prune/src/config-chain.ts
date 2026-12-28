@@ -156,10 +156,11 @@ export function projectConfig(configs: readonly ConfigFile[]): ConfigFile | unde
 }
 
 /**
- * The project's config and every config it extends under `reading`, directly or not. The ones it
- * only references are left out: Next.js does not read them, so a build does not fail on one.
+ * The project's config and every config it extends under `reading`, directly or not, each once. The
+ * ones it only references are left out: Next.js does not read them, so a build does not fail on
+ * one, and an edit to one moves no import.
  */
-function extendsChain(configs: readonly ConfigFile[], reading: Reading): ConfigFile[] {
+export function extendsChain(configs: readonly ConfigFile[], reading: Reading): ConfigFile[] {
   const chain = new Set<ConfigFile>()
   const add = (config: ConfigFile | undefined): void => {
     if (config === undefined || chain.has(config)) return
