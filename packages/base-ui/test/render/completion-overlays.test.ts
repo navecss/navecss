@@ -273,8 +273,9 @@ describe('AC-base-ui-overlay-completion-16: Alert Dialog is modal whatever it is
 
 /**
  * The popups of the criterion: the first four take `-popup-motion`, the others `-popup-fade`;
- * the Menu, Context Menu and Popover popups are the ones Base UI marks `data-instant="dismiss"`
- * on an Escape close.
+ * the Menu, Context Menu and Popover popups are marked `data-instant="dismiss"` on an Escape
+ * close. From 1.10.0 Base UI marks the Select, Combobox and Autocomplete popups too;
+ * `-popup-fade` does not read it outside reduced motion, so they still fade.
  */
 const POPUPS = [
   {

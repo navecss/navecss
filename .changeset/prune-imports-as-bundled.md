@@ -14,3 +14,7 @@ build could stop on an import it called unresolved:
 - an import with no extension takes `card.tsx` before `card.ts`, and any file Next.js looks for
   before a `.mts`, `.cts` or `.cjs` file, which it does not.
 - an import that starts with `/`, such as `/ui/card`, starts from the project directory.
+
+An import with a query or a fragment, such as `./card?raw`, is also resolved again once the file it
+names is created. The plugin kept the first result, so it did not see the new file until something
+else changed.
