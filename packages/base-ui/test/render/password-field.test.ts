@@ -81,6 +81,14 @@ describe.runIf(isAtFloor)('at the floor, which has no Password Field', () => {
   })
 })
 
+/**
+The registry's copies, written and loaded once for the file.
+ */
+const prepared = (() => {
+  let made: ReturnType<typeof prepareCopies> | undefined
+  return () => (made ??= prepareCopies(['field', 'password-field'], bare))
+})()
+
 describe.skipIf(isAtFloor)('the Password Field through the wrapper', () => {
   for (const [state, build] of Object.entries(STATES)) {
     it(`${state}: renders Base UI's document, with Nave's class on the group, the input and the toggle`, async () => {
@@ -150,7 +158,7 @@ describe.skipIf(isAtFloor)('the Password Field through the wrapper', () => {
   })
 
   it("renders the package's document from the registry's copy", async () => {
-    const { atomOfToken, copies } = await prepareCopies(['field', 'password-field'], bare)
+    const { atomOfToken, copies } = await prepared()
     for (const build of Object.values(STATES)) {
       await render(build(nave))
       const expected = await describeAtRest()
@@ -158,4 +166,18 @@ describe.skipIf(isAtFloor)('the Password Field through the wrapper', () => {
       expect(copyParityViolations(expected, await describeAtRest(), atomOfToken)).toEqual([])
     }
   })
+
+  it.each([...STYLED, `${TOP}.ToggleIndicator`])(
+    "%s forwards its ref through the registry's copy",
+    async (part) => {
+      const { copies } = await prepared()
+      const ofPackage = createRef<HTMLElement>()
+      await render(fieldOf(nave, { [part]: { ref: ofPackage } }))
+      const tag = ofPackage.current?.tagName
+      const ref = createRef<HTMLElement>()
+      await render(fieldOf(copies, { [part]: { ref } }))
+      expect(ref.current).toBe(only(part))
+      expect(ref.current?.tagName).toBe(tag)
+    },
+  )
 })
