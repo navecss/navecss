@@ -96,6 +96,24 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     prefix: 'f1134e82a7c8cc44',
     text: "Sizes follow the page's root font size: text, controls, spacing, corners, borders, the focus ring and a popup's arrow. A `sideOffset` you pass is in pixels and does not, so at a large root an arrow needs a larger one to stay clear of its trigger. If your page sets `html { font-size: 62.5% }`, see [Sizes follow the root font size](https://github.com/navecss/navecss/tree/main/packages/tokens#sizes-follow-the-root-font-size).",
   },
+  {
+    bytes: 405,
+    name: 'mark icon',
+    prefix: '060b14da9fd4a522',
+    text: "Put an icon in every indicator, drawn in `currentColor`: the Menu's and the Context Menu's show nothing without one, and the check mark that the Select's and the Combobox's show by default can be too dark to see on a dark popup. The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`; make your mark fit in that 1rem. The [Listbox](#listbox) needs the same.",
+  },
+  {
+    bytes: 282,
+    name: 'item background ring',
+    prefix: 'c8655d94b41e4ac4',
+    text: 'That background can cover the edge of the focus ring on the item before it. Give the focused item `position: relative` and `z-index: 1` with a class of your own: on `:focus-visible`, or on `[data-highlighted]` for a `Combobox.Item`. In a menu, put that class on the plain items too.',
+  },
+  {
+    bytes: 388,
+    name: 'items without an indicator',
+    prefix: '1bd4ddf7f9b15ccd',
+    text: "If your items have no indicator, or you place it yourself (in a Combobox grid, say, where the room pushes each cell's content off centre), take the room out with a class of your own on the items. Without an indicator, show what is selected in another way, and not by colour alone. On a `Combobox.Item`, hide `::after` only: its `::before` is the ring on the option that Enter will choose:",
+  },
 ]
 
 /**

@@ -6,7 +6,7 @@
 import type { ReactNode } from 'react'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import { page as browserPage, userEvent } from 'vitest/browser'
 
 import { Autocomplete } from '../../dist/autocomplete/index.js'
 import { Combobox } from '../../dist/combobox/index.js'
@@ -295,6 +295,45 @@ const markOf = (id: string): HTMLElement => byTestId(`mark-${id}`)!
 
 const isSeen = (id: string): boolean => markOf(id).checkVisibility({ visibilityProperty: true })
 
+/**
+An item's background and the ring's colour, both of the consumer, and what the README says to give a
+focused item so that a background after it does not cover its ring.
+ */
+const RING_SHEET = `@layer components.consumer {
+  [data-testid="on"] { background: rgb(255, 0, 0) }
+  [data-testid="plain"]:focus-visible { outline-color: rgb(0, 0, 255) }
+}`
+
+const RING_REMEDY = `@layer components.consumer {
+  .lifted:focus-visible { position: relative; z-index: 1 }
+}`
+
+/**
+How many rows of pixels hold the ring above and below an item, down its middle, in a photograph of
+its popup.
+ */
+const ringRows = async (item: HTMLElement): Promise<{ above: number; below: number }> => {
+  const popup = byTestId('popup')!
+  const photograph = await browserPage.screenshot({ element: popup, save: false })
+  const response = await fetch(`data:image/png;base64,${photograph}`)
+  const bitmap = await createImageBitmap(await response.blob())
+  const canvas = new OffscreenCanvas(bitmap.width, bitmap.height)
+  const context = canvas.getContext('2d')!
+  context.drawImage(bitmap, 0, 0)
+  const [frame, box] = [popup.getBoundingClientRect(), item.getBoundingClientRect()]
+  const scale = bitmap.width / frame.width
+  const column = Math.round((box.left + box.width / 2 - frame.left) * scale)
+  const count = (from: number, to: number): number => {
+    const top = Math.round((from - frame.top) * scale)
+    const height = Math.round((to - from) * scale)
+    const { data } = context.getImageData(column, top, 1, height)
+    return Array.from({ length: height }, (_, row) => data.slice(row * 4, row * 4 + 3)).filter(
+      ([red, green, blue]) => blue! > 200 && red! < 60 && green! < 60,
+    ).length
+  }
+  return { above: count(box.top - 8, box.top), below: count(box.bottom, box.bottom + 8) }
+}
+
 describe('the marks of selected items in a browser', () => {
   let removeSheets: (() => void) | undefined
   let page: Page | undefined
@@ -419,6 +458,35 @@ describe('the marks of selected items in a browser', () => {
           expect(box.left, id).toBeGreaterThanOrEqual(item.left)
           expect(box.right, id).toBeLessThanOrEqual(item.right)
         }
+      } finally {
+        removeOwn()
+      }
+    },
+  )
+
+  it.each([
+    { className: '', isWhole: false, name: 'as it is' },
+    { className: 'lifted', isWhole: true, name: 'with the README remedy' },
+  ])(
+    'keeps the whole focus ring of an item above one with a background: $name',
+    async ({ className, isWhole }) => {
+      const removeOwn = useSheets(RING_SHEET, RING_REMEDY)
+      try {
+        await open(
+          'Menu',
+          menu(
+            Menu,
+            h(Menu.Item, { className, 'data-testid': 'plain', key: 'plain' }, 'Plain'),
+            h(Menu.CheckboxItem, { 'data-testid': 'on', defaultChecked: true, key: 'on' }, 'On'),
+          ),
+        )
+        await userEvent.keyboard('{ArrowDown}')
+        const item = byTestId('plain')!
+        await settled(() => (item.matches(':focus-visible') ? item : undefined))
+        const { above, below } = await ringRows(item)
+
+        expect(above).toBeGreaterThan(0)
+        expect(below === above, `${above} rows above, ${below} below`).toBe(isWhole)
       } finally {
         removeOwn()
       }

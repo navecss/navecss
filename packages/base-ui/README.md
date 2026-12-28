@@ -282,7 +282,15 @@ export default function FruitCombobox() {
 
 Nave gives a selected or checked item no look of its own: the item's indicator shows it. Write `Select.ItemIndicator`, `Combobox.ItemIndicator`, `Menu.CheckboxItemIndicator` or `Menu.RadioItemIndicator` in every item, before or after the text. Nave puts it in a column before the text and keeps room for it in every item, so the text lines up whether or not an item is selected. In a menu that has checkbox or radio items, the other items keep that room too. A Context Menu does the same.
 
-The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`. If your items have no indicator, or you place it yourself, take the room out with a class of your own on the items. It is in the item's `::before`, or in `::after` on a `Combobox.Item`, where `::before` marks the active option:
+Put an icon in every indicator, drawn in `currentColor`: the Menu's and the Context Menu's show nothing without one, and the check mark that the Select's and the Combobox's show by default can be too dark to see on a dark popup. The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`; make your mark fit in that 1rem. The [Listbox](#listbox) needs the same.
+
+That is all, unless something below applies to your app:
+
+- **It keeps indicators mounted.** If you pass `keepMounted` to an item's indicator, Nave hides it while the item is not selected or checked. To draw something there too, set `visibility: visible` on it with a class of your own.
+- **It draws in the items or lays them out.** The room is drawn with the item's `::before`, or `::after` on a `Combobox.Item`, so keep your own content off that pseudo-element. Nave lays each item out as a row, from its start edge: a `justify-content`, `flex-direction: column` or `display: block` of your own moves the text or the mark, so take the room out as below. If your items are `display: block`, give the indicator `display: inline` too.
+- **It gives items a background.** That background can cover the edge of the focus ring on the item before it. Give the focused item `position: relative` and `z-index: 1` with a class of your own: on `:focus-visible`, or on `[data-highlighted]` for a `Combobox.Item`. In a menu, put that class on the plain items too.
+
+If your items have no indicator, or you place it yourself (in a Combobox grid, say, where the room pushes each cell's content off centre), take the room out with a class of your own on the items. Without an indicator, show what is selected in another way, and not by colour alone. On a `Combobox.Item`, hide `::after` only: its `::before` is the ring on the option that Enter will choose:
 
 ```css
 /* list.module.css */
@@ -298,6 +306,8 @@ The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--na
   }
 }
 ```
+
+In a [copy from the registry](#copy-a-component-into-your-project), make any of these changes in the copy's `.module.css` instead: its rules are in the same layer as yours.
 
 ### Password Field
 
@@ -366,7 +376,7 @@ export default function FruitListbox() {
 }
 ```
 
-Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection, in the same column as in [the other lists](#selected-items). The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
+Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. Nave puts it in the same column as in [the other lists](#selected-items). The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
 
 A right-to-left app needs both `dir="rtl"` on `<html>` (or on the element you pass as a Portal's `container`) and Base UI's `DirectionProvider`, imported from `@base-ui/react/direction-provider`, with the same direction. With only one of them, a popup that opens on the `inline-start` or `inline-end` side shows its arrow pointing away from what opened it.
 
