@@ -13,8 +13,8 @@ import type { Run } from './next-app.ts'
 import type { Cell } from './next-cells.ts'
 
 import { WITH_NAVE, writeFixture } from './layer-order-next-apps.ts'
-import { createNextApp } from './next-app.ts'
 import { nextRootOf } from './next-cells.ts'
+import { createUnorderedApp } from './unordered-app.ts'
 
 const guarded = new Map<string, Promise<GuardedRun>>()
 
@@ -34,7 +34,7 @@ export function guardedBuild(cell: Cell, fixture: Fixture): Promise<GuardedRun> 
   let run = guarded.get(key)
   if (run === undefined) {
     run = (async () => {
-      const app = createNextApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
+      const app = createUnorderedApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
       try {
         writeFixture(app, fixture)
         const built = await app.next(['build', ...cell.flags])

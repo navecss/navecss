@@ -34,10 +34,11 @@ import {
   writeFixture,
 } from '../helpers/layer-order-next-apps.ts'
 import { remedyProblems } from '../helpers/layer-order-next-remedy.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { NEXT_ROOT } from '../helpers/next-process.ts'
 import { endedBy, isStopBuild } from '../helpers/next-stop.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 import { loadVariant, removeVariants } from '../layer-order-next-variant.ts'
 
 const TIMEOUT = 900_000
@@ -86,7 +87,7 @@ afterAll(removeVariants)
  * caller to read and remove.
  */
 async function builtApp(cell: Cell, fixture: Fixture): Promise<NextApp> {
-  const app = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
   try {
     app.write({ 'postcss.config.mjs': CORE_POSTCSS })
     writeFixture(app, fixture)
@@ -193,7 +194,7 @@ describe.skipIf(SKIP !== undefined)(
           it(
             `AC-layer-order-guard-14: ${fixture}: the hook another wrapper set runs only when the check lets the build go on`,
             async () => {
-              const app = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
+              const app = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
               try {
                 const marker = path.join(app.top, 'recorder-ran')
                 // The config reads where to write from a file at run time: no path is spliced

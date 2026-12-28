@@ -18,7 +18,7 @@ import { computed, withPage } from './chromium.ts'
 import { CORE_POSTCSS, PLAIN_CONFIG } from './layer-order-next-apps.ts'
 import { measureNested } from './layer-order-probes-browser.ts'
 import { CX, nestedFiles, verdictOf } from './layer-order-probes.ts'
-import { CORE_ROOT, createNextApp } from './next-app.ts'
+import { CORE_ROOT } from './next-app.ts'
 import { nextRootOf } from './next-cells.ts'
 
 const SECTION_TITLE = 'Layer order on Next.js'
@@ -26,6 +26,7 @@ const SECTION_TITLE = 'Layer order on Next.js'
 const LAYERS_IMPORT = "@import url('@navecss/core/layers');"
 
 export type { Verdict } from './layer-order-probes.ts'
+import { createUnorderedApp } from './unordered-app.ts'
 
 export interface Measurement {
   /**
@@ -253,7 +254,7 @@ export async function measure(
   fixture: Fixture,
   recipe: Recipe = recipeOf(),
 ): Promise<Measurement> {
-  const app: NextApp = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
+  const app: NextApp = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
   try {
     app.write({ 'postcss.config.mjs': CORE_POSTCSS })
     if (fixture.startsWith('document')) app.delete('app')

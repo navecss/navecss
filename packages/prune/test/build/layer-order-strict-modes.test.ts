@@ -26,8 +26,9 @@ import {
   textLines,
 } from '../helpers/layer-order-strict-next.ts'
 import { writePagesOnly } from '../helpers/layer-order-strict-pages-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -45,7 +46,7 @@ async function built<Result>(
   write: (app: NextApp) => void,
   read: (run: Split) => Result | Promise<Result>,
 ): Promise<Result> {
-  const app = createNextApp(config, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(config, { nextRoot: await nextRootOf(cell) })
   try {
     write(app)
     return await read(await buildSplit(app, cell))
@@ -198,7 +199,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       it(
         `AC-layer-order-strict-18: ${cell.name}: next dev with the flag and the opt-in starts, serves good with status 200 and prints no layer order text`,
         async () => {
-          const app = createNextApp(configOf('opt-in', INLINE_CSS), {
+          const app = createUnorderedApp(configOf('opt-in', INLINE_CSS), {
             nextRoot: await nextRootOf(cell),
           })
           try {
@@ -314,7 +315,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
           it(
             `AC-layer-order-strict-25: ${cell.name}: next dev serving ${name} under the ${shape} value serves status 200, keeps running and prints no layer order text`,
             async () => {
-              const app = createNextApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
+              const app = createUnorderedApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
               try {
                 if (name === 'bad') writeFixture(app, 'bad')
                 else writeSomeLayers(app)
