@@ -374,7 +374,7 @@ Base UI marks the input as asking for an existing password (`autocomplete="curre
 
 ### Listbox
 
-The Listbox is a list of options that is always open, for picking one or several. Base UI added it in 1.10.0 as a preview too, so what is said above holds here: its export is named `ListboxPreview`, it and its registry copy need `@base-ui/react` 1.10 or later, and `@navecss/base-ui` itself does not export it.
+The Listbox is a list of options that is always open, for picking one or several. Base UI added it in 1.10.0 as a preview too, so what the [Password Field](#password-field) section says about older and later Base UI versions holds for `@navecss/base-ui/listbox`: its export is named `ListboxPreview`, it and its registry copy need `@base-ui/react` 1.10 or later, and `@navecss/base-ui` itself does not export it.
 
 ```tsx
 import { ListboxPreview as Listbox } from '@navecss/base-ui/listbox'
