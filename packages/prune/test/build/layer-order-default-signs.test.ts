@@ -29,8 +29,9 @@ import {
   textLines,
   versionOf,
 } from '../helpers/layer-order-strict-next.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 import { loadStrictVariant, removeStrictVariants } from '../layer-order-strict-synth-variant.ts'
 
 const TIMEOUT = 900_000
@@ -84,7 +85,7 @@ async function builtWith(
   read: (run: Split, app: NextApp) => void,
 ): Promise<void> {
   const { args, cell, shape } = input
-  const app = createNextApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
   try {
     writeBothRouters(app)
     read(await runSplit(app, ['build', ...cell.flags, ...args]), app)
@@ -273,7 +274,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
         it.each(Object.entries(REAL_BUILDS))(
           `AC-layer-order-default-19: %s: every page's manifest passes the three shape tests and none is named`,
           async (_name, { config, distDir = '.next', files, pages, unlistedBy = [] }) => {
-            const app = createNextApp(configOf('default', config), {
+            const app = createUnorderedApp(configOf('default', config), {
               nextRoot: await nextRootOf(cell),
             })
             try {

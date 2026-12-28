@@ -16,6 +16,7 @@ import type { NextApp } from './next-app.ts'
 
 import { CX, nestedFiles } from './layer-order-probes.ts'
 import { PACKAGE_ROOT } from './next-process.ts'
+import { removedConfig } from './order-remover.ts'
 
 export type { Verdict } from './layer-order-probes.ts'
 
@@ -79,9 +80,10 @@ export const PLAIN_CONFIG = 'export default {}\n'
 
 /**
  * The PostCSS config of a build the check does not stop: core's own plugin, which keeps every
- * atom and leaves the layer order as it is.
+ * atom, and the plugin that takes out the order statement it writes, so the layer order stays as
+ * the app's imports make it.
  */
-export const CORE_POSTCSS = "export default { plugins: { '@navecss/core/postcss': {} } }\n"
+export const CORE_POSTCSS = removedConfig('@navecss/core')
 
 const PROBE_O = '<div id="probe-o" className={cx(\'hidden\')} />'
 const PROBE_C = '<div id="probe-c" className={cx(\'hidden\')} />'

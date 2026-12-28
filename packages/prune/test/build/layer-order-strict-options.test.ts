@@ -27,9 +27,10 @@ import {
   orderLines,
 } from '../helpers/layer-order-strict-next.ts'
 import { writeMixed } from '../helpers/layer-order-strict-pages-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { scratchLogOf, scratchRuns, useScratchPluginKeepingHook } from '../helpers/s3-used-atoms.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -44,7 +45,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       it(
         `AC-layer-order-strict-02: ${cell.name}: next build with uncheckedLayerOrder: true exits non-zero before compiling, with the refusal once on stderr`,
         async () => {
-          const app = createNextApp(
+          const app = createUnorderedApp(
             "import { withNave } from '@navecss/prune'\n\nexport default withNave({}, { uncheckedLayerOrder: true })\n",
             { nextRoot: await nextRootOf(cell) },
           )
@@ -102,7 +103,9 @@ async function buildShape(
   shape: Shape,
   externalUrl: string,
 ): Promise<Split> {
-  const app = createNextApp(configOf(shape, fixture.inner), { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(configOf(shape, fixture.inner), {
+    nextRoot: await nextRootOf(cell),
+  })
   try {
     fixture.write(app, externalUrl)
     return await buildSplit(app, cell)
@@ -201,7 +204,7 @@ async function rebuilds(
  * stylesheets the plugin ran over and the plugin does not run again on a warm build.
  */
 async function warmApp(cell: Cell, isKept: boolean): Promise<NextApp> {
-  const app = createNextApp(OPTIONS_FROM_FILE, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(OPTIONS_FROM_FILE, { nextRoot: await nextRootOf(cell) })
   writeFixture(app, 'good')
   if (isKept) useScratchPluginKeepingHook(app, 'both')
   return app
@@ -302,7 +305,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
             'opt-in': { css: '', files: new Map() },
           }
           for (const shape of ['default', 'opt-in'] as const) {
-            const app = createNextApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
+            const app = createUnorderedApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
             try {
               writeFixture(app, 'good')
               const run = await buildSplit(app, cell)

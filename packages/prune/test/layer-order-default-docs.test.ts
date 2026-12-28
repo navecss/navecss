@@ -1,7 +1,7 @@
 /**
  * What the READMEs, ADR 0003 and the two changesets say of a stylesheet outside a route's layouts
- * and page: the rule, the fix, which documents the check judges, and what Next.js 16.5.1 does with
- * a page that fails on the server. Each fact has a control: a scratch copy without it, or with a
+ * and page: the rule, the fix, which documents the check judges, and what Next.js does with a page
+ * that fails on the server. Each fact has a control: a scratch copy without it, or with a
  * removed sentence back, is reported by name.
  */
 import { readFileSync } from 'node:fs'
@@ -83,9 +83,10 @@ const PRUNE_FACTS: readonly Fact[] = [
     words: 'The check judges pages whose stylesheets Next.js links.',
   },
   {
-    subject: 'not judged: a page that fails on the server on Next.js 16.5.1',
+    subject:
+      'not judged: a page that fails on the server, where the plugin’s statement keeps the order',
     words:
-      'When a page throws or calls `notFound()` with no Suspense boundary above it, Next.js 16.5.1 links none, and the browser adds them in no fixed order',
+      "When a page throws or calls `notFound()` with no Suspense boundary above it, Next.js links none, and since 16.3.0 the browser adds them in no fixed order. The statement the plugin writes keeps Nave's order there.",
   },
   {
     subject: 'not judged: global-error and global-not-found',
@@ -117,9 +118,9 @@ const CORE_FACTS: readonly Fact[] = [
       "That stylesheet then registers Nave's seven layers before its own on every page whose stylesheets Next.js links.",
   },
   {
-    subject: 'a page that fails on the server has no such links on Next.js 16.5.1',
+    subject: 'a page that fails on the server has no such links',
     words:
-      'On Next.js 16.5.1, one kind of page has no such links. When a page throws or calls `notFound()` on the server with no Suspense boundary above it (a `loading` file adds one), the browser adds the stylesheets itself, in no fixed order',
+      'On one kind of page, Next.js links no stylesheet. When a page throws or calls `notFound()` on the server with no Suspense boundary above it (a `loading` file adds one), the browser adds the stylesheets itself. Since Next.js 16.3.0 it adds them in no fixed order',
   },
   {
     subject: 'a CSS Module can keep the @import there',

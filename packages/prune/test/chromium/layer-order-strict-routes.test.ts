@@ -28,8 +28,9 @@ import {
   stopCount,
   textLines,
 } from '../helpers/layer-order-strict-next.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -47,7 +48,7 @@ async function built<Result>(
   write: (app: NextApp) => void,
   read: (run: Split, app: NextApp) => Result | Promise<Result>,
 ): Promise<Result> {
-  const app = createNextApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
   try {
     write(app)
     return await read(await buildSplit(app, cell), app)
