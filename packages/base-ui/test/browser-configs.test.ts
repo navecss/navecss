@@ -6,20 +6,30 @@ import { globSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
+import browserConfig from '../vitest.browser.config.ts'
 import enginesConfig from '../vitest.browser.engines.config.ts'
 import { PACKAGE_DIR } from './support/stylesheet.ts'
+import { CURRENT_MINOR, MINORS } from './support/w6-minors.ts'
 
 interface Project {
+  readonly resolve?: {
+    readonly alias?: readonly { readonly find: RegExp; readonly replacement: string }[]
+  }
   readonly test?: {
-    readonly browser?: { readonly instances?: readonly { readonly browser: string }[] }
+    readonly browser?: {
+      readonly enabled?: boolean
+      readonly instances?: readonly { readonly browser: string }[]
+    }
     readonly exclude?: readonly string[]
     readonly include?: readonly string[]
     readonly name?: string
   }
 }
 
-const projects =
-  (enginesConfig as { test?: { projects?: readonly Project[] } }).test?.projects ?? []
+const projectsOf = (config: unknown): readonly Project[] =>
+  (config as { test?: { projects?: readonly Project[] } }).test?.projects ?? []
+
+const projects = projectsOf(enginesConfig)
 
 const enginesOf = (name: string): string[] =>
   (projects.find(({ test }) => test?.name === name)?.test?.browser?.instances ?? []).map(
@@ -66,5 +76,53 @@ describe('AC-scaling-lengths-21 covers: R13 (the engines config)', () => {
 
     expect(scripts['test:browser']).toContain('test:browser:engines')
     expect(scripts['test:browser:engines']).toContain('--config vitest.browser.engines.config.ts')
+  })
+})
+
+/**
+What an import of `specifier` turns into in a project: the first alias that matches it applies.
+ */
+const resolvedIn = (project: Project, specifier: string): string => {
+  const entry = project.resolve?.alias?.find(({ find }) => find.test(specifier))
+  if (!entry) return specifier
+  return specifier.replace(entry.find, (_match, rest: unknown) =>
+    entry.replacement.split('$1').join(typeof rest === 'string' ? rest : ''),
+  )
+}
+
+interface Run {
+  readonly enabled: boolean | undefined
+  readonly imports: readonly string[]
+}
+
+const runOf = (name: string): Run | undefined => {
+  const project = projectsOf(browserConfig).find(({ test }) => test?.name === name)
+  return (
+    project && {
+      enabled: project.test?.browser?.enabled,
+      imports: ['react', 'react-dom', '@base-ui/react/menu'].map((specifier) =>
+        resolvedIn(project, specifier),
+      ),
+    }
+  )
+}
+
+const expectedRun = (baseUi: string, react = ''): Run => ({
+  enabled: true,
+  imports: [`react${react}`, `react-dom${react}`, `${baseUi}/menu`],
+})
+
+describe('the browser config', () => {
+  it('runs each minor below the devDependency under React 19 and 18, and the devDependency under 18', () => {
+    const older = MINORS.filter(({ version }) => version !== CURRENT_MINOR.version)
+    const wanted = new Map<string, Run>([
+      ...older.map(({ alias, version }) => [`base-ui-${version}`, expectedRun(alias)] as const),
+      ...older.map(
+        ({ alias, version }) => [`base-ui-${version}-react-18`, expectedRun(alias, '-18')] as const,
+      ),
+      ['current-react-18', expectedRun(CURRENT_MINOR.alias, '-18')],
+    ])
+    const found = new Map(Array.from(wanted.keys(), (name) => [name, runOf(name)]))
+    expect(found).toEqual(wanted)
   })
 })

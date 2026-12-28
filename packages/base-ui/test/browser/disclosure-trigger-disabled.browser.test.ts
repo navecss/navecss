@@ -7,7 +7,7 @@
  * every minor.
  *
  * The control is the stylesheet as it was, the trigger keyed on `[aria-disabled="true"]` alone: a
- * native trigger on 1.9.0 then keeps the enabled colour and cursor, and the floor is unchanged.
+ * native trigger from 1.9.0 then keeps the enabled colour and cursor, and the floor is unchanged.
  *
  * One case changes at every Base UI version, the floor included: an enabled native trigger inside a
  * `<fieldset disabled>`. The browser disables that button though Base UI does not mark it, so it
@@ -195,7 +195,7 @@ describe('AC-base-ui-bridge-55: disabled disclosure trigger paint', () => {
       expect(paint(one)).toEqual({ color: colorOf(wanted.token), cursor: wanted.cursor })
     })
 
-    it('control: aria-disabled key alone leaves a native trigger enabled on 1.9.0', async () => {
+    it('control: aria-disabled key alone leaves a native trigger enabled from 1.9.0', async () => {
       const previous = previousStylesheet()
       await show(scheme, previous, scene())
       expect(colorOf(DISABLED.token), 'the two colours differ, so the row can red').not.toBe(

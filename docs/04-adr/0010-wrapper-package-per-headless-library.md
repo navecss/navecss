@@ -65,6 +65,13 @@ measured.
   `OpenChangeEventDetails` under the roots of Select, Combobox and Autocomplete and
   `Menu.Root.HighlightEventDetails` and `Menu.Root.HighlightEventReason`; their flat names reach
   them.
+- **Correction (2026-12-27):** Base UI 1.10.0 adds to each of these. Its Select filtering parts
+  (`Select.FilterProvider`, `Select.Input`, `Select.Clear`, `Select.Empty`, `Select.useFilter`),
+  also a preview, are not exported, and seven more objects that name data attributes, such as
+  `ComboboxChipDataAttributes`, come through as types only. Four more type names are not on the
+  wrapper's part: `Select.Root.HighlightEventDetails`, `Select.Root.HighlightEventReason`, and the
+  type parameter of `Menu.RadioGroup.Props` and `ContextMenu.RadioGroup.Props`; their flat names
+  reach them.
 
 **2. The styling is one stylesheet in `components.nave`, built when the package is built.**
 `@navecss/base-ui/styles.css` is made by expanding Nave's own atoms through the `@nave`
