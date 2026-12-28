@@ -11,7 +11,7 @@ import type { BaseUiVersion } from '../../scripts/wrappers/read-types.ts'
 import type { BASE, NAVE } from './type-fixtures.ts'
 
 import { declarationEntry } from '../../scripts/wrappers/read-types.ts'
-import { SUBPATHS } from '../../scripts/wrappers/subpaths.ts'
+import { LATER_SUBPATH_NAMES, SUBPATHS } from '../../scripts/wrappers/subpaths.ts'
 import { PACKAGE_DIR } from './stylesheet.ts'
 import { identifier } from './type-fixtures.ts'
 
@@ -28,6 +28,12 @@ interface TypeName {
   readonly chain: readonly string[]
   readonly parameters: number
 }
+
+/**
+ * The subpaths a version of Base UI has: the floor lacks the ones added after it.
+ */
+export const subpathsAt = (version: BaseUiVersion): readonly string[] =>
+  version === 'floor' ? SUBPATHS : [...SUBPATHS, ...LATER_SUBPATH_NAMES]
 
 // Deep enough for `Combobox.Root.Props`, and the walk stops at a module it has already entered.
 const MAX_DEPTH = 4
@@ -75,8 +81,9 @@ const typeNamesBelow = (
 Every name with a meaning as a type that a subpath's module reaches, at any depth.
  */
 const typeNamesOf = (version: BaseUiVersion): Map<string, TypeName[]> => {
+  const subpaths = subpathsAt(version)
   const program = ts.createProgram(
-    SUBPATHS.map((subpath) => declarationEntry(version, subpath)),
+    subpaths.map((subpath) => declarationEntry(version, subpath)),
     {
       jsx: ts.JsxEmit.ReactJSX,
       module: ts.ModuleKind.ESNext,
@@ -90,7 +97,7 @@ const typeNamesOf = (version: BaseUiVersion): Map<string, TypeName[]> => {
   )
   const checker = program.getTypeChecker()
   return new Map(
-    SUBPATHS.map((subpath) => {
+    subpaths.map((subpath) => {
       const file = program.getSourceFile(declarationEntry(version, subpath))
       const module = file === undefined ? undefined : checker.getSymbolAtLocation(file)
       if (module === undefined) {
@@ -126,8 +133,11 @@ The fixture as a file: one namespace import for each subpath, from `from`, then 
 export const typeWalkFixture = (
   references: readonly Reference[],
   from: typeof BASE | typeof NAVE,
+  version: BaseUiVersion,
 ): string =>
   [
-    ...SUBPATHS.map((subpath) => `import * as M_${identifier(subpath)} from '${from}/${subpath}'`),
+    ...subpathsAt(version).map(
+      (subpath) => `import * as M_${identifier(subpath)} from '${from}/${subpath}'`,
+    ),
     ...references.map(({ line }) => line),
   ].join('\n')

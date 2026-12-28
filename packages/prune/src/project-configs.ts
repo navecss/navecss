@@ -1,11 +1,12 @@
 /**
  * The configs that say where an import leads, for the directory it is written in. When the app has
- * a `tsconfig.json`, both of Next.js's bundlers use it for every file. When it has none, they
- * differ: webpack uses the app's `jsconfig.json` for every file, and nothing that config extends;
- * Turbopack uses the `tsconfig.json`, else the `jsconfig.json`, nearest to the file, with what it
- * extends, whether it is in a workspace package, in a directory of the app or above the app. Both
- * are read then, whichever bundler runs, since the two share one record: reading a file one of
- * them does not bundle is safe, and missing one is not.
+ * a `tsconfig.json`, or the config `typescript.tsconfigPath` names in its place, both of Next.js's
+ * bundlers use it for every file. When it has none, they differ: webpack uses the app's
+ * `jsconfig.json` for every file, and nothing that config extends; Turbopack uses the
+ * `tsconfig.json`, else the `jsconfig.json`, nearest to the file, with what it extends, whether it
+ * is in a workspace package, in a directory of the app or above the app. Both are read then,
+ * whichever bundler runs, since the two share one record: reading a file one of them does not
+ * bundle is safe, and missing one is not.
  */
 import path from 'node:path'
 
@@ -17,11 +18,24 @@ import type { ResolutionInputs } from './resolution-inputs.ts'
 import { projectConfig, resolverConfigs, unreadableConfig } from './config-chain.ts'
 import { isFile } from './config-extends.ts'
 import { configPathsOf } from './config-paths.ts'
+import { noteExtendedPackage } from './extended-package.ts'
 import { pathAliasesOf } from './path-aliases.ts'
-import { noteExtendedPackage } from './resolution-inputs.ts'
 import { isDependencyPath, isPathSpecifier } from './source-files.ts'
 
+const TSCONFIG = 'tsconfig.json'
 const JSCONFIG = 'jsconfig.json'
+
+/**
+ * Which project the configs are read for.
+ */
+export interface ProjectPlace {
+  readonly dir: string
+  /**
+   * The `typescript.tsconfigPath` of `next.config`, when it sets one: the config it names, relative
+   * to `dir`, takes the place of the `tsconfig.json`.
+   */
+  readonly tsconfigPath?: string | undefined
+}
 
 /**
  * What the configs for one directory set.
@@ -72,6 +86,14 @@ function noteConfigs(inputs: ResolutionInputs, configs: readonly ConfigFile[]): 
 }
 
 /**
+ * The same configs for every file, `unreadable` when a bundler cannot read them.
+ */
+function sharedConfigs(configs: readonly ConfigFile[]): ProjectConfigs {
+  const settings = settingsOf([configs])
+  return { settingsFor: () => settings, unreadable: unreadableConfig(configs) }
+}
+
+/**
  * The configs of a project without a `tsconfig.json`, given the ones read for its directory `dir`.
  */
 function nearestConfigs(
@@ -86,7 +108,7 @@ function nearestConfigs(
   const own = settingsOf(chains)
   const known = new Map(main === undefined ? [] : [[dir, own]])
   const search = (directory: string): ImportSettings => {
-    const files = ['tsconfig.json', JSCONFIG].map((name) => path.join(directory, name))
+    const files = [TSCONFIG, JSCONFIG].map((name) => path.join(directory, name))
     if (files.some((file) => isFile(file))) {
       const nearest = resolverConfigs(directory)
       noteConfigs(inputs, nearest)
@@ -107,16 +129,16 @@ function nearestConfigs(
 }
 
 /**
- * Reads the configs of the project in `dir`. The files they are read from, the places a nearer one
- * would be and how each package they extend was found are noted in `inputs`.
+ * Reads the configs of the project. The files they are read from, the places a nearer one would be
+ * and how each package they extend was found are noted in `inputs`.
  */
-export function readProjectConfigs(dir: string, inputs: ResolutionInputs): ProjectConfigs {
-  const configs = resolverConfigs(dir)
+export function readProjectConfigs(
+  { dir, tsconfigPath }: ProjectPlace,
+  inputs: ResolutionInputs,
+): ProjectConfigs {
+  const configs = resolverConfigs(dir, tsconfigPath)
   noteConfigs(inputs, configs)
   const main = projectConfig(configs)
-  if (main === undefined || path.basename(main.file) === JSCONFIG) {
-    return nearestConfigs(dir, configs, inputs)
-  }
-  const settings = settingsOf([configs])
-  return { settingsFor: () => settings, unreadable: unreadableConfig(configs) }
+  if (main?.file === path.join(dir, tsconfigPath ?? TSCONFIG)) return sharedConfigs(configs)
+  return nearestConfigs(dir, configs, inputs)
 }

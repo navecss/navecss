@@ -72,6 +72,18 @@ measured.
   wrapper's part: `Select.Root.HighlightEventDetails`, `Select.Root.HighlightEventReason`, and the
   type parameter of `Menu.RadioGroup.Props` and `ContextMenu.RadioGroup.Props`; their flat names
   reach them.
+- **Correction (2026-12-27):** a whole component Base UI added after the oldest version the
+  package supports can be wrapped, because it has a subpath of its own: only an app that imports
+  that subpath needs the later Base UI. The package root does not export it, since an app on an
+  older version could not build the root, and the peer range does not change. The first two
+  are the Password Field and the Listbox (Base UI 1.10.0), exported as `PasswordFieldPreview` and
+  `ListboxPreview`, the names Base UI gives a preview. Their registry items ask for
+  `@base-ui/react` `^1.10.0`. Two costs come with this. Base UI may change or rename a preview in
+  a minor release, which the peer range allows, so such a subpath can stop building on a later
+  Base UI until a release of this package follows. And the wrapper takes its declarations from
+  the Base UI it is built with, so once the package is built with a later minor than the one a
+  component came in, the generator stops with an error until those declarations are narrowed to
+  that version's, as the other components' are to the oldest's.
 
 **2. The styling is one stylesheet in `components.nave`, built when the package is built.**
 `@navecss/base-ui/styles.css` is made by expanding Nave's own atoms through the `@nave`
@@ -150,7 +162,7 @@ generator's output for each subpath, the role atoms expanded through the PostCSS
 follow that release's roster and atoms, and the package's tests hold every item to the package:
 the same DOM, the same rules and the same computed styles.
 
-**What it is.** One shadcn registry item per styled subpath (35 components today; Form styles no part and
+**What it is.** One shadcn registry item per styled subpath (37 components today; Form styles no part and
 has none). Every item is a universal item: each file is a `registry:file` with a plain
 `components/nave/` target, so shadcn's CLI installs it into a project with no Tailwind, no
 `components.json` and no `init`. An item has five files: the entry, the parts, the wrap helper, a

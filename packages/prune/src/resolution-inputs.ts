@@ -11,6 +11,7 @@ import path from 'node:path'
 
 import type { PathAlias } from './path-aliases.ts'
 
+import { packagePlaces } from './package-places.ts'
 import { packageNameOfSpecifier } from './packages.ts'
 import { aliasCandidates } from './path-aliases.ts'
 import { isDependencyPath, isPathSpecifier, isRelativeSpecifier } from './source-files.ts'
@@ -171,26 +172,6 @@ function noteResolvedFile(inputs: ResolutionInputs, file: string): void {
 }
 
 /**
- * Each place the package `name` is looked for from `from`, in every directory up to the one that
- * holds it: the package's place in a `node_modules` that is there, and the `node_modules` of a
- * directory that has none, which one entry per directory covers whatever the package. `found` is
- * the place that holds it, `undefined` when none does.
- */
-function packagePlaces(
-  from: string,
-  name: string,
-): { readonly found: string | undefined; readonly looked: readonly string[] } {
-  const looked: string[] = []
-  for (let directory = from; ; directory = path.dirname(directory)) {
-    const modules = path.join(directory, 'node_modules')
-    const candidate = path.join(modules, name)
-    looked.push(existsSync(modules) ? candidate : modules)
-    if (existsSync(candidate)) return { found: candidate, looked }
-    if (path.dirname(directory) === directory) return { found: undefined, looked }
-  }
-}
-
-/**
  * Notes each place a package named by `specifier` was looked for from `importerDirectory`. A name
  * no `node_modules` holds (an alias, a typo) notes nothing.
  */
@@ -206,34 +187,27 @@ function noteLinks(inputs: ResolutionInputs, importerDirectory: string, specifie
 }
 
 /**
- * Notes how the package that the `extends` value `specifier` names was found from a config in
- * `directory`: each place it was looked for, there or not, since installing it changes what the
- * config extends, and the `package.json` that says which file it is, of the package and of the
- * directory in it that the value names.
- *
- * Each `package.json` is noted by its real path, and that of an installed package by its path
- * through the link in `node_modules` too: an upgrade moves the link and edits nothing, and
- * Turbopack sees that only in what the path through the link holds. A workspace package is edited
- * in place and is noted by its real path alone, because Linux reports an edit in a directory under
- * one path: with the link declared here, the page would never hear of the edit.
+ * The specifier as written, and cut before each `?` or `#` in it. Any of them can be where a query
+ * or a fragment starts, or a character of the file's name, and with no file there yet nothing tells
+ * which. A `#` that opens the specifier is part of its name.
  */
-export function noteExtendedPackage(
+function readingsOf(specifier: string): string[] {
+  const cut = specifier.matchAll(/(?!^)[#?]/gu).map(({ index }) => specifier.slice(0, index))
+  return [specifier, ...cut]
+}
+
+/**
+ * Notes where a relative or absolute specifier was looked for: from the importer's directory, and,
+ * for an absolute one, from the project directory `dir`.
+ */
+function notePath(
   inputs: ResolutionInputs,
-  directory: string,
+  from: { readonly dir: string; readonly importerDirectory: string },
   specifier: string,
 ): void {
-  const name = packageNameOfSpecifier(specifier)
-  const { found, looked } = packagePlaces(directory, name)
-  for (const place of looked) inputs.links.add(place)
-  if (found === undefined) return
-  const isInstalled = isDependencyPath(realpathSync(found))
-  const holders = new Set([found, path.join(found, specifier.slice(name.length))])
-  for (const holder of holders) {
-    if (statSync(holder, { throwIfNoEntry: false })?.isDirectory() !== true) continue
-    if (isInstalled) inputs.configManifests.add(path.join(holder, 'package.json'))
-    // Noted when it is not there too: one created later can name another file.
-    const manifest = path.join(realpathSync(holder), 'package.json')
-    inputs.configManifests.add(existsSync(manifest) ? realpathSync(manifest) : manifest)
+  for (const reading of readingsOf(specifier)) {
+    if (specifier.startsWith('/')) noteRelative(inputs, from.dir, `.${reading}`)
+    noteRelative(inputs, from.importerDirectory, reading)
   }
 }
 
@@ -246,7 +220,8 @@ function noteAliasTargets(
   aliases: readonly PathAlias[],
   specifier: string,
 ): void {
-  for (const candidate of aliasCandidates(aliases, specifier)) {
+  const candidates = readingsOf(specifier).flatMap((reading) => aliasCandidates(aliases, reading))
+  for (const candidate of candidates) {
     noteRelative(inputs, path.dirname(candidate), candidate)
   }
 }
@@ -259,16 +234,20 @@ export function noteResolution(
   inputs: ResolutionInputs,
   input: {
     readonly aliases: readonly PathAlias[]
+    /**
+     * The project directory, which an absolute specifier starts from.
+     */
+    readonly dir: string
     readonly importer: string
     readonly resolved: readonly string[]
     readonly specifier: string
   },
 ): void {
-  const { importer, specifier, resolved, aliases } = input
+  const { dir, importer, specifier, resolved, aliases } = input
   const importerDirectory = path.dirname(importer)
   noteManifestOf(inputs, importerDirectory)
   if (isPathSpecifier(specifier)) {
-    noteRelative(inputs, importerDirectory, specifier)
+    notePath(inputs, { dir, importerDirectory }, specifier)
   } else if (!isBuiltin(specifier) && !specifier.startsWith('#')) {
     noteLinks(inputs, importerDirectory, specifier)
   }

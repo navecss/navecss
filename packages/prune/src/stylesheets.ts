@@ -12,6 +12,7 @@ import { ResolverFactory } from 'oxc-resolver'
 import postcss from 'postcss'
 
 import type { Graph } from './graph-types.ts'
+import type { ProjectPlace } from './project-configs.ts'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
 import { specifiersFor } from './config-paths.ts'
@@ -87,10 +88,10 @@ function isFile(file: string): boolean {
  * is noted in `inputs`.
  */
 function createStylesheetResolver(
-  dir: string,
+  project: ProjectPlace,
   inputs: ResolutionInputs,
 ): (importer: string, url: string) => string[] {
-  const { settingsFor } = readProjectConfigs(dir, inputs)
+  const { settingsFor } = readProjectConfigs(project, inputs)
   const factories = CONDITION_SETS.map(
     (conditionNames) =>
       new ResolverFactory({
@@ -117,7 +118,13 @@ function createStylesheetResolver(
     const reached = [...found].filter((file) => isStylesheetFile(file))
     const places = isRelativeSpecifier(specifier) ? [specifier] : [`./${specifier}`, specifier]
     for (const place of places) {
-      noteResolution(inputs, { aliases, importer, resolved: reached, specifier: place })
+      noteResolution(inputs, {
+        dir: project.dir,
+        aliases,
+        importer,
+        resolved: reached,
+        specifier: place,
+      })
     }
     return reached
   }
@@ -163,8 +170,12 @@ function textOf(file: string): string | undefined {
  * graph's unread stylesheets: what it imports is not known. `running` is the stylesheet the
  * plugin is running over: it is counted, and not read again.
  */
-export function readStylesheets(graph: Graph, dir: string, running: string | undefined): void {
-  const resolve = createStylesheetResolver(dir, graph.inputs)
+export function readStylesheets(
+  graph: Graph,
+  project: ProjectPlace,
+  running: string | undefined,
+): void {
+  const resolve = createStylesheetResolver(project, graph.inputs)
   const queue = [...graph.stylesheets].filter((file) => file !== running)
   if (running !== undefined) graph.stylesheets.add(running)
   while (queue.length > 0) {

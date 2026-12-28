@@ -161,13 +161,14 @@ describe('AC-nextjs-used-atoms-28: the remedy block is the shared formatter bloc
     expect(printed[applicationLines.length + 1]).toMatch(/^aa-lib /u)
   })
 
-  it('AC-nextjs-used-atoms-28: the alias line names all three places an alias can be set', async () => {
+  it('AC-nextjs-used-atoms-15, AC-nextjs-used-atoms-28: the alias line names all three places an alias can be set', async () => {
     const { text, problems } = await reportOf(projectWith(['@/ui/card']))
     const [line = ''] = aliasLines(remedyOf(text, problems.length))
     expect(line).toContain('turbopack.resolveAlias')
     expect(line).toContain('resolve.alias')
     expect(line).toContain('compilerOptions.paths')
     expect(line).toContain('tsconfig.json')
+    expect(line).toContain('If next.config sets typescript.tsconfigPath to a path, put')
   })
 
   it('AC-nextjs-used-atoms-28: two unresolved imports still print the alias line once', async () => {

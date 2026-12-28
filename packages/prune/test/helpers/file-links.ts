@@ -125,7 +125,7 @@ export function recordTime(app: NextApp): number {
 /**
  * The one call through which the built wrapper changes webpack's config.
  */
-const WRAPPER_CALL = /\w+\(result, webpack, dir\);/u
+const WRAPPER_CALL = /\w+\(result, webpack, [^;]+\);/u
 
 /**
  * Replaces the app's `@navecss/prune` with a real directory holding the built package, its

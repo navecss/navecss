@@ -12,6 +12,7 @@ import { PACKAGE_DIR } from '../stylesheet.ts'
 import { cleared } from './cleared.ts'
 import { floorsOf } from './strings-floors.ts'
 import { itemsOf } from './strings-text.ts'
+import { peersOf } from './styled-subpaths.ts'
 
 export interface ManifestFacts {
   readonly peerDependencies: Readonly<Record<string, string>>
@@ -51,7 +52,7 @@ export const exportNameOf = (subpath: string): string => {
  * The three templates with every slot filled for one subpath.
  */
 export const expectedStrings = (subpath: string, manifest: ManifestFacts): ItemStrings => {
-  const floors = floorsOf(manifest.peerDependencies)
+  const floors = floorsOf(peersOf(subpath, manifest.peerDependencies))
   const slots: Readonly<Record<string, string>> = {
     '<Component>': componentNameOf(subpath),
     '<Export>': exportNameOf(subpath),

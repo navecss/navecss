@@ -22,7 +22,7 @@ import {
   removeScratchDirectories,
   withAttribute,
 } from '../support/registry/render-prepare.ts'
-import { styledSubpaths } from '../support/registry/styled-subpaths.ts'
+import { isAtFloor, styledSubpaths } from '../support/registry/styled-subpaths.ts'
 import { scenes } from '../support/scenes.ts'
 import { loadBare, loadNave } from '../support/sources.ts'
 import { openProps } from '../support/states.ts'
@@ -30,7 +30,9 @@ import { PACKAGE_DIR } from '../support/stylesheet.ts'
 import { topName } from '../support/subpaths.ts'
 import { tableP } from '../support/table-p.ts'
 
-const styled = styledSubpaths()
+// The components Base UI added after the floor are compared in files of their own, which do not run
+// at the floor.
+const styled = styledSubpaths().filter((subpath) => isAtFloor(subpath))
 const cases = parityCases(styled)
 
 const packageSource = await loadNave()
@@ -250,5 +252,14 @@ describe('AC-base-ui-registry-18, controls', () => {
     expect(copyParityViolations(expected, sized, atomOfToken)).toEqual([
       expect.stringContaining('Dialog.Trigger: data-nave-size is sm, the package has absent'),
     ])
+  })
+  // The rows above compare only the components the oldest Base UI has, so a later one needs the
+  // comparison in a file of its own.
+  it('every styled subpath newer than the floor has a render file that compares its copy', () => {
+    const later = styledSubpaths().filter((subpath) => !isAtFloor(subpath))
+    expect(later.length).toBeGreaterThan(0)
+    expect(
+      later.filter((s) => !sourceOf(`test/render/${s}.test.ts`).includes('copyParityViolations(')),
+    ).toEqual([])
   })
 })

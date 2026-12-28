@@ -118,6 +118,35 @@ const fieldScenes = [
       h('Group', {}, h('Decrement', {}, '-'), h('Input'), h('Increment', {}, '+')),
     ),
   ),
+  scene('listbox', (h) =>
+    h(
+      'Root',
+      { defaultValue: 'one' },
+      h('Label', {}, 'Label'),
+      h(
+        'List',
+        {},
+        h(
+          'Group',
+          {},
+          h('GroupLabel', {}, 'Group'),
+          h('Item', { value: 'one' }, h('ItemIndicator', {}, 'v'), 'One'),
+        ),
+      ),
+    ),
+  ),
+  scene('password-field', (h) =>
+    h(
+      'Root',
+      {},
+      h(
+        'Group',
+        {},
+        h('Input', { 'aria-label': 'Password' }),
+        h('Toggle', { 'aria-label': 'Show password' }, h('ToggleIndicator', {}, 'o')),
+      ),
+    ),
+  ),
   scene('field', (h) =>
     h(
       'Root',

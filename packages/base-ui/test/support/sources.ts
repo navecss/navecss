@@ -4,8 +4,9 @@
  * both, and so a wrapper's own `@base-ui/react` imports resolve to the same Base UI as the bare ones.
  */
 import type { Source, Ui } from './scenes.ts'
+import type { LaterSubpath } from './subpaths.ts'
 
-import { topName } from './subpaths.ts'
+import { LATER_SUBPATH_NAMES, topName } from './subpaths.ts'
 
 type Loaders = Readonly<Record<string, () => Promise<Record<string, unknown>>>>
 
@@ -145,11 +146,37 @@ const load = async (loaders: Loaders, optional: Loaders = {}): Promise<Source> =
 }
 
 /**
+ * The components Base UI added after the floor, bare. They are in a module of their own because the
+ * floor has none of them: a transform that cannot resolve an import fails the whole file, and here
+ * that is a file only a test that asks for one of these needs.
+ */
+const laterLoaders = (): Loaders =>
+  Object.fromEntries(
+    LATER_SUBPATH_NAMES.map((subpath) => [
+      subpath,
+      async () => {
+        const modules = await import('./later-sources.ts')
+        return modules.bareLater[subpath]()
+      },
+    ]),
+  )
+
+/**
+ * Their wrappers. These files exist at every Base UI, so each is imported here and fails only when
+ * loaded, naming its own missing module.
+ */
+const naveLater: Readonly<Record<LaterSubpath, () => Promise<Record<string, unknown>>>> = {
+  listbox: () => import('../../src/listbox/index.ts'),
+  'password-field': () => import('../../src/password-field/index.ts'),
+}
+
+/**
 Base UI's components, from the Base UI the run installed.
  */
-export const loadBare = (): Promise<Source> => load(bareLoaders)
+export const loadBare = (): Promise<Source> => load(bareLoaders, laterLoaders())
 
 /**
 The wrapped components of this package's source.
  */
-export const loadNave = (): Promise<Source> => load(naveLoaders, naveFeedbackLoaders)
+export const loadNave = (): Promise<Source> =>
+  load(naveLoaders, { ...naveFeedbackLoaders, ...naveLater })

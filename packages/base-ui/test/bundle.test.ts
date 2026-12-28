@@ -452,3 +452,42 @@ describe("AC-base-ui-feedback-navigation-46 (extends AC-base-ui-bridge-39): an u
     },
   )
 })
+
+// The components that only a Base UI newer than the floor has, each with its pair written out.
+describe.each([
+  {
+    name: 'Password Field',
+    others: ['Group', 'Toggle', 'ToggleIndicator'],
+    pair: ['Root', 'Input'],
+    subpath: 'password-field',
+  },
+  {
+    name: 'Listbox',
+    others: ['Label', 'Item', 'ItemIndicator', 'Group', 'GroupLabel'],
+    pair: ['Root', 'List'],
+    subpath: 'listbox',
+  },
+])(
+  "an unused part of the $name is dropped by the consumer's bundler",
+  ({ others, pair, subpath }) => {
+    it(
+      `${subpath}: the wrapper adds the helper and its own calls, and drops every unused part`,
+      { timeout: 300_000 },
+      async () => {
+        const subject: Subject = {
+          entry: (side, extra) =>
+            entry(
+              `${side === 'bare' ? '@base-ui/react' : '@navecss/base-ui'}/${subpath}`,
+              topName(subpath),
+              [...pair, ...extra],
+            ),
+          label: subpath,
+          others,
+          used: pair.map((part) => `${subpath}/${part}`),
+        }
+        const { second, third } = await bundleProblems(subject, DIST_DIR, subpath)
+        expect([...second, ...third]).toEqual([])
+      },
+    )
+  },
+)

@@ -17,11 +17,12 @@ import { disclosureAtoms } from './disclosure-atoms.ts'
 import { type Draft, draftAtoms, openGhostKey } from './drafts.ts'
 import { feedbackAtoms } from './feedback-atoms.ts'
 import { fieldAtoms } from './field-atoms.ts'
+import { listboxAtoms } from './listbox-atoms.ts'
 import { overlayAtoms } from './overlay-atoms.ts'
 import { toolbarSliderAtoms } from './toolbar-slider-atoms.ts'
 
 /**
-The role atoms, in the order their rules ship: the first release's, the overlay completion's, then the feedback and navigation atoms.
+The role atoms, in the order their rules ship: the first release's, the overlay completion's, the feedback and navigation atoms, then the Listbox's.
  */
 export const atoms: Record<string, AtomDefinition> = {
   ...overlayAtoms,
@@ -32,6 +33,7 @@ export const atoms: Record<string, AtomDefinition> = {
   ...completionAtoms,
   ...comboboxAtoms,
   ...feedbackAtoms,
+  ...listboxAtoms,
 }
 
 /**
@@ -74,4 +76,5 @@ export const focusRingAtoms: readonly string[] = [
   'baseUiChip',
   'baseUiComboboxTrigger',
   'baseUiNavigationMenuTrigger',
+  'baseUiListbox',
 ]

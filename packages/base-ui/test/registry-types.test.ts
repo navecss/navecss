@@ -26,12 +26,16 @@ import {
   readTemplate,
   sourcesOf,
 } from './support/registry/render-types.ts'
-import { styledSubpaths } from './support/registry/styled-subpaths.ts'
+import { isAtFloor, styledSubpaths } from './support/registry/styled-subpaths.ts'
 
 const VERSIONS: readonly BaseUiVersion[] = ['floor', 'current']
 const TIMEOUT = 900_000
 
-const styled = styledSubpaths()
+// A component Base UI added after the floor has no declarations there to compile against.
+const styledAt: Readonly<Record<BaseUiVersion, readonly string[]>> = {
+  current: styledSubpaths(),
+  floor: styledSubpaths().filter((subpath) => isAtFloor(subpath)),
+}
 const scratch: string[] = []
 
 afterAll(() => {
@@ -87,6 +91,7 @@ const runs: Record<BaseUiVersion, () => Run> = {
 }
 
 function runAt(version: BaseUiVersion): Run {
+  const styled = styledAt[version]
   const items = styled.map((subpath) => itemOf(`base-ui-${subpath}`))
   const references = referencesOf(newScratch(), version, styled)
   const fixture = fixtureText(references)
@@ -145,7 +150,7 @@ describe('AC-base-ui-registry-19: The copies typecheck as a consumer compiles th
 
     it('names every export of every styled subpath, Props and State of every part, and every wrapped part', () => {
       const { fixture, references } = runs[version]()
-      expect(references.map(({ subpath }) => subpath)).toEqual(styled)
+      expect(references.map(({ subpath }) => subpath)).toEqual(styledAt[version])
       for (const { subpath, types, values } of references) {
         expect(values.length, `values of ${subpath}`).toBeGreaterThan(0)
         expect(types.length, `types of ${subpath}`).toBeGreaterThan(0)
@@ -181,7 +186,7 @@ describe('AC-base-ui-registry-11 (compile half): the floor run compiles every pa
     () => {
       const parts = runs.floor().copies.filter((problem) => problem.file?.endsWith('.parts.ts'))
       expect(describeProblems(parts)).toEqual([])
-      expect(styled.length).toBeGreaterThan(0)
+      expect(styledAt.floor.length).toBeGreaterThan(0)
     },
   )
 

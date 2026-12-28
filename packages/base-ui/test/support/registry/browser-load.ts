@@ -6,7 +6,7 @@
 import type { Source, Ui } from '../scenes.ts'
 
 import { loadBare } from '../sources.ts'
-import { SUBPATHS, topName } from '../subpaths.ts'
+import { LATER_SUBPATH_NAMES, SUBPATHS, topName } from '../subpaths.ts'
 import { COPIES_URL } from './browser-paths.ts'
 
 export interface LoadedCopy {
@@ -58,7 +58,7 @@ export const loadCopy = (folder: string, subpath: string): Promise<LoadedCopy> =
 
 const loadPackage = async (): Promise<Source> => {
   const entries = await Promise.all(
-    SUBPATHS.map(async (subpath) => {
+    [...SUBPATHS, ...LATER_SUBPATH_NAMES].map(async (subpath) => {
       const module = (await import(`../../../dist/${subpath}/index.js`)) as Record<string, unknown>
       return [subpath, module[topName(subpath)] as Ui] as const
     }),

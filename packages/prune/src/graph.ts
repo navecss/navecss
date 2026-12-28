@@ -252,7 +252,7 @@ export async function readGraph(
 ): Promise<Graph> {
   const entries = findEntries(options.dir, options.pageExtensions)
   graph.directories.push(...entries.directories)
-  const resolver = createResolver(options.dir, options.modes, graph.inputs)
+  const resolver = createResolver(options.dir, options.modes, graph.inputs, options.tsconfigPath)
   graph.problems.push(...resolver.configProblems)
   const declared = declaredModules(options.dir, options.cxModules, resolver)
   const naveNames = new Set([

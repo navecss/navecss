@@ -62,8 +62,8 @@ const CLEARED: Readonly<Record<string, ClearedRow>> = {
   'S-a': { bytes: 369, sha256: '94c7009a8c2e4c2fc7f539771cf15e5cf6830115bbdfe8429cb7b5589fd8411b' },
   'S-b': { bytes: 388, sha256: '1020e8d4abbf70c02841c0284cf59983f309e88b5b56b602a5f1ea02d4086d27' },
   'S-noform': {
-    bytes: 4817,
-    sha256: '1834cb7f29bada3e18f533128c0a430dcb6e9245b0356fb1917a59f0a5ecf6e8',
+    bytes: 4977,
+    sha256: 'e0cbe6c7ff17d95d896835d62cca4429fc4735259196a54385ae636b4ec3dc84',
   },
   'T-desc': {
     bytes: 218,

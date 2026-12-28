@@ -18,6 +18,7 @@ import {
   readBaseUiImports,
 } from './support/base-ui-reads.ts'
 import { DIST_DIR, filesUnder } from './support/dist.ts'
+import { LATER_SUBPATH_NAMES } from './support/subpaths.ts'
 
 /**
  * Base UI at the floor, 1.3.0, installed as `base-ui-react-floor`. The subpath is a literal path
@@ -27,6 +28,12 @@ const loadFloor = (subpath: string): Promise<Record<string, unknown>> =>
   import(
     /* @vite-ignore */ subpath === '.' ? 'base-ui-react-floor' : `base-ui-react-floor/${subpath}`
   ) as Promise<Record<string, unknown>>
+
+const loadCurrent = (subpath: string): Promise<Record<string, unknown>> =>
+  import(/* @vite-ignore */ `@base-ui/react/${subpath}`) as Promise<Record<string, unknown>>
+
+const isLater = ({ subpath }: BaseUiImport): boolean =>
+  (LATER_SUBPATH_NAMES as readonly string[]).includes(subpath)
 
 const distModules = (): ModuleText[] =>
   filesUnder(DIST_DIR, ['.js']).map((file) => ({
@@ -74,9 +81,18 @@ const comboboxModuleWith = (line: string): ModuleText => {
 }
 
 describe('AC-base-ui-overlay-completion-51: every member the shipped wrappers read off a Base UI import exists at the floor', () => {
-  it('reads no name and no member that Base UI 1.3.0 lacks', async () => {
-    const imports = readBaseUiImports(distModules())
+  it('reads no name and no member that Base UI 1.3.0 lacks, in every subpath that version has', async () => {
+    const imports = readBaseUiImports(distModules()).filter((entry) => !isLater(entry))
+    expect(imports.length).toBeGreaterThan(0)
     expect(await problemsAgainst(imports, loadFloor)).toEqual([])
+  })
+
+  it('reads a subpath Base UI added after the floor only from that subpath of this package, and nothing the version it came in lacks', async () => {
+    const imports = readBaseUiImports(distModules()).filter((entry) => isLater(entry))
+    expect([...new Set(imports.map(({ subpath }) => subpath))]).toEqual(LATER_SUBPATH_NAMES)
+    expect(imports.filter(({ file, subpath }) => !file.startsWith(`${subpath}/`))).toEqual([])
+    expect(await problemsAgainst(imports, loadCurrent)).toEqual([])
+    await expect(problemsAgainst(imports, loadFloor)).rejects.toThrow('is not exported')
   })
 
   it('control: the parse reports as many Base UI imports as a text search of dist finds, so a parse that skips a module cannot pass', () => {

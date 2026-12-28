@@ -21,6 +21,32 @@ export const manifestOf = (): {
 } => JSON.parse(readFileSync(path.join(PACKAGE_DIR, 'package.json'), 'utf8')) as never
 
 /**
+ * The Base UI range a copy needs where it is not the manifest's: the components Base UI added after
+ * the floor. Written out here, not read from the generator's list.
+ */
+const LATER_RANGES: Readonly<Record<string, string>> = {
+  listbox: '^1.10.0',
+  'password-field': '^1.10.0',
+}
+
+/**
+ * The peer ranges a subpath's copy needs: the manifest's, with Base UI's raised for a component the
+ * floor does not have.
+ */
+export const peersOf = (
+  subpath: string,
+  peers: Readonly<Record<string, string>>,
+): Record<string, string> => {
+  const range = LATER_RANGES[subpath]
+  return range === undefined ? { ...peers } : { ...peers, '@base-ui/react': range }
+}
+
+/**
+ * Whether the floor Base UI has the subpath's component.
+ */
+export const isAtFloor = (subpath: string): boolean => !Object.hasOwn(LATER_RANGES, subpath)
+
+/**
  * Every component subpath of the manifest, as `dialog`, sorted by code unit.
  */
 export const componentSubpaths = (): string[] =>

@@ -83,6 +83,17 @@ export const prepareCopies = async (
   }
 }
 
+/**
+`prepareCopies` of the given subpaths, written and loaded once for the file that asks, on first use.
+ */
+export const preparedOnce = (
+  styled: readonly string[],
+  unstyled: Source,
+): (() => Promise<Prepared>) => {
+  let made: Promise<Prepared> | undefined
+  return () => (made ??= prepareCopies(styled, unstyled))
+}
+
 const MISSPELT_FROM = 'styles.dialogPopup'
 const MISSPELT_TO = 'styles.dialogPopop'
 
