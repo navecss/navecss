@@ -169,6 +169,11 @@ describe('the version of the cache webpack saves to disk, for a project with a c
       { 'tsconfig.json': '{"extends":"./config/base.json","compilerOptions":{"paths":null}}' },
     ],
     [
+      'the config only Turbopack takes from a package that offers two is edited',
+      OFFERING_TWO,
+      { 'node_modules/two/turbo.json': options({ paths: { '@/*': ['../../b/*'] } }) },
+    ],
+    [
       'paths move from a base into the jsconfig.json that extends it',
       { 'jsconfig.json': BESIDE, 'base.json': options(KIT) },
       { 'jsconfig.json': besideWith(KIT), 'base.json': '{}' },
