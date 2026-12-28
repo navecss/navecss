@@ -23,6 +23,10 @@ What you will see:
 
 **Check these if they are in your app.** The README says what to write, under "Selected items":
 
+- **An empty indicator in a Menu or a Context Menu.** It now shows a mark while its item is checked: a
+  tick in a checkbox item, a dot in a radio item. Until now it showed nothing. If your own CSS draws a
+  mark there, both show: hide Nave's with `display: none` on the indicator's `::before`. If yours is
+  that `::before`, the two mix: move yours to an element inside the indicator, and Nave then draws none.
 - **Items with no indicator, and the cells of a `grid` Combobox.** They keep the room too. Take it out
   with the README's rule.
 - **An indicator you place yourself, or one wider than 1rem, such as a word.** It is now in the column,
