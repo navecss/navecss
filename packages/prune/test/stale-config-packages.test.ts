@@ -73,6 +73,12 @@ function projectExtending(extended: string, files: Record<string, string>): Proj
 const TO_A = aliasTo('../../a/*')
 const TO_B = aliasTo('../../b/*')
 
+/**
+ * The `package.json` of a package whose `exports` give `cfg/strict` as `file`.
+ */
+const manifestNaming = (file: string): string =>
+  JSON.stringify({ name: 'cfg', exports: { './strict': file } })
+
 const manifestsAmong = (files: string[]): string[] =>
   files
     .filter((file) => file.endsWith('cfg/package.json'))
@@ -202,6 +208,21 @@ describe('a package a config extends', () => {
     project.write({ 'store/one/strict/package.json': JSON.stringify({ main: '../b.json' }) })
 
     expect(await stoppedWith(project)).toContain('store/one/strict/package.json changed after')
+  })
+
+  it('whose exports name another file for a subpath stops the build', async () => {
+    const project = projectExtending('cfg/strict', {
+      'store/one/package.json': manifestNaming('./a.json'),
+      'store/one/a.json': TO_A,
+      'store/one/b.json': TO_B,
+    })
+    await built(project)
+    expect(recordOf(project).atoms).toEqual(['flex'])
+    expect(await runCheck(project)).toEqual(NOTHING)
+
+    project.write({ 'store/one/package.json': manifestNaming('./b.json') })
+
+    expect(await stoppedWith(project)).toContain('store/one/package.json changed after')
   })
 
   it('that another config extends is recorded in the same way', async () => {

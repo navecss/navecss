@@ -12,7 +12,7 @@ import type { Project } from './helpers/project.ts'
 
 import { emptyInputs } from '../src/resolution-inputs.ts'
 import { createResolver } from '../src/resolve.ts'
-import { runAndRead } from './helpers/graph-fixture.ts'
+import { moduleSource, runAndRead } from './helpers/graph-fixture.ts'
 import { makeProject, registerIsolation } from './helpers/plugin-fixtures.ts'
 
 registerIsolation()
@@ -72,6 +72,11 @@ describe('an import written in a workspace package of an app without a tsconfig.
       expect(filesOf(project, '@/card', `${UI}/index.js`)).toEqual([`${UI}/src/card.js`, 'card.js'])
     },
   )
+
+  it('reaches the file the app jsconfig.json names when the package has no config', () => {
+    const project = appWith({ 'jsconfig.json': aliasTo('./*') }, MODULES)
+    expect(filesOf(project, '@/card', `${UI}/index.js`)).toEqual(['card.js'])
+  })
 
   it('follows the tsconfig.json of the package before its jsconfig.json', () => {
     const project = appWith(
@@ -183,6 +188,18 @@ describe('an import written in a workspace package of an app without a tsconfig.
   })
 })
 
+describe('an import written in an installed package', () => {
+  it('has no config looked for beside it', () => {
+    const project = appWith({
+      'jsconfig.json': aliasTo('./*'),
+      'node_modules/kit/tsconfig.json': aliasTo('./src/*'),
+      'node_modules/kit/y.js': '',
+    })
+    const configs = configsNoted(project, './y', 'node_modules/kit/index.js')
+    expect(configs).toEqual(['tsconfig.json', 'jsconfig.json'])
+  })
+})
+
 describe('an import written in an app without a tsconfig.json', () => {
   it('reaches the file the config above the app names when the app has none', () => {
     const project = appWith({ '../../jsconfig.json': aliasTo('./apps/web/*') }, ['card.js'])
@@ -196,6 +213,28 @@ describe('an import written in an app without a tsconfig.json', () => {
     )
     expect(filesOf(project, '@/card', 'lib/index.js')).toEqual(['card.js', 'lib/own/card.js'])
     expect(filesOf(project, '@/card', 'app/page.jsx')).toEqual(['card.js'])
+  })
+})
+
+describe('a problem in the file only the config of a workspace package leads to', () => {
+  it('is reported, whichever bundler runs', async () => {
+    const project = appWith({
+      'jsconfig.json': aliasTo('./*'),
+      'app/page.jsx': `import '../${UI}/index.js'\n\nexport default function Page() {\n  return null\n}\n`,
+      'card.js': moduleSource('card.js', ['flex']),
+      [`${UI}/tsconfig.json`]: aliasTo('./src/*'),
+      [`${UI}/index.js`]: "import '@/card'\n",
+      [`${UI}/src/card.js`]:
+        "import { cx } from '@navecss/core/cx'\n\nexport const look = (x) => cx(x)\n",
+    })
+    const { atoms, record } = await runAndRead(project)
+    expect(atoms).toContain('flex')
+    expect(record.problems).toEqual([
+      expect.objectContaining({
+        file: `${UI}/src/card.js`,
+        text: expect.stringContaining('the argument is not a literal atom name') as string,
+      }),
+    ])
   })
 })
 
@@ -302,6 +341,12 @@ describe('a config neither bundler can read', () => {
     [String.raw`holds the escape \u{41}`, String.raw`{ a: '\u{41}' }`],
     ['holds one of these after an escaped backslash', String.raw`{ a: '\\\1' }`],
     ['holds one of these in a key', String.raw`{ '\1': 1 }`],
+    ['holds a name for a value', '{ a: foo }'],
+    ['holds a number with two signs', '{ a: - -1 }'],
+    ['holds an operator other than a sign', '{ a: !1 }'],
+    ['holds a string with a sign', '{ a: -"x" }'],
+    ['holds a name alone', '{ Infinity }'],
+    ['holds a number for a key', '{ 1: 2 }'],
     ['holds a value in parentheses', '{ compilerOptions: ({}) }'],
     ['is in parentheses', '({})'],
     ['holds two values', '{} {}'],
