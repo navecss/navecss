@@ -56,6 +56,13 @@ const pageImporting = (specifier: string): string =>
 const configWith = (compilerOptions: object): string => JSON.stringify({ compilerOptions })
 
 /**
+ * A config that sends `@/*` to `target` and includes the app, for a file
+ * `typescript.tsconfigPath` names.
+ */
+const namedConfig = (target: string): string =>
+  JSON.stringify({ compilerOptions: { paths: { '@/*': [`./${target}/*`] } }, include: ['app'] })
+
+/**
  * An app on the cell with a card in `a/` and another in `b/`, removed after the test.
  */
 async function appWithTwoCards(cell: Cell, files: Record<string, string>): Promise<NextApp> {
@@ -69,12 +76,11 @@ async function appWithTwoCards(cell: Cell, files: Record<string, string>): Promi
  * Makes the app one whose config is a `tsconfig.json`. Next.js installs the React types when a
  * TypeScript app cannot see them, so they are linked.
  */
-function useTypeScript(app: NextApp): void {
+function useTypeScript(app: NextApp, typescript = 'ignoreBuildErrors: true'): void {
   app.delete('jsconfig.json')
   app.delete('app/page.jsx')
   app.write({
-    'next.config.mjs':
-      "import { withNave } from '@navecss/prune'\n\nexport default withNave({ typescript: { ignoreBuildErrors: true } })\n",
+    'next.config.mjs': `import { withNave } from '@navecss/prune'\n\nexport default withNave({ typescript: { ${typescript} } })\n`,
   })
   mkdirSync(path.join(app.dir, 'node_modules/@types'), { recursive: true })
   symlinkSync(
@@ -158,6 +164,22 @@ describe.skipIf(SKIP_REASON !== undefined)(
         expect(await build(app, WEBPACK_NEWEST)).toEqual(CARD_A)
 
         app.write({ 'config/base.json': configWith({ paths: { '@/*': ['../b/*'] } }) })
+        expect(await build(app, WEBPACK_NEWEST)).toEqual(CARD_B)
+      },
+      TIMEOUT,
+    )
+
+    it(
+      'webpack, newest: an edit to the paths of the config typescript.tsconfigPath names does too',
+      async () => {
+        const app = await appWithTwoCards(WEBPACK_NEWEST, {
+          'tsconfig.build.json': namedConfig('a'),
+          'app/page.tsx': pageImporting('@/card'),
+        })
+        useTypeScript(app, "ignoreBuildErrors: true, tsconfigPath: 'tsconfig.build.json'")
+        expect(await build(app, WEBPACK_NEWEST)).toEqual(CARD_A)
+
+        app.write({ 'tsconfig.build.json': namedConfig('b') })
         expect(await build(app, WEBPACK_NEWEST)).toEqual(CARD_B)
       },
       TIMEOUT,

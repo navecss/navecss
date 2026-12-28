@@ -168,6 +168,7 @@ describe('AC-nextjs-used-atoms-28: the remedy block is the shared formatter bloc
     expect(line).toContain('resolve.alias')
     expect(line).toContain('compilerOptions.paths')
     expect(line).toContain('tsconfig.json')
+    expect(line).toContain('typescript.tsconfigPath')
   })
 
   it('AC-nextjs-used-atoms-28: two unresolved imports still print the alias line once', async () => {
