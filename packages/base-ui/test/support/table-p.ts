@@ -209,7 +209,7 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
 )
 
 /**
-The one class that only a part newer than the floor takes.
+The classes that only a part newer than the floor takes.
  */
 const LATER_CLASSES: readonly string[] = [
   `${BASE}listbox`,

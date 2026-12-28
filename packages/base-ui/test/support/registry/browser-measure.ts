@@ -236,7 +236,7 @@ const isFocusVisibleFromKeyboard = async (element: HTMLElement): Promise<boolean
 }
 
 const measureFocus = async (scene: Scene, part: PaintPart, measured: Measured): Promise<void> => {
-  await inEachVariant(scene, [part], async (present) => {
+  const missing = await inEachVariant(scene, [part], async (present) => {
     if (present.length === 0) return
     const element = partElement(part.key)!
     if (!canTakeFocus(element)) {
@@ -249,6 +249,9 @@ const measureFocus = async (scene: Scene, part: PaintPart, measured: Measured): 
       measured.notMeasured.push(`${part.key}: keyboard focus did not reach it`)
     }
   })
+  for (const { key } of missing) {
+    measured.notMeasured.push(`${key}: no variant rendered it to focus`)
+  }
 }
 
 /**
