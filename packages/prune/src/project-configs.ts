@@ -144,9 +144,14 @@ export function readProjectConfigs(
   inputs: ResolutionInputs,
 ): ProjectConfigs {
   const configs = resolverConfigs(dir, tsconfigPath)
-  noteConfigs(inputs, configs)
   const main = projectConfig(configs)
-  if (main?.file === path.join(dir, tsconfigPath ?? TSCONFIG)) return sharedConfigs(configs)
-  if (tsconfigPath !== undefined) return sharedConfigs(withoutExtends(main))
-  return nearestConfigs(dir, configs, inputs)
+  const named = path.join(dir, tsconfigPath ?? TSCONFIG)
+  if (tsconfigPath !== undefined && main?.file !== named) {
+    // What the `jsconfig.json` extends is not read, so an edit to it changes nothing.
+    const looked = new Set([named, path.join(dir, JSCONFIG)])
+    for (const { file } of configs) if (looked.has(file)) inputs.files.add(file)
+    return sharedConfigs(withoutExtends(main))
+  }
+  noteConfigs(inputs, configs)
+  return main?.file === named ? sharedConfigs(configs) : nearestConfigs(dir, configs, inputs)
 }

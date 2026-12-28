@@ -195,6 +195,23 @@ describe('an app whose next.config names a config that is not there', () => {
     expect(followed(project, 'app/page.jsx').files).toEqual([])
   })
 
+  it.each([
+    ['a file', './base.json'],
+    ['a package', 'cfg'],
+  ])('has %s its jsconfig.json extends neither recorded nor watched', (_what, extended) => {
+    const project = appWith({
+      'jsconfig.json': extending(extended),
+      'base.json': aliasTo('./a/*'),
+      'node_modules/cfg/package.json': JSON.stringify({ name: 'cfg' }),
+      'node_modules/cfg/tsconfig.json': aliasTo('../../a/*'),
+    })
+    const inputs = emptyInputs()
+    createResolver(project.dir, ['production'], inputs, NAMED)
+    // Creating the one, or editing the other, changes where an import leads.
+    expect(relativeTo(project, inputs.files)).toEqual([NAMED, 'jsconfig.json'])
+    expect([...inputs.configManifests, ...inputs.links]).toEqual([])
+  })
+
   it('has no problem with an extends of its jsconfig.json that names no file', () => {
     const project = appWith({ 'jsconfig.json': extending('./gone.json') })
     expect(problemsOf(project)).toEqual([])
