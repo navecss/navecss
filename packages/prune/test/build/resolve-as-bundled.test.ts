@@ -116,9 +116,48 @@ describe.skipIf(SKIP_REASON !== undefined)(
         expect(BUNDLED.filter((atom) => !html.includes(`class="nave-${atom}"`))).toEqual([])
         expect(BUNDLED.filter((atom) => !css.includes(`.nave-${atom}`))).toEqual([])
         expect(html).not.toContain('nave-truncate')
-        // The file behind the config no bundler read, and the `.ts` file behind the `.tsx` one.
+        // The file behind the config no bundler read.
         expect(css).not.toContain('.nave-hidden')
-        expect(css).not.toContain('.nave-relative')
+        // The `.ts` file behind the `.tsx` one is read too, since a list of extensions of the app's
+        // own can have a bundler take it, so its rule ships though no page carries it.
+        expect(css).toContain('.nave-relative')
+        expect(html).not.toContain('nave-relative')
+      },
+      TIMEOUT,
+    )
+
+    it(
+      'Turbopack: an app whose resolveExtensions put .ts first gets the rule of the .ts file',
+      async () => {
+        const app = createNextApp(
+          [
+            "import { withNave } from '@navecss/prune'",
+            '',
+            'export default withNave({',
+            "  turbopack: { resolveExtensions: ['.ts', '.tsx', '.js', '.jsx', '.mjs', '.json'] },",
+            '})',
+            '',
+          ].join('\n'),
+        )
+        apps.push(app)
+        app.write({
+          'ui/card.ts': plainPartWith('grid'),
+          'ui/card.tsx': partWith('block'),
+          'app/page.jsx': [
+            "import { Part } from '../ui/card'",
+            '',
+            'export default function Page() {',
+            '  return <Part />',
+            '}',
+            '',
+          ].join('\n'),
+        })
+
+        const run = await app.next(['build'])
+        expect(run.code, run.output).toBe(0)
+        const html = readFileSync(path.join(app.dir, '.next/server/app/index.html'), 'utf8')
+        expect(html).toContain('class="nave-grid"')
+        expect(app.builtCss()).toContain('.nave-grid')
       },
       TIMEOUT,
     )

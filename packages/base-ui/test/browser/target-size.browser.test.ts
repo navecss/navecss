@@ -29,6 +29,7 @@ import { Input } from '../../dist/input/index.js'
 import { Menu } from '../../dist/menu/index.js'
 import { Menubar } from '../../dist/menubar/index.js'
 import { NumberField } from '../../dist/number-field/index.js'
+import { PasswordFieldPreview as PasswordField } from '../../dist/password-field/index.js'
 import { Popover } from '../../dist/popover/index.js'
 import { RadioGroup } from '../../dist/radio-group/index.js'
 import { Radio } from '../../dist/radio/index.js'
@@ -245,6 +246,44 @@ const rows: readonly Row[] = [
       ),
     state: 'default',
   },
+  ...bothStates('PasswordFieldPreview.Group', (state) =>
+    h(
+      PasswordField.Root,
+      {},
+      h(
+        PasswordField.Group,
+        { ...subject },
+        h(PasswordField.Input, { ...state, 'aria-label': 'Password' }),
+        h(PasswordField.Toggle, { 'aria-label': 'Show password' }, 'o'),
+      ),
+    ),
+  ),
+  {
+    part: 'PasswordFieldPreview.Toggle',
+    scene: () =>
+      h(
+        PasswordField.Root,
+        {},
+        h(
+          PasswordField.Group,
+          {},
+          h(PasswordField.Input, { 'aria-label': 'Password' }),
+          h(PasswordField.Toggle, { ...subject, 'aria-label': 'Show password' }, 'o'),
+        ),
+      ),
+    state: 'default',
+  },
+  ...bothStates('PasswordFieldPreview.Input', (state) =>
+    h(
+      PasswordField.Root,
+      {},
+      h(
+        PasswordField.Group,
+        {},
+        h(PasswordField.Input, { ...subject, ...state, 'aria-label': 'Password' }),
+      ),
+    ),
+  ),
   {
     part: 'Menu.Item',
     scene: () => openMenu(h(Menu.Item, { ...subject }, 'Item')),

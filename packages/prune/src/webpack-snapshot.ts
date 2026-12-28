@@ -1,6 +1,7 @@
 /**
- * What `withNave()` does to webpack's config, for two ways webpack keeps a stylesheet it should
- * build again.
+ * What `withNave()` does to webpack's config, for three ways webpack keeps something it should
+ * build again: a stylesheet, in the first two, and in the third a module whose imports lead
+ * elsewhere now.
  *
  * The plugin it adds: a symbolic link to a file, or a file that cannot be read, below a directory
  * the PostCSS plugin declares makes webpack fail to record what the stylesheet holding the atom
@@ -15,10 +16,29 @@
  * can hold a stale one that webpack never builds. With a `next.config.ts` webpack does not notice
  * that this package was upgraded, so it would keep using that cache.
  *
- * Both can only make webpack do more work: neither makes it skip any, and neither changes what
+ * A digest of what decides where an import goes in the project's `tsconfig.json` (or the file
+ * `typescript.tsconfigPath` names in its place) or `jsconfig.json` and the configs it extends,
+ * added to the same version when one of them sets `paths` or `baseUrl` or cannot be parsed: those
+ * two as written, which files extend which, and the text of a config that cannot be parsed. Webpack
+ * does not know that config, so after an edit to `paths` or `baseUrl` a saved cache still holds the
+ * components the old aliases led to. This package reads the config as it is now, so the page would
+ * show one component and the stylesheet hold the rules of another. An edit to `extends` drops the
+ * cache even when no import moves; one to a setting such as `strict`, in a config that parses,
+ * leaves the digest as it was, and the cache in use. Webpack takes the version once, when it
+ * starts, so what a running `next dev` resolves after an edit is saved under the digest from before
+ * it, and can come back when the edit is undone.
+ *
+ * All three can only make webpack do more work: none makes it skip any, and none changes what
  * another module or loader reads.
  */
 import { readFileSync } from 'node:fs'
+
+import type { ConfigFile } from './config-chain.ts'
+
+import { extendsChain, resolverConfigs } from './config-chain.ts'
+import { READINGS } from './config-extends.ts'
+import { digestOf } from './digest.ts'
+import { compilerOptionsOf } from './path-aliases.ts'
 
 interface Hook<Argument> {
   readonly tap: (name: string, run: (argument: Argument) => void) => void
@@ -146,27 +166,102 @@ function packageId(): string {
 }
 
 /**
- * Adds this package's name and version to the version of a cache webpack saves to disk, so webpack
- * drops the cache an earlier release saved. The `cache` object is replaced, not written into, so a
- * frozen one is no problem. Any other `cache` is left as it is.
+ * The text of a file, or `false` when it cannot be opened: a value JSON keeps, so such a file is
+ * never digested as one that reads `{}`.
  */
-function versionSavedCache(config: WebpackConfig): void {
-  const { cache } = config
-  if (!isFilesystemCache(cache)) return
-  config.cache = { ...cache, version: `${cache.version ?? ''}|${packageId()}` }
+function textOf(file: string): string | false {
+  try {
+    return readFileSync(file, 'utf8')
+  } catch {
+    return false
+  }
 }
 
 /**
- * Keeps webpack from serving a stale stylesheet: adds the plugin and versions the saved cache, on
- * the config a `webpack` function returned, whichever object that is. Anything that is not a config
- * is left for Next.js to report.
+ * What one config of the chain says about where an import goes: the file it is, the files it
+ * extends under each reading, and its `baseUrl` and `paths` as written. For one this package cannot
+ * parse, its whole text stands in for them, since Next.js reads some such configs, such as one with
+ * unquoted keys.
+ */
+function importSettings({ file, config, extended }: ConfigFile): object {
+  const { baseUrl, paths } = compilerOptionsOf(config)
+  const text = config === undefined ? textOf(file) : undefined
+  const extendedFiles = READINGS.map((reading) => extended[reading].map((one) => one.file))
+  return { file, extends: extendedFiles, baseUrl, paths, text }
+}
+
+/**
+ * Whether a config can have a say in where an import goes: it sets `baseUrl` or `paths`, `null`
+ * included, or it could not be parsed.
+ */
+function canMoveImports({ config }: ConfigFile): boolean {
+  const { baseUrl, paths } = compilerOptionsOf(config)
+  return config === undefined || baseUrl !== undefined || paths !== undefined
+}
+
+/**
+ * A digest of the settings the project's imports are resolved from, as a list, empty when no config
+ * of the `extends` chain, under either reading, can have a say. It covers inputs, as written, and
+ * not the `paths` and `baseUrl` this package finds in effect: those leave out a config this package
+ * cannot parse, and Next.js can read one, so an edit to it can change what webpack resolves.
+ */
+function digestOfImportSettings(configs: readonly ConfigFile[]): string[] {
+  const chain = READINGS.flatMap((reading) => extendsChain(configs, reading))
+  if (chain.every((config) => !canMoveImports(config))) return []
+  return [digestOf(JSON.stringify(chain.map((config) => importSettings(config))))]
+}
+
+/**
+ * The project a `webpack` function is called for: its directory, and the config `next.config`
+ * names in place of `tsconfig.json`, if any.
+ */
+interface ProjectConfig {
+  readonly dir: string
+  readonly tsconfigPath: string | undefined
+}
+
+/**
+ * The digest for the project in `dir`. When its config cannot be read, such as a symbolic link to
+ * itself, a fixed marker stands in, so the cache saved by that build is never the one of a project
+ * that sets neither option. The PostCSS plugin stops the build and says why.
+ */
+function importPathsDigest({ dir, tsconfigPath }: ProjectConfig): string[] {
+  try {
+    return digestOfImportSettings(resolverConfigs(dir, tsconfigPath))
+  } catch {
+    return ['config not read']
+  }
+}
+
+/**
+ * Adds this package's name and version, and the digest of the project's import settings, to the
+ * version of a cache webpack saves to disk, so webpack drops the cache an earlier release saved
+ * and the one saved before an edit to those settings. The `cache` object is replaced, not written
+ * into, so a frozen one is no problem. Any other `cache` is left as it is.
+ */
+function versionSavedCache(config: WebpackConfig, project: ProjectConfig): void {
+  const { cache } = config
+  if (!isFilesystemCache(cache)) return
+  const version = [cache.version ?? '', packageId(), ...importPathsDigest(project)].join('|')
+  config.cache = { ...cache, version }
+}
+
+/**
+ * Keeps webpack from serving a stale stylesheet, or a page built from the files its imports led to
+ * before: adds the plugin and versions the saved cache, on the config a `webpack` function
+ * returned, whichever object that is. Anything that is not a config is left for Next.js to report.
  * @param config What the `webpack` function returned.
  * @param webpack The `webpack` Next.js passed to it.
- * @param dir The project directory Next.js passed to it.
+ * @param project The project directory Next.js passed to it, and the config that `next.config`
+ * names in place of `tsconfig.json`, if any.
  */
-export function guardAgainstStaleStylesheet(config: unknown, webpack: Webpack, dir: string): void {
+export function guardAgainstStaleStylesheet(
+  config: unknown,
+  webpack: Webpack,
+  project: ProjectConfig,
+): void {
   if (typeof config !== 'object' || config === null) return
   const target = config as WebpackConfig
-  target.plugins = [...(target.plugins ?? []), lostSnapshotPlugin(webpack, dir)]
-  versionSavedCache(target)
+  target.plugins = [...(target.plugins ?? []), lostSnapshotPlugin(webpack, project.dir)]
+  versionSavedCache(target, project)
 }

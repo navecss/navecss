@@ -5,7 +5,12 @@ import type { BaseUiVersion } from '../scripts/wrappers/read-types.ts'
 
 import { readBaseUiTypes } from '../scripts/wrappers/read-types.ts'
 import { compile, equalityFixture, refFixture, variantFixture } from './support/type-fixtures.ts'
-import { type Reference, typeWalkFixture, typeWalkReferences } from './support/type-walk.ts'
+import {
+  type Reference,
+  subpathsAt,
+  typeWalkFixture,
+  typeWalkReferences,
+} from './support/type-walk.ts'
 import {
   missingTypeArgumentFixture,
   nonFamilyFixture,
@@ -114,7 +119,7 @@ const errorsOf = (output: string, fixture: string, references: readonly Referenc
 }
 
 describe.each(VERSIONS)('the wrapper types at the %s Base UI', (version) => {
-  const subpaths = readBaseUiTypes(version)
+  const subpaths = readBaseUiTypes(version, subpathsAt(version))
 
   describe('AC-base-ui-feedback-navigation-02 and AC-base-ui-overlay-completion-02 (supersede AC-base-ui-bridge-02): the import swap is the whole migration for types as well as values', () => {
     const references = typeWalkReferences(version)
@@ -122,7 +127,7 @@ describe.each(VERSIONS)('the wrapper types at the %s Base UI', (version) => {
     it('control: every type name Base UI exports, each generic with all its type parameters, compiles from Base UI itself', async () => {
       const result = await compile(
         `02-control-${version}`,
-        { 'fixture.ts': typeWalkFixture(references, '@base-ui/react') },
+        { 'fixture.ts': typeWalkFixture(references, '@base-ui/react', version) },
         version,
       )
       expect(result.output).toBe('')
@@ -130,7 +135,7 @@ describe.each(VERSIONS)('the wrapper types at the %s Base UI', (version) => {
     })
 
     it('fails through this package on exactly the expected list, and on nothing else', async () => {
-      const fixture = typeWalkFixture(references, '@navecss/base-ui')
+      const fixture = typeWalkFixture(references, '@navecss/base-ui', version)
       const result = await compile(`02-${version}`, { 'fixture.ts': fixture }, version)
       expect(errorsOf(result.output, fixture, references).toSorted(byName)).toEqual(
         EXPECTED_ERRORS[version].toSorted(byName),

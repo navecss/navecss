@@ -28,6 +28,7 @@ import { cssHeader, readLicense, typescriptHeader } from './registry/license.ts'
 import { localName, moduleBody } from './registry/module-css.ts'
 import { entryModule, partsModule, wrapModule } from './registry/sources.ts'
 import { validateItem } from './registry/validate.ts'
+import { addedIn } from './wrappers/subpaths.ts'
 
 const PACKAGE = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -102,6 +103,20 @@ const atomClasses = (atoms: Readonly<Record<string, unknown>>): Map<string, stri
   return byClass
 }
 
+/**
+ * The manifest an item is built from: the package's own, with Base UI's floor raised for a
+ * component Base UI added later, because a copy of it needs that version.
+ */
+const manifestFor = (subpath: string, manifest: Manifest): Manifest => {
+  const version = addedIn(subpath)
+  return version === undefined
+    ? manifest
+    : {
+        ...manifest,
+        peerDependencies: { ...manifest.peerDependencies, '@base-ui/react': `^${version}` },
+      }
+}
+
 interface Shared {
   readonly atomOfClass: ReadonlyMap<string, string>
   readonly atoms: ReturnType<typeof atomsFor>
@@ -125,7 +140,7 @@ const itemOf = async (subpath: string, shared: Shared): Promise<RegistryItem> =>
     subpath,
     wrap: wrapModule(part, header),
   }
-  return buildItem(files, license.text, manifest)
+  return buildItem(files, license.text, manifestFor(subpath, manifest))
 }
 
 /**

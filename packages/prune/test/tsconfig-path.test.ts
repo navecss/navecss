@@ -134,6 +134,25 @@ describe('withNave()', () => {
     expect(readHandoff()).not.toHaveProperty('tsconfigPath')
   })
 
+  // eslint-disable-next-line unicorn/no-null -- a config can hold it, and Next.js accepts it
+  it.each(['', null])(
+    'hands over none for %j, which Next.js reads as unset, from the wrapper and from webpack',
+    (value) => {
+      vi.stubEnv(HANDOFF_VARIABLE, '')
+      const wrapped = withNave({ typescript: { tsconfigPath: value } }) as unknown as {
+        webpack: (config: unknown, context: { dir: string }) => unknown
+      }
+      expect(readHandoff()).not.toHaveProperty('tsconfigPath')
+      wrapped.webpack({}, { dir: '/work/apps/web' })
+      expect(readHandoff()).not.toHaveProperty('tsconfigPath')
+    },
+  )
+
+  it('is refused in a hand-off when it is not text', () => {
+    vi.stubEnv(HANDOFF_VARIABLE, '{"options":{},"dir":"/a","distDir":".next","tsconfigPath":3}')
+    expect(() => readHandoff()).toThrow(HANDOFF_VARIABLE)
+  })
+
   it("hands it over from webpack's callback too", () => {
     vi.stubEnv(HANDOFF_VARIABLE, '')
     const wrapped = withNave({ typescript: { tsconfigPath: 'cfg/tsconfig.json' } }) as unknown as {

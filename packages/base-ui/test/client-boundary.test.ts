@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { generateWrappers } from '../scripts/generate-wrappers.ts'
 import { boundaryProblems, hasDirective, hasExportStar, kindOf } from './support/client-boundary.ts'
 import { DIST_DIR, filesUnder, SRC_DIR } from './support/dist.ts'
-import { SINGLE_COMPONENT, SUBPATHS } from './support/subpaths.ts'
+import { LATER_SUBPATH_NAMES, SINGLE_COMPONENT, SUBPATHS } from './support/subpaths.ts'
 
 const withoutExtension = (file: string): string => file.replace(/\.(?:js|tsx?)$/, '')
 
@@ -17,7 +17,8 @@ const read = (directory: string, extensions: readonly string[]): Map<string, str
     ]),
   )
 
-const MODULES = SUBPATHS.length * 2 + 2
+const WRAPPED = [...SUBPATHS, ...LATER_SUBPATH_NAMES]
+const MODULES = WRAPPED.length * 2 + 2
 
 describe("AC-base-ui-bridge-52: the directive sits on the part modules and on no entry module, and no client boundary holds an 'export *'", () => {
   const built = read(DIST_DIR, ['.js'])
@@ -28,8 +29,8 @@ describe("AC-base-ui-bridge-52: the directive sits on the part modules and on no
       .map(([file, text]) => [withoutExtension(file), text] as const),
   )
 
-  it('classifies each of the 74 modules of the build and of src/, and the 73 the generator writes', () => {
-    expect(MODULES).toBe(74)
+  it('classifies each of the 76 modules of the build and of src/, and the 75 the generator writes', () => {
+    expect(MODULES).toBe(76)
     expect(built.size).toBe(MODULES)
     expect(sources.size).toBe(MODULES)
     // `part` is the helper, written by hand.
@@ -64,11 +65,11 @@ describe("AC-base-ui-bridge-52: the directive sits on the part modules and on no
 
   it('has no entry module with the directive among the namespaces, the single components and the root', () => {
     const single = [...SINGLE_COMPONENT].map((subpath) => `${subpath}/index`)
-    const namespaces = SUBPATHS.filter((subpath) => !SINGLE_COMPONENT.has(subpath)).map(
+    const namespaces = WRAPPED.filter((subpath) => !SINGLE_COMPONENT.has(subpath)).map(
       (subpath) => `${subpath}/index`,
     )
     expect(single).toHaveLength(9)
-    expect(namespaces).toHaveLength(27)
+    expect(namespaces).toHaveLength(28)
     for (const module of [...namespaces, ...single, 'index']) {
       expect(hasDirective(built.get(module) ?? 'missing')).toBe(false)
       expect(built.has(module)).toBe(true)

@@ -14,6 +14,7 @@ import type { BaseUiVersion, SubpathTypes } from '../../scripts/wrappers/read-ty
 
 import { isLeftOut } from './left-out.ts'
 import { PACKAGE_DIR } from './stylesheet.ts'
+import { topName } from './subpaths.ts'
 
 const run = promisify(execFile)
 
@@ -53,11 +54,6 @@ const isTypedApart = (subpath: string, part: string): boolean =>
   isVariantPart(subpath, part) || (subpath === 'avatar' && part === 'Root')
 
 export const identifier = (subpath: string): string => subpath.replaceAll('-', '_')
-const topName = (subpath: string): string =>
-  subpath
-    .split('-')
-    .map((word) => `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`)
-    .join('')
 
 const accessor = (subpath: string, part: string): string =>
   part === '.' ? topName(subpath) : `${topName(subpath)}.${part}`

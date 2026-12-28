@@ -54,7 +54,7 @@ const FEEDBACK_SUBPATHS = [
 ] as const
 
 /**
-Every subpath the package ships.
+Every subpath the package ships that Base UI has at the floor. The package root re-exports these.
  */
 export const SUBPATHS = [
   ...FIRST_RELEASE_SUBPATHS,
@@ -65,9 +65,35 @@ export const SUBPATHS = [
 export type Subpath = (typeof SUBPATHS)[number]
 
 /**
+ * The subpaths Base UI added after the floor, with the version each came in. An app on an older
+ * Base UI does not have the module such a wrapper imports, so the package root does not re-export
+ * it: only an app that imports the subpath needs that version.
+ */
+export const LATER_SUBPATHS = { 'password-field': '1.10.0' } as const
+
+export type LaterSubpath = keyof typeof LATER_SUBPATHS
+
+export const LATER_SUBPATH_NAMES = Object.keys(LATER_SUBPATHS) as LaterSubpath[]
+
+/**
+The version of Base UI a subpath came in, or `undefined` for one the floor has.
+ */
+export const addedIn = (subpath: string): string | undefined =>
+  Object.hasOwn(LATER_SUBPATHS, subpath) ? LATER_SUBPATHS[subpath as LaterSubpath] : undefined
+
+/**
+ * The exports that do not follow from the subpath's name. Base UI marks a component as a preview in
+ * its name, and the wrapper keeps that name, so changing the import's prefix stays the whole change.
+ */
+const PREVIEW_NAMES: Readonly<Record<string, string>> = {
+  'password-field': 'PasswordFieldPreview',
+}
+
+/**
 The one runtime export of a subpath: `dialog` exports `Dialog`, `number-field` exports `NumberField`.
  */
 export const topName = (subpath: string): string =>
+  PREVIEW_NAMES[subpath] ??
   subpath
     .split('-')
     .map((word) => `${word.slice(0, 1).toUpperCase()}${word.slice(1)}`)

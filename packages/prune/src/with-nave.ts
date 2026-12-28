@@ -72,6 +72,17 @@ function distDirOf(config: ConfigShape): string {
 }
 
 /**
+ * The config the project's aliases are read from in place of `tsconfig.json`, or `undefined` when
+ * it names none. Next.js reads `typescript.tsconfigPath || 'tsconfig.json'`, so `''` and `null`
+ * name none.
+ */
+function tsconfigPathOf(config: ConfigShape): string | undefined {
+  const named = config.typescript?.tsconfigPath
+  if (!named) return undefined
+  return named
+}
+
+/**
  * Puts the hand-off for `config` in the environment, for the PostCSS plugin to read, with the
  * phase Next.js called a function config with.
  */
@@ -84,7 +95,7 @@ function setHandoff(
   const { dir, isBundlerDir } = project
   // Next.js builds from `outputFileTracingRoot` when both are set (and warns), so it comes first.
   const root = config.outputFileTracingRoot ?? config.turbopack?.root
-  const tsconfigPath = config.typescript?.tsconfigPath
+  const tsconfigPath = tsconfigPathOf(config)
   const handoff: Handoff = {
     options,
     dir,
@@ -108,10 +119,10 @@ function withName(list: readonly string[] | undefined, name: string): string[] {
 /**
  * The config with Nave's settings in it: the hand-off, the define, `transpilePackages`, and a
  * `webpack` function that passes webpack's project directory on, adds one plugin to webpack and
- * adds this package's version to the version of webpack's saved cache, so that webpack does not
- * serve a stale stylesheet (`webpack-snapshot.ts`). It sets `turbopack: {}` unless the config has
- * a `turbopack` key, because Next.js refuses a Turbopack build whose config has a `webpack`
- * function and none.
+ * adds this package's version, and a digest of the project's `paths` and `baseUrl`, to the version of
+ * webpack's saved cache, so that webpack does not serve a stale stylesheet or page
+ * (`webpack-snapshot.ts`). It sets `turbopack: {}` unless the config has a `turbopack` key, because
+ * Next.js refuses a Turbopack build whose config has a `webpack` function and none.
  */
 function wrapConfig(
   config: ConfigShape,
@@ -150,7 +161,7 @@ function wrapConfig(
       if (dir !== undefined) setHandoff(config, options, { dir, isBundlerDir: true }, phase)
       const result = user ? user(webpackConfig, context) : webpackConfig
       if (dir !== undefined && webpack !== undefined)
-        guardAgainstStaleStylesheet(result, webpack, dir)
+        guardAgainstStaleStylesheet(result, webpack, { dir, tsconfigPath: tsconfigPathOf(config) })
       return result
     },
   }

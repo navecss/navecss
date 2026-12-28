@@ -118,6 +118,18 @@ const fieldScenes = [
       h('Group', {}, h('Decrement', {}, '-'), h('Input'), h('Increment', {}, '+')),
     ),
   ),
+  scene('password-field', (h) =>
+    h(
+      'Root',
+      {},
+      h(
+        'Group',
+        {},
+        h('Input', { 'aria-label': 'Password' }),
+        h('Toggle', { 'aria-label': 'Show password' }, h('ToggleIndicator', {}, 'o')),
+      ),
+    ),
+  ),
   scene('field', (h) =>
     h(
       'Root',
