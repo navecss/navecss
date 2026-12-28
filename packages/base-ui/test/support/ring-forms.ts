@@ -26,22 +26,24 @@ export const VERTICAL_BAR_RULE = '&[data-orientation="vertical"]:has(:focus-visi
 
 /**
  * The room for the ring: 4px and 6px at a 16px root, in both units, or the spacing token when it
- * is larger.
+ * is larger. The chips' padding takes off the token what the box around them pads at rest.
  */
 export const ROOM = {
   'control-sm at 4px': 'max(4px, 0.25rem, var(--nave-spacing-control-sm))',
   'control-sm at 6px': 'max(6px, 0.375rem, var(--nave-spacing-control-sm))',
+  'control-sm less the border at 4px':
+    'max(4px, 0.25rem, calc(var(--nave-spacing-control-sm) - var(--nave-border-width-mark) + var(--nave-border-width-sm)))',
   'control-xs at 4px': 'max(4px, 0.25rem, var(--nave-spacing-control-xs))',
 } as const
 
 export type Room = keyof typeof ROOM
 
 /**
- * What a room is made of: its floor at a 16px root, and the spacing token it follows above that.
+ * What a room is made of: its floor at a 16px root, and the length it follows above that.
  */
-export const roomParts = (room: Room): { readonly floor: number; readonly token: string } => {
-  const [name, floor] = room.split(' at ') as [string, string]
-  return { floor: Number(floor.replace('px', '')), token: `--nave-spacing-${name}` }
+export const roomParts = (room: Room): { readonly floor: number; readonly length: string } => {
+  const [, floor, length] = /^max\((\d)px, [\d.]+rem, (.+)\)$/.exec(ROOM[room])!
+  return { floor: Number(floor), length: length! }
 }
 
 const besideScrollbar = (room: Room): string => `calc(var(--nave-size-control-xs) + ${ROOM[room]})`
@@ -97,6 +99,6 @@ export const ROOM_ROWS: readonly RoomRow[] = [
   roomRow('separator', '', 'margin-block', 'control-xs at 4px'),
   roomRow('tab-list', '', 'gap', 'control-sm at 4px'),
   roomRow('chips', '', 'gap', 'control-sm at 4px'),
-  roomRow('chips', '', 'padding', 'control-sm at 4px'),
+  roomRow('chips', '', 'padding', 'control-sm less the border at 4px'),
   roomRow('choice-group', '', 'gap', 'control-sm at 4px'),
 ]

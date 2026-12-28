@@ -6,21 +6,17 @@ import type { AtomDefinition } from '@navecss/core/atoms'
 import type { Declarations } from './shared.ts'
 
 import {
+  absorbedBorder,
   borderControl,
   disabledControl,
   invalidBoundary,
+  lessAbsorbed,
   motionOff,
   placeholder,
   reducedMotion,
   ringRoom,
   V,
 } from './shared.ts'
-
-/**
- * The resting padding of a control whose invalid border is wider: what the border gains, so that
- * the padding can give it up and nothing inside moves.
- */
-const absorbedBorder = `calc(${V('border-width-mark')} - ${V('border-width-sm')})`
 
 /**
  * The Switch thumb's inset, padding and border together: twice the small border, or the mark width
@@ -249,12 +245,14 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
       },
     },
   },
+  // Also the Combobox's, the Autocomplete's and the Password Field's input. The box around it pads
+  // `absorbedBorder`, which its own padding leaves out: the text starts where an Input's does.
   baseUiNumberFieldInput: {
     declarations: {
       flex: '1',
       'min-inline-size': '0',
       'padding-block': '0',
-      'padding-inline': V('spacing-control-md'),
+      'padding-inline': lessAbsorbed('spacing-control-md'),
       border: '0',
       'background-color': 'transparent',
       color: 'inherit',

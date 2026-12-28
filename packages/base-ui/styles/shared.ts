@@ -43,12 +43,26 @@ How far the ring reaches outside its control, as an inset.
 export const ringInset = `calc(-1 * (${ringWidth} + ${ringLength}))`
 
 /**
- * A gap or a padding that leaves the focus ring room: a spacing token, and never less than `px` at
- * a 16px root, in both units. It is never computed from the ring's width: a width of the wrong type
- * would take the padding with it.
+ * The resting padding of a control whose invalid border is wider: what the border gains, so that
+ * the padding can give it up and nothing inside moves.
  */
-export const ringRoom = (px: 4 | 6, space: string): string =>
-  `max(${String(px)}px, ${String(px / 16)}rem, ${V(space)})`
+export const absorbedBorder = `calc(${V('border-width-mark')} - ${V('border-width-sm')})`
+
+/**
+ * A spacing token less `absorbedBorder`. It is the padding of a part inside a box that already pads
+ * that much, so that its content starts where it would beside the resting border alone, and the
+ * padding a control is left with once its own border has grown.
+ */
+export const lessAbsorbed = (space: string): string =>
+  `calc(${V(space)} - ${V('border-width-mark')} + ${V('border-width-sm')})`
+
+/**
+ * A gap or a padding that leaves the focus ring room: a spacing token, as `read` gives it, and
+ * never less than `px` at a 16px root, in both units. It is never computed from the ring's width: a
+ * width of the wrong type would take the padding with it.
+ */
+export const ringRoom = (px: 4 | 6, space: string, read = V): string =>
+  `max(${String(px)}px, ${String(px / 16)}rem, ${read(space)})`
 
 /**
  * The dialog's padding and its inset from the window: the spacing token, less on a narrow window at
