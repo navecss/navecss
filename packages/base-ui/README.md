@@ -50,7 +50,7 @@ export default function RenameDialog() {
 }
 ```
 
-Every subpath of Base UI that this package wraps is listed under [What is styled](#what-is-styled). Each one also re-exports every flat type name Base UI exports there, such as `DialogRootProps`, so those imports change the same way. Base UI's dotted type names, such as `Dialog.Root.Props`, come through as well, but not all of them: where one does not compile through this package, import Base UI's flat name for the same type from the same subpath. The end of [What is styled](#what-is-styled) names the ones left out by design. The package root, `@navecss/base-ui`, re-exports the same components.
+Every subpath of Base UI that this package wraps is listed under [What is styled](#what-is-styled). Each one also re-exports every flat type name Base UI exports there, such as `DialogRootProps`, so those imports change the same way. Base UI's dotted type names, such as `Dialog.Root.Props`, come through as well, but not all of them: where one does not compile through this package, import Base UI's flat name for the same type from the same subpath. [What is styled](#what-is-styled) also names the ones left out by design. The package root, `@navecss/base-ui`, re-exports the same components, except the [Password Field](#password-field).
 
 A Server Component can import a namespace such as `Dialog` from a subpath and render its parts, `Dialog.Root` among them, without a `'use client'` directive of its own.
 
@@ -186,7 +186,7 @@ A component added this way keeps its rules in `@layer components.consumer`, the 
 
 No later release of `@navecss/base-ui` changes the copied files. To take a later release's version of a component, upgrade the package and run `add` again, or use that release's address. `add` asks before it replaces a copied file whose content differs from the new one, whether you changed it or the release did, and `--overwrite` replaces them without asking. In a run with no terminal to answer, such as an agent or a CI job, it stops at the first such file and still exits with success, so that file and the ones after it stay as they were. The exit status does not show that it stopped, but the output does: it ends with the question about that file.
 
-The registry names no versions for the packages a copy depends on, so `add` leaves the versions in your `package.json` as they are, and installs the latest version of any that is missing. A copy needs `@base-ui/react` 1.3 or later in the 1.x line, `@navecss/tokens` 0.5.0 or later before 1.0, and React 18 or 19.
+The registry names no versions for the packages a copy depends on, so `add` leaves the versions in your `package.json` as they are, and installs the latest version of any that is missing. A copy needs `@base-ui/react` 1.3 or later in the 1.x line (1.10 or later for the [Password Field](#password-field)), `@navecss/tokens` 0.5.0 or later before 1.0, and React 18 or 19. If your project has an older version of one of them, upgrade it yourself.
 
 ## What is styled
 
@@ -267,9 +267,33 @@ export default function FruitCombobox() {
 }
 ```
 
+A right-to-left app needs both `dir="rtl"` on `<html>` (or on the element you pass as a Portal's `container`) and Base UI's `DirectionProvider`, imported from `@base-ui/react/direction-provider`, with the same direction. With only one of them, a popup that opens on the `inline-start` or `inline-end` side shows its arrow pointing away from what opened it.
+
+Context Menu's trigger area is your own element, and Nave paints nothing on it.
+
+Combobox's `createItems` is not exported here: Base UI added it in 1.8.0, and this package supports Base UI from 1.3. On 1.8.0 or later, import it from Base UI and pass what it returns to `items` on this package's `Combobox.Root`:
+
+```ts
+import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
+
+const fruits = BaseCombobox.createItems(
+  [
+    { id: 1, name: 'Apple' },
+    { id: 2, name: 'Banana' },
+  ],
+  { getValue: (fruit) => fruit.id, getLabel: (fruit) => fruit.name },
+)
+```
+
+The types under a part, such as `Menu.Item.Props`, take their names and type parameters from Base UI 1.3, so thirteen that Base UI added up to 1.10.0 do not come through: `ContextMenu.Root.Actions`, the third type parameter of `Combobox.Root.Props` (`Item`), the type parameter of `NavigationMenu.Root.Props`, `NavigationMenu.Root.Value`, `OpenChangeEventDetails` under the roots of Select, Combobox and Autocomplete, `HighlightEventDetails` and `HighlightEventReason` under the roots of Menu and Select, and the type parameter of `Menu.RadioGroup.Props` and `ContextMenu.RadioGroup.Props`. Import `ContextMenuRootActions` from `@navecss/base-ui/context-menu`, `ComboboxRootProps<Value, Multiple, Item>` from `@navecss/base-ui/combobox`, `NavigationMenuRootProps<Value>` and `NavigationMenuRoot.Value<Value>` from `@navecss/base-ui/navigation-menu`, `SelectRootOpenChangeEventDetails`, `ComboboxRootOpenChangeEventDetails` and `AutocompleteRootOpenChangeEventDetails` from their own subpaths, `MenuRootHighlightEventDetails`, `MenuRootHighlightEventReason` and `MenuRadioGroupProps<Value>` from `@navecss/base-ui/menu`, `SelectRootHighlightEventDetails` and `SelectRootHighlightEventReason` from `@navecss/base-ui/select`, and `ContextMenuRadioGroupProps<Value>` from `@navecss/base-ui/context-menu` instead.
+
+Two more things Base UI added after 1.3 to the components styled here are not exported, because this package supports Base UI from 1.3. The filtering parts of the Menu (`Menu.FilterProvider`, `Menu.Input`, `Menu.List`, `Menu.Empty`, `Menu.Clear` and `Menu.useFilter`, from 1.9.0) and of the Select (`Select.FilterProvider`, `Select.Input`, `Select.Clear`, `Select.Empty` and `Select.useFilter`, from 1.10.0), which Base UI marks as a preview, are left out, and Nave does not style them; import them from `@base-ui/react/menu` and `@base-ui/react/select` if you use them. With them, keyboard focus does not move to the items, so Nave draws no ring on the item that Enter will choose, only a faint background that disappears in forced colours. Give that item an outline or border of your own, on `[data-highlighted]`. The parts' flat type names, such as `MenuInputProps` and `SelectFilter`, still come through. The objects that name each part's data attributes and CSS variables, such as `DialogPopupDataAttributes`, which Base UI started adding in 1.9.0, come through as types only: to read their values, import them from Base UI's subpath.
+
 ### Password Field
 
-Base UI added the Password Field in 1.10.0 as a preview, so its export is named `PasswordFieldPreview`, and Base UI may still change it in a minor release. Nave keeps the name: the prefix swap is the whole change here too. It needs `@base-ui/react` 1.10 or later, and so does a copy of it from the registry. On an older Base UI, importing `@navecss/base-ui/password-field` fails your build; the other components are not affected. For that reason `@navecss/base-ui` itself does not export it: import it from its own subpath.
+The Password Field needs `@base-ui/react` 1.10 or later, the version that added it, and so does a copy of it from the registry. On an older Base UI, importing `@navecss/base-ui/password-field` fails when your app is bundled or run. The package root would fail the same way, so `@navecss/base-ui` itself does not export it: import it from its own subpath, as below. A type check alone can miss an older Base UI: with `skipLibCheck` on, it passes and types the parts as `any`.
+
+It is a preview in Base UI, so its export is named `PasswordFieldPreview`. Nave keeps that name, and the prefix swap is still the whole change. Base UI may change or rename a preview in a minor release, and this package accepts every later 1.x version of Base UI. After such an upgrade, `@navecss/base-ui/password-field` can stop building until a later release of this package follows. To avoid that, keep `@base-ui/react` on the minor you use, for example with `~1.10.0` in your `package.json`, until this package's changelog says the next one is tested.
 
 ```tsx
 import { Field } from '@navecss/base-ui/field'
@@ -304,27 +328,7 @@ export default function PasswordInput() {
 
 The field looks like Nave's Number Field: the border is on `PasswordField.Group`, so keep the input directly inside it. The toggle is as wide as an icon, so give it an icon and put its name in `aria-label`, in the user's language. Base UI marks the toggle as pressed while the password shows, so keep the same name in both states.
 
-A right-to-left app needs both `dir="rtl"` on `<html>` (or on the element you pass as a Portal's `container`) and Base UI's `DirectionProvider`, imported from `@base-ui/react/direction-provider`, with the same direction. With only one of them, a popup that opens on the `inline-start` or `inline-end` side shows its arrow pointing away from what opened it.
-
-Context Menu's trigger area is your own element, and Nave paints nothing on it.
-
-Combobox's `createItems` is not exported here: Base UI added it in 1.8.0, and this package supports Base UI from 1.3. On 1.8.0 or later, import it from Base UI and pass what it returns to `items` on this package's `Combobox.Root`:
-
-```ts
-import { Combobox as BaseCombobox } from '@base-ui/react/combobox'
-
-const fruits = BaseCombobox.createItems(
-  [
-    { id: 1, name: 'Apple' },
-    { id: 2, name: 'Banana' },
-  ],
-  { getValue: (fruit) => fruit.id, getLabel: (fruit) => fruit.name },
-)
-```
-
-The types under a part, such as `Menu.Item.Props`, take their names and type parameters from Base UI 1.3, so thirteen that Base UI added up to 1.10.0 do not come through: `ContextMenu.Root.Actions`, the third type parameter of `Combobox.Root.Props` (`Item`), the type parameter of `NavigationMenu.Root.Props`, `NavigationMenu.Root.Value`, `OpenChangeEventDetails` under the roots of Select, Combobox and Autocomplete, `HighlightEventDetails` and `HighlightEventReason` under the roots of Menu and Select, and the type parameter of `Menu.RadioGroup.Props` and `ContextMenu.RadioGroup.Props`. Import `ContextMenuRootActions` from `@navecss/base-ui/context-menu`, `ComboboxRootProps<Value, Multiple, Item>` from `@navecss/base-ui/combobox`, `NavigationMenuRootProps<Value>` and `NavigationMenuRoot.Value<Value>` from `@navecss/base-ui/navigation-menu`, `SelectRootOpenChangeEventDetails`, `ComboboxRootOpenChangeEventDetails` and `AutocompleteRootOpenChangeEventDetails` from their own subpaths, `MenuRootHighlightEventDetails`, `MenuRootHighlightEventReason` and `MenuRadioGroupProps<Value>` from `@navecss/base-ui/menu`, `SelectRootHighlightEventDetails` and `SelectRootHighlightEventReason` from `@navecss/base-ui/select`, and `ContextMenuRadioGroupProps<Value>` from `@navecss/base-ui/context-menu` instead.
-
-Two more things Base UI added after 1.3 to the components styled here are not exported, because this package supports Base UI from 1.3. The filtering parts of the Menu (`Menu.FilterProvider`, `Menu.Input`, `Menu.List`, `Menu.Empty`, `Menu.Clear` and `Menu.useFilter`, from 1.9.0) and of the Select (`Select.FilterProvider`, `Select.Input`, `Select.Clear`, `Select.Empty` and `Select.useFilter`, from 1.10.0), which Base UI marks as a preview, are left out, and Nave does not style them; import them from `@base-ui/react/menu` and `@base-ui/react/select` if you use them. With them, keyboard focus does not move to the items, so Nave draws no ring on the item that Enter will choose, only a faint background that disappears in forced colours. Give that item an outline or border of your own, on `[data-highlighted]`. The parts' flat type names, such as `MenuInputProps` and `SelectFilter`, still come through. The objects that name each part's data attributes and CSS variables, such as `DialogPopupDataAttributes`, which Base UI started adding in 1.9.0, come through as types only: to read their values, import them from Base UI's subpath.
+Base UI marks the input as asking for an existing password (`autocomplete="current-password"`). Where people choose a new one, such as on a sign-up form, pass `autoComplete="new-password"` to `PasswordField.Input`.
 
 ## Feedback and navigation
 

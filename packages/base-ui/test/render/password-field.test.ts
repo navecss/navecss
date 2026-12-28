@@ -74,7 +74,9 @@ const classOfState = ({ revealed }: { revealed: boolean }): string =>
 
 describe.runIf(isAtFloor)('at the floor, which has no Password Field', () => {
   it('fails for this component alone', () => {
-    expect(() => nave('password-field')).toThrow('no component for the subpath password-field')
+    expect(() => nave('password-field')).toThrow(
+      /no component for the subpath password-field: "\.\/password-field" is not exported/,
+    )
     expect(nave('number-field')).toBeDefined()
   })
 })

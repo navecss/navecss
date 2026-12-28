@@ -152,4 +152,8 @@ describe('AC-base-ui-overlay-completion-42: the README examples render, and each
     expect(group?.querySelector('input.nave-base-ui-number-field-input')).not.toBeNull()
     expect(document.body.querySelectorAll('.nave-base-ui-number-field-input')).toHaveLength(1)
   })
+  it('leaves out of a run only the examples whose component its Base UI lacks', () => {
+    const written = fencesOf(readReadme()).filter(({ language }) => language === 'tsx')
+    expect(written.length - components.length).toBe(runMinor().version === '1.3.0' ? 1 : 0)
+  })
 })
