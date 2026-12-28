@@ -45,11 +45,13 @@ const T2_NAMES = [
   // Navigation Menu trigger, an atom of its own. `-toast-root` and `-scroll-area-viewport` keep the
   // browser's ring and are not here.
   'navigation-menu-trigger',
+  // The Listbox's list, which takes focus when its label is clicked and nothing in it can.
+  'listbox',
 ]
 
 /**
  * Table T2: the focusable parts that take `focusRing`, the twelve of the first release, the two
- * the overlay completion adds and the one the feedback and navigation spec adds. The Slider thumb, the four popups when they take focus themselves
+ * the overlay completion adds, the one the feedback and navigation spec adds and the Listbox's list. The Slider thumb, the four popups when they take focus themselves
  * and the number field's steppers are excluded by name.
  */
 export const focusRingClasses: readonly string[] = T2_NAMES.map((name) => `nave-base-ui-${name}`)

@@ -18,7 +18,7 @@ pnpm add @navecss/base-ui @navecss/tokens @base-ui/react react react-dom
 npm install @navecss/base-ui @navecss/tokens @base-ui/react react react-dom
 ```
 
-It needs `@base-ui/react` 1.3 or later in the 1.x line, React 18 or 19, and `@navecss/tokens`. It does not need `@navecss/core`. One component needs a later Base UI: the [Password Field](#password-field) needs 1.10.
+It needs `@base-ui/react` 1.3 or later in the 1.x line, React 18 or 19, and `@navecss/tokens`. It does not need `@navecss/core`. Two components need a later Base UI: the [Password Field](#password-field) and the [Listbox](#listbox) need 1.10.
 
 The package is ES modules, with no CommonJS build: its JavaScript entry points (`@navecss/base-ui` itself and every component subpath) load through `import`, and also through `require()`, which Node 22.18 supports for ES modules. In TypeScript, set `moduleResolution` to `bundler`, `node16` or `nodenext`; under `node10` the types are not found.
 
@@ -50,7 +50,7 @@ export default function RenameDialog() {
 }
 ```
 
-Every subpath of Base UI that this package wraps is listed under [What is styled](#what-is-styled). Each one also re-exports every flat type name Base UI exports there, such as `DialogRootProps`, so those imports change the same way. Base UI's dotted type names, such as `Dialog.Root.Props`, come through as well, but not all of them: where one does not compile through this package, import Base UI's flat name for the same type from the same subpath. [What is styled](#what-is-styled) also names the ones left out by design. The package root, `@navecss/base-ui`, re-exports the same components, except the [Password Field](#password-field).
+Every subpath of Base UI that this package wraps is listed under [What is styled](#what-is-styled). Each one also re-exports every flat type name Base UI exports there, such as `DialogRootProps`, so those imports change the same way. Base UI's dotted type names, such as `Dialog.Root.Props`, come through as well, but not all of them: where one does not compile through this package, import Base UI's flat name for the same type from the same subpath. [What is styled](#what-is-styled) also names the ones left out by design. The package root, `@navecss/base-ui`, re-exports the same components, except the [Password Field](#password-field) and the [Listbox](#listbox).
 
 A Server Component can import a namespace such as `Dialog` from a subpath and render its parts, `Dialog.Root` among them, without a `'use client'` directive of its own.
 
@@ -186,18 +186,18 @@ A component added this way keeps its rules in `@layer components.consumer`, the 
 
 No later release of `@navecss/base-ui` changes the copied files. To take a later release's version of a component, upgrade the package and run `add` again, or use that release's address. `add` asks before it replaces a copied file whose content differs from the new one, whether you changed it or the release did, and `--overwrite` replaces them without asking. In a run with no terminal to answer, such as an agent or a CI job, it stops at the first such file and still exits with success, so that file and the ones after it stay as they were. The exit status does not show that it stopped, but the output does: it ends with the question about that file.
 
-The registry names no versions for the packages a copy depends on, so `add` leaves the versions in your `package.json` as they are, and installs the latest version of any that is missing. A copy needs `@base-ui/react` 1.3 or later in the 1.x line (1.10 or later for the [Password Field](#password-field)), `@navecss/tokens` 0.5.0 or later before 1.0, and React 18 or 19. If your project has an older version of one of them, upgrade it yourself.
+The registry names no versions for the packages a copy depends on, so `add` leaves the versions in your `package.json` as they are, and installs the latest version of any that is missing. A copy needs `@base-ui/react` 1.3 or later in the 1.x line (1.10 or later for the [Password Field](#password-field) and the [Listbox](#listbox)), `@navecss/tokens` 0.5.0 or later before 1.0, and React 18 or 19. If your project has an older version of one of them, upgrade it yourself.
 
 ## What is styled
 
-| Group      | Subpaths                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Overlays   | `@navecss/base-ui/dialog`, `@navecss/base-ui/popover`, `@navecss/base-ui/menu`, `@navecss/base-ui/select`, `@navecss/base-ui/tooltip`, `@navecss/base-ui/alert-dialog`, `@navecss/base-ui/context-menu`, `@navecss/base-ui/menubar`, `@navecss/base-ui/preview-card`, `@navecss/base-ui/combobox`, `@navecss/base-ui/autocomplete`                                                                                                                                              |
-| Disclosure | `@navecss/base-ui/accordion`, `@navecss/base-ui/collapsible`, `@navecss/base-ui/tabs`                                                                                                                                                                                                                                                                                                                                                                                           |
-| Controls   | `@navecss/base-ui/button`, `@navecss/base-ui/input`, `@navecss/base-ui/number-field`, `@navecss/base-ui/password-field`, `@navecss/base-ui/field`, `@navecss/base-ui/fieldset`, `@navecss/base-ui/form`, `@navecss/base-ui/checkbox`, `@navecss/base-ui/checkbox-group`, `@navecss/base-ui/radio`, `@navecss/base-ui/radio-group`, `@navecss/base-ui/switch`, `@navecss/base-ui/slider`, `@navecss/base-ui/toggle`, `@navecss/base-ui/toggle-group`, `@navecss/base-ui/toolbar` |
-| Feedback   | `@navecss/base-ui/toast`, `@navecss/base-ui/progress`, `@navecss/base-ui/meter`                                                                                                                                                                                                                                                                                                                                                                                                 |
-| Navigation | `@navecss/base-ui/navigation-menu`, `@navecss/base-ui/scroll-area`                                                                                                                                                                                                                                                                                                                                                                                                              |
-| Display    | `@navecss/base-ui/avatar`, `@navecss/base-ui/separator`                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Group      | Subpaths                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Overlays   | `@navecss/base-ui/dialog`, `@navecss/base-ui/popover`, `@navecss/base-ui/menu`, `@navecss/base-ui/select`, `@navecss/base-ui/tooltip`, `@navecss/base-ui/alert-dialog`, `@navecss/base-ui/context-menu`, `@navecss/base-ui/menubar`, `@navecss/base-ui/preview-card`, `@navecss/base-ui/combobox`, `@navecss/base-ui/autocomplete`                                                                                                                                                                          |
+| Disclosure | `@navecss/base-ui/accordion`, `@navecss/base-ui/collapsible`, `@navecss/base-ui/tabs`                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| Controls   | `@navecss/base-ui/button`, `@navecss/base-ui/input`, `@navecss/base-ui/number-field`, `@navecss/base-ui/password-field`, `@navecss/base-ui/listbox`, `@navecss/base-ui/field`, `@navecss/base-ui/fieldset`, `@navecss/base-ui/form`, `@navecss/base-ui/checkbox`, `@navecss/base-ui/checkbox-group`, `@navecss/base-ui/radio`, `@navecss/base-ui/radio-group`, `@navecss/base-ui/switch`, `@navecss/base-ui/slider`, `@navecss/base-ui/toggle`, `@navecss/base-ui/toggle-group`, `@navecss/base-ui/toolbar` |
+| Feedback   | `@navecss/base-ui/toast`, `@navecss/base-ui/progress`, `@navecss/base-ui/meter`                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| Navigation | `@navecss/base-ui/navigation-menu`, `@navecss/base-ui/scroll-area`                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| Display    | `@navecss/base-ui/avatar`, `@navecss/base-ui/separator`                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 What this package does not paint: no backdrop colour behind a Dialog, no fill on the Slider's range, and Button sizes `md` and `sm` only. Toasts form a plain list, not a stack of cards that fans out, and there is no motion when the Navigation Menu panel closes. It paints an Alert Dialog's backdrop as a scrim and recommends no other scrim value. What it leaves out you can add with a class of your own, as above.
 
@@ -329,6 +329,40 @@ export default function PasswordInput() {
 The field looks like Nave's Number Field: the border is on `PasswordField.Group`, so keep the input directly inside it. The toggle is as wide as an icon, so give it an icon and put its name in `aria-label`, in the user's language. Base UI marks the toggle as pressed while the password shows, so keep the same name in both states.
 
 Base UI marks the input as asking for an existing password (`autocomplete="current-password"`). Where people choose a new one, such as on a sign-up form, pass `autoComplete="new-password"` to `PasswordField.Input`.
+
+### Listbox
+
+The Listbox is a list of options that is always open, for picking one or several. Base UI added it in 1.10.0 as a preview too, so what the [Password Field](#password-field) section says about older and later Base UI versions holds for `@navecss/base-ui/listbox`: its export is named `ListboxPreview`, it and its registry copy need `@base-ui/react` 1.10 or later, and `@navecss/base-ui` itself does not export it.
+
+```tsx
+import { ListboxPreview as Listbox } from '@navecss/base-ui/listbox'
+
+const fruit = ['Apple', 'Banana', 'Cherry']
+
+export default function FruitListbox() {
+  return (
+    <Listbox.Root defaultValue="Apple">
+      <Listbox.Label>Fruit</Listbox.Label>
+      <Listbox.List>
+        {fruit.map((name) => (
+          <Listbox.Item key={name} value={name}>
+            <Listbox.ItemIndicator>
+              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor">
+                <path d="m3 8 3 3 7-7" />
+              </svg>
+            </Listbox.ItemIndicator>
+            {name}
+          </Listbox.Item>
+        ))}
+      </Listbox.List>
+    </Listbox.Root>
+  )
+}
+```
+
+Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. Nave puts it before the text and keeps room for it in every item, so the text lines up; the room is 1rem wide (16px at the default root size), so size the icon to fit it. The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row, each on one line, and the list scrolls when they do not fit. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
+
+Base UI's Listbox does not work with `Field`, and a form does not send its value. Inside a `Field.Root`, the field's label does not name the list, and the field's disabled and invalid states do not reach it. Name the list with `Listbox.Label`, or with `aria-label` on `Listbox.List`, and disable it with `disabled` on `Listbox.Root`. For a choice in a form, use the Select.
 
 ## Feedback and navigation
 

@@ -79,6 +79,8 @@ const gutterRow = (rule: string, property: string): RoomRow => ({
 export const ROOM_ROWS: readonly RoomRow[] = [
   roomRow('list-popup', '', 'padding', 'control-sm at 6px'),
   roomRow('list-popup', '', 'scroll-padding', 'control-sm at 6px'),
+  roomRow('listbox', '', 'padding', 'control-sm at 6px'),
+  roomRow('listbox', '', 'scroll-padding', 'control-sm at 6px'),
   roomRow('scroll-area-viewport', '', 'padding', 'control-xs at 4px'),
   roomRow('scroll-area-viewport', '', 'scroll-padding', 'control-xs at 4px'),
   gutterRow('&[data-has-overflow-y]', 'padding-inline-end'),

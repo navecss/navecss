@@ -124,6 +124,7 @@ describe('AC-scaling-lengths-05 covers: R4 (a gap never goes below the room the 
  */
 const CLIPPERS = [
   { name: 'list-popup', scrolls: true },
+  { name: 'listbox', scrolls: true },
   { name: 'popover-popup', scrolls: true },
   { name: 'dialog-popup', scrolls: true },
   { name: 'scroll-area-viewport', scrolls: true },

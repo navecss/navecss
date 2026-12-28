@@ -7,7 +7,7 @@ import { cleanup, render } from '../support/react.ts'
 import { fencesOf, readReadme } from '../support/readme.ts'
 import { PACKAGE_DIR } from '../support/stylesheet.ts'
 import { LATER_SUBPATH_NAMES } from '../support/subpaths.ts'
-import { tableP } from '../support/table-p.ts'
+import { laterParts, tableP } from '../support/table-p.ts'
 import { runMinor } from '../support/w6-minors.ts'
 
 afterEach(cleanup)
@@ -47,6 +47,8 @@ const load = async (name: string, body: string): Promise<ComponentType> => {
   return module.default
 }
 
+const classesByTag: ReadonlyMap<string, readonly string[]> = new Map([...tableP, ...laterParts])
+
 const PART_TAG = /<([A-Z]\w*(?:\.[A-Z]\w*)?)[\s/>]/g
 
 /**
@@ -54,8 +56,8 @@ Every styled part the example writes as a tag, with the classes its row names.
  */
 const styledTags = (body: string): [string, readonly string[]][] =>
   [...new Set(body.matchAll(PART_TAG).map((match) => match[1] ?? ''))]
-    .filter((tag) => tableP.has(tag))
-    .map((tag) => [tag, tableP.get(tag) ?? []])
+    .filter((tag) => classesByTag.has(tag))
+    .map((tag) => [tag, classesByTag.get(tag) ?? []])
 
 const missingClasses = (body: string, root: ParentNode): string[] =>
   styledTags(body).flatMap(([tag, classes]) =>
@@ -154,6 +156,6 @@ describe('AC-base-ui-overlay-completion-42: the README examples render, and each
   })
   it('leaves out of a run only the examples whose component its Base UI lacks', () => {
     const written = fencesOf(readReadme()).filter(({ language }) => language === 'tsx')
-    expect(written.length - components.length).toBe(runMinor().version === '1.3.0' ? 1 : 0)
+    expect(written.length - components.length).toBe(runMinor().version === '1.3.0' ? 2 : 0)
   })
 })

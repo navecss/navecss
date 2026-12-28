@@ -216,7 +216,7 @@ describe('AC-base-ui-feedback-navigation-44, AC-base-ui-overlay-completion-46 an
       (item) => isFocusRingBase(item) && item.selectors.length === 2,
     )
 
-    expect(wrapped.map((item) => item.owner)).toHaveLength(14)
+    expect(wrapped.map((item) => item.owner)).toHaveLength(15)
     expect(wrapped.every((item) => focusRingClasses.includes(item.owner))).toBe(true)
     expect(focusViolations(readStylesheet())).toEqual([])
   })
@@ -276,13 +276,13 @@ describe('AC-base-ui-feedback-navigation-44, AC-base-ui-overlay-completion-46 an
     expect(focusViolations(root.toString())).toContain(`${PREFIX}tab lacks focusRing`)
   })
 
-  it('has the base outline declaration of focusRing only on Table T2 classes, the twelve, the chip and combobox trigger, and the Navigation Menu trigger (cross-check)', () => {
+  it('has the base outline declaration of focusRing only on Table T2 classes, the twelve, the chip and combobox trigger, the Navigation Menu trigger and the listbox (cross-check)', () => {
     const owners = flatten(readStylesheet())
       .filter((item) => isFocusRingBase(item))
       .map((item) => item.owner)
 
     expect(new Set(owners)).toEqual(new Set(focusRingClasses))
-    expect(focusRingClasses).toHaveLength(15)
+    expect(focusRingClasses).toHaveLength(16)
     expect(focusRingClasses).toContain(`${PREFIX}navigation-menu-trigger`)
   })
 

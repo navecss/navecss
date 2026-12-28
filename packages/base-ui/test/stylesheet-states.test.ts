@@ -407,6 +407,7 @@ const T3: ReadonlyMap<string, readonly Side[]> = new Map([
   [`${PREFIX}collapsible-panel`, PANEL],
   [`${PREFIX}dialog-popup`, POPUP],
   [`${PREFIX}list-popup`, POPUP],
+  [`${PREFIX}listbox`, POPUP],
   [`${PREFIX}popover-popup`, POPUP],
 ])
 
