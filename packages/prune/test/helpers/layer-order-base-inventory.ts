@@ -14,7 +14,7 @@ import { rows } from './layer-order-strict-synth.ts'
 
 const TEST_ROOT = path.resolve(import.meta.dirname, '..')
 const MAKES_A_BUILD =
-  /\b(?:nextBuild|builtOf|emptiedBuild|withoutRecord|handlerApp|projectOf|buildFixture|buildRow|createNextApp|guardedBuild|withGuarded)\(/gu
+  /\b(?:nextBuild|builtOf|emptiedBuild|withoutRecord|handlerApp|projectOf|buildFixture|buildRow|createNextApp|createUnorderedApp|guardedBuild|withGuarded)\(/gu
 
 /**
  * What a helper that makes files or doctors a build is called: `write…`, `…Files`, `…App`,
@@ -88,6 +88,9 @@ export function inventory(): string[] {
   )
   const files = readdirSync(TEST_ROOT, { encoding: 'utf8', recursive: true })
     .filter((file) => file.endsWith('.test.ts') && read(file).includes('AC-layer-order-'))
+    // The tests of the order statement the plugin writes build apps of their own, for the plugin
+    // and not for the check.
+    .filter((file) => !path.basename(file).startsWith('layer-order-statement'))
     .toSorted((a, b) => a.localeCompare(b))
   // The builds where the check reads nothing from a page are made in these tables, not in a test.
   const tables = helpers

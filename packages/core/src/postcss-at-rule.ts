@@ -10,7 +10,7 @@ import type { ExtendMap } from './directive/resolve.ts'
 
 import { formatDiagnostic } from './directive/diagnostics-format.ts'
 import { plan } from './directive/plan.ts'
-import { tokenize } from './directive/tokenizer.ts'
+import { atKeywordOf } from './postcss-at-keyword.ts'
 import { type Fold, numberDirectives } from './postcss-fold.ts'
 import { hasWorkaroundSentence, isInsideKeyframes } from './postcss-node-utils.ts'
 import { framedNode, placeOf, withNoFileNote } from './postcss-place.ts'
@@ -47,44 +47,11 @@ export interface NaveMatch {
 }
 
 /**
- * `atRule.params` as PostCSS's own stringifier would print it: `raws.params`
- * only when its recorded `value` still matches the live `params` — the same
- * staleness check PostCSS's own `stringifier` applies before trusting a
- * `raws` entry. An earlier plugin in the pipeline can reassign `.params`
- * without touching `.raws.params`, leaving that raw text (comments and all)
- * stale; reading it unconditionally would resolve a directive against a
- * prelude no longer authored anywhere in the AST.
- */
-function currentParams(atRule: PostCSSAtRule): string {
-  const raw = atRule.raws.params
-  if (raw?.value === atRule.params) return raw.raw
-  return atRule.params
-}
-
-/**
- * Re-tokenizes `'@' + atRule.name + afterName + params + between` with the core
- * tokenizer to find the directive's real name across a boundary PostCSS's
- * own parser draws in the wrong place whenever an escape spans it. The prelude
- * is everything between the name and the end of the directive: PostCSS keeps a
- * comment there in `raws.afterName` (right after the name), in `raws.params.raw`
- * (between names) or in `raws.between` (before the `;`), so the three are joined.
+ * Whether `atRule` is a `@nave` directive, and its prelude.
  */
 export function matchNaveAtRule(atRule: PostCSSAtRule): NaveMatch {
-  const afterName = atRule.raws.afterName ?? ' '
-  const paramsRaw = currentParams(atRule)
-  const between = atRule.raws.between ?? ''
-  const nameBoundary = 1 + atRule.name.length
-  const full = `@${atRule.name}${afterName}${paramsRaw}${between}`
-  const token = tokenize(full)[0]
-  const commonPrelude = { prelude: full.slice(nameBoundary), preludeStartIndex: nameBoundary }
-  if (token?.type !== 'at-keyword-token') return { isNave: false, ...commonPrelude }
-  const isNave = (token.structured?.value as string).toLowerCase() === 'nave'
-  // The common case: PostCSS's own name already ends exactly where the real
-  // token does, so the text after it is the prelude. Only when an escape
-  // pushed the real name past that boundary is the prelude recomputed from
-  // the re-tokenized text instead.
-  if (token.endIndex === nameBoundary) return { isNave, ...commonPrelude }
-  return { isNave, prelude: full.slice(token.endIndex), preludeStartIndex: token.endIndex }
+  const { name, ...prelude } = atKeywordOf(atRule)
+  return { isNave: name === 'nave', ...prelude }
 }
 
 /**

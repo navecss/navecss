@@ -45,8 +45,9 @@ import {
   writePagesOnly,
   writeTwoRoots,
 } from '../helpers/layer-order-strict-pages-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -61,7 +62,7 @@ async function built<Result>(
   write: (app: NextApp) => void,
   read: (run: Split, app: NextApp) => Result | Promise<Result>,
 ): Promise<Result> {
-  const app = createNextApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(configOf(shape), { nextRoot: await nextRootOf(cell) })
   try {
     write(app)
     return await read(await buildSplit(app, cell), app)
@@ -117,7 +118,9 @@ describe.skipIf(SKIP_REASON !== undefined)(
         it.each(['opt-in', 'default'] as const)(
           `${criterion}: ${cell.name}: the handler app${flag}, %s, exits 0 and prints nothing from the check, the handler's manifest file written and no page's`,
           async (shape) => {
-            const app = createNextApp(configOf(shape, inner), { nextRoot: await nextRootOf(cell) })
+            const app = createUnorderedApp(configOf(shape, inner), {
+              nextRoot: await nextRootOf(cell),
+            })
             try {
               writeHandlerApp(app)
               const run = await buildSplit(app, cell)

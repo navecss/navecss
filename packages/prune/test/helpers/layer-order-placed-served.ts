@@ -15,8 +15,8 @@ import { computed, withPage } from './chromium.ts'
 import { CORE_POSTCSS, PLAIN_CONFIG, PROBE_CSS } from './layer-order-next-apps.ts'
 import { DECLARED, writeApp } from './layer-order-placed-apps.ts'
 import { both, buildSplit } from './layer-order-strict-next.ts'
-import { createNextApp } from './next-app.ts'
 import { nextRootOf } from './next-cells.ts'
+import { createUnorderedApp } from './unordered-app.ts'
 
 export type Order = 'holds' | 'inverted'
 
@@ -103,7 +103,7 @@ export async function plainReading(
   files: Readonly<Record<string, string>>,
   routes: readonly string[],
 ): Promise<Served> {
-  const app = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
   try {
     writeApp(app, { ...files, 'postcss.config.mjs': CORE_POSTCSS })
     const built = await buildSplit(app, cell)

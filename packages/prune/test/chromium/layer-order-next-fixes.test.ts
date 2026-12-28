@@ -21,9 +21,10 @@ import {
   PLAIN_CONFIG,
 } from '../helpers/layer-order-next-apps.ts'
 import { shopFiles } from '../helpers/layer-order-strict-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { endedBy, isStopBuild } from '../helpers/next-stop.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const SKIP = SKIP_REASON ?? (HAS_CHROMIUM ? undefined : 'Chromium is not installed')
@@ -117,7 +118,7 @@ async function buildWith(
   isServed: boolean,
   route = '/',
 ): Promise<Run & { verdict?: 'holds' | 'inverted' }> {
-  const app = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
+  const app = createUnorderedApp(undefined, { nextRoot: await nextRootOf(cell) })
   try {
     // A file may stand where the app has its own layout and page: those go first.
     if ('app/(plain)/layout.jsx' in files) {
@@ -148,7 +149,7 @@ async function browserOf(
   cell: Cell,
   files: Record<string, string>,
 ): Promise<{ consumer: string; overrides: string }> {
-  const app: NextApp = createNextApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
+  const app: NextApp = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
   try {
     app.write({ ...files, 'postcss.config.mjs': CORE_POSTCSS })
     const run = await app.next(['build', ...cell.flags])

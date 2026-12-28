@@ -1,13 +1,14 @@
 /**
  * Core's PostCSS plugin is made at most once per stylesheet: the one instance validates the
- * consumer's own atoms and expands `@nave`, so a map is not validated twice.
+ * consumer's own atoms, writes the order statement and expands `@nave`, so a map is not validated
+ * twice.
  */
 import type * as Core from '@navecss/core/postcss'
 
 import { describe, expect, it, vi } from 'vitest'
 
 import { makeProject, pageCalling, registerIsolation } from './helpers/plugin-fixtures.ts'
-import { ATOMIC_SHEET, runSheets } from './helpers/plugin-run.ts'
+import { runSheets } from './helpers/plugin-run.ts'
 
 const made = vi.hoisted(() => ({ count: 0 }))
 
@@ -39,10 +40,19 @@ describe("core's plugin is made at most once per stylesheet", () => {
     expect(made.count).toBe(2)
   })
 
-  it('a stylesheet with no @nave and no extend map makes none', async () => {
+  it('AC-layer-order-statement-08: a stylesheet with neither @nave nor @layer and no extend map makes none', async () => {
     const project = makeProject({ 'app/page.tsx': pageCalling("'grid'") })
     made.count = 0
-    await runSheets(project, [ATOMIC_SHEET], { options: {} })
+    await runSheets(project, [{ css: '.m {\n  color: red;\n}\n', file: 'app/m.module.css' }], {
+      options: {},
+    })
     expect(made.count).toBe(0)
+  })
+
+  it('AC-layer-order-statement-08: a stylesheet with @layer alone and no extend map makes one', async () => {
+    const project = makeProject({ 'app/page.tsx': pageCalling("'grid'") })
+    made.count = 0
+    await runSheets(project, [{ css: '@layer mine {}\n', file: 'app/mine.css' }], { options: {} })
+    expect(made.count).toBe(1)
   })
 })

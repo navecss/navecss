@@ -15,8 +15,9 @@ import { routeManifests } from '../../src/layer-order-manifests.ts'
 import { checkLayerOrder } from '../../src/layer-order.ts'
 import { readManifestFile, writeManifestFile } from '../helpers/layer-order-manifest-files.ts'
 import { checkLines, hasCheckOutput } from '../helpers/layer-order-next-apps.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -28,7 +29,7 @@ const BUILT_IN = /\/_(?:not-found|global-error)/u
  * A single root layout app (the default layout imports `globals.css`) with `/` and `/about`.
  */
 function singleRootApp(nextRoot: string): NextApp {
-  const app = createNextApp(undefined, { nextRoot })
+  const app = createUnorderedApp(undefined, { nextRoot })
   app.write({ 'app/about/page.jsx': PAGE })
   return app
 }
@@ -182,7 +183,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
         `AC-layer-order-guard-47: ${cell.name}: boundaries with no CSS, or with a CSS Module that registers no layer, pass silently, and with one that registers a layer warn once for that reason and never fail`,
         async () => {
           for (const module of [undefined, 'quiet'] as const) {
-            const silent = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
+            const silent = createUnorderedApp(undefined, { nextRoot: await nextRootOf(cell) })
             try {
               silent.write(shopFiles(module))
               const run = await silent.next(['build', ...cell.flags])
@@ -194,7 +195,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
             }
           }
 
-          const modules = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
+          const modules = createUnorderedApp(undefined, { nextRoot: await nextRootOf(cell) })
           try {
             modules.write({ 'app/layout.jsx': BARE_LAYOUT, ...shopFiles('registering') })
             const run = await modules.next(['build', ...cell.flags])

@@ -13,8 +13,9 @@ import type { NextApp } from '../helpers/next-app.ts'
 
 import { BASE_APPS, recordOfApp } from '../helpers/layer-order-base-apps.ts'
 import { serveExternal } from '../helpers/layer-order-next-apps-external.ts'
-import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
+import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 600_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
@@ -74,7 +75,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
             const external = await serveExternal()
             const build = {
               cell,
-              create: (config: string) => createNextApp(config, { nextRoot }),
+              create: (config: string) => createUnorderedApp(config, { nextRoot }),
               externalUrl: external.url,
             }
             try {

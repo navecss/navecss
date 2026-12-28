@@ -261,6 +261,44 @@ consumer's that declares a layer.
   (25 of 1,008 loads measured). One that opens with the statement itself, or a CSS Module that opens
   with the `@import`, kept the order in all 1,008. On every page whose stylesheets Next.js links,
   the correction above stands.
+- **Correction (2026-12-27):** the refusal to prepend the statement, in the correction of
+  2026-12-19, is reversed. Nave's two PostCSS plugins, `@navecss/core/postcss` and
+  `@navecss/prune/postcss`, now write the order statement into each stylesheet with an `@layer` rule
+  that registers one of the seven names, one of their parents (`tokens`, `components`) or a name
+  under one of them. The reason is an inversion no build check can see. When a Next.js App Router
+  page throws or calls `notFound()` on the server with no Suspense boundary above it, Next.js serves
+  no stylesheet links and the browser adds the stylesheets itself. On 16.2.0 and 16.2.12 it kept
+  their order: 0 inversions in 96 loads of each. On 16.3.0, 16.4.0, 16.5.3 and 16.6.0-canary.31 it
+  did not: 9 to 15 in 96, in an app that imported `@navecss/core/layers` first in its root layout.
+  So "registers the seven names before its own layers wherever it loads", in the correction of
+  2026-12-19, is false on such a page for a plain stylesheet that opens with the `@import`: 21 of
+  384 loads were inverted on 16.5.1. With a prototype that writes the statement into each
+  stylesheet, 0 of 1,152 loads on 16.5.3 were inverted, against 58 of 576 with nothing added, on
+  Turbopack and webpack, in Chromium and Firefox. The refusal had two grounds. The first, that it
+  would move a name the consumer placed ahead of Nave's, is met by where the statement goes: not at
+  the top, but immediately before the first top-level rule that registers such a name or holds one
+  that does. A name registered above that rule stays ahead. When that rule is a list, the consumer's
+  own top-level names in it are written into the statement, each in its place among Nave's, and a list
+  that by itself puts all seven in order gets nothing. Three arrangements do move. A consumer's
+  layer placed between two of Nave's by separate rules, or by a list that is not that first rule,
+  now comes after `overrides`. So does one first named inside an outer rule, such as an `@media`,
+  that also holds the first of Nave's names, in a list or in blocks, because the statement goes
+  ahead of the outer rule. A consumer's name directly under a parent, such as `components.card`, now
+  comes after Nave's own names there, even where a list puts it first. The
+  second ground, that it rewrites the consumer's bytes, is still true, and is accepted: it adds one
+  statement, and wraps, moves and removes nothing. The first alternative below, a wrapper, stays
+  rejected, because it changes which layer a rule is in. An inline statement from `withNave()` and
+  an insertion made in the browser stay refused, for the reasons given on 2026-12-19, and the
+  zero-runtime invariant ([ADR 0004](0004-zero-runtime-scope.md)) is untouched: the statement is
+  written at build time. The Vite plugin, the Lightning CSS adapter and `navecss-core expand` write
+  no statement. Vite links each page's stylesheets itself, in an order `vite build` checks, so this
+  failure does not occur there; the other two leave the page to whoever writes it. Decision 2
+  stands. Its last sentence, that a consumer stylesheet naming one of the seven before any of Nave's
+  CSS inverts the order, now holds only for what the plugins do not cover: a stylesheet neither of
+  them processes, a layer entered through `@import … layer()`, layers in another site's stylesheet,
+  and layers a PostCSS plugin listed after Nave's writes. That is why importing
+  `@navecss/core/layers` first remains what the consumer is asked to do. The seven names and their
+  order are as before.
 
 ## Alternatives considered
 
