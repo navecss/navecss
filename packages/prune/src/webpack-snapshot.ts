@@ -1,6 +1,6 @@
 /**
- * What `withNave()` does to webpack's config, for two ways webpack keeps a stylesheet it should
- * build again.
+ * What `withNave()` does to webpack's config, for three ways webpack keeps something it should build
+ * again: a stylesheet, in the first two, and in the third a module whose imports lead elsewhere now.
  *
  * The plugin it adds: a symbolic link to a file, or a file that cannot be read, below a directory
  * the PostCSS plugin declares makes webpack fail to record what the stylesheet holding the atom
@@ -15,10 +15,20 @@
  * can hold a stale one that webpack never builds. With a `next.config.ts` webpack does not notice
  * that this package was upgraded, so it would keep using that cache.
  *
- * Both can only make webpack do more work: neither makes it skip any, and neither changes what
+ * A digest of where the project's `tsconfig.json` or `jsconfig.json` sends an import, added to the
+ * same version: webpack does not know that config, so after an edit to `paths` or `baseUrl` a saved
+ * cache still holds the components the old aliases led to. This package reads the config as it is
+ * now, so the page would show one component and the stylesheet hold the rules of another. An edit
+ * to anything else in the config leaves the digest as it was, and the cache in use.
+ *
+ * All three can only make webpack do more work: none makes it skip any, and none changes what
  * another module or loader reads.
  */
 import { readFileSync } from 'node:fs'
+
+import { resolverConfigs } from './config-chain.ts'
+import { configPathsOf } from './config-paths.ts'
+import { digestOf } from './digest.ts'
 
 interface Hook<Argument> {
   readonly tap: (name: string, run: (argument: Argument) => void) => void
@@ -146,20 +156,32 @@ function packageId(): string {
 }
 
 /**
- * Adds this package's name and version to the version of a cache webpack saves to disk, so webpack
- * drops the cache an earlier release saved. The `cache` object is replaced, not written into, so a
- * frozen one is no problem. Any other `cache` is left as it is.
+ * A digest of the `paths` and `baseUrl` in effect for the project in `dir`, as a list, empty for a
+ * project that sets neither.
  */
-function versionSavedCache(config: WebpackConfig): void {
-  const { cache } = config
-  if (!isFilesystemCache(cache)) return
-  config.cache = { ...cache, version: `${cache.version ?? ''}|${packageId()}` }
+function importPathsDigest(dir: string): string[] {
+  const inEffect = configPathsOf(resolverConfigs(dir))
+  const isSet = inEffect.some(({ baseUrl, paths }) => baseUrl !== undefined || paths.length > 0)
+  return isSet ? [digestOf(JSON.stringify(inEffect))] : []
 }
 
 /**
- * Keeps webpack from serving a stale stylesheet: adds the plugin and versions the saved cache, on
- * the config a `webpack` function returned, whichever object that is. Anything that is not a config
- * is left for Next.js to report.
+ * Adds this package's name and version, and the digest of the project's `paths` and `baseUrl`, to
+ * the version of a cache webpack saves to disk, so webpack drops the cache an earlier release saved
+ * and the one saved before an edit to either. The `cache` object is replaced, not written into, so
+ * a frozen one is no problem. Any other `cache` is left as it is.
+ */
+function versionSavedCache(config: WebpackConfig, dir: string): void {
+  const { cache } = config
+  if (!isFilesystemCache(cache)) return
+  const version = [cache.version ?? '', packageId(), ...importPathsDigest(dir)].join('|')
+  config.cache = { ...cache, version }
+}
+
+/**
+ * Keeps webpack from serving a stale stylesheet, or a page built from the files its imports led to
+ * before: adds the plugin and versions the saved cache, on the config a `webpack` function
+ * returned, whichever object that is. Anything that is not a config is left for Next.js to report.
  * @param config What the `webpack` function returned.
  * @param webpack The `webpack` Next.js passed to it.
  * @param dir The project directory Next.js passed to it.
@@ -168,5 +190,5 @@ export function guardAgainstStaleStylesheet(config: unknown, webpack: Webpack, d
   if (typeof config !== 'object' || config === null) return
   const target = config as WebpackConfig
   target.plugins = [...(target.plugins ?? []), lostSnapshotPlugin(webpack, dir)]
-  versionSavedCache(target)
+  versionSavedCache(target, dir)
 }
