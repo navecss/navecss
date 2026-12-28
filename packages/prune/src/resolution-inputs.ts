@@ -43,6 +43,11 @@ export interface ResolutionInputs {
    */
   readonly files: Set<string>
   /**
+   * The `package.json` files that say which file a config extends when it names a package,
+   * absolute. Apart from `files`, because `next dev` on webpack reads the config only as it starts.
+   */
+  readonly configManifests: Set<string>
+  /**
    * The entries of directories that a specifier could have matched, by directory and stem.
    */
   readonly stems: Map<string, Stem>
@@ -69,6 +74,7 @@ export interface ResolutionInputs {
 export function emptyInputs(): ResolutionInputs {
   return {
     files: new Set(),
+    configManifests: new Set(),
     stems: new Map(),
     links: new Set(),
     manifests: new Map(),
@@ -125,9 +131,9 @@ function noteStem(inputs: ResolutionInputs, directory: string, stem: string): vo
  * Notes the `package.json` in `directory`, by its real path, as the resolver returns files; nothing
  * when there is none.
  */
-function noteManifestIn(inputs: ResolutionInputs, directory: string): void {
+function noteManifestIn(files: Set<string>, directory: string): void {
   try {
-    inputs.files.add(realpathSync(path.join(directory, 'package.json')))
+    files.add(realpathSync(path.join(directory, 'package.json')))
   } catch {
     // No `package.json` there.
   }
@@ -150,7 +156,7 @@ function noteRelative(
     return
   }
   noteStem(inputs, target, 'index')
-  noteManifestIn(inputs, target)
+  noteManifestIn(inputs.files, target)
 }
 
 /**
@@ -165,27 +171,62 @@ function noteResolvedFile(inputs: ResolutionInputs, file: string): void {
 }
 
 /**
- * Notes each place a package named by `specifier` was looked for from `importerDirectory`, in
- * every directory up to the one that holds it: the package's place in a `node_modules` that is
- * there, and the `node_modules` of a directory that has none, which one entry per directory
- * covers whatever the package. A name no `node_modules` holds (an alias, a typo) notes nothing.
+ * Each place the package `name` is looked for from `from`, in every directory up to the one that
+ * holds it: the package's place in a `node_modules` that is there, and the `node_modules` of a
+ * directory that has none, which one entry per directory covers whatever the package. `found` is
+ * the place that holds it, `undefined` when none does.
+ */
+function packagePlaces(
+  from: string,
+  name: string,
+): { readonly found: string | undefined; readonly looked: readonly string[] } {
+  const looked: string[] = []
+  for (let directory = from; ; directory = path.dirname(directory)) {
+    const modules = path.join(directory, 'node_modules')
+    const candidate = path.join(modules, name)
+    looked.push(existsSync(modules) ? candidate : modules)
+    if (existsSync(candidate)) return { found: candidate, looked }
+    if (path.dirname(directory) === directory) return { found: undefined, looked }
+  }
+}
+
+/**
+ * Notes each place a package named by `specifier` was looked for from `importerDirectory`. A name
+ * no `node_modules` holds (an alias, a typo) notes nothing.
  */
 function noteLinks(inputs: ResolutionInputs, importerDirectory: string, specifier: string): void {
   const name = packageNameOfSpecifier(specifier)
   const key = `${importerDirectory}\0${name}`
   if (inputs.probed.has(key)) return
   inputs.probed.add(key)
-  const candidates: string[] = []
-  for (let directory = importerDirectory; ; directory = path.dirname(directory)) {
-    const modules = path.join(directory, 'node_modules')
-    const candidate = path.join(modules, name)
-    candidates.push(existsSync(modules) ? candidate : modules)
-    if (existsSync(candidate)) {
-      for (const looked of candidates) inputs.links.add(looked)
-      noteManifestIn(inputs, candidate)
-      return
-    }
-    if (path.dirname(directory) === directory) return
+  const { found, looked } = packagePlaces(importerDirectory, name)
+  if (found === undefined) return
+  for (const place of looked) inputs.links.add(place)
+  noteManifestIn(inputs.files, found)
+}
+
+/**
+ * Notes how the package that the `extends` value `specifier` names was found from a config in
+ * `directory`: each place it was looked for, there or not, since installing it changes what the
+ * config extends, and the `package.json` that says which file it is, of the package and of the
+ * directory in it that the value names. Each `package.json` is noted by its path through the link
+ * in `node_modules` and by its real path: Turbopack sees the link move through the first and an
+ * edit to the file through the second.
+ */
+export function noteExtendedPackage(
+  inputs: ResolutionInputs,
+  directory: string,
+  specifier: string,
+): void {
+  const name = packageNameOfSpecifier(specifier)
+  const { found, looked } = packagePlaces(directory, name)
+  for (const place of looked) inputs.links.add(place)
+  if (found === undefined) return
+  const holders = new Set([found, path.join(found, specifier.slice(name.length))])
+  for (const holder of holders) {
+    if (statSync(holder, { throwIfNoEntry: false })?.isDirectory() !== true) continue
+    inputs.configManifests.add(path.join(holder, 'package.json'))
+    noteManifestIn(inputs.configManifests, holder)
   }
 }
 

@@ -1,0 +1,122 @@
+/**
+ * The configs that say where an import leads, for the directory it is written in. When the app has
+ * a `tsconfig.json`, both of Next.js's bundlers use it for every file. When it has none, they
+ * differ: webpack uses the app's `jsconfig.json` for every file, and nothing that config extends;
+ * Turbopack uses the `tsconfig.json`, else the `jsconfig.json`, nearest to the file, with what it
+ * extends, whether it is in a workspace package, in a directory of the app or above the app. Both
+ * are read then, whichever bundler runs, since the two share one record: reading a file one of
+ * them does not bundle is safe, and missing one is not.
+ */
+import path from 'node:path'
+
+import type { ConfigFile, UnreadableConfig } from './config-chain.ts'
+import type { ConfigPaths } from './config-paths.ts'
+import type { PathAlias } from './path-aliases.ts'
+import type { ResolutionInputs } from './resolution-inputs.ts'
+
+import { projectConfig, resolverConfigs, unreadableConfig } from './config-chain.ts'
+import { isFile } from './config-extends.ts'
+import { configPathsOf } from './config-paths.ts'
+import { pathAliasesOf } from './path-aliases.ts'
+import { noteExtendedPackage } from './resolution-inputs.ts'
+import { isDependencyPath, isPathSpecifier } from './source-files.ts'
+
+const JSCONFIG = 'jsconfig.json'
+
+/**
+ * What the configs for one directory set.
+ */
+export interface ImportSettings {
+  /**
+   * Every place the `paths` and `baseUrl` could send an import, to be watched.
+   */
+  readonly aliases: readonly PathAlias[]
+  /**
+   * The `paths` and `baseUrl` to resolve with, one entry per way they are read.
+   */
+  readonly paths: readonly ConfigPaths[]
+}
+
+export interface ProjectConfigs {
+  /**
+   * The settings for an import written in `directory`.
+   */
+  readonly settingsFor: (directory: string) => ImportSettings
+  /**
+   * The config that stops every bundler, or `undefined`. A config only Turbopack reads is never
+   * one: when it cannot be read, Turbopack's build fails by itself.
+   */
+  readonly unreadable: UnreadableConfig | undefined
+}
+
+/**
+ * The settings of several config chains, each read on its own.
+ */
+function settingsOf(chains: readonly (readonly ConfigFile[])[]): ImportSettings {
+  return {
+    aliases: chains.flatMap((configs) => pathAliasesOf(configs)),
+    paths: chains.flatMap((configs) => configPathsOf(configs)),
+  }
+}
+
+/**
+ * Notes the config files read, and how each package they extend was found.
+ */
+function noteConfigs(inputs: ResolutionInputs, configs: readonly ConfigFile[]): void {
+  for (const { file, extended } of configs) {
+    inputs.files.add(file)
+    for (const { value } of extended) {
+      if (!isPathSpecifier(value)) noteExtendedPackage(inputs, path.dirname(file), value)
+    }
+  }
+}
+
+/**
+ * The configs of a project without a `tsconfig.json`, given the ones read for its directory `dir`.
+ */
+function nearestConfigs(
+  dir: string,
+  configs: readonly ConfigFile[],
+  inputs: ResolutionInputs,
+): ProjectConfigs {
+  const main = projectConfig(configs)
+  // Webpack's reading of the `jsconfig.json`: the file by itself.
+  const alone = main === undefined ? [] : [{ ...main, extended: [] }]
+  const chains = main !== undefined && main.extended.length > 0 ? [configs, alone] : [configs]
+  const own = settingsOf(chains)
+  const known = new Map(main === undefined ? [] : [[dir, own]])
+  const search = (directory: string): ImportSettings => {
+    const files = ['tsconfig.json', JSCONFIG].map((name) => path.join(directory, name))
+    if (files.some((file) => isFile(file))) {
+      const nearest = resolverConfigs(directory)
+      noteConfigs(inputs, nearest)
+      return settingsOf([...chains, nearest])
+    }
+    // A config created here would be the nearest one.
+    for (const file of files) inputs.files.add(file)
+    const parent = path.dirname(directory)
+    return parent === directory ? own : settingsFor(parent)
+  }
+  const settingsFor = (directory: string): ImportSettings => {
+    if (isDependencyPath(directory)) return own
+    const settings = known.get(directory) ?? search(directory)
+    known.set(directory, settings)
+    return settings
+  }
+  return { settingsFor, unreadable: unreadableConfig(alone) }
+}
+
+/**
+ * Reads the configs of the project in `dir`. The files they are read from, the places a nearer one
+ * would be and how each package they extend was found are noted in `inputs`.
+ */
+export function readProjectConfigs(dir: string, inputs: ResolutionInputs): ProjectConfigs {
+  const configs = resolverConfigs(dir)
+  noteConfigs(inputs, configs)
+  const main = projectConfig(configs)
+  if (main === undefined || path.basename(main.file) === JSCONFIG) {
+    return nearestConfigs(dir, configs, inputs)
+  }
+  const settings = settingsOf([configs])
+  return { settingsFor: () => settings, unreadable: unreadableConfig(configs) }
+}

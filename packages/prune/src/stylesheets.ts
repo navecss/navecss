@@ -12,12 +12,14 @@ import { ResolverFactory } from 'oxc-resolver'
 import postcss from 'postcss'
 
 import type { Graph } from './graph-types.ts'
+import type { ResolutionInputs } from './resolution-inputs.ts'
 
-import { resolverConfigs } from './config-chain.ts'
-import { configPathsOf, specifiersFor } from './config-paths.ts'
+import { specifiersFor } from './config-paths.ts'
 import { digestOf } from './digest.ts'
+import { readProjectConfigs } from './project-configs.ts'
+import { noteResolution } from './resolution-inputs.ts'
 import { firstResolved } from './resolve.ts'
-import { isStylesheetFile } from './source-files.ts'
+import { isRelativeSpecifier, isStylesheetFile } from './source-files.ts'
 
 /**
  * The condition sets a stylesheet's `@import` of a package is resolved under: the `style`
@@ -81,10 +83,14 @@ function isFile(file: string): boolean {
 /**
  * Resolves the URLs a stylesheet names to the stylesheets they reach: as a path relative to the
  * stylesheet first, which is what a URL is in CSS, and then as a module, the way the bundlers'
- * CSS loaders read a bare specifier.
+ * CSS loaders read a bare specifier. What each resolution depends on besides the files it returns
+ * is noted in `inputs`.
  */
-function createStylesheetResolver(dir: string): (importer: string, url: string) => string[] {
-  const configPaths = configPathsOf(resolverConfigs(dir))
+function createStylesheetResolver(
+  dir: string,
+  inputs: ResolutionInputs,
+): (importer: string, url: string) => string[] {
+  const { settingsFor } = readProjectConfigs(dir, inputs)
   const factories = CONDITION_SETS.map(
     (conditionNames) =>
       new ResolverFactory({
@@ -100,6 +106,7 @@ function createStylesheetResolver(dir: string): (importer: string, url: string) 
     const found = new Set<string>()
     const relative = path.resolve(directory, specifier)
     if (isFile(relative)) found.add(relative)
+    const { aliases, paths: configPaths } = settingsFor(directory)
     for (const paths of configPaths) {
       const specifiers = specifiersFor(paths, importer, specifier)
       for (const factory of factories) {
@@ -107,7 +114,12 @@ function createStylesheetResolver(dir: string): (importer: string, url: string) 
         if (resolved !== undefined) found.add(resolved)
       }
     }
-    return [...found].filter((file) => isStylesheetFile(file))
+    const reached = [...found].filter((file) => isStylesheetFile(file))
+    const places = isRelativeSpecifier(specifier) ? [specifier] : [`./${specifier}`, specifier]
+    for (const place of places) {
+      noteResolution(inputs, { aliases, importer, resolved: reached, specifier: place })
+    }
+    return reached
   }
 }
 
@@ -152,7 +164,7 @@ function textOf(file: string): string | undefined {
  * plugin is running over: it is counted, and not read again.
  */
 export function readStylesheets(graph: Graph, dir: string, running: string | undefined): void {
-  const resolve = createStylesheetResolver(dir)
+  const resolve = createStylesheetResolver(dir, graph.inputs)
   const queue = [...graph.stylesheets].filter((file) => file !== running)
   if (running !== undefined) graph.stylesheets.add(running)
   while (queue.length > 0) {

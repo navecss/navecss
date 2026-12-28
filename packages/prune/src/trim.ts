@@ -18,7 +18,7 @@ import type { DirectiveProblem, StoredRecord } from './record.ts'
 import type { Mode } from './resolve.ts'
 
 import { digestOf } from './digest.ts'
-import { filesRead } from './files-read.ts'
+import { filesRead, filesToDeclare } from './files-read.ts'
 import { emptyGraph } from './graph-parts.ts'
 import { readGraph } from './graph.ts'
 import { linkedPaths, recordedInputs, stemDirectories } from './input-records.ts'
@@ -220,7 +220,7 @@ function declarations(run: LayerRun, files: Map<string, string>, graph: Graph): 
     links: linkedPaths(graph.inputs),
     root: declarationRoot(run.handoff),
     parent: run.result.opts.from,
-    files: files.keys(),
+    files: filesToDeclare(run.handoff, graph, files),
     directories: [...graph.directories, ...stemDirectories(graph.inputs)],
   })
 }

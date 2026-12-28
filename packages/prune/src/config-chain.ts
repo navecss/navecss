@@ -11,6 +11,7 @@ import type { FindPackageConfig, Reading } from './config-extends.ts'
 
 import { createPackageConfigFinder, extendsCandidates, isFile, READINGS } from './config-extends.ts'
 import { parseConfig } from './config-text.ts'
+import { parseJson5 } from './json5.ts'
 
 const CONFIG_NAMES = ['tsconfig.json', 'jsconfig.json'] as const
 
@@ -81,12 +82,16 @@ function isDirectory(file: string): boolean {
 }
 
 /**
- * The config at `file`, parsed, or `undefined`.
+ * The config at `file`, parsed, or `undefined`. A `jsconfig.json` may be JSON5, which webpack
+ * accepts there and Turbopack does not.
  */
 function readConfig(file: string): unknown {
   if (!existsSync(file)) return undefined
   try {
-    return parseConfig(readFileSync(file, 'utf8'))
+    const text = readFileSync(file, 'utf8')
+    const config = parseConfig(text)
+    const isJson5 = config === undefined && path.basename(file) === 'jsconfig.json'
+    return isJson5 ? parseJson5(text) : config
   } catch {
     return undefined
   }
