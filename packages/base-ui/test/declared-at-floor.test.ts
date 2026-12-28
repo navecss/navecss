@@ -207,6 +207,23 @@ const overlayRows: readonly OverlayRow[] = [
     files: ['combobox/input-group/ComboboxInputGroupDataAttributes.d.ts'],
     items: ['data-invalid', 'data-disabled'],
   },
+  // The states a mark's rule reads. The Select's and the Combobox's indicator files name neither:
+  // Base UI sets `data-selected` on them from the item's state, which
+  // `test/render/selection-marks.test.ts` reads off the rendered indicator at the floor.
+  {
+    files: [
+      'select/item/SelectItemDataAttributes.d.ts',
+      'combobox/item/ComboboxtemDataAttributes.d.ts',
+    ],
+    items: ['data-selected'],
+  },
+  {
+    files: [
+      'menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.d.ts',
+      'menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.d.ts',
+    ],
+    items: ['data-checked'],
+  },
 ]
 
 /**

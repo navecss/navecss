@@ -178,9 +178,10 @@ export const LISTBOX_PAIRS: Table = {
 }
 
 /**
-The pair the selection marks' row asserts (`test/render/selection-marks.test.ts`).
+The pairs the selection marks' rows assert (`test/render/selection-marks.test.ts`).
  */
 export const SELECTION_PAIRS: Table = {
+  marks: pairs('item-indicator', 'data-checked', 'data-selected'),
   menuRoles: pairs('menu-popup', 'role'),
 }
 

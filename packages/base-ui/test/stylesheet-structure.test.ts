@@ -769,6 +769,10 @@ interface Place {
 const isCurrentPage = (owner: string, node: Attribute): boolean =>
   owner === `${PREFIX}current-link` && node.operator === '=' && node.value === 'page'
 
+// Read only to say that the state is absent: a kept mark of an item that has no state is hidden.
+const isUnmarkedRead = ({ owner }: Place, _node: Attribute, inside: readonly string[]): boolean =>
+  owner === `${PREFIX}item-indicator` && inside.includes(':not')
+
 const isInstantAdmitted = ({ owner, isInGuard }: Place): boolean =>
   [`${PREFIX}popup-motion`, `${PREFIX}tooltip-motion`].includes(owner) ||
   (isInGuard && MOTION_CLASSES.some((name) => owner === `${PREFIX}${name}`))
@@ -792,6 +796,7 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
         node.operator === '=' &&
         POPUP_VALUES.includes(node.value ?? '')),
   ],
+  ['data-checked', isUnmarkedRead],
   [
     'data-empty',
     ({ owner, selector }) =>
@@ -807,6 +812,7 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
   ['data-instant', (place) => isInstantAdmitted(place)],
   ['data-invalid', ({ owner }) => owner === `${PREFIX}input-group`],
   ['data-limited', ({ owner }) => owner === `${PREFIX}toast-limit`],
+  ['data-selected', isUnmarkedRead],
   [
     'data-swipe-direction',
     ({ owner }, _node, inside) => owner === `${PREFIX}toast-fade` && inside.includes(':not'),
@@ -993,7 +999,9 @@ const MIXED_MENU_KEY = `.${PREFIX}menu-popup:has([role="menuitemcheckbox"], [rol
 const vocabularyViolations = (css: string): string[] =>
   flattenRules(css).flatMap((item) =>
     item.selectors.flatMap((selector) => {
-      if (selector === MIXED_MENU_KEY) return []
+      // Admitted on its own only: a condition around it would change when the rows keep their room.
+      const isConditional = item.atRules.some((rule) => /^@(?:media|supports) /.test(rule))
+      if (selector === MIXED_MENU_KEY && !isConditional) return []
       const place: Place = {
         owner: item.owner,
         selector,
@@ -1049,6 +1057,28 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['menu-popup', ' [role="menuitem"]'],
   ])(
     'admits the mixed menu key whole and on its own class only: reds on %s%s (control)',
+    (name, key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
+  it.each(['@media (min-width: 40rem)', '@supports (display: grid)'])(
+    'does not admit the mixed menu key inside %s (control)',
+    (condition) => {
+      const css = `${readStylesheet()}\n@layer components.nave { ${condition} { ${MIXED_MENU_KEY} { color: red } } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
+  it.each([
+    ['item', ':not([data-selected], [data-checked])'],
+    ['item-indicator', '[data-selected]'],
+    ['item-indicator', '[data-checked]'],
+  ])(
+    'admits the two mark states only as absent, on the indicator: reds on %s%s (control)',
     (name, key) => {
       const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
 
@@ -1199,7 +1229,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(vocabularyViolations(css)).toEqual([])
   })
 
-  it('admits the fourteen attribute names, overlay five scoped ones and this spec six scoped ones: the vocabulary gains exactly the six names', () => {
+  it('admits the fourteen attribute names, overlay five scoped ones and this spec six scoped ones: the vocabulary gains exactly the six names, and the two mark states', () => {
     const scoped = SCOPED_ATTRIBUTES.keys().toArray().toSorted(byText)
 
     expect(ATTRIBUTES.size).toBe(14)
@@ -1213,12 +1243,14 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ])
     expect(scoped.filter((name) => !ADDED_ATTRIBUTES.includes(name))).toEqual([
       'aria-haspopup',
+      'data-checked',
       'data-empty',
       'data-highlighted',
       'data-instant',
       'data-invalid',
+      'data-selected',
     ])
-    expect(scoped).toHaveLength(11)
+    expect(scoped).toHaveLength(13)
     expect(ADDED_ATTRIBUTES.filter((name) => ATTRIBUTES.has(name))).toEqual([])
   })
 

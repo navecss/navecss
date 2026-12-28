@@ -30,6 +30,8 @@ export const selectionAtoms: Record<string, AtomDefinition> = {
       'justify-content': 'center',
       'inline-size': V('size-icon-sm'),
     },
+    // `keepMounted` renders the mark in items that are not selected too.
+    pseudos: { '&:not([data-selected], [data-checked])': { visibility: 'hidden' } },
   },
   // The other items of a menu keep the room only beside items that can have a mark.
   baseUiMenuPopup: {

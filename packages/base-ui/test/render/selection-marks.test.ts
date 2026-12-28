@@ -1,11 +1,13 @@
 /**
- * The roles that decide which items of a menu keep room for a mark, on the items Base UI renders.
+ * What the stylesheet reads off the items and marks Base UI renders: the roles that decide which
+ * items of a menu keep room for a mark, and the attributes that say a kept mark's item is selected.
  */
+import { type ElementType, createElement as h, type ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { partsNamed } from '../support/dom.ts'
 import { cleanup, render } from '../support/react.ts'
-import { recordRelated, unrecordedPairs } from '../support/row-pairs.ts'
+import { recordCarried, recordRelated, unrecordedPairs } from '../support/row-pairs.ts'
 import { scenes } from '../support/scenes.ts'
 import { loadNave } from '../support/sources.ts'
 import { openProps } from '../support/states.ts'
@@ -22,6 +24,63 @@ const ROLES = {
   RadioItem: 'menuitemradio',
   SubmenuTrigger: 'menuitem',
 } as const
+
+type Parts = Readonly<Record<string, ElementType>>
+
+const popupOf = (parts: Parts, ...children: ReactNode[]): ReactNode =>
+  h(parts.Portal!, {}, h(parts.Positioner!, {}, h(parts.Popup!, {}, ...children)))
+
+const keptMark = (part: ElementType, state: 'off' | 'on'): ReactNode =>
+  h(part, { 'data-mark': state, keepMounted: true }, 'v')
+
+const STATES = ['on', 'off'] as const
+
+const listWithMarks = (parts: Parts): ReactNode => {
+  const items = STATES.map((state) =>
+    h(parts.Item!, { key: state, value: state }, keptMark(parts.ItemIndicator!, state)),
+  )
+  return h(parts.Root!, { open: true, value: 'on' }, popupOf(parts, h(parts.List!, {}, ...items)))
+}
+
+const openMenu = (parts: Parts, ...items: ReactNode[]): ReactNode =>
+  h(parts.Root!, { open: true }, popupOf(parts, ...items))
+
+const checkboxMenu = (parts: Parts): ReactNode => {
+  const items = STATES.map((state) => {
+    const mark = keptMark(parts.CheckboxItemIndicator!, state)
+    return h(parts.CheckboxItem!, { checked: state === 'on', key: state }, mark)
+  })
+  return openMenu(parts, ...items)
+}
+
+const radioMenu = (parts: Parts): ReactNode => {
+  const items = STATES.map((state) => {
+    const mark = keptMark(parts.RadioItemIndicator!, state)
+    return h(parts.RadioItem!, { key: state, value: state }, mark)
+  })
+  return openMenu(parts, h(parts.RadioGroup!, { value: 'on' }, ...items))
+}
+
+describe.each([
+  ['Select', 'select', 'data-selected', listWithMarks],
+  ['Combobox', 'combobox', 'data-selected', listWithMarks],
+  ['Menu checkbox', 'menu', 'data-checked', checkboxMenu],
+  ['Menu radio', 'menu', 'data-checked', radioMenu],
+  ['Context Menu checkbox', 'context-menu', 'data-checked', checkboxMenu],
+  ['Context Menu radio', 'context-menu', 'data-checked', radioMenu],
+] as const)('a kept mark of the %s', (_name, subpath, attribute, scene) => {
+  it('says it is marked only on the item that is', async () => {
+    await render(scene(nave(subpath) as Parts) as never)
+    const [on, off] = ['on', 'off'].map((state) =>
+      document.querySelector(`[data-mark="${CSS.escape(state)}"]`),
+    )
+
+    expect(on?.hasAttribute(attribute)).toBe(true)
+    expect(off).not.toBeNull()
+    expect(off?.matches('[data-selected], [data-checked]')).toBe(false)
+    recordCarried(on ?? undefined, attribute)
+  })
+})
 
 describe.each([
   ['Menu', 'menu'],

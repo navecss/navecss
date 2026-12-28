@@ -11,8 +11,10 @@ import { userEvent } from 'vitest/browser'
 import { Autocomplete } from '../../dist/autocomplete/index.js'
 import { Combobox } from '../../dist/combobox/index.js'
 import { ContextMenu } from '../../dist/context-menu/index.js'
+import { ListboxPreview as Listbox } from '../../dist/listbox/index.js'
 import { Menu } from '../../dist/menu/index.js'
 import { Select } from '../../dist/select/index.js'
+import readme from '../../README.md?raw'
 import {
   byTestId,
   el as h,
@@ -181,6 +183,118 @@ const paddingOf = (item: HTMLElement): number =>
 const textStarts = (ids: readonly string[]): number[] =>
   ids.map((id) => startOf(textIn(byTestId(id)!), byTestId(id)!))
 
+/**
+The CSS the README gives under "Selected items", as printed there.
+ */
+const readmeOptOut = (): string => {
+  const css = /## Selected items[\s\S]*?```css\n([\s\S]*?)```/u.exec(readme)?.[1]
+  if (css === undefined) throw new Error('the README has no CSS under "Selected items"')
+  return css
+}
+
+/**
+One item that is selected or checked, `on`, and one that is not, `off`, for each kind of list. Each
+item's indicator is written after its text and takes what `indicator` gives it.
+ */
+type Indicator = (id: string) => Readonly<Record<string, unknown>>
+
+const ON_OFF = ['on', 'off'] as const
+
+const listItems = (
+  parts: Parts,
+  className: string,
+  indicator: Indicator,
+  text: (id: string) => ReactNode = (id) => id,
+): ReactNode[] =>
+  ON_OFF.map((id) =>
+    h(
+      parts.Item,
+      { className, 'data-testid': id, key: id, value: id },
+      text(id),
+      h(parts.ItemIndicator, indicator(id), 'Selected'),
+    ),
+  )
+
+const selectWith = (indicator: Indicator) => (): ReactNode =>
+  h(
+    Select.Root,
+    { defaultValue: 'on' },
+    h(Select.Trigger, { 'data-testid': 'trigger' }, h(Select.Value)),
+    popupOf(
+      Select,
+      h(
+        Select.List,
+        {},
+        ...listItems(Select, 'item', indicator, (id) => h(Select.ItemText, {}, id)),
+      ),
+    ),
+  )
+
+const comboboxWith = (indicator: Indicator) => (): ReactNode =>
+  h(
+    Combobox.Root,
+    { defaultValue: 'on' },
+    h(Combobox.Trigger, { 'data-testid': 'trigger' }, 'Open'),
+    popupOf(
+      Combobox,
+      h(Combobox.Input, { 'aria-label': 'Fruit' }),
+      h(Combobox.List, {}, ...listItems(Combobox, 'combobox-item', indicator)),
+    ),
+  )
+
+const listboxWith = (indicator: Indicator) => (): ReactNode =>
+  h(
+    Listbox.Root,
+    { defaultValue: 'on' },
+    h(Listbox.List, { 'aria-label': 'Fruit' }, ...listItems(Listbox, 'item', indicator)),
+  )
+
+const menuWith = (parts: Parts, indicator: Indicator): (() => ReactNode) =>
+  menu(
+    parts,
+    h(parts.Item, { className: 'item', 'data-testid': 'plain', key: 'plain' }, 'plain'),
+    ...ON_OFF.map((id) =>
+      h(
+        parts.CheckboxItem,
+        { className: 'item', 'data-testid': id, defaultChecked: id === 'on', key: id },
+        id,
+        h(parts.CheckboxItemIndicator, indicator(id), 'Selected'),
+      ),
+    ),
+    h(
+      parts.RadioGroup,
+      { defaultValue: 'radio-on', key: 'radios' },
+      ...ON_OFF.map((id) =>
+        h(
+          parts.RadioItem,
+          { className: 'item', 'data-testid': `radio-${id}`, key: id, value: `radio-${id}` },
+          `radio-${id}`,
+          h(parts.RadioItemIndicator, indicator(`radio-${id}`), 'Selected'),
+        ),
+      ),
+    ),
+  )
+
+const onOffLists = [
+  { ids: ON_OFF, name: 'Select', scene: selectWith },
+  { ids: ON_OFF, name: 'Combobox', scene: comboboxWith },
+  { ids: ON_OFF, name: 'Listbox', scene: listboxWith },
+  {
+    ids: ['on', 'off', 'radio-on', 'radio-off'],
+    name: 'Menu',
+    scene: (indicator: Indicator) => menuWith(Menu, indicator),
+  },
+  {
+    ids: ['on', 'off', 'radio-on', 'radio-off'],
+    name: 'Context Menu',
+    scene: (indicator: Indicator) => menuWith(ContextMenu, indicator),
+  },
+] as const
+
+const markOf = (id: string): HTMLElement => byTestId(`mark-${id}`)!
+
+const isSeen = (id: string): boolean => markOf(id).checkVisibility({ visibilityProperty: true })
+
 describe('the marks of selected items in a browser', () => {
   let removeSheets: (() => void) | undefined
   let page: Page | undefined
@@ -198,6 +312,10 @@ describe('the marks of selected items in a browser', () => {
 
   const open = async (name: string, scene: () => ReactNode): Promise<void> => {
     page = mount(h('div', { style: { padding: 48 } }, scene()))
+    if (name === 'Listbox') {
+      await settled(() => byTestId('on'))
+      return
+    }
     const trigger = byTestId('trigger')!
     await userEvent.click(trigger, { button: name === 'Context Menu' ? 'right' : 'left' })
     await settled(() => byTestId('popup'))
@@ -233,6 +351,79 @@ describe('the marks of selected items in a browser', () => {
 
     expect(new Set(textStarts(ids))).toEqual(new Set([paddingOf(byTestId('item')!)]))
   })
+
+  it.each([
+    { name: 'Menu', parts: Menu },
+    { name: 'Context Menu', parts: ContextMenu },
+  ])('keeps the room beside a radio group alone: $name', async ({ name, parts }) => {
+    await open(name, menu(parts, ...plainItems(parts), radioItems(parts)))
+
+    expect(new Set(textStarts([...PLAIN, 'radio', 'radio-bare'])).size).toBe(1)
+  })
+
+  it.each(onOffLists)(
+    'hides a kept indicator on an item that is not selected: $name',
+    async ({ ids, name, scene }) => {
+      await open(
+        name,
+        scene((id) => ({ 'data-testid': `mark-${id}`, keepMounted: true })),
+      )
+
+      for (const id of ids) {
+        expect(isSeen(id), id).toBe(!id.endsWith('off'))
+      }
+    },
+  )
+
+  it.each(onOffLists)(
+    'keeps an indicator the consumer hides with `hidden` unseen: $name',
+    async ({ ids, name, scene }) => {
+      await open(
+        name,
+        scene((id) => ({
+          'data-testid': `mark-${id}`,
+          keepMounted: true,
+          render: h('span', { hidden: id.endsWith('off') }),
+        })),
+      )
+
+      const unmarked = ids.filter((item) => item.endsWith('off'))
+      for (const id of unmarked) {
+        expect(markOf(id).hidden, id).toBe(true)
+        expect(isSeen(id), id).toBe(false)
+      }
+    },
+  )
+
+  it.each(onOffLists)(
+    'gives an item back with the CSS the README prints, a wide indicator included: $name',
+    async ({ ids, name, scene }) => {
+      const removeOwn = useSheets(readmeOptOut())
+      try {
+        await open(
+          name,
+          scene((id) => ({ className: 'indicator', 'data-testid': `mark-${id}` })),
+        )
+        const items = name.endsWith('Menu') ? ['plain', ...ids] : ids
+
+        for (const id of items) {
+          expect(textStarts([id]), id).toEqual([paddingOf(byTestId(id)!)])
+        }
+        const marked = ids.filter((item) => !item.endsWith('off'))
+        for (const id of marked) {
+          const [mark, item] = [markOf(id), byTestId(id)!.getBoundingClientRect()]
+          const box = mark.getBoundingClientRect()
+
+          expect(mark.scrollWidth, id).toBeLessThanOrEqual(Math.ceil(box.width))
+          expect(box.width, id).toBeGreaterThan(16)
+          expect(box.left, id).toBeGreaterThanOrEqual(item.left)
+          expect(box.right, id).toBeLessThanOrEqual(item.right)
+        }
+      } finally {
+        removeOwn()
+      }
+    },
+  )
 
   it('keeps no room in an Autocomplete, whose items have no indicator', async () => {
     await open('Autocomplete', () =>

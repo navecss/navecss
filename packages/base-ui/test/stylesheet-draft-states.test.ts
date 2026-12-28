@@ -225,26 +225,26 @@ const blockOf = (ringless: string): string =>
 const bytesOf = (text: string): number => Buffer.byteLength(text)
 
 describe('AC-base-ui-feedback-navigation-47: each feedback signature removes exactly its own bytes and nothing else', () => {
-  it('names each of the 16 states once, and holds the anchors: 40,212 B and 92 classes all signed, 38,926 B and 88 none signed', () => {
+  it('names each of the 16 states once, and holds the anchors: 40,278 B and 92 classes all signed, 38,992 B and 88 none signed', () => {
     expect(statesFeedback).toHaveLength(16)
     expect(new Set(statesFeedback.map(([key]) => key)).size).toBe(16)
     expect(new Set(Object.keys(tableFeedback.states))).toEqual(
       new Set(statesFeedback.map(([key]) => key)),
     )
     expect(tableFeedback.states.none).toMatchObject({
-      bytes: 40_212,
+      bytes: 40_278,
       classes: 92,
       blockBytes: 7032,
     })
-    expect(tableFeedback.states.none?.sha256).toBe('00e6b1051f62e19e')
+    expect(tableFeedback.states.none?.sha256).toBe('4a38268a295802db')
     expect(
       tableFeedback.states['toast-placement+toast-fade+toast-limit+navigation-menu-fade'],
-    ).toMatchObject({ bytes: 38_926, classes: 88, blockBytes: 5746 })
+    ).toMatchObject({ bytes: 38_992, classes: 88, blockBytes: 5746 })
     expect(tableFeedback.fullSha256.allSigned).toBe(
-      '00e6b1051f62e19e935d3ee738efcc5f1e994b15a1c108d2c7050bc5f5836f7d',
+      '4a38268a295802db981cbd2aebb341c1057ed0a71751966897317664b2292125',
     )
     expect(tableFeedback.fullSha256.allUnsigned).toBe(
-      '47a60c0286ccf24ee45247d919a04b047b186d87f198c2ed51ffba50f18c379f',
+      '39a84a82e675d4cec6bbf218ef88e869d1bd779cb15dcb994d1ad4b0f5a74e0a',
     )
   })
 
@@ -397,23 +397,23 @@ describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () =>
       classes: 53,
     })
     expect(corners['signed+signed']).toEqual({
-      bytes: 40_212,
-      sha256: '00e6b1051f62e19e',
+      bytes: 40_278,
+      sha256: '4a38268a295802db',
       classes: 92,
     })
     expect(corners['signed+unsigned']).toEqual({
-      bytes: 38_926,
-      sha256: '47a60c0286ccf24e',
+      bytes: 38_992,
+      sha256: '39a84a82e675d4ce',
       classes: 88,
     })
     expect(corners['unsigned+signed']).toEqual({
-      bytes: 33_715,
-      sha256: '88f01ad70806a75f',
+      bytes: 33_781,
+      sha256: '40bda80f264e21c1',
       classes: 80,
     })
     expect(corners['unsigned+unsigned']).toEqual({
-      bytes: 32_429,
-      sha256: '03a25fbe15dc8e7d',
+      bytes: 32_495,
+      sha256: '9af900c7c4539421',
       classes: 76,
     })
   })

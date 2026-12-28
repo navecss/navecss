@@ -255,6 +255,17 @@ export default function FruitCombobox() {
             <Combobox.List>
               {(item: string) => (
                 <Combobox.Item key={item} value={item}>
+                  <Combobox.ItemIndicator>
+                    <svg
+                      viewBox="0 0 16 16"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path d="m3 8 3 3 7-7" />
+                    </svg>
+                  </Combobox.ItemIndicator>
                   {item}
                 </Combobox.Item>
               )}
@@ -283,6 +294,7 @@ The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--na
 
   .indicator {
     position: static;
+    inline-size: auto;
   }
 }
 ```
