@@ -40,7 +40,8 @@ const browser = (
  * that the rest of the browser suite, which names Chromium alone in `vitest.browser.config.ts`,
  * does not start running in two more engines.
  *
- * - `ratio-1` runs every file but the painted corners at one device pixel per CSS pixel.
+ * - `ratio-1` runs every file at one device pixel per CSS pixel, except the two that only the
+ *   projects below run: the painted corners and the user's font size.
  * - `ratio-2` runs the invalid state again at two, where a border can fall on half a CSS pixel, and
  *   the painted corners, which are read off a photograph.
  * - The last two read a page that sets no root size of its own, in a browser whose user asked for

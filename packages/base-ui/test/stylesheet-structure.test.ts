@@ -1027,13 +1027,14 @@ const CORNER_KEY = `${BETWEEN_CONTROLS} ~ &:has(~ ${BETWEEN_CONTROLS})`
 const RESOLVED_CORNER_KEY = CORNER_KEY.replaceAll('&', () => `.${PREFIX}number-field-input`)
 
 /**
- * The corner key is admitted whole, in the field input's rule and in no nested at-rule. None of its
- * parts is in the vocabulary.
+ * The corner key is admitted whole, in the field input's rule, directly in the components layer. None
+ * of its parts is in the vocabulary.
  */
 const isCornerKey = ({ atRules, owner }: FlatRule, selector: string): boolean =>
   owner === `${PREFIX}number-field-input` &&
   selector === RESOLVED_CORNER_KEY &&
-  atRules.length === 1
+  atRules.length === 1 &&
+  atRules[0] === '@layer components.nave'
 
 /**
  * The other selector outside the vocabulary: a menu's plain items keep the mark's room when a
@@ -1281,6 +1282,15 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
 
     expect(vocabularyViolations(css)).not.toEqual([])
   })
+
+  it.each(['@media (min-width: 1px)', '@supports (display: grid)', '@layer overrides'])(
+    'reds on the whole key in %s alone, outside the components layer (control)',
+    (atRule) => {
+      const css = `${readStylesheet()}\n${atRule} { .${PREFIX}number-field-input { ${CORNER_KEY} { border-radius: 0 } } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
 
   it('admits the whole key planted a second time in the field input (the positive control for the rows above)', () => {
     expect(vocabularyViolations(plantedKey('number-field-input', CORNER_KEY))).toEqual([])
