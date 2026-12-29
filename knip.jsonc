@@ -32,12 +32,22 @@
       // `src/postcss.cjs` is copied into `dist/` by `tsup.config.ts`'s `onSuccess`, and
       // `exports["./postcss"].require` points at that COPY. Nothing imports the source file, so
       // knip's static analysis reads it as dead; it is the CommonJS entry of a public export.
-      "entry": ["src/postcss.cjs"],
+      // The stylesheets are copied the same way. knip reads `.css` files here because this package
+      // has `tailwindcss`, for its tests, and nothing imports these from source either.
+      "entry": ["src/postcss.cjs", "src/*.css"],
       // The Astro fixture (`test/helpers/astro-app.ts`) writes a project at test time whose config
       // imports `@astrojs/react` and `@astrojs/node` and whose islands import `react`: names that
       // live in the text of generated files, which knip's static import analysis never reads. The
       // packages are real, resolved by the project's own `node_modules` lookup up to this one.
-      "ignoreDependencies": ["@astrojs/node", "@astrojs/react", "react", "react-dom"],
+      // `tailwindcss` is imported by stylesheets the tests write (`@import 'tailwindcss/theme'`),
+      // which only Tailwind's PostCSS plugin reads.
+      "ignoreDependencies": [
+        "@astrojs/node",
+        "@astrojs/react",
+        "react",
+        "react-dom",
+        "tailwindcss",
+      ],
     },
     "packages/base-ui": {
       // `navecss-tokens-floor` is an alias that installs the tokens release at the bottom of the
@@ -45,6 +55,11 @@
       // (`node_modules/navecss-tokens-floor/dist/tokens.css`) and the engine tests import it, so it
       // has to stay installed: a test checks that it is listed here.
       "ignoreDependencies": ["navecss-tokens-floor"],
+    },
+    "packages/prune": {
+      // The tests write projects whose `postcss.config` names `@tailwindcss/postcss` and whose
+      // stylesheets import `tailwindcss`, in the text of generated files, and link both from here.
+      "ignoreDependencies": ["@tailwindcss/postcss", "tailwindcss"],
     },
     "packages/stylelint-config": {
       // `declared-custom-properties.js` resolves its default stylesheet with
