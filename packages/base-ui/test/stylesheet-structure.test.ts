@@ -851,6 +851,18 @@ const isLayoutKey = ({ atRules, owner }: FlatRule, selector: string): boolean =>
 const isMarkStateRead = (place: Place, node: Attribute, inside: readonly string[]): boolean =>
   isUnmarkedRead(place, node, inside) || isDrawnKey(place)
 
+/**
+The two classes that are a mark themselves, a Checkbox's and a Radio's.
+ */
+const CHOICE_MARKS = ['checkbox-indicator', 'radio-indicator']
+
+/**
+The one key of those two classes that reads `data-unchecked`, whole: a kept mark that has left.
+ */
+const isGoneKey = ({ owner, selector }: Place): boolean =>
+  CHOICE_MARKS.some((name) => owner === `${PREFIX}${name}`) &&
+  selector === `.${owner}[data-unchecked]:not([data-ending-style])`
+
 // Read only to say that the state is absent: a kept mark of an item that has no state is hidden.
 const isUnmarkedRead = ({ owner }: Place, _node: Attribute, inside: readonly string[]): boolean =>
   owner === `${PREFIX}item-indicator` && inside.includes(':not')
@@ -902,6 +914,7 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
     'data-swipe-direction',
     ({ owner }, _node, inside) => owner === `${PREFIX}toast-fade` && inside.includes(':not'),
   ],
+  ['data-unchecked', (place) => isGoneKey(place)],
 ])
 
 /**
@@ -1264,6 +1277,25 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     },
   )
 
+  it('keys on data-unchecked only in the marks of a Checkbox and a Radio', () => {
+    expect(new Set(ownersKeyedOn('data-unchecked'))).toEqual(new Set(CHOICE_MARKS))
+  })
+
+  it.each([
+    ['checkbox-indicator', '[data-unchecked]'],
+    ['checkbox-indicator', ':not([data-unchecked])'],
+    ['radio-indicator', '[data-unchecked][data-ending-style]'],
+    ['checkbox', '[data-unchecked]:not([data-ending-style])'],
+    ['item-indicator', '[data-unchecked]:not([data-ending-style])'],
+  ])(
+    'admits the key of a mark that has left whole, and on its own classes only: reds on %s%s (control)',
+    (name, key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
   it('reds on a descendant combinator, a type selector outside the disclosure icon and an unadmitted pseudo-class', () => {
     const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}item span:focus { color: red } }`
 
@@ -1504,7 +1536,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(vocabularyViolations(css)).toEqual([])
   })
 
-  it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones, the two mark states and the direction of the scroll arrow: the spec gives the vocabulary exactly the six names', () => {
+  it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones, the three mark states and the direction of the scroll arrow: the spec gives the vocabulary exactly the six names', () => {
     const scoped = SCOPED_ATTRIBUTES.keys().toArray().toSorted(byText)
 
     expect(ATTRIBUTES.size).toBe(14)
@@ -1525,8 +1557,9 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
       'data-instant',
       'data-invalid',
       'data-selected',
+      'data-unchecked',
     ])
-    expect(scoped).toHaveLength(14)
+    expect(scoped).toHaveLength(15)
     expect(ADDED_ATTRIBUTES.filter((name) => ATTRIBUTES.has(name))).toEqual([])
   })
 

@@ -182,6 +182,10 @@ export const LISTBOX_PAIRS: Table = {
 The pairs the selection marks' rows assert (`test/render/selection-marks.test.ts`).
  */
 export const SELECTION_PAIRS: Table = {
+  choice: [
+    ...pairs('checkbox-indicator', 'data-ending-style', 'data-unchecked'),
+    ...pairs('radio-indicator', 'data-ending-style', 'data-unchecked'),
+  ],
   listTick: pairs('selected-item-indicator', 'data-selected'),
   marks: pairs('item-indicator', 'data-checked', 'data-ending-style', 'data-selected'),
   menuDot: pairs('radio-item-indicator', 'data-checked'),
