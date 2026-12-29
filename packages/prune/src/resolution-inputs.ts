@@ -11,6 +11,7 @@ import path from 'node:path'
 
 import type { PathAlias } from './path-aliases.ts'
 
+import { packagePlaces } from './package-places.ts'
 import { packageNameOfSpecifier } from './packages.ts'
 import { aliasCandidates } from './path-aliases.ts'
 import { isDependencyPath, isPathSpecifier, isRelativeSpecifier } from './source-files.ts'
@@ -43,6 +44,11 @@ export interface ResolutionInputs {
    */
   readonly files: Set<string>
   /**
+   * The `package.json` files that say which file a config extends when it names a package,
+   * absolute. Apart from `files`, because `next dev` on webpack reads the config only as it starts.
+   */
+  readonly configManifests: Set<string>
+  /**
    * The entries of directories that a specifier could have matched, by directory and stem.
    */
   readonly stems: Map<string, Stem>
@@ -69,6 +75,7 @@ export interface ResolutionInputs {
 export function emptyInputs(): ResolutionInputs {
   return {
     files: new Set(),
+    configManifests: new Set(),
     stems: new Map(),
     links: new Set(),
     manifests: new Map(),
@@ -165,28 +172,18 @@ function noteResolvedFile(inputs: ResolutionInputs, file: string): void {
 }
 
 /**
- * Notes each place a package named by `specifier` was looked for from `importerDirectory`, in
- * every directory up to the one that holds it: the package's place in a `node_modules` that is
- * there, and the `node_modules` of a directory that has none, which one entry per directory
- * covers whatever the package. A name no `node_modules` holds (an alias, a typo) notes nothing.
+ * Notes each place a package named by `specifier` was looked for from `importerDirectory`. A name
+ * no `node_modules` holds (an alias, a typo) notes nothing.
  */
 function noteLinks(inputs: ResolutionInputs, importerDirectory: string, specifier: string): void {
   const name = packageNameOfSpecifier(specifier)
   const key = `${importerDirectory}\0${name}`
   if (inputs.probed.has(key)) return
   inputs.probed.add(key)
-  const candidates: string[] = []
-  for (let directory = importerDirectory; ; directory = path.dirname(directory)) {
-    const modules = path.join(directory, 'node_modules')
-    const candidate = path.join(modules, name)
-    candidates.push(existsSync(modules) ? candidate : modules)
-    if (existsSync(candidate)) {
-      for (const looked of candidates) inputs.links.add(looked)
-      noteManifestIn(inputs, candidate)
-      return
-    }
-    if (path.dirname(directory) === directory) return
-  }
+  const { found, looked } = packagePlaces(importerDirectory, name)
+  if (found === undefined) return
+  for (const place of looked) inputs.links.add(place)
+  noteManifestIn(inputs, found)
 }
 
 /**
