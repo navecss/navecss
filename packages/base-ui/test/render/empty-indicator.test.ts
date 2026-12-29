@@ -97,7 +97,7 @@ const CASES = SOURCES.flatMap(({ lists, ...source }) =>
   lists.map((subpath) => ({ ...source, subpath })),
 )
 
-describe.each(CASES)('an indicator of the $subpath, in $name', ({ load, subpath }) => {
+describe.each(CASES)('AC-base-ui-bridge-58: the $subpath, in $name', ({ load, subpath }) => {
   it('is empty when the app gives it no children, and keeps the rest of what Base UI sets', async () => {
     const ref = createRef<Element>()
     const mark = await markOf(await load(), subpath, { ref })
@@ -155,7 +155,7 @@ describe.each(CASES)('an indicator of the $subpath, in $name', ({ load, subpath 
   })
 })
 
-describe.each(ownLists)('the indicator of the %s in Base UI itself', (subpath) => {
+describe.each(ownLists)('AC-base-ui-bridge-58: the %s in Base UI itself', (subpath) => {
   it('holds a character of its own when it is given no children (control)', async () => {
     const mark = await markOf(bare, subpath, {})
 
