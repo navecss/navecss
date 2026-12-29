@@ -1061,9 +1061,9 @@ const MIXED_MENU_KEY = `.${PREFIX}menu-popup:has([role="menuitemcheckbox"], [rol
 
 /**
 The keys that place the scroll arrows of a Select, each whole and on its own class: on the arrow,
-beside a `Select.List`, which is when Base UI gives the popup `role="presentation"`; and on the
-popup, over its trigger, and for its list while an arrow is over it. Base UI gives the list no
-attribute but its role.
+in a popup with a `Select.List`, which is when Base UI gives the popup `role="presentation"` and the
+list is its child; and on the popup, over its trigger at the height Base UI gives it, and for its
+list while an arrow is over it. Base UI gives the list no attribute but its role.
  */
 const SCROLL_ARROW_KEYS: ReadonlySet<string> = new Set([
   ...[
@@ -1071,7 +1071,11 @@ const SCROLL_ARROW_KEYS: ReadonlySet<string> = new Set([
     '[data-direction="up"]',
     '[data-direction="down"]',
     ':not([data-visible], [data-ending-style])',
-  ].map((key) => `[role="presentation"] > .${PREFIX}scroll-arrow${key}`),
+  ].map(
+    (key) =>
+      `[role="presentation"]:has(> [role="listbox"]:not([data-side])) > .${PREFIX}scroll-arrow${key}`,
+  ),
+  `.${PREFIX}select-popup[data-side="none"]:is([style^="height: 100%"], [style*=" height: 100%"])`,
   ...['up', 'down'].map(
     (direction) =>
       `.${PREFIX}select-popup:has(> [data-direction="${direction}"][data-visible]) > [role="listbox"]`,
@@ -1335,6 +1339,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(usesOfIs).toEqual([
       `${PREFIX}button ${OPEN_GHOST_KEY}`,
       `${PREFIX}number-field-input ${RESOLVED_CORNER_KEY}`,
+      `${PREFIX}select-popup .${PREFIX}select-popup[data-side="none"]:is([style^="height: 100%"], [style*=" height: 100%"])`,
     ])
   })
 

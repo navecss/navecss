@@ -3,8 +3,8 @@
  * list is longer than it, open over its trigger.
  */
 /* eslint-disable unicorn/max-nested-calls -- a scene is a tree, written as the nested calls it renders */
-import type { ReactNode } from 'react'
-
+import { type ReactNode, useEffect, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { afterEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
@@ -17,18 +17,29 @@ import { required } from './support/w7-lists.ts'
 type Props = Readonly<Record<string, unknown>>
 
 const EDGES = [
-  { direction: 'up', name: 'ScrollUpArrow' },
-  { direction: 'down', name: 'ScrollDownArrow' },
+  { direction: 'up', name: 'ScrollUpArrow', part: Select.ScrollUpArrow },
+  { direction: 'down', name: 'ScrollDownArrow', part: Select.ScrollDownArrow },
 ] as const
 const DIRECTIONS = ['ltr', 'rtl'] as const
 
 interface Scene {
   readonly arrow?: Props
+  /**
+  Where the arrows are: in the popup, or beside it as children of the positioner.
+   */
+  readonly arrows?: 'beside' | 'in'
   readonly chosen?: number
   readonly count?: number
   readonly hasArrows?: boolean
+  readonly hasIcons?: boolean
   readonly hasList?: boolean
+  /**
+  Whether an element of the app's stands between the popup and its `Select.List`.
+   */
+  readonly isListWrapped?: boolean
+  readonly popup?: Props
   readonly positioner?: Props
+  readonly top?: string
 }
 
 const itemsOf = (count: number): ReactNode[] =>
@@ -41,15 +52,47 @@ const itemsOf = (count: number): ReactNode[] =>
     ),
   )
 
-const select = ({
-  arrow = {},
-  chosen = 30,
-  count = 60,
-  hasArrows = true,
-  hasList = true,
-  positioner = {},
-}: Scene): ReactNode => {
-  const items = itemsOf(count)
+const scrollArrow = (part: (typeof EDGES)[number], props: Props, hasIcons: boolean): ReactNode => {
+  const icon = h('span', {
+    'data-testid': `icon-${part.direction}`,
+    style: { blockSize: '8px', display: 'block', inlineSize: '8px' },
+  })
+  return h(part.part, { 'data-testid': part.direction, ...props }, ...(hasIcons ? [icon] : []))
+}
+
+const listed = (items: ReactNode[], hasList: boolean, isListWrapped: boolean): ReactNode[] => {
+  if (!hasList) return items
+  if (!isListWrapped) return [h(Select.List, { 'data-testid': 'list' }, ...items)]
+  // A height of its own, so that the list still scrolls and the arrows show.
+  const style = { maxBlockSize: '200px', overflowY: 'auto' }
+  return [h('div', {}, h(Select.List, { 'data-testid': 'list', style }, ...items))]
+}
+
+const DEFAULTS: Required<Scene> = {
+  arrow: {},
+  arrows: 'in',
+  chosen: 30,
+  count: 60,
+  hasArrows: true,
+  hasIcons: false,
+  hasList: true,
+  isListWrapped: false,
+  popup: {},
+  positioner: {},
+  top: '50vh',
+}
+
+const select = (scene: Scene): ReactNode => {
+  const { arrow, arrows, chosen, count, hasArrows, hasIcons, hasList, isListWrapped, ...rest } = {
+    ...DEFAULTS,
+    ...scene,
+  }
+  const { popup, positioner, top } = rest
+  const [up, down] = EDGES.map((part) =>
+    hasArrows ? scrollArrow(part, arrow, hasIcons) : undefined,
+  )
+  const content = listed(itemsOf(count), hasList, isListWrapped)
+  const isBeside = arrows === 'beside'
   return h(
     Select.Root,
     { defaultValue: `Item ${String(chosen)}` },
@@ -58,7 +101,7 @@ const select = ({
       {
         'aria-label': 'Item',
         'data-testid': 'trigger',
-        style: { insetBlockStart: '50vh', insetInlineStart: '4rem', position: 'fixed' },
+        style: { insetBlockStart: top, insetInlineStart: '4rem', position: 'fixed' },
       },
       h(Select.Value, { 'data-testid': 'value' }),
       h(Select.Icon),
@@ -69,13 +112,15 @@ const select = ({
       h(
         Select.Positioner,
         positioner,
+        isBeside ? up : undefined,
         h(
           Select.Popup,
-          { 'data-testid': 'popup' },
-          hasArrows ? h(Select.ScrollUpArrow, { 'data-testid': 'up', ...arrow }) : undefined,
-          hasList ? h(Select.List, { 'data-testid': 'list' }, ...items) : items,
-          hasArrows ? h(Select.ScrollDownArrow, { 'data-testid': 'down', ...arrow }) : undefined,
+          { 'data-testid': 'popup', ...popup },
+          isBeside ? undefined : up,
+          ...content,
+          isBeside ? undefined : down,
         ),
+        isBeside ? down : undefined,
       ),
     ),
   )
@@ -83,8 +128,18 @@ const select = ({
 
 const undo: (() => void)[] = []
 
+const items: { setCount?: (count: number) => void } = {}
+
+const CountedSelect = ({ scene }: { readonly scene: Scene }): ReactNode => {
+  const [count, setCount] = useState(scene.count ?? 60)
+  useEffect(() => {
+    items.setCount = setCount
+  }, [])
+  return select({ ...scene, count })
+}
+
 const open = async (scene: Scene, ...sheets: readonly string[]): Promise<void> => {
-  const { dispose } = mount(select(scene))
+  const { dispose } = mount(h(CountedSelect, { scene }))
   undo.push(dispose, useSheets(tokens, ...(sheets.length === 0 ? [stylesheet] : sheets)))
   await userEvent.click(required('trigger'))
   await settled(() => byTestId('popup'))
@@ -101,14 +156,20 @@ const boxOf = (id: string): DOMRect => required(id).getBoundingClientRect()
 
 const at = (x: number, y: number): Element | null => document.elementFromPoint(x, y)
 
+const frames = async (count: number): Promise<void> => {
+  for (let frame = 0; frame < count; frame += 1) await nextFrame()
+}
+
 /**
-How far the text of the chosen item is from the trigger's, middle to middle.
+How far the text of the chosen item is below the trigger's, middle to middle.
  */
-const misalignment = (chosen = 30): number => {
+const dropOfChosen = (chosen = 30): number => {
   const text = boxOf(`text-${String(chosen)}`)
   const value = boxOf('value')
-  return Math.abs(text.top + text.height / 2 - (value.top + value.height / 2))
+  return text.top + text.height / 2 - (value.top + value.height / 2)
 }
+
+const misalignment = (chosen = 30): number => Math.abs(dropOfChosen(chosen))
 
 /**
 The stylesheet with one of its rules taken out.
@@ -127,9 +188,9 @@ describe.each(DIRECTIONS)('the scroll arrows, %s', (dir) => {
     const popup = boxOf('popup')
     const isUp = direction === 'up'
 
-    expect(arrow.left - popup.left).toBeCloseTo(1, 1)
-    expect(popup.right - arrow.right).toBeCloseTo(1, 1)
-    expect(isUp ? arrow.top - popup.top : popup.bottom - arrow.bottom).toBeCloseTo(1, 1)
+    expect(arrow.left - popup.left).toBeCloseTo(2, 1)
+    expect(popup.right - arrow.right).toBeCloseTo(2, 1)
+    expect(isUp ? arrow.top - popup.top : popup.bottom - arrow.bottom).toBeCloseTo(2, 1)
     expect(getComputedStyle(required(direction)).justifyContent).toBe('center')
     expect(getComputedStyle(required(direction)).alignItems).toBe('center')
   })
@@ -146,11 +207,67 @@ describe.each(DIRECTIONS)('the scroll arrows, %s', (dir) => {
   })
 })
 
+it.each(EDGES)('$name is 24px high', async ({ direction }) => {
+  await open({})
+
+  expect(boxOf(direction).height).toBeCloseTo(24, 1)
+})
+
 it('gives way to an item under the up arrow, without the clip of the list (control)', async () => {
   await open({}, without(/clip-path: inset\([^;]*\) 0 0\);/))
   const { bottom, left, right } = boxOf('up')
 
   expect(at((left + right) / 2, bottom - 4)).not.toBe(required('up'))
+})
+
+/**
+What is at the up arrow's lower edge, in the middle of it.
+ */
+const atLowerEdgeOfUp = (): Element | null => {
+  const { bottom, left, right } = boxOf('up')
+  return at((left + right) / 2, bottom - 0.5)
+}
+
+it('is the up arrow down to its lower edge', async () => {
+  await open({})
+
+  expect(atLowerEdgeOfUp()).toBe(required('up'))
+})
+
+it("gives way at the arrow's lower edge, without the border's width in the clip (control)", async () => {
+  const sheet = stylesheet.replace(
+    'inset(calc(1.125rem + var(--nave-border-width-sm)) 0 0)',
+    'inset(1.125rem 0 0)',
+  )
+  expect(sheet).not.toBe(stylesheet)
+  await open({}, sheet)
+
+  expect(atLowerEdgeOfUp()).not.toBe(required('up'))
+})
+
+const radiusOf = (style: CSSStyleDeclaration, block: string, inline: string): string =>
+  style.getPropertyValue(`border-${block}-${inline}-radius`.toLowerCase())
+
+it.each(EDGES)('rounds $name as the popup on its own side only', async ({ direction }) => {
+  await open({})
+  const popup = getComputedStyle(required('popup'))
+  const arrow = getComputedStyle(required(direction))
+  const [own, other] = direction === 'up' ? ['Start', 'End'] : ['End', 'Start']
+
+  expect(radiusOf(popup, own, 'start')).not.toBe('0px')
+  for (const inline of ['start', 'end']) {
+    expect(radiusOf(arrow, own, inline)).toBe(radiusOf(popup, own, inline))
+    expect(radiusOf(arrow, other, inline)).toBe('0px')
+  }
+})
+
+it.each(EDGES)('centres what the app puts in $name', async ({ direction }) => {
+  await open({ hasIcons: true })
+  const arrow = boxOf(direction)
+  const icon = boxOf(`icon-${direction}`)
+
+  expect(icon.left + icon.width / 2).toBeCloseTo(arrow.left + arrow.width / 2, 0)
+  expect(icon.top + icon.height / 2).toBeCloseTo(arrow.top + arrow.height / 2, 0)
 })
 
 it.each(SCHEMES)("has the popup's background in a %s page", async (scheme) => {
@@ -185,6 +302,72 @@ describe.each([true, false])(
     })
   },
 )
+
+// With the trigger this close to the top of the window, the up arrow would lie over the chosen item
+// on the trigger's text. The list's scroll padding keeps the item clear of the arrow instead, so it
+// opens a little lower than the trigger's text. That is expected, not a fault.
+it('opens the chosen item lower than the trigger, clear of the up arrow, near the window top', async () => {
+  await open({ top: '24px' })
+
+  expect(dropOfChosen()).toBeGreaterThan(2)
+  expect(dropOfChosen()).toBeLessThan(13)
+  expect(boxOf('item-30').top).toBeGreaterThanOrEqual(boxOf('up').bottom)
+})
+
+it('opens the chosen item on the trigger in the middle of the window', async () => {
+  await open({})
+
+  expect(misalignment()).toBeLessThan(2)
+})
+
+const CHANGES = [
+  { from: 2, popup: {}, to: 60 },
+  { from: 60, popup: {}, to: 61 },
+  { from: 2, popup: { style: { lineHeight: '100%', minHeight: '100%' } }, to: 60 },
+] as const
+
+it.each(CHANGES)(
+  'keeps the popup in the window when $from items become $to while it is open, $popup',
+  async ({ from, popup, to }) => {
+    await open({ chosen: 1, count: from, popup })
+    flushSync(() => items.setCount?.(to))
+    await frames(30)
+    const list = required('list')
+    expect(list.querySelectorAll('[role="option"]')).toHaveLength(to)
+    const { bottom, top } = boxOf('popup')
+
+    expect(top).toBeGreaterThanOrEqual(0)
+    expect(bottom).toBeLessThanOrEqual(window.innerHeight)
+    // Until it is opened again the popup is what scrolls, and the last item is still reached.
+    required('popup').scrollTop = required('popup').scrollHeight
+    expect(boxOf(`item-${String(to - 1)}`).bottom).toBeLessThanOrEqual(boxOf('popup').bottom)
+  },
+)
+
+it('keeps both arrows inside a popup the app gives a height', async () => {
+  const sheet = `@layer components.consumer { [data-testid='popup'] { max-block-size: 200px } }`
+  await open({}, stylesheet, sheet)
+  const popup = boxOf('popup')
+
+  for (const { direction } of EDGES) {
+    expect(boxOf(direction).top).toBeGreaterThanOrEqual(popup.top)
+    expect(boxOf(direction).bottom).toBeLessThanOrEqual(popup.bottom)
+  }
+})
+
+const endPadding = (): string => getComputedStyle(required('list')).scrollPaddingBlockEnd
+
+it('has no scroll padding at the end of the list once the down arrow has nothing to show', async () => {
+  await open({ arrow: { keepMounted: true } })
+  expect(endPadding()).not.toBe('auto')
+
+  await userEvent.keyboard('{End}')
+  await settled(() =>
+    required('down').dataset.visible === undefined ? required('down') : undefined,
+  )
+
+  expect(endPadding()).toBe('auto')
+})
 
 it("is cut short of the trigger's text at the height below it (control)", async () => {
   await open({}, without(/max-block-size: 100%;/))
@@ -240,9 +423,7 @@ it.each(KEYS)(
 it.each(KEYS)(
   'lets %s move to an item under the %s arrow, without the scroll padding (control)',
   async (key, direction) => {
-    const sheet = without(
-      /scroll-padding-block-(?:start|end): calc\(max[^;]*--nave-size-icon-sm\)\);/g,
-    )
+    const sheet = without(/scroll-padding-block-(?:start|end): calc\(max[^;]*1\.125rem\);/g)
 
     expect(await deepestUnder(key, direction, sheet)).toBeGreaterThan(8)
   },
@@ -269,6 +450,20 @@ describe('arrows the app keeps mounted', () => {
     expect(getComputedStyle(required('list')).clipPath).toBe('none')
   })
 
+  it('stay visible while they leave under a fade of the app', async () => {
+    const sheet = `@layer components.consumer {
+      .app-arrow { transition: opacity 60s; &[data-ending-style] { opacity: 0 } } }`
+    await open({ arrow: { className: 'app-arrow', keepMounted: true } }, stylesheet, sheet)
+
+    await userEvent.keyboard('{End}')
+    await settled(() =>
+      required('down').dataset.endingStyle === undefined ? undefined : required('down'),
+    )
+
+    expect(required('down').dataset.visible).toBeUndefined()
+    expect(getComputedStyle(required('down')).visibility).toBe('visible')
+  })
+
   it('show while there is', async () => {
     await open({ arrow: { keepMounted: true } })
 
@@ -289,6 +484,32 @@ describe('what stays as it was', () => {
       expect(getComputedStyle(arrow).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     }
     expect(EDGES.some(({ direction }) => byTestId(direction) !== undefined)).toBe(true)
+  })
+
+  it.each([true, false])(
+    'gives arrows beside the popup no place, with a Select.List: %s',
+    async (hasList) => {
+      await open({ arrow: { keepMounted: true }, arrows: 'beside', hasList })
+
+      for (const { direction } of EDGES) {
+        const arrow = required(direction)
+        expect(arrow.parentElement).toBe(required('popup').parentElement)
+        expect(arrow.getBoundingClientRect().width).toBeCloseTo(16, 0)
+        expect(arrow.getBoundingClientRect().height).toBeCloseTo(16, 0)
+        expect(getComputedStyle(arrow).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+      }
+    },
+  )
+
+  it('neither clips nor pads a list that is not a child of the popup', async () => {
+    await open({ arrow: { keepMounted: true }, isListWrapped: true })
+    const list = getComputedStyle(required('list'))
+
+    expect(required('list').parentElement).not.toBe(required('popup'))
+    expect(EDGES.map(({ direction }) => required(direction).dataset.visible)).toEqual(['', ''])
+    expect(list.clipPath).toBe('none')
+    expect(list.scrollPaddingBlockStart).toBe('auto')
+    expect(list.scrollPaddingBlockEnd).toBe('auto')
   })
 
   it('keeps a popup beside its trigger within the height left there', async () => {
@@ -320,8 +541,9 @@ describe("an app's own placement", () => {
       expect(arrow.left + arrow.width / 2).toBeCloseTo(popup.left + popup.width / 2, 0)
       expect(getComputedStyle(required(direction)).backgroundColor).toBe('rgb(1, 2, 3)')
     }
-    expect(boxOf('up').top - popup.top).toBeCloseTo(4, 1)
-    expect(popup.bottom - boxOf('down').bottom).toBeCloseTo(4, 1)
+    // Counted from inside the popup's border, which is 1px wide.
+    expect(boxOf('up').top - popup.top).toBeCloseTo(5, 1)
+    expect(popup.bottom - boxOf('down').bottom).toBeCloseTo(5, 1)
   })
 
   it('can show a kept arrow that has nothing to scroll to, and the items under the up arrow', async () => {

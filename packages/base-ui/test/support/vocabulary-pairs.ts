@@ -201,8 +201,15 @@ The pairs the rows of the Select's scroll arrows assert (`test/render/scroll-arr
 arrow is, whether it shows, and what the popup and its list do under it.
  */
 export const SCROLL_ARROW_PAIRS: Table = {
-  scrollArrow: pairs('scroll-arrow', 'data-ending-style', 'data-visible', 'role'),
-  selectPopup: pairs('select-popup', 'data-direction', 'data-side', 'data-visible', 'role'),
+  scrollArrow: pairs('scroll-arrow', 'data-ending-style', 'data-side', 'data-visible', 'role'),
+  selectPopup: pairs(
+    'select-popup',
+    'data-direction',
+    'data-side',
+    'data-visible',
+    'role',
+    'style',
+  ),
 }
 
 /**

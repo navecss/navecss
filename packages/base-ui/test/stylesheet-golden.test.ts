@@ -53,15 +53,15 @@ const INDEPENDENT_BUILD_BYTES = 32_327
 // Table T2 as amended, written from the spec text by a script and not copied from a build.
 const BLOCK_SHA256 = 'd53d8d60045a8013597137da7d27fa812cc2810a8aceb2ed2d547b7a16da87ea'
 const BLOCK_BYTES = 7032
-const COMBINED_SHA256 = '4c0e9413a0875178a4954c336ff058526d800ed34412c33ba2355fa5db18c322'
-const COMBINED_BYTES = 45_776
-const GOLDEN_BYTES = 50_168
+const COMBINED_SHA256 = '6ce8c0cc413bd7023acc9c0e767ad03691a16d5b118903acbc862384d161b2c1'
+const COMBINED_BYTES = 46_018
+const GOLDEN_BYTES = 50_410
 // The parent contract's stylesheet alone, which is what the independent build holds once the ghost
 // keys and the 14 new rules are taken out.
 const PARENT_STYLESHEET_SHA256 = '851a756c7065408f249c54a042abc463dffc0c64b3efa32af5e30c744d1f7834'
 
 // The golden is the combined package's sheet (Appendix C.4's all-signed one with the later rules,
-// 45,776 B, plus the 16 `focusRing` blocks of Table T2 as amended, 50,168 B). It is written from the spec text by a
+// 46,018 B, plus the 16 `focusRing` blocks of Table T2 as amended, 50,410 B). It is written from the spec text by a
 // script and is never a copy of `dist/styles.css`: a change to the stylesheet that is intended is
 // a change to the spec's bytes first.
 
@@ -195,7 +195,7 @@ describe('AC-base-ui-feedback-navigation-06 and AC-base-ui-overlay-completion-06
   it('has the byte count and sha256 prefix Appendix C gives the all-signed state, focusRing left out (a check on the expected value)', () => {
     expect(Buffer.byteLength(expected)).toBe(COMBINED_BYTES)
     expect(sha256(expected)).toBe(COMBINED_SHA256)
-    expect(sha256(expected).slice(0, 16)).toBe('4c0e9413a0875178')
+    expect(sha256(expected).slice(0, 16)).toBe('6ce8c0cc413bd702')
     expect(Buffer.byteLength(expectedOverlay)).toBe(INDEPENDENT_BUILD_BYTES)
     expect(sha256(expectedOverlay).slice(0, 16)).toBe('d87778c2e188777a')
   })

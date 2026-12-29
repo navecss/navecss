@@ -403,9 +403,9 @@ const VIEWPORT: readonly Side[] = [
   { property: 'scroll-padding-block-end', selector: '&[data-has-overflow-x]', strip: STRIP },
 ]
 
-// The list of a Select while a scroll arrow is over it. The arrow covers as much of it as the clip
-// takes off, on its own edge only, so the scroll padding of that edge has to clear that much more.
-const COVERED = 'var(--nave-size-icon-sm)'
+// The list of a Select while a scroll arrow is over it. The arrow covers at most as much of it as the
+// clip takes off, on its own edge only, so the scroll padding of that edge has to clear that much more.
+const COVERED = 'calc(1.125rem + var(--nave-border-width-sm))'
 const listUnder = (direction: string): string =>
   `&:has(> [data-direction="${direction}"][data-visible]) > [role="listbox"]`
 const LIST_CLIP = {
@@ -644,9 +644,9 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
 
   it('reds on a scroll padding that leaves an item no room beside a scroll arrow for its ring, and on a wider clip (control)', () => {
     const tight = withDeclaration('select-popup', 'scroll-padding-block-start', COVERED)
-    const wide = withDeclaration('select-popup', 'clip-path', 'inset(var(--nave-size-icon-sm))')
+    const wide = withDeclaration('select-popup', 'clip-path', `inset(${COVERED})`)
 
-    expect(clipViolations(tight)).toEqual([`${PREFIX}select-popup: 16 < 20`])
+    expect(clipViolations(tight)).toEqual([`${PREFIX}select-popup: 19 < 23`])
     expect(clipViolations(wide)).toEqual([expect.stringContaining('checking by hand')])
   })
 

@@ -110,6 +110,11 @@ describe('a Select open over its trigger', () => {
 
     expect(popup.matches('[role="presentation"][data-side="none"]')).toBe(true)
     recordCarried(popup, 'data-side', 'none')
+    // The height it gives itself there, written the way the stylesheet reads it.
+    expect(popup.matches('[style^="height: 100%"], [style*=" height: 100%"]')).toBe(true)
+    recordCarried(popup, 'style')
+    // The list has no side, which tells it from a popup that is a list itself.
+    expect(find('[role="listbox"]').dataset.side).toBeUndefined()
     for (const child of [UP, DOWN, '[role="listbox"]']) {
       expect(find(child).parentElement, child).toBe(popup)
     }
@@ -147,6 +152,8 @@ describe('a Select open over its trigger', () => {
     await render(select(false) as never)
 
     expect(find('[data-popup]').getAttribute('role')).toBe('listbox')
+    expect(find('[data-popup]').dataset.side).toBeDefined()
+    recordRelated(find(UP), find('[data-popup]'), 'data-side')
   })
 })
 

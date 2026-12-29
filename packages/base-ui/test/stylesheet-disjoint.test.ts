@@ -216,7 +216,7 @@ The one property a class of this package sets again on a part that has it from a
 a Select's popup over its trigger. The key is the more specific of the two, so it wins in any order.
  */
 const ADMITTED_AGAIN: ReadonlySet<string> = new Set([
-  `max-height: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup[data-side="none"] (0,2,0, unequal)`,
+  `max-height: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup[data-side="none"]:is([style^="height: 100%"], [style*=" height: 100%"]) (0,3,0, unequal)`,
 ])
 
 /**
@@ -439,7 +439,9 @@ describe('AC-base-ui-feedback-navigation-10 and AC-base-ui-overlay-completion-10
   })
 
   it('reports the height of a Select over its trigger once its key is no more specific than the one of the list popup (control)', () => {
-    const css = readStylesheet().replace('&[data-side="none"]{ max-block-size', '&{ max-block-size')
+    const key = '&[data-side="none"]:is([style^="height: 100%"], [style*=" height: 100%"]){'
+    const css = readStylesheet().replace(key, '&{')
+    expect(css).not.toBe(readStylesheet())
 
     expect(conflicts(css, COMBINED)).toEqual([
       `max-height: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup (0,1,0, equal)`,

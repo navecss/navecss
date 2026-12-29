@@ -72,7 +72,7 @@ export const roomsOf = (
 ): { readonly at: string; readonly room: number }[] => {
   const holder = scene.find(`[data-room="${keyOf(row)}"]`)
   const element = targetOf(holder, row)
-  const strip = row.strip === undefined ? 0 : lengthOf(`var(${row.strip})`)
+  const strip = row.strip === undefined ? 0 : lengthOf(row.strip)
   return LONGHANDS[row.property]!.map((property) => ({
     at: `${row.name} ${row.rule} ${property}`.replaceAll(/\s+/g, ' '),
     room: read(element, property) - strip,
