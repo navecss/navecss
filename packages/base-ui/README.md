@@ -255,17 +255,7 @@ export default function FruitCombobox() {
             <Combobox.List>
               {(item: string) => (
                 <Combobox.Item key={item} value={item}>
-                  <Combobox.ItemIndicator>
-                    <svg
-                      viewBox="0 0 16 16"
-                      width="16"
-                      height="16"
-                      fill="none"
-                      stroke="currentColor"
-                    >
-                      <path d="m3 8 3 3 7-7" />
-                    </svg>
-                  </Combobox.ItemIndicator>
+                  <Combobox.ItemIndicator />
                   {item}
                 </Combobox.Item>
               )}
@@ -304,7 +294,7 @@ Two more things Base UI added after 1.3 to the components styled here are not ex
 
 Nave gives a selected or checked item no look of its own: the item's indicator shows it. Write `Select.ItemIndicator`, `Combobox.ItemIndicator`, `Menu.CheckboxItemIndicator` or `Menu.RadioItemIndicator` in every item, before or after the text. Nave puts it in a column before the text and keeps room for it in every item, so the text lines up whether or not an item is selected. In a menu that has checkbox or radio items, the other items keep that room too. A Context Menu does the same.
 
-In a Menu or a Context Menu you can leave the indicator empty: Nave draws a tick for a checkbox item and a dot for a radio item, in the text's colour. What you put in the indicator replaces them. In a Select, a Combobox or a [Listbox](#listbox), always put an icon in it. Left empty, it shows Base UI's own default there, the character ✔️, which many systems draw as an emoji: it does not take the text's colour, and can be nearly invisible on a dark background. Draw any icon in `currentColor`, so that it does follow the text. The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`; make your mark fit in that 1rem.
+You can leave the indicator empty: Nave draws a tick, or a dot for a radio item, in the text's colour. In the Select, the Combobox and the [Listbox](#listbox) this takes the place of the character ✔️ that Base UI puts there, which many systems draw as an emoji. What you put in the indicator replaces Nave's mark. Draw an icon of your own in `currentColor`, so that it follows the text too. The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`; make your mark fit in that 1rem.
 
 That is all, unless something below applies to your app:
 
@@ -424,11 +414,7 @@ export default function FruitListbox() {
       <Listbox.List>
         {fruit.map((name) => (
           <Listbox.Item key={name} value={name}>
-            <Listbox.ItemIndicator>
-              <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor">
-                <path d="m3 8 3 3 7-7" />
-              </svg>
-            </Listbox.ItemIndicator>
+            <Listbox.ItemIndicator />
             {name}
           </Listbox.Item>
         ))}

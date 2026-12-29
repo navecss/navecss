@@ -12,6 +12,7 @@ import {
   lengthOf,
   openScene,
   problemsAtRoots,
+  px,
   read,
   type Scene,
   stylesheet,
@@ -22,7 +23,8 @@ import {
 afterEach(closeScenes)
 
 const ICON = `<span ${classed('item-indicator')}><svg data-mark style="inline-size: 1rem; block-size: 1rem"></svg></span>`
-// What Base UI renders for an empty indicator of a checked menu item.
+// What is rendered for an empty indicator: of a selected item, and of a checked menu item.
+const LIST_TICK = `<span data-mark data-selected ${classed('item-indicator', 'selected-item-indicator')}></span>`
 const TICK = `<span data-mark data-checked ${classed('item-indicator', 'checkbox-item-indicator')}></span>`
 const DOT = `<span data-mark data-checked ${classed('item-indicator', 'radio-item-indicator')}></span>`
 const text = (words: string): string => `<span data-text>${words}</span>`
@@ -37,6 +39,16 @@ const LISTS = [
     name: 'a Combobox',
     item: classed('item', 'item-highlight', 'active-option', 'selectable-option'),
     mark: ICON,
+  },
+  {
+    name: 'a Select or a Listbox, with the tick Nave draws',
+    item: classed('item', 'item-highlight', 'selectable-item'),
+    mark: LIST_TICK,
+  },
+  {
+    name: 'a Combobox, with the tick Nave draws',
+    item: classed('item', 'item-highlight', 'active-option', 'selectable-option'),
+    mark: LIST_TICK,
   },
   {
     name: 'a menu, with the tick Nave draws',
@@ -112,8 +124,9 @@ const drawnIn = (mark: Element): Record<string, string> => {
   return { blockSize, color: borderBottomColor, inlineSize }
 }
 
-describe('the marks Nave draws in a menu', () => {
+describe('the marks Nave draws', () => {
   it.each([
+    { mark: LIST_TICK, name: 'tick of a list', size: { blockSize: '9px', inlineSize: '5px' } },
     { mark: TICK, name: 'tick', size: { blockSize: '9px', inlineSize: '5px' } },
     { mark: DOT, name: 'dot', size: { blockSize: '8px', inlineSize: '8px' } },
   ])('are in the colour of the text, at the size of the $name', ({ mark, size }) => {
@@ -122,17 +135,39 @@ describe('the marks Nave draws in a menu', () => {
     expect(drawnIn(page.find('[data-mark]'))).toEqual({ ...size, color: 'rgb(1, 2, 3)' })
   })
 
-  it.each([TICK, DOT])('give way to an icon, and are not in an unchecked item', (mark) => {
-    const page = openScene(
-      `${mark.replace('></span>', '><svg></svg></span>')}${mark.replace(' data-checked', '')}`,
-      [tokens, stylesheet],
-    )
+  it.each([LIST_TICK, TICK, DOT])(
+    'give way to an icon, and are not in an unmarked item',
+    (mark) => {
+      const page = openScene(
+        `${mark.replace('></span>', '><svg></svg></span>')}${mark.replace(/ data-(?:checked|selected)/, '')}`,
+        [tokens, stylesheet],
+      )
 
-    for (const place of [':has(svg)', ':empty']) {
-      const drawn = getComputedStyle(page.find(`[data-mark]${place}`), '::before')
-      expect(drawn.content, place).toBe('none')
-    }
-  })
+      for (const place of [':has(svg)', ':empty']) {
+        const drawn = getComputedStyle(page.find(`[data-mark]${place}`), '::before')
+        expect(drawn.content, place).toBe('none')
+      }
+    },
+  )
+})
+
+/**
+Where the tick is and what its two lines are, in a list that reads one way.
+ */
+const tickIn = (direction: string): Record<string, string> => {
+  const page = openScene(listOf(LISTS[2].item, direction, LIST_TICK), [tokens, stylesheet])
+  const drawn = getComputedStyle(page.find('[data-mark]'), '::before')
+  const { borderBottomWidth, borderLeftWidth, borderRightWidth, borderTopWidth, rotate } = drawn
+  page.dispose()
+  return { borderBottomWidth, borderLeftWidth, borderRightWidth, borderTopWidth, rotate }
+}
+
+it('draws the tick the same way round in a list that reads from the right', () => {
+  const drawn = tickIn('ltr')
+
+  expect(drawn).toMatchObject({ borderLeftWidth: '0px', borderTopWidth: '0px', rotate: '45deg' })
+  expect(px(drawn.borderRightWidth ?? '')).toBeGreaterThan(0)
+  expect(tickIn('rtl')).toEqual(drawn)
 })
 
 describe('controls', () => {
