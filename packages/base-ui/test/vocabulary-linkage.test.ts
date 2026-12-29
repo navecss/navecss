@@ -47,8 +47,8 @@ const tierB = new Map(
 )
 
 /**
- * The `&[data-instant]` key of the reduced-motion guard on the three motion classes whose parts do
- * not declare the attribute at every minor: no row can assert a key that matches nothing there.
+ * The `&[data-instant]` key of the reduced-motion guard on the three motion classes whose parts
+ * neither declare the attribute nor are given it: no row can assert a key that matches nothing.
  */
 const exempt = new Set(GUARD_PAIRS.map(([cls, item]) => `${cls} ${item}`))
 
