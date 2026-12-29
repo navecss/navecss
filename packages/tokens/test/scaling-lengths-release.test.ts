@@ -32,7 +32,7 @@ interface ExpectedNote {
 const NOTES: Readonly<Record<string, ExpectedNote>> = {
   'base-ui': {
     bytes: 2055,
-    digest: 'b1a0b3a69936f100',
+    digest: 'da5263194821b887',
     file: 'lengths-follow-root-base-ui.md',
     opening: "The components' spacing, corners, borders, focus ring and popup arrows now follow",
   },

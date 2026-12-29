@@ -8,6 +8,20 @@ const ENGINES = ['chromium', 'firefox', 'webkit'] as const
 
 const SETTING_FILE = 'test/browser/engines/font-size-setting.engines.test.ts'
 const INVALID_FILE = 'test/browser/engines/invalid-state.engines.test.ts'
+const PAINT_FILE = 'test/browser/engines/painted-corners.engines.test.ts'
+
+/**
+ * What the painted corners file imports through the wrappers. Vite bundles it on first use, and
+ * naming it here keeps the page from reloading in the middle of the run.
+ */
+const PAINT_IMPORTS = [
+  'react',
+  'react-dom',
+  'react-dom/client',
+  ...['autocomplete', 'combobox', 'field', 'number-field', 'password-field'].map(
+    (subpath) => `@base-ui/react/${subpath}`,
+  ),
+]
 
 const browser = (
   engines: readonly (typeof ENGINES)[number][],
@@ -26,8 +40,10 @@ const browser = (
  * that the rest of the browser suite, which names Chromium alone in `vitest.browser.config.ts`,
  * does not start running in two more engines.
  *
- * - `ratio-1` runs every file at one device pixel per CSS pixel.
- * - `ratio-2` runs the invalid state again at two, where a border can fall on half a CSS pixel.
+ * - `ratio-1` runs every file at one device pixel per CSS pixel, except the two that only the
+ *   projects below run: the painted corners and the user's font size.
+ * - `ratio-2` runs the invalid state again at two, where a border can fall on half a CSS pixel, and
+ *   the painted corners, which are read off a photograph.
  * - The last two read a page that sets no root size of its own, in a browser whose user asked for
  *   24px text. Firefox takes that as a preference at launch; Chromium takes it from the test, over
  *   the DevTools protocol. WebKit offers Playwright neither.
@@ -44,16 +60,17 @@ export default defineConfig({
         test: {
           name: 'ratio-1',
           include: ['test/browser/engines/**/*.engines.test.ts'],
-          exclude: [SETTING_FILE],
+          exclude: [PAINT_FILE, SETTING_FILE],
           provide: { pixelRatio: 1 },
           browser: browser(ENGINES),
         },
       },
       {
         extends: true,
+        optimizeDeps: { include: PAINT_IMPORTS },
         test: {
           name: 'ratio-2',
-          include: [INVALID_FILE],
+          include: [INVALID_FILE, PAINT_FILE],
           provide: { pixelRatio: 2 },
           browser: browser(ENGINES, { contextOptions: { deviceScaleFactor: 2 } }),
         },

@@ -82,7 +82,7 @@ describe('AC-scaling-lengths-05 covers: R4 (a gap never goes below the room the 
     expect(
       problemsAtRoots(page, (root) =>
         ROOM_ROWS.flatMap((row) => {
-          const wanted = Math.max(floorOf(row, root), lengthOf(`var(${roomParts(row.room).token})`))
+          const wanted = Math.max(floorOf(row, root), lengthOf(roomParts(row.room).length))
           return roomsOf(page, row)
             .filter(({ room }) => !isSame(room, wanted))
             .map(({ at, room }) => `${at} is ${String(room)}px, not ${String(wanted)}px`)
@@ -295,11 +295,11 @@ describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () =
   ] as const)('control: with no floor (b) and (c) fail on %s at a %ipx root', (name, root) => {
     const plain = withText(
       stylesheet,
-      /max\([46]px, [\d.]+rem, (var\(--nave-spacing-control-(?:xs|sm)\))\)/g,
+      /max\([46]px, [\d.]+rem, (var\([^()]+\)|calc\((?:[^()]|\([^()]*\))+\))\)/g,
       (_, spacing) => spacing,
     )
     expect(plain).toContain(
-      'gap: var(--nave-spacing-control-sm); padding: var(--nave-spacing-control-sm);',
+      'gap: var(--nave-spacing-control-sm); padding: calc(var(--nave-spacing-control-sm) - ',
     )
 
     const page = openScene(ringScene(), [new Map(TOKEN_SHEETS).get(name)!, atomic, plain])

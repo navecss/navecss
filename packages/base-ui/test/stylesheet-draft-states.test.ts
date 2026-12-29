@@ -53,7 +53,7 @@ const states = allStates().map((unsigned) => [stateKey(unsigned), unsigned] as c
 
 // What each draft alone takes out of the all-signed stylesheet, in bytes.
 const REMOVED_BYTES = {
-  combobox: 3894,
+  combobox: 4050,
   'highlight-fill': 182,
   'open-ghost': 228,
   'popup-fade': 1057,
@@ -92,11 +92,11 @@ describe('AC-base-ui-overlay-completion-06: the expected stylesheet of every sig
     expect(new Set(Object.keys(rows))).toEqual(new Set(states.map(([key]) => key)))
   })
 
-  it('holds the anchors: 32,078 bytes and 65 classes all signed, 25,581 and 53 none signed', () => {
-    expect(rows.none).toMatchObject({ bytes: 32_078, classes: 65 })
-    expect(rows.none?.sha256.slice(0, 16)).toBe('a229f91813f87667')
+  it('holds the anchors: 32,467 bytes and 65 classes all signed, 25,814 and 53 none signed', () => {
+    expect(rows.none).toMatchObject({ bytes: 32_467, classes: 65 })
+    expect(rows.none?.sha256.slice(0, 16)).toBe('21ab5f9ae60b6d87')
     expect(rows['combobox+highlight-fill+open-ghost+popup-fade+tooltip-fade+scrim']).toMatchObject({
-      bytes: 25_581,
+      bytes: 25_814,
       classes: 53,
     })
   })
@@ -171,7 +171,7 @@ describe('AC-base-ui-overlay-completion-37 and AC-base-ui-feedback-navigation-47
   it('reds a combobox-unsigned build that keeps the six Combobox-only rules, in bytes and in classes (control)', () => {
     const kept = withoutRules(allSigned, DRAFT_CLASSES.combobox.slice(0, 1))
 
-    expect(Buffer.byteLength(kept)).toBe(31_531)
+    expect(Buffer.byteLength(kept)).toBe(31_920)
     expect(classesOf(kept).size).toBe(64)
     expect(sha256(kept)).not.toBe(rows.combobox?.sha256)
     expect(classesOf(kept)).not.toEqual(tablePClassesFor(['combobox']))
@@ -225,26 +225,26 @@ const blockOf = (ringless: string): string =>
 const bytesOf = (text: string): number => Buffer.byteLength(text)
 
 describe('AC-base-ui-feedback-navigation-47: each feedback signature removes exactly its own bytes and nothing else', () => {
-  it('names each of the 16 states once, and holds the anchors: 41,446 B and 95 classes all signed, 40,160 B and 91 none signed', () => {
+  it('names each of the 16 states once, and holds the anchors: 41,835 B and 95 classes all signed, 40,549 B and 91 none signed', () => {
     expect(statesFeedback).toHaveLength(16)
     expect(new Set(statesFeedback.map(([key]) => key)).size).toBe(16)
     expect(new Set(Object.keys(tableFeedback.states))).toEqual(
       new Set(statesFeedback.map(([key]) => key)),
     )
     expect(tableFeedback.states.none).toMatchObject({
-      bytes: 41_446,
+      bytes: 41_835,
       classes: 95,
       blockBytes: 7032,
     })
-    expect(tableFeedback.states.none?.sha256).toBe('5727cb78456e31fa')
+    expect(tableFeedback.states.none?.sha256).toBe('a758d7d3bc7c9f83')
     expect(
       tableFeedback.states['toast-placement+toast-fade+toast-limit+navigation-menu-fade'],
-    ).toMatchObject({ bytes: 40_160, classes: 91, blockBytes: 5746 })
+    ).toMatchObject({ bytes: 40_549, classes: 91, blockBytes: 5746 })
     expect(tableFeedback.fullSha256.allSigned).toBe(
-      '5727cb78456e31fa4d59dad4fce4114995539d72ce33c3ebd171286ae9bf4f7a',
+      'a758d7d3bc7c9f83b42320174fc75b79179df065730cc58ed1730f095e7bd304',
     )
     expect(tableFeedback.fullSha256.allUnsigned).toBe(
-      '3cd477febe7c1624576cc36c8d09c28d83a769cd34c3b9bef1d8f3c8cf5460d7',
+      'd63cbc96b8d5bd7f3575dd72921db49a0bbb0fd49366cde94dd5107b6afe0023',
     )
   })
 
@@ -377,7 +377,7 @@ const RING_COUNT_OVERLAY_UNSIGNED = 14
 describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () => {
   const corners = tableFeedback.corners
 
-  it('holds the six corners: 32,078 B and 25,581 B for overlay alone, and the four combinations', () => {
+  it('holds the six corners: 32,467 B and 25,814 B for overlay alone, and the four combinations', () => {
     expect(Object.keys(corners).toSorted(byText)).toEqual([
       'overlay-signed',
       'overlay-unsigned',
@@ -387,33 +387,33 @@ describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () =>
       'unsigned+unsigned',
     ])
     expect(corners['overlay-signed']).toEqual({
-      bytes: 32_078,
-      sha256: 'a229f91813f87667',
+      bytes: 32_467,
+      sha256: '21ab5f9ae60b6d87',
       classes: 65,
     })
     expect(corners['overlay-unsigned']).toEqual({
-      bytes: 25_581,
-      sha256: 'b4c023dc8fb558d8',
+      bytes: 25_814,
+      sha256: '57a559954e2d138b',
       classes: 53,
     })
     expect(corners['signed+signed']).toEqual({
-      bytes: 41_446,
-      sha256: '5727cb78456e31fa',
+      bytes: 41_835,
+      sha256: 'a758d7d3bc7c9f83',
       classes: 95,
     })
     expect(corners['signed+unsigned']).toEqual({
-      bytes: 40_160,
-      sha256: '3cd477febe7c1624',
+      bytes: 40_549,
+      sha256: 'd63cbc96b8d5bd7f',
       classes: 91,
     })
     expect(corners['unsigned+signed']).toEqual({
-      bytes: 34_949,
-      sha256: 'bdf714578dba333c',
+      bytes: 35_182,
+      sha256: 'c17dadd602d73e0d',
       classes: 83,
     })
     expect(corners['unsigned+unsigned']).toEqual({
-      bytes: 33_663,
-      sha256: '9dbe490d0c9b1667',
+      bytes: 33_896,
+      sha256: '871f127c1f4ac958',
       classes: 79,
     })
   })
@@ -456,7 +456,7 @@ describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () =>
     },
   )
 
-  it('builds overlay alone, with the 21 new classes and the nine later classes out of the atom map, at 32,078 B a229f918 and 65 classes, and its all-unsigned state at 25,581 B b4c023dc and 53', async () => {
+  it('builds overlay alone, with the 21 new classes and the nine later classes out of the atom map, at 32,467 B 21ab5f9a and 65 classes, and its all-unsigned state at 25,814 B 57a55995 and 53', async () => {
     const without = withoutRing(await buildWithoutClasses(APPENDED_CLASSES))
     const unsigned = deriveState(without.text, ALL_OVERLAY)
 
