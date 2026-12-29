@@ -224,11 +224,11 @@ describe('every kind of entry is followed', () => {
   it('AC-layer-order-default-34: row c: a root file whose relative import is only beside the target', async () => {
     const project = makeProject({
       'config/proxy.js': "import './rules'\n\nexport function proxy() {}\n",
-      'config/rules.js': 'export const rules = []\n',
+      'config/rules.js': rendering('gap'),
     })
     link(project.dir, 'proxy.js', 'config/proxy.js')
 
-    expect(await readingOf(project)).toEqual(found({}))
+    expect(await readingOf(project)).toEqual(found({ atoms: ['gap'] }))
   })
 
   it('AC-layer-order-default-34: row d: a target in node_modules is that package’s code, and keepFor stands in for it', async () => {

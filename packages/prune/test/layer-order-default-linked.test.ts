@@ -40,12 +40,12 @@ describe('a page linked to a file outside the App Router directory', () => {
       const project = await linkedPageRows()[0]!.make(shape)
       const file = ownManifests(project).find((name) => name.includes('/shop/'))!
       const [manifest] = Object.values(readManifestFile(file))
-      keys[shape] = Object.keys(manifest!.entryCSSFiles!).filter((key) => key.endsWith('/shop'))
+      keys[shape] = Object.keys(manifest!.entryCSSFiles!).filter((key) => key.includes('/shop'))
     }
 
     expect(keys).toEqual({
       turbopack: [expect.stringMatching(/^\[project\]\/[^/]+\/shared\/shop$/u)],
-      webpack: [],
+      webpack: [expect.stringMatching(/^\/.+\/app\/shop\/page$/u)],
     })
   })
 })
