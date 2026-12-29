@@ -346,6 +346,22 @@ describe('AC-nextjs-used-atoms-04: an option set to null over an inherited one',
   })
 })
 
+describe('AC-nextjs-used-atoms-04: an alias for an import that starts with a slash, which webpack does not follow', () => {
+  it.each([
+    { pattern: '/ui/*', target: './own/*', aliased: 'own/kit.ts' },
+    { pattern: '*', target: './own/*', aliased: 'own/ui/kit.ts' },
+  ])('$pattern gives the target and the file in the project', ({ pattern, target, aliased }) => {
+    const config = { 'tsconfig.json': pathsOf({ [pattern]: [target] }) }
+    const project = projectWith(config, [aliased, 'ui/kit.ts'])
+    expect(filesOf(project, '/ui/kit')).toEqual([aliased, 'ui/kit.ts'])
+  })
+
+  it('gives the target alone when the project has no such file', () => {
+    const config = { 'tsconfig.json': pathsOf({ '/ui/*': ['./own/*'] }) }
+    expect(filesOf(projectWith(config, ['own/kit.ts']), '/ui/kit')).toEqual(['own/kit.ts'])
+  })
+})
+
 describe('AC-nextjs-used-atoms-04: extends in a jsconfig.json, which webpack does not read', () => {
   it('gives the file of each bundler', () => {
     const files = ['cfg/kit.ts', 'node_modules/kit/index.js']

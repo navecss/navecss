@@ -2,8 +2,8 @@
  * The places Turbopack and webpack read one config differently, on real builds: a bare import that
  * is under `baseUrl` and in `node_modules`, `paths` set by a config and by the one it extends,
  * `paths` in one config with `baseUrl` in another, an extended config that is a symbolic link, a
- * list of extended configs, an option set to `null` over an inherited one, and `extends` in a
- * `jsconfig.json`.
+ * list of extended configs, an option set to `null` over an inherited one, an alias for an import
+ * that starts with a slash, and `extends` in a `jsconfig.json`.
  * Each bundler bundles its own file, and the stylesheet holds the atoms of both.
  */
 import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
@@ -118,6 +118,12 @@ const ROWS: readonly Row[] = [
       'base.json': pathsOf({ kit: ['./own/kit'] }),
     },
     files: { turbopack: 'own/kit.js', webpack: 'node_modules/kit/index.js' },
+  },
+  {
+    difference: 'an alias for an import that starts with a slash',
+    specifier: '/ui/kit',
+    configs: { 'tsconfig.json': pathsOf({ '/ui/*': ['./own/*'] }) },
+    files: { turbopack: 'own/kit.js', webpack: 'ui/kit.js' },
   },
   {
     difference: 'extends in a jsconfig.json',

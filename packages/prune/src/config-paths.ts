@@ -244,6 +244,14 @@ function aliasTargets(
 }
 
 /**
+ * A specifier without its query or fragment. One may open with `#`, which is then part of its name.
+ */
+function nameOf(specifier: string): string {
+  const mark = specifier.slice(1).search(/[#?]/u)
+  return mark === -1 ? specifier : specifier.slice(0, mark + 1)
+}
+
+/**
  * The specifiers to try for `specifier` written in `importer`, in order, the first that resolves
  * being the one taken: each source target of the `paths` entry that governs it, then the place
  * `baseUrl` gives it and the specifier as written, in that order on Turbopack and in the other on
@@ -260,18 +268,17 @@ function specifiersFor(
   specifier: string,
 ): string[] {
   if (isRelativeSpecifier(specifier)) return [specifier]
-  // A specifier may open with `#`, which is then part of its name.
-  const mark = specifier.slice(1).search(/[#?]/u)
-  const name = mark === -1 ? specifier : specifier.slice(0, mark + 1)
+  const name = nameOf(specifier)
   const query = specifier.slice(name.length)
   const directory = path.dirname(importer)
   const isTurbopack = reading === 'turbopack'
   const isProject = !isDependencyPath(importer)
   const written = (targets: readonly string[]): string[] =>
     targets.map((target) => `${specifierOf(directory, target)}${query}`)
-  const { sources, declarations, unslashed } = aliasTargets(isProject ? paths : [], name)
-  const isUnderBaseUrl =
-    baseUrl !== undefined && !path.isAbsolute(name) && (isProject || !isTurbopack)
+  const isAbsolute = path.isAbsolute(name)
+  const isAliasable = isProject && (isTurbopack || !isAbsolute)
+  const { sources, declarations, unslashed } = aliasTargets(isAliasable ? paths : [], name)
+  const isUnderBaseUrl = baseUrl !== undefined && !isAbsolute && (isProject || !isTurbopack)
   const inBaseUrl = written(isUnderBaseUrl ? [`${baseUrl}/${name}`] : [])
   const named = isTurbopack ? [...inBaseUrl, specifier] : [specifier, ...inBaseUrl]
   return [...written(sources), ...named, ...written(unslashed), ...written(declarations)]

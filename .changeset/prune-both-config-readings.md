@@ -18,7 +18,10 @@ plugin now reads both files, and keeps the atoms of both, in these cases:
 - an `extends` that is a list. Webpack follows it, Turbopack does not.
 - `paths` or `baseUrl` set to `null` over an inherited value. Webpack removes the value, Turbopack
   keeps it.
-- `extends` in a `jsconfig.json`. Turbopack follows it, webpack does not.
+- `extends` in a `jsconfig.json`. Turbopack follows it, webpack does not, unless
+  `typescript.tsconfigPath` names that file.
+- an import that starts with `/`, such as `/ui/card`, with a `paths` entry that matches it.
+  Turbopack follows the entry, webpack takes the file in your project.
 - an import in a dependency that only your `baseUrl` answers. Webpack takes it there, Turbopack does
   not.
 
