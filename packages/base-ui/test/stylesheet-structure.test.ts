@@ -20,14 +20,9 @@ import {
 } from './support/feedback-states.ts'
 import { focusRingClasses, isRingWidthSetter, THUMB } from './support/focus.ts'
 import { RING_PROPERTY, RING_WIDTH, THUMB_RULE } from './support/ring-forms.ts'
+import { splitSelectorList } from './support/selector-list.ts'
 import { attributeReads, selectorNodes } from './support/selector.ts'
-import {
-  type FlatRule,
-  flatten,
-  flattenRules,
-  readStylesheet,
-  splitSelectorList,
-} from './support/stylesheet.ts'
+import { type FlatRule, flatten, flattenRules, readStylesheet } from './support/stylesheet.ts'
 import { firstOrderStatement, workspaceTokensCss } from './support/tokens.ts'
 
 const PREFIX = 'nave-base-ui-'

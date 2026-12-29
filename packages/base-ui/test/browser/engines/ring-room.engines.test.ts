@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { PREFIX, ROOM_ROWS, roomParts } from '../../support/ring-forms.ts'
+import { isForGeneratedBoxes } from '../../support/selector-list.ts'
 import {
   bandOf,
   ORIENTATIONS,
@@ -252,7 +253,7 @@ const classesThatClip = (sheet: string): string[] =>
   classesWhere(
     sheet,
     ({ selector, style }) =>
-      !/^[^,]*::(?:before|after)$/.test(selector) &&
+      !isForGeneratedBoxes(selector) &&
       ['overflow-x', 'overflow-y'].some((property) =>
         /auto|clip|hidden|scroll/.test(style.getPropertyValue(property)),
       ),
@@ -281,6 +282,15 @@ describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () =
 
     expect(classesThatClip(listed)).toContain('x')
   })
+
+  it.each(['&::before, &::after', '&:has(~ input, ~ * input)::before'])(
+    'control: counts no clip that reaches generated boxes alone: %s',
+    (key) => {
+      const listed = `.${PREFIX}x { ${key} { overflow: hidden } }`
+
+      expect(classesThatClip(listed)).toEqual([])
+    },
+  )
 
   describe.each(TOKEN_SHEETS)('on %s', (_, tokenSheet) => {
     const page = (): Scene => openScene(ringScene(), [tokenSheet, atomic, stylesheet])
