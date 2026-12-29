@@ -115,6 +115,10 @@ export interface RunOptions {
    * The config's `pageExtensions`, as `withNave()` hands them over.
    */
   readonly pageExtensions?: readonly string[]
+  /**
+   * The config's `typescript.tsconfigPath`, as `withNave()` hands it over.
+   */
+  readonly tsconfigPath?: string
 }
 
 /**
@@ -128,6 +132,7 @@ function handoffFor(project: Project, run: RunOptions): Handoff {
     root: run.root ?? project.dir,
     ...(run.phase !== undefined && { phase: run.phase }),
     ...(run.pageExtensions !== undefined && { pageExtensions: run.pageExtensions }),
+    ...(run.tsconfigPath !== undefined && { tsconfigPath: run.tsconfigPath }),
   }
 }
 

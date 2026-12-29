@@ -243,11 +243,12 @@ async function trim(run: LayerRun, graph: Graph): Promise<void> {
       ownAtoms: new Set(Object.keys(run.extend ?? {})),
       modes: modesOfRun(handoff),
       ...(handoff.pageExtensions !== undefined && { pageExtensions: handoff.pageExtensions }),
+      ...(handoff.tsconfigPath !== undefined && { tsconfigPath: handoff.tsconfigPath }),
     },
     graph,
   )
   const from = result.opts.from
-  readStylesheets(graph, dir, from === undefined ? undefined : path.resolve(from))
+  readStylesheets(graph, handoff, from === undefined ? undefined : path.resolve(from))
   const atoms = emittedAtoms(graph, { keep, keepFor })
   const files = filesRead(handoff, graph)
   const messages = declarations(run, files, graph)

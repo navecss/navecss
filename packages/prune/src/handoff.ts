@@ -34,6 +34,10 @@ export interface Handoff {
    * The config's `pageExtensions`, absent when it sets none.
    */
   readonly pageExtensions?: readonly string[]
+  /**
+   * The config's `typescript.tsconfigPath`, absent when it sets none.
+   */
+  readonly tsconfigPath?: string
 }
 
 /**
@@ -59,15 +63,13 @@ function isOptional(value: unknown, isValid: (value: unknown) => boolean): boole
  */
 function isHandoff(value: unknown): value is Handoff {
   if (typeof value !== 'object' || value === null) return false
-  const { options, dir, distDir, root, phase, isBundlerDir, pageExtensions } = value as Record<
-    string,
-    unknown
-  >
+  const { options, dir, distDir, root, phase, isBundlerDir, pageExtensions, tsconfigPath } =
+    value as Record<string, unknown>
   return (
     typeof options === 'object' &&
     options !== null &&
     [dir, distDir].every((field) => isText(field)) &&
-    [root, phase].every((field) => isOptional(field, isText)) &&
+    [root, phase, tsconfigPath].every((field) => isOptional(field, isText)) &&
     isOptional(isBundlerDir, (flag) => typeof flag === 'boolean') &&
     isOptional(pageExtensions, isTextList)
   )

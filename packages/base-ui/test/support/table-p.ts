@@ -222,8 +222,8 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
 )
 
 /**
-The classes added after the spec, which no draft owns: the Listbox's, and the ones for the mark of
-a selected item.
+The classes added after the spec, which no draft owns: the Listbox's, the ones for the mark of a
+selected item, and the one that lines up a mixed menu's plain items.
  */
 const LATER_CLASSES: readonly string[] = [
   `${BASE}listbox`,
