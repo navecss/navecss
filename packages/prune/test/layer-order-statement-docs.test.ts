@@ -225,7 +225,7 @@ function askedByHand(readme: string): string[] {
     .filter(
       (words) =>
         /\b(?:add|open|opening|put|write|writing)\b/iu.test(words) &&
-        /\bstatement\b|\bwhole (?:list|order)\b|\ba plain one\b|@navecss\/core\/layers\b/iu.test(
+        /\bstatement\b|\bwhole (?:list|(?:layer )?order)\b|\ba plain one\b|@navecss\/core\/layers\b/iu.test(
           words,
         ),
     )
@@ -248,6 +248,7 @@ const BY_HAND: readonly string[] = [
   "Put Nave's order statement first in the `<head>` of every layout, as an inline style, ahead of anything that can bring a style, `<ClientRouter />` included:",
   'Declare it above the outermost rule, or write the whole order as shown below.',
   "To put a layer of your own between Nave's, write that whole list yourself, in a stylesheet that holds nothing else, and import it before everything, `@navecss/core/layers` included:",
+  'Open the stylesheet that imports Tailwind with the whole layer order:',
 ]
 
 describe('AC-layer-order-statement-09: the documents say what the plugin adds and what is left to the reader', () => {
