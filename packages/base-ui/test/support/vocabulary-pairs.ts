@@ -111,6 +111,7 @@ export const COMBOBOX_PAIRS: Table = {
 The pairs the field box's rows assert (`test/render/completion-input-group.test.ts`).
  */
 export const INPUT_GROUP_PAIRS: Table = {
+  corners: pairs('number-field-input', 'tabindex'),
   group: pairs('input-group', 'data-disabled', 'data-invalid'),
 }
 
