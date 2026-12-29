@@ -67,17 +67,9 @@ function atRuleErrorIndex(preludeStartIndex: number, diagnostic: Diagnostic): nu
 }
 
 /**
- * Reports one diagnostic per `onUnknown`, defaulting to fold-and-throw: an
- * unrecognised `onUnknown` value must not select the most permissive mode.
- * `'error'` never throws HERE — every diagnostic in the stylesheet lands in
- * `ctx.fold` first, so the fold covers every directive, not just the one
- * that happened to be walked first (AC-directive-core-16).
+ * The text of one diagnostic of `atRule`, as every report prints it.
  */
-export function reportDiagnostic(
-  diagnostic: Diagnostic,
-  ctx: DirectiveContext,
-  preludeStartIndex: number,
-): void {
+export function textOf(diagnostic: Diagnostic, atRule: PostCSSAtRule, extend: ExtendMap): string {
   // The workaround sentence names a group rule the directive can be moved
   // into via `& { }` — only meaningful when the refused parent is one of
   // those group rules (never @keyframes, where `&` has no such use, nor any
@@ -85,18 +77,24 @@ export function reportDiagnostic(
   // style rule the way these can) AND a style rule sits somewhere above it,
   // however many further group rules come between
   // (`.a { @media (x) { @media (y) { @nave flex; } } }` still gets it).
-  const refusedParent = ctx.atRule.parent
+  const refusedParent = atRule.parent
   const isNestedGroup =
     diagnostic.code === 'bad-parent' &&
     refusedParent !== undefined &&
     hasWorkaroundSentence(refusedParent)
-  const text = formatDiagnostic(
-    isNestedGroup ? { ...diagnostic, detail: 'nested-group' } : diagnostic,
-    {
-      extend: ctx.extend,
-    },
-  )
-  const index = atRuleErrorIndex(preludeStartIndex, diagnostic)
+  return formatDiagnostic(isNestedGroup ? { ...diagnostic, detail: 'nested-group' } : diagnostic, {
+    extend,
+  })
+}
+
+/**
+ * Reports `text` on the directive, or on the character `index` of it, per `onUnknown`, defaulting
+ * to fold-and-throw: an unrecognised `onUnknown` value must not select the most permissive mode.
+ * `'error'` never throws HERE — every problem in the stylesheet lands in
+ * `ctx.fold` first, so the fold covers every directive, not just the one
+ * that happened to be walked first (AC-directive-core-16).
+ */
+export function reportText(text: string, ctx: DirectiveContext, index?: number): void {
   if (ctx.onUnknown === 'warn') {
     reportWarning(ctx.atRule, ctx.result, text, {
       index,
@@ -109,14 +107,31 @@ export function reportDiagnostic(
 }
 
 /**
- * A directive with a `{}` block is a diagnostic through `onUnknown`,
- * never a silent deletion — `plan()` never sees this (it only receives the
- * prelude text, not whether a block follows), so it is entirely the
- * adapter's own structural fact to report, mirroring `expandText()`'s own
- * `item.blockStart !== undefined` check on its own item shape.
+ * Reports one diagnostic at its own place in the directive.
  */
-export function hasBlock(atRule: PostCSSAtRule): boolean {
-  return atRule.nodes !== undefined
+export function reportDiagnostic(
+  diagnostic: Diagnostic,
+  ctx: DirectiveContext,
+  preludeStartIndex: number,
+): void {
+  const text = textOf(diagnostic, ctx.atRule, ctx.extend)
+  reportText(text, ctx, atRuleErrorIndex(preludeStartIndex, diagnostic))
+}
+
+/**
+ * `diagnostics`, then the one for a `{}` block when the directive has one: a
+ * diagnostic through `onUnknown`, never a silent deletion. `plan()` never
+ * sees the block (it only receives the prelude text, not whether a block
+ * follows), so it is entirely the adapter's own structural fact to report,
+ * mirroring `expandText()`'s own `item.blockStart !== undefined` check on its
+ * own item shape.
+ */
+export function withBlock(
+  atRule: PostCSSAtRule,
+  diagnostics: readonly Diagnostic[],
+): readonly Diagnostic[] {
+  if (atRule.nodes === undefined) return diagnostics
+  return [...diagnostics, { code: 'has-block', offset: 0, endOffset: atRule.toString().length }]
 }
 
 /**
@@ -129,34 +144,35 @@ export function throwMalformedAtom(atRule: PostCSSAtRule, error: unknown): never
 }
 
 /**
- * Reports a `@nave` that is not directly in a style rule: refused, with the reason `plan()` gives.
- * A directive directly in a style rule is the rule's to expand, not this function's.
+ * What is wrong with a directive that is not directly in a style rule: refused, with the reason
+ * `plan()` gives.
  */
-export function handleAtRule(atRule: PostCSSAtRule, ctx: Omit<DirectiveContext, 'atRule'>): void {
-  const match = matchNaveAtRule(atRule)
-  if (!match.isNave) return
+export function misplacedDiagnostics(
+  atRule: PostCSSAtRule,
+  extend: ExtendMap,
+): readonly Diagnostic[] {
   const parent = atRule.parent
-  if (parent?.type === 'rule') return
-  numberDirectives(ctx.fold, atRule)
-
-  const fullCtx: DirectiveContext = { ...ctx, atRule }
-  const diagnostics = plan(
-    match.prelude,
+  const { diagnostics } = plan(
+    matchNaveAtRule(atRule).prelude,
     {
       isStyleRuleParent: false,
       isInsideKeyframes: parent !== undefined && isInsideKeyframes(parent),
     },
-    { extend: ctx.extend },
-  ).diagnostics
-  for (const diagnostic of diagnostics) {
-    reportDiagnostic(diagnostic, fullCtx, match.preludeStartIndex)
-  }
-  if (hasBlock(atRule)) {
-    reportDiagnostic(
-      { code: 'has-block', offset: 0, endOffset: atRule.toString().length },
-      fullCtx,
-      match.preludeStartIndex,
-    )
+    { extend },
+  )
+  return withBlock(atRule, diagnostics)
+}
+
+/**
+ * Reports a `@nave` that is not directly in a style rule.
+ * A directive directly in a style rule is the rule's to expand, not this function's.
+ */
+export function handleAtRule(atRule: PostCSSAtRule, ctx: Omit<DirectiveContext, 'atRule'>): void {
+  const match = matchNaveAtRule(atRule)
+  if (!match.isNave || atRule.parent?.type === 'rule') return
+  numberDirectives(ctx.fold, atRule)
+  for (const diagnostic of misplacedDiagnostics(atRule, ctx.extend)) {
+    reportDiagnostic(diagnostic, { ...ctx, atRule }, match.preludeStartIndex)
   }
   atRule.remove()
 }

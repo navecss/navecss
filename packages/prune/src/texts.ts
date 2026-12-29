@@ -19,6 +19,12 @@ export function directiveLine(line: {
  */
 export const LISTED_NAME = '@navecss/prune/postcss'
 
+/**
+ * What is wrong with a `@nave` that Tailwind CSS's plugin removed because it is listed first.
+ */
+export const REMOVED_BY_TAILWIND =
+  '@nave: Tailwind CSS removed this directive before Nave could expand it. List @navecss/prune/postcss before @tailwindcss/postcss in your PostCSS config.'
+
 const README = 'https://github.com/navecss/navecss/tree/main/packages/prune#what-it-cannot-see'
 const REBUILD = 'and run next build again'
 

@@ -69,10 +69,12 @@
   },
   "devDependencies": {
     "@navecss/core": "workspace:*",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "5.1.2",
     "playwright": "1.66.1",
     "postcss": "^8.5.32",
+    "tailwindcss": "4.3.5",
     "typescript": "6.0.3",
     "vitest": "5.1.2"
   },
