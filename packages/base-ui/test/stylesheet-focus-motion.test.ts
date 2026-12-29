@@ -528,6 +528,7 @@ const ADMITTED_GROUP_FORMING = [
   `${PREFIX}disclosure-icon|&[aria-expanded="true"] > svg:last-child|rotate: 180deg`,
   `${PREFIX}checkbox-indicator||rotate: 45deg`,
   `${PREFIX}checkbox-indicator|[aria-checked="mixed"] > &|rotate: 0deg`,
+  `${PREFIX}selected-item-indicator|&[data-selected]:empty::before|rotate: 45deg`,
   `${PREFIX}checkbox-item-indicator|&[data-checked]:empty::before|rotate: 45deg`,
   `${PREFIX}input|&::placeholder|opacity: 1`,
   `${PREFIX}number-field-input|&::placeholder|opacity: 1`,

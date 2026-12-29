@@ -36,8 +36,13 @@ export const selectionAtoms: Record<string, AtomDefinition> = {
       '&:not([data-selected], [data-checked], [data-ending-style])': { visibility: 'hidden' },
     },
   },
-  // Base UI leaves an empty indicator of a menu blank, so Nave draws the mark. The unchecked items
-  // have an indicator too when it is kept mounted.
+  // Nave draws the mark in an empty indicator. Base UI leaves a menu's blank; the wrapper of the
+  // other lists' keeps Base UI's own character out. Items that are not selected or checked have an
+  // indicator too when it is kept mounted.
+  baseUiSelectedItemIndicator: {
+    declarations: {},
+    pseudos: { '&[data-selected]:empty::before': { content: '""', ...tick } },
+  },
   baseUiCheckboxItemIndicator: {
     declarations: {},
     pseudos: { '&[data-checked]:empty::before': { content: '""', ...tick } },
