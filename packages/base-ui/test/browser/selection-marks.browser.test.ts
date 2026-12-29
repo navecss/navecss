@@ -597,6 +597,47 @@ describe('the marks of selected items in a browser', () => {
     },
   )
 
+  it.each([
+    { keepMounted: false, name: 'Menu', parts: Menu },
+    { keepMounted: true, name: 'Menu', parts: Menu },
+    { keepMounted: false, name: 'Context Menu', parts: ContextMenu },
+    { keepMounted: true, name: 'Context Menu', parts: ContextMenu },
+  ])(
+    'takes the tick it draws away at once on uncheck: $name, kept $keepMounted',
+    async ({ keepMounted, name, parts }) => {
+      const removeOwn = useSheets(
+        `@layer components.consumer { .mark { transition: opacity 10s } .mark[data-ending-style] { opacity: 0 } }`,
+      )
+      try {
+        await open(
+          name,
+          menu(
+            parts,
+            h(
+              parts.CheckboxItem,
+              { 'data-testid': 'on', defaultChecked: true, key: 'on' },
+              h(parts.CheckboxItemIndicator, {
+                className: 'mark',
+                'data-testid': 'mark-on',
+                keepMounted,
+              }),
+              'On',
+            ),
+          ),
+        )
+        expect(drawnIn('on')).toBe('""')
+        await userEvent.click(byTestId('on')!)
+        await settled(() =>
+          markOf('on').dataset.endingStyle === undefined ? undefined : markOf('on'),
+        )
+
+        expect(drawnIn('on')).toBe('none')
+      } finally {
+        removeOwn()
+      }
+    },
+  )
+
   it('keeps no room in an Autocomplete, whose items have no indicator', async () => {
     await open('Autocomplete', () =>
       h(

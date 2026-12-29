@@ -10,6 +10,7 @@ import { userEvent } from 'vitest/browser'
 import { Checkbox } from '../../dist/checkbox/index.js'
 import { RadioGroup } from '../../dist/radio-group/index.js'
 import { Radio } from '../../dist/radio/index.js'
+import readme from '../../README.md?raw'
 import {
   byTestId,
   el as h,
@@ -73,7 +74,55 @@ const FADES = CONTROLS.flatMap((control) =>
   ['data-ending-style', 'data-unchecked'].map((on) => ({ ...control, on })),
 )
 
-describe('the kept mark of a Checkbox and a Radio in a browser', () => {
+/**
+The CSS the README gives for drawing something else in an unchecked control, as printed there.
+ */
+const readmeDrawing = (): string => {
+  const css = /### Checkbox and Radio with `keepMounted`\n[\s\S]*?```css\n([\s\S]*?)```/u.exec(
+    readme,
+  )?.[1]
+  if (css === undefined) throw new Error('the README has no CSS for a drawing in a kept indicator')
+  return css
+}
+
+const drawing = h('svg', {
+  className: 'drawing',
+  'data-testid': 'drawing',
+  height: 16,
+  viewBox: '0 0 16 16',
+  width: 16,
+})
+
+const drawingIn = (id: string): SVGElement => markOf(id).querySelector('svg')!
+
+const isDisplayed = (id: string): boolean => getComputedStyle(drawingIn(id)).display !== 'none'
+
+const centreOf = (element: Element): { x: number; y: number } => {
+  const { height, left, top, width } = element.getBoundingClientRect()
+  return { x: left + width / 2, y: top + height / 2 }
+}
+
+/**
+What a mark shows at the moment Base UI takes `data-ending-style` off it, read before another
+frame is drawn.
+ */
+const atEndOfLeaving = (
+  mark: HTMLElement,
+): Promise<{ readonly isSeen: boolean; readonly opacity: number }> =>
+  new Promise((resolve) => {
+    const observer = new MutationObserver((records) => {
+      const wasLeaving = records.some((record) => record.oldValue !== null)
+      if (!wasLeaving || mark.dataset.endingStyle !== undefined) return
+      observer.disconnect()
+      resolve({
+        isSeen: mark.checkVisibility({ visibilityProperty: true }),
+        opacity: Number(getComputedStyle(mark).opacity),
+      })
+    })
+    observer.observe(mark, { attributeFilter: ['data-ending-style'], attributeOldValue: true })
+  })
+
+describe('AC-base-ui-bridge-59: the kept mark of a Checkbox and a Radio in a browser', () => {
   let undoSheets: (() => void)[] = []
   let page: Page | undefined
 
@@ -151,16 +200,68 @@ describe('the kept mark of a Checkbox and a Radio in a browser', () => {
   })
 
   it.each(CONTROLS)(
-    'leaves room for a drawing of the app while unchecked, without the border: $name',
+    'has room for a drawing of the app while unchecked, centred on the control: $name',
     async ({ scene }) => {
-      await open(
-        scene({ className: 'mark' }),
-        '@layer components.consumer { .mark[data-unchecked] { visibility: visible; border: 0 } }',
-      )
+      await open(scene({ children: drawing, className: 'mark' }), readmeDrawing())
+      const svg = drawingIn('off')
+      const box = svg.getBoundingClientRect()
+      const [centre, control] = [centreOf(svg), centreOf(byTestId('off')!)]
 
-      expect(isSeen('off')).toBe(true)
+      expect(svg.checkVisibility({ visibilityProperty: true })).toBe(true)
+      expect([box.width, box.height]).toEqual([16, 16])
+      expect(centre.x).toBeCloseTo(control.x, 0)
+      expect(centre.y).toBeCloseTo(control.y, 0)
       expect(borderOf('off')).toBe('0px')
+      expect(isDisplayed('on')).toBe(false)
       expect(borderOf('on')).not.toBe('0px')
+    },
+  )
+
+  it('keeps the dash, and no drawing of the app, while indeterminate', async () => {
+    const indicator = { children: drawing, className: 'mark' }
+    await open(
+      h(
+        'div',
+        {},
+        checkbox('on', { checked: true, indeterminate: true }, indicator),
+        checkbox('off', { indeterminate: true }, indicator),
+      ),
+      readmeDrawing(),
+    )
+
+    for (const id of ['on', 'off']) {
+      expect(isDisplayed(id), id).toBe(false)
+      expect(isSeen(id), id).toBe(true)
+      expect(borderOf(id), id).not.toBe('0px')
+    }
+  })
+
+  it.each(FADES)(
+    'keeps its border while it leaves, with room for a drawing and a fade on $on: $name',
+    async ({ on, pressed, scene }) => {
+      await open(
+        scene({ children: drawing, className: 'mark' }),
+        `${readmeDrawing()} ${fadeOut(on, '10s')}`,
+      )
+      await userEvent.click(byTestId(pressed)!)
+      await expect.poll(() => markOf('on').dataset.endingStyle).toBe('')
+
+      expect(isDisplayed('on')).toBe(false)
+      expect(borderOf('on')).not.toBe('0px')
+    },
+  )
+
+  it.each(CONTROLS)(
+    'does not come back after an opacity fade written on data-ending-style: $name',
+    async ({ pressed, scene }) => {
+      await open(scene({ className: 'mark' }), fadeOut('data-ending-style', '0.1s'))
+      const ended = atEndOfLeaving(markOf('on'))
+      await userEvent.click(byTestId(pressed)!)
+      const { isSeen: isSeenAtEnd, opacity } = await ended
+
+      // The fade ran to its end, and the opacity that returns after it has nothing to show.
+      expect(opacity).toBeLessThan(0.5)
+      expect(isSeenAtEnd).toBe(false)
     },
   )
 })

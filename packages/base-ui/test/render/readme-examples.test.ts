@@ -74,23 +74,42 @@ const CONTROL_ROLES = [
   'button',
   'checkbox',
   'combobox',
+  'link',
   'listbox',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'option',
   'radio',
+  'searchbox',
+  'slider',
   'spinbutton',
   'switch',
+  'tab',
   'textbox',
 ]
 
 /**
-The controls of the page that have no accessible name, each by its role.
+The password inputs of the page that have no label and no ARIA name. A password input has no ARIA
+role, so it is looked up by its type.
  */
-const unnamedControls = (): string[] =>
-  CONTROL_ROLES.flatMap((role) => {
+const unnamedPasswords = (): string[] =>
+  [...document.body.querySelectorAll<HTMLInputElement>('input[type="password"]')]
+    .filter((input) => !input.labels?.length && !input.matches('[aria-label], [aria-labelledby]'))
+    .map(() => 'password')
+
+/**
+The controls of the page that have no accessible name: each password input, then the others by role.
+ */
+const unnamedControls = (): string[] => [
+  ...unnamedPasswords(),
+  ...CONTROL_ROLES.flatMap((role) => {
     const named = new Set(queryAllByRole(document.body, role, { name: /\S/ }))
     return queryAllByRole(document.body, role)
       .filter((control) => !named.has(control))
       .map(() => role)
-  })
+  }),
+]
 
 /**
 A Menubar with one menu whose trigger takes the props written.
@@ -144,10 +163,19 @@ describe('AC-base-ui-overlay-completion-42: the README examples render, and each
     },
   )
 
-  it('control: a field or a button with no accessible name is reported', async () => {
-    await render(createElement('div', {}, createElement('input'), createElement('button')))
+  it('control: a field, a password input, a menu item or a button with no accessible name is reported', async () => {
+    await render(
+      createElement(
+        'div',
+        {},
+        createElement('input'),
+        createElement('input', { type: 'password' }),
+        createElement('div', { role: 'menuitem' }),
+        createElement('button'),
+      ),
+    )
 
-    expect(unnamedControls()).toEqual(['button', 'textbox'])
+    expect(unnamedControls()).toEqual(['password', 'button', 'menuitem', 'textbox'])
   })
 
   it('control: a part rendered without the wrapper is reported', async () => {

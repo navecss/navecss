@@ -308,7 +308,7 @@ In a Menu or a Context Menu you can leave the indicator empty: Nave draws a tick
 
 That is all, unless something below applies to your app:
 
-- **It keeps indicators mounted.** If you pass `keepMounted` to an item's indicator, Nave hides it while the item is not selected or checked. It does the same with the indicator of a `Checkbox` or a `Radio`. A CSS fade-out on the indicator itself still shows. To draw something there too, or to fade the mark out with JavaScript, set `visibility: visible` on it with a class of your own. Nave then no longer hides the mark, so hide it yourself while the item or the control is not selected or checked, or it looks as if it were: end a fade at `opacity: 0`, and start an unselected or unchecked one there too. The tick of a `Checkbox` and the dot of a `Radio` are the indicator's own border, so to draw something else while it is unchecked, set `border: 0` on `[data-unchecked]` too.
+- **It keeps indicators mounted.** If you pass `keepMounted` to an item's indicator, Nave hides it while the item is not selected or checked. A CSS fade-out on the indicator shows on an icon you put in it, but not on a mark Nave draws in an empty one, which goes at once. If you write the fade on `[data-ending-style]`, transition `opacity` only: with `all`, the icon comes back for a moment after the fade. To draw something there too, or to fade the icon out with JavaScript, set `visibility: visible` on the indicator with a class of your own. Nave then no longer hides the icon, so hide it yourself while the item is not selected or checked, or the item looks as if it were.
 - **It draws in the items or lays them out.** The room is drawn with the item's `::before`, or `::after` on a `Combobox.Item`, so keep your own content off that pseudo-element. Nave lays each item out as a row, from its start edge: a `justify-content`, `flex-direction: column` or `display: block` of your own moves the text or the mark, so take the room out as below. If your items are `display: block`, give the indicator `display: inline-block` too.
 - **It gives items a background.** That background can cover the edge of the focus ring on the item before it. Give the focused item `position: relative` and `z-index: 1` with a class of your own: on `:focus-visible`, or on `[data-highlighted]` for a `Combobox.Item`. In a menu, put that class on the plain items too.
 
@@ -330,6 +330,42 @@ If your items have no indicator, or you place it yourself (in a Combobox grid, s
 ```
 
 In a [copy from the registry](#copy-a-component-into-your-project), make any of these changes in the copy's `.module.css` instead: its rules are in the same layer as yours.
+
+### Checkbox and Radio with `keepMounted`
+
+Skip this section if you do not pass `keepMounted` to a `Checkbox.Indicator` or a `Radio.Indicator`. If you do, the indicator is always in the page, and Nave hides it while the control is unchecked. The dash of an indeterminate Checkbox still shows.
+
+- **Do not fade out the mark of a Checkbox that can be indeterminate.** When it goes from indeterminate to unchecked, its dash turns into a tick, and the tick stays in view until the fade ends.
+- **To fade the mark out with CSS**, set `opacity: 0` on the indicator's `[data-ending-style]` state and transition `opacity` only. With `all`, or with `visibility` in the list, the mark comes back for as long as the fade lasted, then goes.
+- **To fade it out with JavaScript**, set `visibility: visible` on the indicator with a class of your own. Nave then never hides the mark, so end the fade at `opacity: 0`, and start there too while the indicator has `data-unchecked`, or the control looks checked. Go back to `opacity: 1` as soon as the indicator loses that attribute: the control is then checked or indeterminate.
+- **To draw something else while the control is unchecked**, put your drawing in an element inside the indicator, with `aria-hidden="true"` on it. Choose one that cannot pass for a checked control, as a cross can. Give the indicator the class `mark` below, and your element the class `drawing`. Nave's tick and dot are the indicator's own border, in a box sized and turned for them, so the first rule undoes all of that:
+
+```css
+/* choice.module.css */
+@layer components.consumer {
+  .mark[data-unchecked]:not([data-ending-style]) {
+    display: flex;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    border: 0;
+    rotate: none;
+    visibility: visible;
+  }
+
+  .drawing {
+    display: none;
+  }
+
+  .mark[data-unchecked]:not([data-ending-style]) .drawing {
+    display: block;
+  }
+}
+```
+
+The other two rules hide the drawing while Nave's own tick, dot or dash shows.
+
+In a [copy from the registry](#copy-a-component-into-your-project), make any of these changes in the copy's `.module.css` instead: put the rules above after the copied ones, and for a fade with JavaScript change the copied `visibility: hidden` to `visible`.
 
 ### Password Field
 
