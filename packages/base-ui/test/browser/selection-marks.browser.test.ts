@@ -150,7 +150,8 @@ const markedItem = (
         'data-testid': `mark-${id}`,
         keepMounted: id.endsWith('-kept'),
       },
-      content,
+      // An `undefined` child is not the same as none: it takes the place of the wrapper's default.
+      ...(content === undefined ? [] : [content]),
     ),
     id,
   )
