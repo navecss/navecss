@@ -16,6 +16,7 @@ const boxSides = (name: string): string[] => [...BLOCK, ...INLINE].map((side) =>
 The longhands an engine computes for each property of the table.
  */
 const LONGHANDS: Readonly<Record<string, readonly string[]>> = {
+  'block-size': ['height'],
   gap: ['row-gap', 'column-gap'],
   'margin-block': BLOCK.map((side) => `margin-${side}`),
   'margin-block-start': ['margin-top'],
@@ -25,6 +26,7 @@ const LONGHANDS: Readonly<Record<string, readonly string[]>> = {
   'padding-inline-end': ['padding-right'],
   'scroll-padding': boxSides('scroll-padding'),
   'scroll-padding-block-end': ['scroll-padding-bottom'],
+  'scroll-padding-block-start': ['scroll-padding-top'],
   'scroll-padding-inline-end': ['scroll-padding-right'],
 }
 
@@ -34,27 +36,43 @@ const keyOf = (row: RoomRow): string =>
   `${row.name}${isGutter(row) ? row.rule.slice(2, -1).replace('data-', '-') : ''}`
 
 /**
+ * A Select's popup with both of its scroll arrows showing, around the list they lie over.
+ */
+const selectPopup = (key: string): string =>
+  `<div data-room="${key}" role="presentation" ${classed('select-popup')}>${['up', 'down'].map((direction) => `<div data-room="scroll-arrow" ${classed('scroll-arrow')} data-direction="${direction}" data-visible></div>`).join('')}<div role="listbox"></div></div>`
+
+/**
  * One element per class and state in the table. The first child is a focusable one, which is what
- * a panel gives its margin to.
+ * a panel gives its margin to. The scroll arrows are in the popup they belong to.
  */
 export const roomScene = (): string =>
   [...new Map(ROOM_ROWS.map((row) => [keyOf(row), row]))]
-    .map(
-      ([key, row]) =>
-        `<div data-room="${key}" ${classed(row.name)} ${isGutter(row) ? row.rule.slice(2, -1) : ''}><button>x</button></div>`,
+    .filter(([, { name }]) => name !== 'scroll-arrow')
+    .map(([key, row]) =>
+      row.name === 'select-popup'
+        ? selectPopup(key)
+        : `<div data-room="${key}" ${classed(row.name)} ${isGutter(row) ? row.rule.slice(2, -1) : ''}><button>x</button></div>`,
     )
     .join('')
 
 /**
- * The room each longhand of a row leaves, the scrollbar's own strip taken off.
+The element a row's declaration lands on: the class's own, its first child or its list.
+ */
+const targetOf = (holder: Element, { rule }: RoomRow): Element => {
+  if (rule.includes(':first-child')) return holder.firstElementChild!
+  return rule.endsWith('[role="listbox"]') ? holder.querySelector('[role="listbox"]')! : holder
+}
+
+/**
+ * The room each longhand of a row leaves, the strip of the scrollbar or the scroll arrow taken off.
  */
 export const roomsOf = (
   scene: Scene,
   row: RoomRow,
 ): { readonly at: string; readonly room: number }[] => {
   const holder = scene.find(`[data-room="${keyOf(row)}"]`)
-  const element = row.rule.includes(':first-child') ? holder.firstElementChild! : holder
-  const strip = isGutter(row) ? lengthOf('var(--nave-size-control-xs)') : 0
+  const element = targetOf(holder, row)
+  const strip = row.strip === undefined ? 0 : lengthOf(`var(${row.strip})`)
   return LONGHANDS[row.property]!.map((property) => ({
     at: `${row.name} ${row.rule} ${property}`.replaceAll(/\s+/g, ' '),
     room: read(element, property) - strip,

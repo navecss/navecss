@@ -46,6 +46,8 @@ export const roomParts = (room: Room): { readonly floor: number; readonly token:
 
 const besideScrollbar = (room: Room): string => `calc(var(--nave-size-control-xs) + ${ROOM[room]})`
 
+const besideScrollArrow = (room: Room): string => `calc(${ROOM[room]} + var(--nave-size-icon-sm))`
+
 export interface RoomRow {
   /**
   The class, without the package's prefix.
@@ -57,6 +59,10 @@ export interface RoomRow {
   The nested rule's own selector, empty for the class's own declarations.
    */
   readonly rule: string
+  /**
+  The size token the declaration adds to the room, for what lies between the part and its ring.
+   */
+  readonly strip?: string
   readonly value: string
 }
 
@@ -70,8 +76,18 @@ const roomRow = (name: string, rule: string, property: string, room: Room): Room
 
 const gutterRow = (rule: string, property: string): RoomRow => ({
   ...roomRow('scroll-area-viewport', rule, property, 'control-xs at 4px'),
+  strip: '--nave-size-control-xs',
   value: besideScrollbar('control-xs at 4px'),
 })
+
+const scrollArrowRow = (name: string, rule: string, property: string): RoomRow => ({
+  ...roomRow(name, rule, property, 'control-sm at 6px'),
+  strip: '--nave-size-icon-sm',
+  value: besideScrollArrow('control-sm at 6px'),
+})
+
+const listBeside = (direction: 'down' | 'up'): string =>
+  `&:has(> [data-direction="${direction}"][data-visible]) > [role="listbox"]`
 
 /**
  * Every place the stylesheet keeps room for the ring.
@@ -101,4 +117,7 @@ export const ROOM_ROWS: readonly RoomRow[] = [
   roomRow('chips', '', 'gap', 'control-sm at 4px'),
   roomRow('chips', '', 'padding', 'control-sm at 4px'),
   roomRow('choice-group', '', 'gap', 'control-sm at 4px'),
+  scrollArrowRow('scroll-arrow', '[role="presentation"] > &', 'block-size'),
+  scrollArrowRow('select-popup', listBeside('up'), 'scroll-padding-block-start'),
+  scrollArrowRow('select-popup', listBeside('down'), 'scroll-padding-block-end'),
 ]
