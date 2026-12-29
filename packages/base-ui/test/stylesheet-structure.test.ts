@@ -780,18 +780,22 @@ const isInstantAdmitted = ({ owner, isInGuard }: Place): boolean =>
   (isInGuard && MOTION_CLASSES.some((name) => owner === `${PREFIX}${name}`))
 
 /**
-The two classes that draw a mark in an empty indicator of a checked menu item.
+The three classes that draw a mark in an empty indicator, each with the state of the item it is for.
  */
-const DRAWN_MARKS = ['checkbox-item-indicator', 'radio-item-indicator']
-
-const isDrawnMark = (owner: string): boolean =>
-  DRAWN_MARKS.some((name) => owner === `${PREFIX}${name}`)
+const DRAWN_MARKS: ReadonlyMap<string, string> = new Map([
+  [`${PREFIX}checkbox-item-indicator`, 'data-checked'],
+  [`${PREFIX}radio-item-indicator`, 'data-checked'],
+  [`${PREFIX}selected-item-indicator`, 'data-selected'],
+])
 
 /**
-The one key of those two classes, whole: a checked item's indicator that holds nothing.
+The one key of each of those classes, whole: the indicator of an item in that state that holds nothing.
  */
 const isDrawnKey = ({ owner, selector }: Place): boolean =>
-  isDrawnMark(owner) && selector === `.${owner}[data-checked]:empty::before`
+  DRAWN_MARKS.has(owner) && selector === `.${owner}[${DRAWN_MARKS.get(owner) ?? ''}]:empty::before`
+
+const isMarkStateRead = (place: Place, node: Attribute, inside: readonly string[]): boolean =>
+  isUnmarkedRead(place, node, inside) || isDrawnKey(place)
 
 // Read only to say that the state is absent: a kept mark of an item that has no state is hidden.
 const isUnmarkedRead = ({ owner }: Place, _node: Attribute, inside: readonly string[]): boolean =>
@@ -822,10 +826,7 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
         node.operator === '=' &&
         POPUP_VALUES.includes(node.value ?? '')),
   ],
-  [
-    'data-checked',
-    (place, node, inside) => isUnmarkedRead(place, node, inside) || isDrawnKey(place),
-  ],
+  ['data-checked', isMarkStateRead],
   [
     'data-empty',
     ({ owner, selector }) =>
@@ -841,7 +842,7 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
   ['data-instant', (place) => isInstantAdmitted(place)],
   ['data-invalid', ({ owner }) => owner === `${PREFIX}input-group`],
   ['data-limited', ({ owner }) => owner === `${PREFIX}toast-limit`],
-  ['data-selected', isUnmarkedRead],
+  ['data-selected', isMarkStateRead],
   [
     'data-swipe-direction',
     ({ owner }, _node, inside) => owner === `${PREFIX}toast-fade` && inside.includes(':not'),
@@ -1115,6 +1116,22 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     },
   )
 
+  it.each([
+    ['selected-item-indicator', '[data-selected]'],
+    ['selected-item-indicator', '[data-selected]:empty'],
+    ['selected-item-indicator', '[data-selected]::before'],
+    ['selected-item-indicator', '[data-checked]:empty::before'],
+    ['checkbox-item-indicator', '[data-selected]:empty::before'],
+    ['radio-item-indicator', '[data-selected]:empty::before'],
+  ])(
+    'admits each drawn mark for the state of its own items only: reds on %s%s (control)',
+    (name, key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
   it.each(['@media (min-width: 40rem)', '@supports (display: grid)'])(
     'does not admit the mixed menu key inside %s (control)',
     (condition) => {
@@ -1177,9 +1194,12 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(new Set(ownersKeyedOn('aria-haspopup'))).toEqual(new Set(['button', 'combobox-trigger']))
   })
 
-  it('keys on data-checked only in the classes that draw a mark, and as absent on the indicator', () => {
+  it('keys on data-checked and data-selected only in the classes that draw a mark, and as absent on the indicator', () => {
     expect(new Set(ownersKeyedOn('data-checked'))).toEqual(
-      new Set([...DRAWN_MARKS, 'item-indicator']),
+      new Set(['checkbox-item-indicator', 'item-indicator', 'radio-item-indicator']),
+    )
+    expect(new Set(ownersKeyedOn('data-selected'))).toEqual(
+      new Set(['item-indicator', 'selected-item-indicator']),
     )
   })
 
@@ -1342,6 +1362,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['item-indicator', '[data-checked]'],
     ['item-indicator', ':empty'],
     ['item-indicator', '[data-checked]:empty::before'],
+    ['item-indicator', '[data-selected]:empty::before'],
     ['popup-fade', '[data-instant]'],
     ['chip', '[data-invalid]'],
     ['combobox-trigger', '[aria-haspopup="menu"]'],
