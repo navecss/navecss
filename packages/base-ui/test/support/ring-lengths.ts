@@ -141,7 +141,7 @@ const isRowOf = (item: SheetDeclaration, row: RoomRow): boolean =>
 
 /**
  * What a sheet has wrong about the room for the ring: a row of the table whose declaration holds
- * another value, and a declaration outside the table that holds one of the three forms.
+ * another value, and a declaration outside the table that holds one of the four forms.
  */
 export const roomProblems = (css: string): string[] =>
   declarationsOf(css).flatMap((item) => {

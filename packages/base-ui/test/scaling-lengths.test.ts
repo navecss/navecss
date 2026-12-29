@@ -118,11 +118,16 @@ describe('AC-scaling-lengths-04 covers: R4 (the room for the ring)', () => {
     expect(problemsBySheet(roomProblems)).toEqual([])
   })
 
-  it('writes the three forms through one helper, none of them from the width of the ring', () => {
+  it('writes the four forms through one helper, none of them from the width of the ring', () => {
     expect(shared.ringRoom(4, 'spacing-control-xs')).toBe(ROOM['control-xs at 4px'])
     expect(shared.ringRoom(4, 'spacing-control-sm')).toBe(ROOM['control-sm at 4px'])
     expect(shared.ringRoom(6, 'spacing-control-sm')).toBe(ROOM['control-sm at 6px'])
-    expect(Object.values(ROOM).filter((form) => form.includes('border-width'))).toEqual([])
+    expect(shared.ringRoom(4, 'spacing-control-sm', shared.lessAbsorbed)).toBe(
+      ROOM['control-sm less the border at 4px'],
+    )
+    expect(
+      Object.values(ROOM).filter((form) => form.includes('--nave-border-width-focus')),
+    ).toEqual([])
   })
 
   it.each(ROOM_ROWS)(
