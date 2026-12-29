@@ -36,6 +36,10 @@ a directory of your app. The plugin now reads it as Turbopack does, and:
 extended config names when that config is a symbolic link: its link in `node_modules`, and its
 `package.json`. Turbopack looks for the package beside the linked file, not beside the link.
 
+When a config extends a package that is installed twice, Turbopack looks for a `main` or an
+`index.json` in every `node_modules` up the tree before it takes the `tsconfig.json` of the nearest
+one. The plugin took that `tsconfig.json`, and now takes the file Turbopack does.
+
 The plugin also missed a file that both bundlers take. Neither one tries `.cjs`, `.mts` or `.cts`
 for an import written without an extension, but the plugin stopped at such a file, and the build
 passed without the CSS of the file on the page. It now reads that file as well when it is:

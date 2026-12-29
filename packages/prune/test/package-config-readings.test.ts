@@ -408,6 +408,54 @@ describe('a package that a config extends through a symbolic link', () => {
     expect(manifests).toContain(`${UI}/shared/${CFG}/package.json`)
   })
 
+  it.each([
+    ['only a tsconfig.json', 'tsconfig.json', undefined, {}],
+    ['only a tsconfig.json', NAMED, NAMED, {}],
+    ['a main that is not there', 'tsconfig.json', undefined, { main: './gone.json' }],
+  ])(
+    'is the one further up with a main, for Turbopack, when the nearest has %s, from %s',
+    (_what, name, tsconfigPath, nearest) => {
+      const project = appWith(
+        {
+          [name]: extending('./base.json'),
+          'shared/next.json': extending('cfg'),
+          [`shared/${CFG}/package.json`]: JSON.stringify({ name: 'cfg', ...nearest }),
+          [`shared/${CFG}/tsconfig.json`]: TO_NOTHING,
+          [`${CFG}/package.json`]: JSON.stringify({ name: 'cfg', main: './m.json' }),
+          [`${CFG}/m.json`]: pathsTo({ kit: ['../../kit.js'] }),
+          [`${CFG}/tsconfig.json`]: TO_NOTHING,
+        },
+        { 'base.json': 'shared/next.json' },
+      )
+      expect(kitFrom(project, `${UI}/index.js`, tsconfigPath)).toContain(KIT.app)
+    },
+  )
+
+  it('gives Turbopack its index.json before its tsconfig.json', () => {
+    const project = appWith({
+      'tsconfig.json': extending('cfg'),
+      [`${CFG}/package.json`]: manifest,
+      [`${CFG}/index.json`]: pathsTo({ kit: ['../../kit.js'] }),
+      [`${CFG}/tsconfig.json`]: TO_NOTHING,
+    })
+    expect(kitFrom(project, `${UI}/index.js`)).toEqual(sorted(KIT.app, KIT.installed))
+  })
+
+  it('is watched in each place up to the one a bundler takes', () => {
+    const project = appWith({
+      'tsconfig.json': extending('./deep/base.json'),
+      'deep/base.json': extending('cfg'),
+      [`deep/${CFG}/package.json`]: manifest,
+      [`${CFG}/package.json`]: JSON.stringify({ name: 'cfg', main: './m.json' }),
+      [`${CFG}/m.json`]: TO_NOTHING,
+    })
+    const { links, manifests } = packagesNoted(project)
+    expect(links).toEqual(expect.arrayContaining([`deep/${CFG}`, CFG]))
+    expect(manifests).toEqual(
+      expect.arrayContaining([`deep/${CFG}/package.json`, `${CFG}/package.json`]),
+    )
+  })
+
   it('stops the check of a build made before the one beside the file was upgraded', async () => {
     const project = appUsingPackage(
       {

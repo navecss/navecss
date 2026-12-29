@@ -64,7 +64,7 @@ function referencesOf(file: string, config: unknown): string[] {
  * One `extends` value of a config, the directory it is looked for from, and the file it names, or
  * `undefined` when it names none.
  */
-interface ExtendedConfig {
+export interface ExtendedConfig {
   readonly value: string
   readonly directory: string
   readonly file: string | undefined

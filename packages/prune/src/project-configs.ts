@@ -90,9 +90,7 @@ function noteConfigs(inputs: ResolutionInputs, configs: readonly ConfigFile[]): 
   for (const { file, extended } of configs) {
     inputs.files.add(file)
     const named = READINGS.flatMap((reading) => extended[reading])
-    for (const { value, directory } of named) {
-      if (!isPathSpecifier(value)) noteExtendedPackage(inputs, directory, value)
-    }
+    for (const one of named) if (!isPathSpecifier(one.value)) noteExtendedPackage(inputs, one)
   }
 }
 
