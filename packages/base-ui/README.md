@@ -328,9 +328,11 @@ Leave these parts empty and Nave draws their symbol, in the text's colour:
 - an arrow in `Select.Icon`, `Combobox.Icon`, `Autocomplete.Icon`, `NavigationMenu.Icon`, `Select.ScrollUpArrow` and `Select.ScrollDownArrow`
 - a cross in `Combobox.Clear`, `Autocomplete.Clear` and `Combobox.ChipRemove`
 
-What you put in the part replaces Nave's symbol. Draw an icon of your own in `currentColor`, so that it follows the text too. To show nothing, set `display: none` on the part's `::before` and `::after`.
+What you put in the part replaces Nave's symbol. Draw an icon of your own in `currentColor`, so that it follows the text too.
 
-Give the three buttons with a cross an `aria-label` in your users' language. Without one, an empty clear button is named "x", as it is without Nave, and an empty `Combobox.ChipRemove` has no name.
+Give the clear buttons and every `Combobox.ChipRemove` an `aria-label` in your users' language, and say in it which item a `Combobox.ChipRemove` removes. Without one, a clear button you leave empty is named "x", as it is without Nave. A `Combobox.ChipRemove` you leave empty has no name, and neither does any of these buttons when all you put in it is an icon.
+
+To hide a symbol, set `display: none` on the part's `::before` and `::after`. In a [copy from the registry](#copy-a-component-into-your-project), change the copy's `.module.css` instead. A button whose symbol you hide still works, so show an icon of your own there. Hiding the cross of a clear button also removes the name "x", so that button needs an `aria-label`.
 
 The two scroll arrows of a Select show while its `Select.List` is what scrolls, and never when the Select is opened by touch. The list scrolls when the popup opens over its trigger and the list is longer than the popup. In a popup that opens beside its trigger, set `overflow-y: auto` and `max-height: min(12rem, calc(var(--available-height) - 1rem))` on the `Select.List`, with your own height in place of `12rem`. Keep the `min()`: in a short window the popup would scroll too, and the item the keyboard moves to could go partly under an arrow. Put the arrows before and after the list, all three directly inside the `Select.Popup`, and Nave places them: each lies against its edge of the popup, as wide as the popup and 1.5rem high, with the popup's background. Anywhere else, or without a `Select.List`, Nave gives them no place. Put nothing else in that popup, such as a header or a search field: it would go under an arrow. If you want no arrows, leave both parts out, because Base UI hides the list's scrollbar when they are there.
 

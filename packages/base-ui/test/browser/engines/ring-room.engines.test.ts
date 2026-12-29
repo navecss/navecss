@@ -4,7 +4,7 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { ROOM_ROWS, roomParts } from '../../support/ring-forms.ts'
+import { PREFIX, ROOM_ROWS, roomParts } from '../../support/ring-forms.ts'
 import {
   bandOf,
   ORIENTATIONS,
@@ -252,7 +252,7 @@ const classesThatClip = (sheet: string): string[] =>
   classesWhere(
     sheet,
     ({ selector, style }) =>
-      !/::(?:before|after)$/.test(selector) &&
+      !/^[^,]*::(?:before|after)$/.test(selector) &&
       ['overflow-x', 'overflow-y'].some((property) =>
         /auto|clip|hidden|scroll/.test(style.getPropertyValue(property)),
       ),
@@ -274,6 +274,12 @@ describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () =
 
     expect(classesThatClip(stylesheet)).not.toContain('field-cross-mark')
     expect(classesThatClip(whole)).toContain('field-cross-mark')
+  })
+
+  it('control: counts a clip that reaches the class itself beside its ::before', () => {
+    const listed = `.${PREFIX}x { &, &::before { overflow: hidden } }`
+
+    expect(classesThatClip(listed)).toContain('x')
   })
 
   describe.each(TOKEN_SHEETS)('on %s', (_, tokenSheet) => {

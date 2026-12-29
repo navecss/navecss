@@ -190,9 +190,12 @@ export const SELECTION_PAIRS: Table = {
 }
 
 /**
-The pair the empty parts' rows assert (`test/render/empty-marks.test.ts`): the arrow that points up.
+ * The pairs the empty parts' rows assert (`test/render/empty-marks.test.ts`): the arrow that points
+ * up, and what places the mark of a field by where its part is.
  */
 export const EMPTY_PART_PAIRS: Table = {
+  fieldArrow: pairs('field-arrow-mark', 'aria-haspopup', 'role'),
+  fieldCross: pairs('field-cross-mark', 'role'),
   scrollUp: pairs('scroll-arrow', 'data-direction'),
 }
 

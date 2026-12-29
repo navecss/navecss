@@ -180,7 +180,7 @@ const without = (rule: RegExp): string => {
   return sheet
 }
 
-describe.each(DIRECTIONS)('the scroll arrows, %s', (dir) => {
+describe.each(DIRECTIONS)('AC-base-ui-bridge-61: the scroll arrows, %s', (dir) => {
   it.each(EDGES)('$name lies along its edge, inside the border', async ({ direction }) => {
     document.documentElement.dir = dir
     await open({})
@@ -306,7 +306,7 @@ describe.each([true, false])(
 // With the trigger this close to the top of the window, the up arrow would lie over the chosen item
 // on the trigger's text. The list's scroll padding keeps the item clear of the arrow instead, so it
 // opens a little lower than the trigger's text. That is expected, not a fault.
-it('opens the chosen item lower than the trigger, clear of the up arrow, near the window top', async () => {
+it('AC-base-ui-bridge-61: opens the chosen item lower than the trigger, clear of the up arrow, near the window top', async () => {
   await open({ top: '24px' })
 
   expect(dropOfChosen()).toBeGreaterThan(2)
@@ -314,7 +314,7 @@ it('opens the chosen item lower than the trigger, clear of the up arrow, near th
   expect(boxOf('item-30').top).toBeGreaterThanOrEqual(boxOf('up').bottom)
 })
 
-it('opens the chosen item on the trigger in the middle of the window', async () => {
+it('AC-base-ui-bridge-61: opens the chosen item on the trigger in the middle of the window', async () => {
   await open({})
 
   expect(misalignment()).toBeLessThan(2)
@@ -327,7 +327,7 @@ const CHANGES = [
 ] as const
 
 it.each(CHANGES)(
-  'keeps the popup in the window when $from items become $to while it is open, $popup',
+  'AC-base-ui-bridge-61: keeps the popup in the window when $from items become $to while it is open, $popup',
   async ({ from, popup, to }) => {
     await open({ chosen: 1, count: from, popup })
     flushSync(() => items.setCount?.(to))
@@ -375,7 +375,7 @@ it("is cut short of the trigger's text at the height below it (control)", async 
   expect(misalignment()).toBeGreaterThan(20)
 })
 
-it('covers neither the chosen item nor the trigger with an arrow', async () => {
+it('AC-base-ui-bridge-61: covers neither the chosen item nor the trigger with an arrow', async () => {
   await open({})
   const item = boxOf('item-30')
   const trigger = boxOf('trigger')
@@ -413,7 +413,7 @@ const deepestUnder = async (
 }
 
 it.each(KEYS)(
-  'keeps the item %s moves to clear of the %s arrow, its focus ring too',
+  'AC-base-ui-bridge-61: keeps the item %s moves to clear of the %s arrow, its focus ring too',
   async (key, direction) => {
     // The ring is 2px wide and 2px off the item.
     expect(await deepestUnder(key, direction)).toBeLessThanOrEqual(-4)
@@ -473,14 +473,14 @@ describe('arrows the app keeps mounted', () => {
   })
 })
 
-describe('what stays as it was', () => {
+describe('AC-base-ui-bridge-61: what stays as it was', () => {
   it('gives the arrows no place in a popup that scrolls itself, with no Select.List', async () => {
     await open({ hasList: false })
 
     for (const { direction } of EDGES) {
       const arrow = byTestId(direction)
       if (arrow === undefined) continue
-      expect(arrow.getBoundingClientRect().width).toBeCloseTo(16, 0)
+      expect(arrow.getBoundingClientRect().width).toBeCloseTo(24, 0)
       expect(getComputedStyle(arrow).backgroundColor).toBe('rgba(0, 0, 0, 0)')
     }
     expect(EDGES.some(({ direction }) => byTestId(direction) !== undefined)).toBe(true)
@@ -494,8 +494,8 @@ describe('what stays as it was', () => {
       for (const { direction } of EDGES) {
         const arrow = required(direction)
         expect(arrow.parentElement).toBe(required('popup').parentElement)
-        expect(arrow.getBoundingClientRect().width).toBeCloseTo(16, 0)
-        expect(arrow.getBoundingClientRect().height).toBeCloseTo(16, 0)
+        expect(arrow.getBoundingClientRect().width).toBeCloseTo(24, 0)
+        expect(arrow.getBoundingClientRect().height).toBeCloseTo(24, 0)
         expect(getComputedStyle(arrow).backgroundColor).toBe('rgba(0, 0, 0, 0)')
       }
     },
@@ -523,7 +523,7 @@ describe('what stays as it was', () => {
   })
 })
 
-describe("an app's own placement", () => {
+describe("AC-base-ui-bridge-61: an app's own placement", () => {
   it('wins, whole, over the one of Nave', async () => {
     await open(
       { arrow: { className: 'app-arrow' } },

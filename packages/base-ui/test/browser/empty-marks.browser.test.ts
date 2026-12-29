@@ -164,7 +164,7 @@ const ALL = [
   ...CROSSES.map((entry) => ({ ...entry, isCross: true })),
 ]
 
-describe.each(ALL)('an empty $name', ({ isCross, name, scene }) => {
+describe.each(ALL)('AC-base-ui-bridge-60: an empty $name', ({ isCross, name, scene }) => {
   it.each(SCHEMES)("is drawn in the text's colour in a %s page", async (scheme) => {
     undo.push(useScheme(scheme))
     await open(scene())
@@ -248,7 +248,7 @@ const gaps = async (scene: ReactNode, sheet = stylesheet): Promise<number[]> => 
   return [textStart(box), markEnd(box)]
 }
 
-describe.each(ALL)('the space after the mark of $name', ({ scene }) => {
+describe.each(ALL)('AC-base-ui-bridge-60: the space after the mark of $name', ({ scene }) => {
   // A letter does not fill its own box, so its ink starts up to a pixel after the text does.
   it.each(DIRECTIONS)('is the space before the text: %s', async (direction) => {
     document.documentElement.dir = direction
@@ -259,7 +259,7 @@ describe.each(ALL)('the space after the mark of $name', ({ scene }) => {
   })
 })
 
-it('is not, without the margins that move the arrow of a field (control)', async () => {
+it('AC-base-ui-bridge-60: is not, without the margins that move the arrow of a field (control)', async () => {
   const sheet = stylesheet.replace(/margin-inline: calc\([^;]*0\.5625rem\) 0\.125rem;/, '')
 
   expect(sheet).not.toBe(stylesheet)
@@ -269,7 +269,7 @@ it('is not, without the margins that move the arrow of a field (control)', async
   expect(Math.abs(after - before)).toBeGreaterThan(1.1)
 })
 
-describe('the arrow of the Navigation Menu', () => {
+describe('AC-base-ui-bridge-60: the arrow of the Navigation Menu', () => {
   it('is drawn on an icon that turns while its item is open', async () => {
     await open(menu())
 
@@ -319,7 +319,7 @@ const buttonNames = async (): Promise<string[]> => {
 describe.each([
   { name: 'Combobox.Clear', parts: Combobox },
   { name: 'Autocomplete.Clear', parts: Autocomplete },
-])('the name of an empty $name', ({ parts }) => {
+])('AC-base-ui-bridge-60: the name of an empty $name', ({ parts }) => {
   it('is the x it has without Nave', async () => {
     await open(clearOf(parts)())
 
@@ -349,7 +349,7 @@ describe.each([
   })
 })
 
-it('keeps the button that removes a chip at 24px or more', async () => {
+it('AC-base-ui-bridge-60: keeps the button that removes a chip at 24px or more', async () => {
   await open(chip())
   const { height, width } = markIn().getBoundingClientRect()
 

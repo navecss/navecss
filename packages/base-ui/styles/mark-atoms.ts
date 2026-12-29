@@ -26,6 +26,13 @@ with room for its focus ring.
  */
 const scrollArrowSize = `calc(${ringRoom(6, 'spacing-control-sm')} + ${scrollArrowOverlap})`
 
+/**
+ * The part of a field that comes before its input, which may sit inside another part of the field,
+ * as in the Combobox's Chips. It is the `combobox` role and not an `input` element: a trigger that
+ * opens a popup is followed by a hidden input of Base UI's.
+ */
+const BEFORE_INPUT = ':has(~ [role="combobox"], ~ * [role="combobox"])'
+
 const crossLine: Declarations = {
   'box-sizing': 'border-box',
   display: 'block',
@@ -68,6 +75,17 @@ export const markAtoms: Record<string, AtomDefinition> = {
         // The arrow's box and its end margin are 0.5625rem together.
         'margin-inline': `${fieldInset('0.5625rem')} 0.125rem`,
       },
+      // Base UI also lets the Icon sit in the InputGroup itself, where no button centres it.
+      '[role="group"] > &:empty::before': {
+        'margin-inline': `0.125rem calc(${lessAbsorbed('spacing-control-md')} + 0.125rem)`,
+        'align-self': 'center',
+      },
+      // A trigger that holds the value is not a square button, so its arrow needs no shift.
+      '[aria-haspopup="dialog"] > &:empty::before': { 'margin-inline': '0.125rem' },
+      // A trigger before the input takes the same inset from the other edge.
+      [`[role="group"] > ${BEFORE_INPUT} > &:empty::before`]: {
+        'margin-inline': `0.125rem ${fieldInset('0.5625rem')}`,
+      },
     },
   },
   baseUiCrossMark: {
@@ -84,7 +102,16 @@ export const markAtoms: Record<string, AtomDefinition> = {
   // name of a button in a flex container, as it is in an InputGroup.
   baseUiFieldCrossMark: {
     declarations: {},
-    pseudos: cross({ content: '"x"', overflow: 'hidden' }, fieldInset('0.6875rem')),
+    pseudos: {
+      ...cross({ content: '"x"', overflow: 'hidden' }, fieldInset('0.6875rem')),
+      // A clear button before the input takes the same inset from the other edge.
+      [`[role="group"] > &${BEFORE_INPUT}:empty::before`]: {
+        'margin-inline': '-0.0625rem -0.75rem',
+      },
+      [`[role="group"] > &${BEFORE_INPUT}:empty::after`]: {
+        'margin-inline-end': `calc(${fieldInset('0.6875rem')} - 0.0625rem)`,
+      },
+    },
   },
   // Base UI takes it out of the flow and gives it no place. Beside a `Select.List`, which scrolls
   // inside the popup, it goes over an edge of the popup. Without one the popup itself scrolls, the
@@ -94,12 +121,14 @@ export const markAtoms: Record<string, AtomDefinition> = {
   baseUiScrollArrow: {
     declarations: {},
     pseudos: {
+      // At least 24px each way, the smallest target a pointer is given here. The sizes are minimums, so an
+      // arrow the app stretches across the list stays as wide.
       '&:empty': {
         display: 'flex',
         'align-items': 'center',
         'justify-content': 'center',
-        'inline-size': V('size-icon-sm'),
-        'block-size': V('size-icon-sm'),
+        'min-inline-size': V('size-control-xs'),
+        'min-block-size': V('size-control-xs'),
       },
       '&:empty::before': { content: '""', ...arrow },
       '&[data-direction="up"]:empty::before': { translate: '0 0.125rem', rotate: '225deg' },

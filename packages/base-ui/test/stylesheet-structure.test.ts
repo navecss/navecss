@@ -808,6 +808,46 @@ const EMPTY_PART_KEYS: ReadonlyMap<string, readonly string[]> = new Map([
 const isEmptyPartKey = ({ owner, selector }: Place): boolean =>
   EMPTY_PART_KEYS.get(owner)?.some((key) => selector === `.${owner}${key}`) ?? false
 
+/**
+The part of a field that comes before its input, which may sit inside another part of the field.
+ */
+const BEFORE_INPUT = ':has(~ [role="combobox"], ~ * [role="combobox"])'
+
+const FIELD_ARROW = `.${PREFIX}field-arrow-mark`
+const FIELD_CROSS = `.${PREFIX}field-cross-mark`
+
+/**
+ * The keys that place the mark of a field by where its part is, each whole and resolved. A Base UI
+ * part of a field takes no attribute that tells these places apart, so the field's `group` role, the
+ * trigger's `aria-haspopup` and the input's `combobox` role do. None of their parts is in the
+ * vocabulary.
+ */
+const LAYOUT_KEYS: ReadonlyMap<string, readonly string[]> = new Map([
+  [
+    `${PREFIX}field-arrow-mark`,
+    [
+      `[role="group"] > ${FIELD_ARROW}:empty::before`,
+      `[aria-haspopup="dialog"] > ${FIELD_ARROW}:empty::before`,
+      `[role="group"] > ${BEFORE_INPUT} > ${FIELD_ARROW}:empty::before`,
+    ],
+  ],
+  [
+    `${PREFIX}field-cross-mark`,
+    [
+      `[role="group"] > ${FIELD_CROSS}${BEFORE_INPUT}:empty::before`,
+      `[role="group"] > ${FIELD_CROSS}${BEFORE_INPUT}:empty::after`,
+    ],
+  ],
+])
+
+/**
+A layout key is admitted whole, in its own class's rule, directly in the components layer.
+ */
+const isLayoutKey = ({ atRules, owner }: FlatRule, selector: string): boolean =>
+  (LAYOUT_KEYS.get(owner)?.includes(selector) ?? false) &&
+  atRules.length === 1 &&
+  atRules[0] === '@layer components.nave'
+
 const isMarkStateRead = (place: Place, node: Attribute, inside: readonly string[]): boolean =>
   isUnmarkedRead(place, node, inside) || isDrawnKey(place)
 
@@ -1088,7 +1128,7 @@ const SCROLL_ARROW_KEYS: ReadonlySet<string> = new Set([
 const vocabularyViolations = (css: string): string[] =>
   flattenRules(css).flatMap((item) =>
     item.selectors.flatMap((selector) => {
-      if (isCornerKey(item, selector)) return []
+      if (isCornerKey(item, selector) || isLayoutKey(item, selector)) return []
       // Admitted on its own only: a condition around it would change when the rows keep their room.
       const isConditional = item.atRules.some((rule) => /^@(?:media|supports) /.test(rule))
       const isWholeKey = selector === MIXED_MENU_KEY || SCROLL_ARROW_KEYS.has(selector)
@@ -1122,6 +1162,9 @@ const ownersKeyedOn = (name: string): string[] =>
       ),
     )
     .map((item) => item.owner.replace(PREFIX, ''))
+
+const plantedInLayer = (body: string): string =>
+  `${readStylesheet()}\n@layer components.nave { ${body} }`
 
 const PLANTED_KEYS = ['[role="menuitem"]', '[dir="rtl"]', '.other']
 
@@ -1201,13 +1244,43 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['scroll-arrow', ':empty::after'],
     ['select-icon', ':empty::before'],
   ])(
-    'admits the keys of an arrow and a cross whole and on their own classes only: reds on %s%s (control)',
+    'AC-base-ui-bridge-60: admits the keys of an arrow and a cross whole and on their own classes only: reds on %s%s (control)',
     (name, key) => {
       const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
 
       expect(vocabularyViolations(css)).not.toEqual([])
     },
   )
+
+  it.each([
+    ['field-cross-mark', `[role="group"] > ${FIELD_ARROW}:empty::before`],
+    ['arrow-mark', `[role="group"] > .${PREFIX}arrow-mark:empty::before`],
+    ['field-arrow-mark', `[role="group"] ${FIELD_ARROW}:empty::before`],
+    ['field-arrow-mark', `[role="toolbar"] > ${FIELD_ARROW}:empty::before`],
+    ['field-arrow-mark', `[aria-haspopup="listbox"] > ${FIELD_ARROW}:empty::before`],
+    [
+      'field-arrow-mark',
+      `[role="group"] > :has(~ [role="combobox"]) > ${FIELD_ARROW}:empty::before`,
+    ],
+    ['field-arrow-mark', `${BEFORE_INPUT} > ${FIELD_ARROW}:empty::before`],
+    ['field-cross-mark', `[role="group"] > ${FIELD_CROSS}:has(~ input):empty::before`],
+    ['field-cross-mark', `[role="group"] > ${FIELD_CROSS}${BEFORE_INPUT}`],
+  ])(
+    'AC-base-ui-bridge-60: admits the layout keys of a field mark whole and on their own classes only: reds in %s on %s (control)',
+    (name, selector) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name} { ${selector.replace(`.${PREFIX}${name}`, '&')} { color: red } } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
+  it('AC-base-ui-bridge-60: admits a layout key planted a second time, and reds on it inside @media (the positive control)', () => {
+    const rule = `.${PREFIX}field-arrow-mark { [role="group"] > &:empty::before { color: red } }`
+    expect(vocabularyViolations(plantedInLayer(rule))).toEqual([])
+    expect(vocabularyViolations(plantedInLayer(`@media (min-width: 1px) { ${rule} }`))).not.toEqual(
+      [],
+    )
+  })
 
   it.each(['@media (min-width: 40rem)', '@supports (display: grid)'])(
     'does not admit the mixed menu key inside %s (control)',
@@ -1268,7 +1341,9 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     )
     expect(new Set(ownersKeyedOn('data-empty'))).toEqual(new Set(['list-empty']))
     expect(new Set(ownersKeyedOn('data-invalid'))).toEqual(new Set(['input-group']))
-    expect(new Set(ownersKeyedOn('aria-haspopup'))).toEqual(new Set(['button', 'combobox-trigger']))
+    expect(new Set(ownersKeyedOn('aria-haspopup'))).toEqual(
+      new Set(['button', 'combobox-trigger', 'field-arrow-mark']),
+    )
   })
 
   it('keys on data-checked and data-selected only in the classes that draw a mark, and as absent on the indicator', () => {
@@ -1343,7 +1418,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ])
   })
 
-  it('reads tabindex, a sibling combinator and the button type only in the field input corner key, once and outside any nested at-rule', () => {
+  it('reads tabindex and the button type only in the field input corner key, and a sibling combinator only there and in the layout keys of a field mark', () => {
     const readers = flattenRules(readStylesheet()).filter((item) =>
       item.selectors.some((selector) =>
         selectorNodes(selector).some(
@@ -1355,8 +1430,19 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
       ),
     )
 
-    expect(readers.map((item) => item.selectors)).toEqual([[RESOLVED_CORNER_KEY]])
-    expect(readers.filter((item) => !isCornerKey(item, RESOLVED_CORNER_KEY))).toEqual([])
+    const layoutReaders = readers.filter((item) =>
+      item.selectors.every((selector) => isLayoutKey(item, selector)),
+    )
+    const others = readers.filter((item) => !layoutReaders.includes(item))
+
+    expect(others.map((item) => item.selectors)).toEqual([[RESOLVED_CORNER_KEY]])
+    expect(layoutReaders.flatMap((item) => item.selectors)).toEqual(
+      LAYOUT_KEYS.values()
+        .toArray()
+        .flat()
+        .filter((selector) => selector.includes('~')),
+    )
+    expect(others.filter((item) => !isCornerKey(item, RESOLVED_CORNER_KEY))).toEqual([])
   })
 
   it.each([

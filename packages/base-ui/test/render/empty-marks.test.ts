@@ -12,7 +12,7 @@ import type { Source, Ui } from '../support/scenes.ts'
 import { loadWrappers } from '../support/feedback-minors.ts'
 import { cleanup, render } from '../support/react.ts'
 import { preparedOnce, removeScratchDirectories } from '../support/registry/render-prepare.ts'
-import { recordCarried, unrecordedPairs } from '../support/row-pairs.ts'
+import { recordCarried, recordRelated, unrecordedPairs } from '../support/row-pairs.ts'
 import { loadBare, loadNave } from '../support/sources.ts'
 import { EMPTY_PART_PAIRS } from '../support/vocabulary-pairs.ts'
 import { loadNaveOver, type Minor, MINORS, runMinor } from '../support/w6-minors.ts'
@@ -154,60 +154,63 @@ const ICON = ['svg', 'path', '']
 
 const CASES = SOURCES.flatMap((source) => EMPTY_PARTS.map((tested) => ({ ...source, ...tested })))
 
-describe.each(CASES)('$subpath $part, in $name', ({ load, name: _name, ...tested }) => {
-  it('is empty when the app gives it no children, and is the element Base UI makes', async () => {
-    const ref = createRef<Element>()
-    const mark = await markOf(await load(), tested, { ref })
+describe.each(CASES)(
+  'AC-base-ui-bridge-60: $subpath $part, in $name',
+  ({ load, name: _name, ...tested }) => {
+    it('is empty when the app gives it no children, and is the element Base UI makes', async () => {
+      const ref = createRef<Element>()
+      const mark = await markOf(await load(), tested, { ref })
 
-    expect(mark.matches(':empty')).toBe(true)
-    expect(mark.tagName).toBe(tested.tag)
-    expect(mark.getAttribute('aria-hidden') === 'true').toBe(tested.tag !== 'BUTTON')
-    expect(ref.current).toBe(mark)
-  })
-
-  // eslint-disable-next-line unicorn/no-null -- null is what an app writes to show nothing
-  it.each([undefined, null, false])('is empty when its children are %s', async (children) => {
-    const mark = await markOf(await load(), tested, { children })
-
-    expect(mark.matches(':empty')).toBe(true)
-  })
-
-  it.each([
-    ['an icon', icon, ICON],
-    ['a text', 'Open', ['Open']],
-    ['a zero', 0, ['0']],
-  ])('shows what the app puts in it: %s', async (_case, children, expected) => {
-    const mark = await markOf(await load(), tested, { children })
-
-    expect(heldBy(mark)).toEqual(expected)
-  })
-
-  it('takes the element of `render`, with what that element holds', async () => {
-    const source = await load()
-    const tag = tested.tag.toLowerCase()
-    const filled = await markOf(source, tested, { render: h(tag, { title: 'own' }, icon) })
-
-    expect([filled.getAttribute('title'), ...heldBy(filled)]).toEqual(['own', ...ICON])
-
-    const empty = await markOf(source, tested, { render: h(tag, { title: 'own' }) })
-
-    expect([empty.getAttribute('title'), empty.matches(':empty')]).toEqual(['own', true])
-  })
-
-  it('hands a `render` function no children', async () => {
-    const seen: unknown[] = []
-    await markOf(await load(), tested, {
-      render: ({ children, ...props }: { children?: ReactNode }) => {
-        seen.push(children ?? 'none')
-        return h(tested.tag.toLowerCase(), props)
-      },
+      expect(mark.matches(':empty')).toBe(true)
+      expect(mark.tagName).toBe(tested.tag)
+      expect(mark.getAttribute('aria-hidden') === 'true').toBe(tested.tag !== 'BUTTON')
+      expect(ref.current).toBe(mark)
     })
 
-    expect(new Set(seen)).toEqual(new Set(['none']))
-  })
-})
+    // eslint-disable-next-line unicorn/no-null -- null is what an app writes to show nothing
+    it.each([undefined, null, false])('is empty when its children are %s', async (children) => {
+      const mark = await markOf(await load(), tested, { children })
 
-describe.each(EMPTY_PARTS)('$subpath $part in Base UI itself', (tested) => {
+      expect(mark.matches(':empty')).toBe(true)
+    })
+
+    it.each([
+      ['an icon', icon, ICON],
+      ['a text', 'Open', ['Open']],
+      ['a zero', 0, ['0']],
+    ])('shows what the app puts in it: %s', async (_case, children, expected) => {
+      const mark = await markOf(await load(), tested, { children })
+
+      expect(heldBy(mark)).toEqual(expected)
+    })
+
+    it('takes the element of `render`, with what that element holds', async () => {
+      const source = await load()
+      const tag = tested.tag.toLowerCase()
+      const filled = await markOf(source, tested, { render: h(tag, { title: 'own' }, icon) })
+
+      expect([filled.getAttribute('title'), ...heldBy(filled)]).toEqual(['own', ...ICON])
+
+      const empty = await markOf(source, tested, { render: h(tag, { title: 'own' }) })
+
+      expect([empty.getAttribute('title'), empty.matches(':empty')]).toEqual(['own', true])
+    })
+
+    it('hands a `render` function no children', async () => {
+      const seen: unknown[] = []
+      await markOf(await load(), tested, {
+        render: ({ children, ...props }: { children?: ReactNode }) => {
+          seen.push(children ?? 'none')
+          return h(tested.tag.toLowerCase(), props)
+        },
+      })
+
+      expect(new Set(seen)).toEqual(new Set(['none']))
+    })
+  },
+)
+
+describe.each(EMPTY_PARTS)('AC-base-ui-bridge-60: $subpath $part in Base UI itself', (tested) => {
   it(`holds "${tested.own}" when it is given no children (control)`, async () => {
     const mark = await markOf(bare, tested, {})
 
@@ -215,7 +218,7 @@ describe.each(EMPTY_PARTS)('$subpath $part in Base UI itself', (tested) => {
   })
 })
 
-describe('the scroll arrows of the Select', () => {
+describe('AC-base-ui-bridge-60: the scroll arrows of the Select', () => {
   it.each([
     ['ScrollUpArrow', 'up'],
     ['ScrollDownArrow', 'down'],
@@ -228,6 +231,55 @@ describe('the scroll arrows of the Select', () => {
   })
 })
 
-it('covers every pair of the empty parts', () => {
+const FIELD = { defaultValue: 'one', items: ['one'] }
+
+describe.each(SOURCES)('AC-base-ui-bridge-60: the places of a field mark, in $name', ({ load }) => {
+  it.each(['combobox', 'autocomplete'])(
+    'has the roles the layout keys read in the InputGroup of %s',
+    async (subpath) => {
+      const parts = (await load())(subpath) as Parts
+      await render(
+        h(
+          parts.Root!,
+          FIELD,
+          h(
+            parts.InputGroup!,
+            {},
+            h(parts.Trigger!, {}, h(parts.Icon!, { 'data-mark': 'arrow' })),
+            h(parts.Clear!, { 'data-mark': 'cross', keepMounted: true }),
+            h(parts.Input!),
+          ),
+        ) as never,
+      )
+      const [arrow, cross] = ['arrow', 'cross'].map((name) =>
+        document.querySelector(`[data-mark="${CSS.escape(name)}"]`)!,
+      )
+      const group = arrow!.closest('[role="group"]')!
+
+      expect(cross!.parentElement).toBe(group)
+      expect(group.querySelector('input')?.getAttribute('role')).toBe('combobox')
+      recordRelated(arrow, group, 'role', 'group')
+      recordRelated(cross, group, 'role', 'group')
+    },
+  )
+
+  it('has the popup the dialog key reads on a Combobox trigger that holds the value', async () => {
+    const parts = (await load())('combobox') as Parts
+    await render(
+      h(
+        parts.Root!,
+        { items: ['one'] },
+        h(parts.Trigger!, {}, h(parts.Icon!, { 'data-mark': 'arrow' })),
+      ) as never,
+    )
+    const arrow = document.querySelector('[data-mark="arrow"]')!
+    const trigger = arrow.parentElement!
+
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
+    recordRelated(arrow, trigger, 'aria-haspopup', 'dialog')
+  })
+})
+
+it('AC-base-ui-bridge-60: covers every pair of the empty parts', () => {
   expect(unrecordedPairs(EMPTY_PART_PAIRS)).toEqual([])
 })

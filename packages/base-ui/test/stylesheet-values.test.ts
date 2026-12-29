@@ -73,7 +73,11 @@ const MARK_PARTS: ReadonlySet<string> = new Set([
   ]),
   `${PREFIX}cross-mark margin-inline: -0.0625rem`,
   `${PREFIX}field-cross-mark content: "x"`,
+  `${PREFIX}field-cross-mark margin-inline-end: 0.6875rem`,
+  `${PREFIX}field-cross-mark margin-inline-end: 0.0625rem`,
   `${PREFIX}field-cross-mark margin-inline: 0.6875rem`,
+  // The margins that move the cross of a clear button before the input to the other edge.
+  `${PREFIX}field-cross-mark margin-inline: -0.0625rem`,
   // How far a scroll arrow reaches over the list, here in its height and below in the scroll padding.
   `${PREFIX}scroll-arrow block-size: 1.125rem`,
   `${PREFIX}scroll-arrow translate: 0.125rem`,
