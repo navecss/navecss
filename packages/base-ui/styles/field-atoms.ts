@@ -6,10 +6,12 @@ import type { AtomDefinition } from '@navecss/core/atoms'
 import type { Declarations } from './shared.ts'
 
 import {
+  absorbedBorder,
   borderControl,
   disabledControl,
   dot,
   invalidBoundary,
+  lessAbsorbed,
   motionOff,
   placeholder,
   reducedMotion,
@@ -17,12 +19,6 @@ import {
   tick,
   V,
 } from './shared.ts'
-
-/**
- * The resting padding of a control whose invalid border is wider: what the border gains, so that
- * the padding can give it up and nothing inside moves.
- */
-const absorbedBorder = `calc(${V('border-width-mark')} - ${V('border-width-sm')})`
 
 /**
  * The Switch thumb's inset, padding and border together: twice the small border, or the mark width
@@ -69,6 +65,21 @@ const choiceHitArea: Declarations = {
   'margin-block-start': `calc(${V('size-control-xs')} / -2)`,
   'margin-inline-start': `calc(${V('size-control-xs')} / -2)`,
 }
+
+/**
+ * With `keepMounted`, Base UI renders the mark of an unchecked control too. One that is leaving
+ * stays in view, as in `baseUiItemIndicator`, so an app's fade-out can be seen.
+ */
+const goneMark: Record<string, Declarations> = {
+  '&[data-unchecked]:not([data-ending-style])': { visibility: 'hidden' },
+}
+
+/**
+ * A field's input with a control on both sides of it. Its corners are square there: a rounded focus
+ * ring would run along the box's border. A control is a button, or any element with a `tabindex`,
+ * which Base UI sets on a stepper, a clear or a trigger rendered as another element.
+ */
+const betweenControls = ':is(button, [tabindex]) ~ &:has(~ :is(button, [tabindex]))'
 
 const switchWidth = `calc(2 * ${V('size-icon-md')})`
 
@@ -137,6 +148,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
         'border-right-style': 'none',
         rotate: '0deg',
       },
+      ...goneMark,
     },
   },
   baseUiRadio: {
@@ -149,6 +161,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
   },
   baseUiRadioIndicator: {
     declarations: dot,
+    pseudos: goneMark,
   },
   baseUiChoiceGroup: {
     declarations: {
@@ -235,19 +248,25 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
       },
     },
   },
+  // Also the Combobox's, the Autocomplete's and the Password Field's input. The box around it pads
+  // `absorbedBorder`, which its own padding leaves out: the text starts where an Input's does.
   baseUiNumberFieldInput: {
     declarations: {
       flex: '1',
       'min-inline-size': '0',
       'padding-block': '0',
-      'padding-inline': V('spacing-control-md'),
+      'padding-inline': lessAbsorbed('spacing-control-md'),
       border: '0',
+      'border-radius': `calc(${V('radius-control')} - ${V('border-width-mark')})`,
       'background-color': 'transparent',
       color: 'inherit',
       'font-family': 'inherit',
       'font-size': V('font-size-sm'),
     },
-    pseudos: { '&::placeholder': placeholder },
+    pseudos: {
+      '&::placeholder': placeholder,
+      [betweenControls]: { 'border-radius': '0' },
+    },
   },
   baseUiNumberFieldStepper: {
     declarations: {

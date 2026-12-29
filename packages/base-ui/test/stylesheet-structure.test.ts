@@ -21,7 +21,13 @@ import {
 import { focusRingClasses, isRingWidthSetter, THUMB } from './support/focus.ts'
 import { RING_PROPERTY, RING_WIDTH, THUMB_RULE } from './support/ring-forms.ts'
 import { attributeReads, selectorNodes } from './support/selector.ts'
-import { flatten, flattenRules, readStylesheet, splitSelectorList } from './support/stylesheet.ts'
+import {
+  type FlatRule,
+  flatten,
+  flattenRules,
+  readStylesheet,
+  splitSelectorList,
+} from './support/stylesheet.ts'
 import { firstOrderStatement, workspaceTokensCss } from './support/tokens.ts'
 
 const PREFIX = 'nave-base-ui-'
@@ -791,6 +797,18 @@ const isDrawnKey = ({ owner, selector }: Place): boolean =>
 const isMarkStateRead = (place: Place, node: Attribute, inside: readonly string[]): boolean =>
   isUnmarkedRead(place, node, inside) || isDrawnKey(place)
 
+/**
+The two classes that are a mark themselves, a Checkbox's and a Radio's.
+ */
+const CHOICE_MARKS = ['checkbox-indicator', 'radio-indicator']
+
+/**
+The one key of those two classes that reads `data-unchecked`, whole: a kept mark that has left.
+ */
+const isGoneKey = ({ owner, selector }: Place): boolean =>
+  CHOICE_MARKS.some((name) => owner === `${PREFIX}${name}`) &&
+  selector === `.${owner}[data-unchecked]:not([data-ending-style])`
+
 // Read only to say that the state is absent: a kept mark of an item that has no state is hidden.
 const isUnmarkedRead = ({ owner }: Place, _node: Attribute, inside: readonly string[]): boolean =>
   owner === `${PREFIX}item-indicator` && inside.includes(':not')
@@ -841,6 +859,7 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
     'data-swipe-direction',
     ({ owner }, _node, inside) => owner === `${PREFIX}toast-fade` && inside.includes(':not'),
   ],
+  ['data-unchecked', (place) => isGoneKey(place)],
 ])
 
 /**
@@ -1014,7 +1033,25 @@ const iconExpandedViolations = (owner: string, selector: string): string[] =>
     : []
 
 /**
- * The one selector outside the vocabulary: a menu's plain items keep the mark's room when a
+ * The one key of the field input, which squares its corners between two controls, as written in its
+ * rule and as resolved.
+ */
+const BETWEEN_CONTROLS = ':is(button, [tabindex])'
+const CORNER_KEY = `${BETWEEN_CONTROLS} ~ &:has(~ ${BETWEEN_CONTROLS})`
+const RESOLVED_CORNER_KEY = CORNER_KEY.replaceAll('&', () => `.${PREFIX}number-field-input`)
+
+/**
+ * The corner key is admitted whole, in the field input's rule, directly in the components layer. None
+ * of its parts is in the vocabulary.
+ */
+const isCornerKey = ({ atRules, owner }: FlatRule, selector: string): boolean =>
+  owner === `${PREFIX}number-field-input` &&
+  selector === RESOLVED_CORNER_KEY &&
+  atRules.length === 1 &&
+  atRules[0] === '@layer components.nave'
+
+/**
+ * The other selector outside the vocabulary: a menu's plain items keep the mark's room when a
  * checkbox or radio item is anywhere in the same popup. Those can sit in a group, so neither end is
  * a direct child, and no attribute of Base UI's tells the kinds of item apart. Their ARIA roles do.
  */
@@ -1026,6 +1063,7 @@ const MIXED_MENU_KEY = `.${PREFIX}menu-popup:has([role="menuitemcheckbox"], [rol
 const vocabularyViolations = (css: string): string[] =>
   flattenRules(css).flatMap((item) =>
     item.selectors.flatMap((selector) => {
+      if (isCornerKey(item, selector)) return []
       // Admitted on its own only: a condition around it would change when the rows keep their room.
       const isConditional = item.atRules.some((rule) => /^@(?:media|supports) /.test(rule))
       if (selector === MIXED_MENU_KEY && !isConditional) return []
@@ -1123,6 +1161,25 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['item-indicator', '[data-ending-style]'],
   ])(
     'admits the two mark states only as absent, and reads the leaving one so, on the indicator: reds on %s%s (control)',
+    (name, key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
+  it('keys on data-unchecked only in the marks of a Checkbox and a Radio', () => {
+    expect(new Set(ownersKeyedOn('data-unchecked'))).toEqual(new Set(CHOICE_MARKS))
+  })
+
+  it.each([
+    ['checkbox-indicator', '[data-unchecked]'],
+    ['checkbox-indicator', ':not([data-unchecked])'],
+    ['radio-indicator', '[data-unchecked][data-ending-style]'],
+    ['checkbox', '[data-unchecked]:not([data-ending-style])'],
+    ['item-indicator', '[data-unchecked]:not([data-ending-style])'],
+  ])(
+    'admits the key of a mark that has left whole, and on its own classes only: reds on %s%s (control)',
     (name, key) => {
       const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
 
@@ -1234,7 +1291,61 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     )
 
     expect(reads).toEqual(POPUP_VALUES.map((value) => `${OPEN_GHOST_KEY} | :is | =${value}`))
-    expect(usesOfIs).toEqual([`${PREFIX}button ${OPEN_GHOST_KEY}`])
+    expect(usesOfIs).toEqual([
+      `${PREFIX}button ${OPEN_GHOST_KEY}`,
+      `${PREFIX}number-field-input ${RESOLVED_CORNER_KEY}`,
+    ])
+  })
+
+  it('reads tabindex, a sibling combinator and the button type only in the field input corner key, once and outside any nested at-rule', () => {
+    const readers = flattenRules(readStylesheet()).filter((item) =>
+      item.selectors.some((selector) =>
+        selectorNodes(selector).some(
+          ({ node }) =>
+            (node.type === 'attribute' && node.attribute === 'tabindex') ||
+            (node.type === 'combinator' && node.value === '~') ||
+            (node.type === 'tag' && node.value === 'button'),
+        ),
+      ),
+    )
+
+    expect(readers.map((item) => item.selectors)).toEqual([[RESOLVED_CORNER_KEY]])
+    expect(readers.filter((item) => !isCornerKey(item, RESOLVED_CORNER_KEY))).toEqual([])
+  })
+
+  it.each([
+    ['the whole key on another class', 'input', CORNER_KEY],
+    ['the key with button alone', 'number-field-input', 'button ~ &:has(~ button)'],
+    ['the half before the input', 'number-field-input', `${BETWEEN_CONTROLS} ~ &`],
+    ['the half after the input', 'number-field-input', `&:has(~ ${BETWEEN_CONTROLS})`],
+    [
+      'the whole key inside @media',
+      'number-field-input',
+      `@media (min-width: 1px) { ${CORNER_KEY}`,
+    ],
+    [
+      'the whole key inside @supports',
+      'number-field-input',
+      `@supports (display: grid) { ${CORNER_KEY}`,
+    ],
+  ])('reds on %s (control)', (_name, owner, key) => {
+    const close = key.startsWith('@') ? ' }' : ''
+    const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${owner} { ${key} { border-radius: 0 }${close} } }`
+
+    expect(vocabularyViolations(css)).not.toEqual([])
+  })
+
+  it.each(['@media (min-width: 1px)', '@supports (display: grid)', '@layer overrides'])(
+    'reds on the whole key in %s alone, outside the components layer (control)',
+    (atRule) => {
+      const css = `${readStylesheet()}\n${atRule} { .${PREFIX}number-field-input { ${CORNER_KEY} { border-radius: 0 } } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
+  it('admits the whole key planted a second time in the field input (the positive control for the rows above)', () => {
+    expect(vocabularyViolations(plantedKey('number-field-input', CORNER_KEY))).toEqual([])
   })
 
   it('reds on a planted listbox, a reordered or a narrower :is() on the button open ghost key, and on a planted :is([data-highlighted]) key on item-highlight (control)', () => {
@@ -1303,7 +1414,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(vocabularyViolations(css)).toEqual([])
   })
 
-  it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones and the two mark states: the spec gives the vocabulary exactly the six names', () => {
+  it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones and the three mark states: the spec gives the vocabulary exactly the six names', () => {
     const scoped = SCOPED_ATTRIBUTES.keys().toArray().toSorted(byText)
 
     expect(ATTRIBUTES.size).toBe(14)
@@ -1323,8 +1434,9 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
       'data-instant',
       'data-invalid',
       'data-selected',
+      'data-unchecked',
     ])
-    expect(scoped).toHaveLength(13)
+    expect(scoped).toHaveLength(14)
     expect(ADDED_ATTRIBUTES.filter((name) => ATTRIBUTES.has(name))).toEqual([])
   })
 

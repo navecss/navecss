@@ -5,6 +5,7 @@
  */
 import { afterEach, describe, expect, inject, it } from 'vitest'
 
+import { PREFIX } from '../../support/ring-forms.ts'
 import {
   classed,
   classesWhere,
@@ -16,6 +17,7 @@ import {
   problemsAtRoots,
   px,
   read,
+  ROOTS,
   type Scene,
   stylesheet,
   tokens,
@@ -46,7 +48,6 @@ const CONTROLS: Readonly<Record<string, (state: string, invalid: string) => stri
 }
 
 const NAMES = Object.keys(CONTROLS)
-const ABSORBED = NAMES.filter((name) => name !== 'input-group')
 
 const markup = (): string =>
   `${NAMES.flatMap((name) => [
@@ -126,6 +127,85 @@ const insetProblems = (page: Scene): string[] => {
   return isSame(inset, wanted) ? [] : [`thumb inset is ${String(inset)}, not ${String(wanted)}`]
 }
 
+/**
+ * A field that holds chips, as a multiple Combobox lays it out, at the width given.
+ */
+const chipsField = (at: string, width: string, chips: number): string =>
+  `<div style="padding: 10px"><div ${at} ${classed('input-group')} style="width: ${width}">
+    <div ${classed('chips')}>${`<span ${classed('chip')} style="width: 3rem">x</span>`.repeat(chips)}<input ${classed('number-field-input')} style="width: 3rem; flex: none" value="1"></div>
+    <button ${classed('number-field-stepper')}>v</button>
+  </div></div>`
+
+/**
+ * The fields that hold chips: a row with room to spare, a row that only just fits, whose last item
+ * goes to a second row when the field loses any width inside, and chips on several rows.
+ */
+const CHIPS_FIELDS: Readonly<Record<string, readonly [width: string, chips: number]>> = {
+  'one row of chips': ['24rem', 2],
+  'one row that only just fits': ['max-content', 3],
+  'wrapped chips': ['12rem', 5],
+}
+
+const openChips = (sheets: readonly string[] = []): Scene =>
+  openScene(
+    Object.entries(CHIPS_FIELDS)
+      .flatMap(([name, [width, chips]]) => [
+        chipsField(`data-rest="${name}"`, width, chips),
+        chipsField(`data-turned="${name}" data-invalid`, width, chips),
+      ])
+      .join(''),
+    [tokens, stylesheet, ...sheets],
+  )
+
+/**
+ * Where everything in a field sits, from the field's own corner, after the field's size.
+ */
+const layoutOf = (field: HTMLElement): string[] => {
+  const box = field.getBoundingClientRect()
+  return [field, ...field.querySelectorAll('*')].map((element) => {
+    const { height, left, top, width } = element.getBoundingClientRect()
+    const place = [left - box.left, top - box.top, width, height].map((side) => side.toFixed(1))
+    return `${element.className.replace(PREFIX, '')} ${place.join(' ')}`
+  })
+}
+
+const rowsIn = (field: HTMLElement): number =>
+  new Set(
+    [...field.querySelectorAll(':scope > .nave-base-ui-chips > *')].map((item) => {
+      const { height, top } = item.getBoundingClientRect()
+      return Math.round(top + height / 2)
+    }),
+  ).size
+
+/**
+ * What moves in a field with chips when it turns invalid, both fields held to the width the
+ * resting one takes by itself.
+ */
+const chipsMoves = (page: Scene, name: string): string[] => {
+  const fields = ['rest', 'turned'].map((state) => page.find(`[data-${state}="${name}"]`))
+  const [rest, turned] = fields as [HTMLElement, HTMLElement]
+  rest.style.width = CHIPS_FIELDS[name]![0]
+  const width = `${String(Math.ceil(rest.getBoundingClientRect().width))}px`
+  for (const field of fields) field.style.width = width
+  const wanted = layoutOf(rest)
+  return layoutOf(turned).flatMap((place, index) =>
+    place === wanted[index] ? [] : [`${name}: ${wanted[index]!} goes to ${place}`],
+  )
+}
+
+/**
+ * Where a field's text starts, from the outer edge of its box.
+ */
+const textStart = (box: HTMLElement): number => {
+  const input = box.querySelector('input') ?? box
+  return (
+    input.getBoundingClientRect().left -
+    box.getBoundingClientRect().left +
+    read(input, 'border-left-width') +
+    read(input, 'padding-left')
+  )
+}
+
 describe('AC-scaling-lengths-22 covers: R14 (changing state moves nothing)', () => {
   it('runs at the pixel ratio its project names', () => {
     expect(globalThis.devicePixelRatio).toBe(inject('pixelRatio'))
@@ -141,11 +221,47 @@ describe('AC-scaling-lengths-22 covers: R14 (changing state moves nothing)', () 
     expect(new Set(found)).toEqual(new Set(NAMES))
   })
 
-  it.each(ABSORBED)('keeps the size and the content of %s', (name) => {
+  it.each(NAMES)('keeps the size and the content of %s', (name) => {
     const page = open()
 
     expect(problemsAtRoots(page, () => moves(page, name))).toEqual([])
   })
+
+  it('lays the chips out on the rows each field is named for', () => {
+    const page = openChips()
+    const wrong = problemsAtRoots(page, () =>
+      Object.keys(CHIPS_FIELDS).flatMap((name) => {
+        const rows = rowsIn(page.find(`[data-rest="${name}"]`))
+        return rows > 1 === (name === 'wrapped chips') ? [] : [`${name}: ${String(rows)} rows`]
+      }),
+    )
+
+    expect(wrong).toEqual([])
+  })
+
+  it.each(Object.keys(CHIPS_FIELDS))(
+    'keeps the size and the content of a field with %s',
+    (name) => {
+      const page = openChips()
+
+      expect(problemsAtRoots(page, () => chipsMoves(page, name))).toEqual([])
+    },
+  )
+
+  it.each(['input-group', 'number-field-group'])(
+    'starts the text in %s where an Input starts its own',
+    (name) => {
+      const page = open()
+
+      expect(
+        problemsAtRoots(page, () => {
+          const wanted = textStart(page.find('[data-rest="input"]'))
+          const start = textStart(page.find(`[data-rest="${name}"]`))
+          return isSame(start, wanted) ? [] : [`${String(start)}px, not ${String(wanted)}px`]
+        }),
+      ).toEqual([])
+    },
+  )
 
   it('leaves the Switch thumb the same inset on and off', () => {
     const page = open()
@@ -170,23 +286,29 @@ describe('AC-scaling-lengths-22 covers: R14 (changing state moves nothing)', () 
     },
   )
 
-  it('moves the content of the input group by the width its border gains, and no more', () => {
-    const page = open()
-    const problems = problemsAtRoots(page, () => {
-      const [rest, turned] = placesOf(page, 'input-group')
-      const gained =
-        lengthOf('var(--nave-border-width-mark)') - lengthOf('var(--nave-border-width-sm)')
-      return [
-        ...(isSame(turned.inlineStart - rest.inlineStart, gained)
-          ? []
-          : [
-              `content moved ${String(turned.inlineStart - rest.inlineStart)} of ${String(gained)}`,
-            ]),
-        ...moves(page, 'input-group').filter((move) => !move.includes('inlineStart')),
-      ]
-    })
+  it('control: with no padding on the input group, its content moves at every root', () => {
+    const noPadding = '@layer components.nave { .nave-base-ui-input-group { padding: 0 } }'
+    const page = open([noPadding])
+    const problems = problemsAtRoots(page, () => moves(page, 'input-group').slice(0, 1))
 
-    expect(problems).toEqual([])
+    expect(problems).toHaveLength(ROOTS.length)
+    page.dispose()
+
+    const chipsPage = openChips([noPadding])
+    for (const name of Object.keys(CHIPS_FIELDS)) {
+      expect(
+        problemsAtRoots(chipsPage, () => chipsMoves(chipsPage, name).slice(0, 1)),
+      ).toHaveLength(ROOTS.length)
+    }
+
+    // The row that only just fits is only that if, with no room made, turning invalid wraps it.
+    const tight = 'one row that only just fits'
+    const unwrapped = problemsAtRoots(chipsPage, () => {
+      chipsMoves(chipsPage, tight)
+      const rows = rowsIn(chipsPage.find(`[data-turned="${tight}"]`))
+      return rows === 2 ? [] : [`${tight}: ${String(rows)} rows`]
+    })
+    expect(unwrapped).toEqual([])
   })
 
   it('control: with the padding the Switch had, it moves at a 24px and a 28px root', () => {

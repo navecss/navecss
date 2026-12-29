@@ -3,9 +3,11 @@ The Combobox and Autocomplete atoms: the field box, its trigger, the chips and t
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { ringRoom, V } from './shared.ts'
+import { absorbedBorder, lessAbsorbed, ringRoom, V } from './shared.ts'
 
 export const comboboxAtoms: Record<string, AtomDefinition> = {
+  // As the Number Field's group does, it pads what its invalid border gains, and gives that up when
+  // the border grows. The input and the chips inside leave the same length out of their own padding.
   baseUiInputGroup: {
     declarations: {
       'box-sizing': 'border-box',
@@ -14,6 +16,7 @@ export const comboboxAtoms: Record<string, AtomDefinition> = {
       'min-block-size': V('size-control-md'),
       border: `${V('border-width-sm')} solid ${V('color-border-control')}`,
       'border-radius': V('radius-control'),
+      padding: absorbedBorder,
       'background-color': 'transparent',
       color: V('color-content-primary'),
     },
@@ -21,6 +24,7 @@ export const comboboxAtoms: Record<string, AtomDefinition> = {
       '[data-invalid]:not([data-disabled])': {
         'border-color': V('color-feedback-danger'),
         'border-width': V('border-width-mark'),
+        padding: '0',
       },
       '[data-disabled]': {
         'border-color': V('color-border-disabled'),
@@ -59,7 +63,7 @@ export const comboboxAtoms: Record<string, AtomDefinition> = {
       '[aria-haspopup="dialog"][aria-invalid="true"]': {
         'border-color': V('color-feedback-danger'),
         'border-width': V('border-width-mark'),
-        'padding-inline': `calc(${V('spacing-control-md')} - ${V('border-width-mark')} + ${V('border-width-sm')})`,
+        'padding-inline': lessAbsorbed('spacing-control-md'),
       },
       ':disabled, [aria-disabled="true"]': {
         color: V('color-content-disabled'),
@@ -78,7 +82,7 @@ export const comboboxAtoms: Record<string, AtomDefinition> = {
       flex: '1',
       'min-inline-size': '0',
       gap: ringRoom(4, 'spacing-control-sm'),
-      padding: ringRoom(4, 'spacing-control-sm'),
+      padding: ringRoom(4, 'spacing-control-sm', lessAbsorbed),
     },
   },
   baseUiChip: {
