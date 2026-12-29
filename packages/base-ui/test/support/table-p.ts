@@ -32,7 +32,7 @@ const rows: readonly Row[] = [
     signedWith('popup-fade', 'popup-motion'),
     always('menu-popup'),
   ),
-  row(['Select.Popup'], always('list-popup'), signedWith('popup-fade', 'popup-fade')),
+  row(['Select.Popup'], always('list-popup'), signedWith('popup-fade', 'popup-motion')),
   row(['Popover.Popup'], always('popover-popup'), signedWith('popup-fade', 'popup-motion')),
   row(['Dialog.Popup'], always('dialog-popup'), signedWith('popup-fade', 'popup-fade')),
   row(['Tooltip.Popup'], always('tooltip-popup'), signedWith('tooltip-fade', 'tooltip-motion')),
@@ -137,7 +137,7 @@ const rows: readonly Row[] = [
   // Menubar.
   row(['Menubar'], always('toolbar')),
   // Preview Card.
-  row(['PreviewCard.Popup'], always('popover-popup'), signedWith('popup-fade', 'popup-fade')),
+  row(['PreviewCard.Popup'], always('popover-popup'), signedWith('popup-fade', 'popup-motion')),
   row(['PreviewCard.Arrow'], always('arrow'), always('arrow-inline')),
   // Combobox and Autocomplete: they ship with `combobox`.
   rowWith('combobox', ['Combobox.InputGroup', 'Autocomplete.InputGroup'], always('input-group')),
@@ -163,7 +163,7 @@ const rows: readonly Row[] = [
     'combobox',
     ['Combobox.Popup', 'Autocomplete.Popup'],
     always('list-popup'),
-    signedWith('popup-fade', 'popup-fade'),
+    signedWith('popup-fade', 'popup-motion'),
   ),
   rowWith(
     'combobox',

@@ -9,7 +9,7 @@ import postcss from 'postcss'
 import type { ExtendMap } from './extend.ts'
 import type { NaveOptions } from './options.ts'
 
-interface DirectiveFinding {
+export interface DirectiveFinding {
   readonly text: string
   readonly line: number
   readonly column: number
@@ -72,6 +72,17 @@ function hasAtRule(root: postcss.Root, names: readonly string[]): boolean {
     return isFound ? false : undefined
   })
   return isFound
+}
+
+/**
+ * Every `@nave` at-rule of the root, matched as core matches the name.
+ */
+export function naveDirectivesIn(root: postcss.Root): postcss.AtRule[] {
+  const found: postcss.AtRule[] = []
+  root.walkAtRules((rule) => {
+    if (nameOf(rule) === 'nave') found.push(rule)
+  })
+  return found
 }
 
 /**

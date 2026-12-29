@@ -17,7 +17,7 @@ import type { Project } from './project.ts'
 
 import { checkBuild } from '../../src/hook.ts'
 import { NEXT_INLINE_CSS_STOP } from '../../src/layer-order-stops.ts'
-import { nextVersion } from '../../src/layer-order.ts'
+import { nextVersion } from '../../src/next-version.ts'
 import { builtStylesheets, hasAtomRules } from '../../src/output-check.ts'
 import { hookMetadata } from './build-output.ts'
 import { saidIn } from './layer-order-reasons.ts'

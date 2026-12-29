@@ -136,14 +136,18 @@ describe('AC-nextjs-used-atoms-04: a package extends the two bundlers read diffe
     expect(reading(extending('cfg', { main: './a.json' }, files))).toEqual(BOTH)
   })
 
-  it.each([
-    { where: 'a config the project extends', value: './l.json', local: { extends: 'cfg' } },
-    { where: 'the second of a list', value: ['./l.json', 'cfg'], local: {} },
-  ])('follows both files of a package named by $where', ({ value, local }) => {
+  it('follows both files of a package named by a config the project extends', () => {
     const files = { 'a.json': aliasTo('a'), 'tsconfig.json': aliasTo('b') }
-    const project = extending(value, { main: './a.json' }, files)
-    project.write({ 'l.json': JSON.stringify(local) })
+    const project = extending('./l.json', { main: './a.json' }, files)
+    project.write({ 'l.json': JSON.stringify({ extends: 'cfg' }) })
     expect(reading(project)).toEqual(BOTH)
+  })
+
+  it('follows the file webpack reads of a package named by a list, which Turbopack skips', () => {
+    const files = { 'a.json': aliasTo('a'), 'tsconfig.json': aliasTo('b') }
+    const project = extending(['./l.json', 'cfg'], { main: './a.json' }, files)
+    project.write({ 'l.json': '{}' })
+    expect(reading(project)).toEqual(only('b'))
   })
 
   it('still resolves a relative import when neither reading can read the package', () => {

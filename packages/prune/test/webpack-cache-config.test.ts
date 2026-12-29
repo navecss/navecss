@@ -85,7 +85,7 @@ const LATER_WINS = { 'tsconfig.json': JSON.stringify({ extends: ['./x.json', './
 const BROKEN = '{ "compilerOptions": '
 
 /**
- * A config Next.js reads and this package cannot parse, its keys unquoted, sending `@/*` to `to`.
+ * A `jsconfig.json` webpack reads, its keys unquoted, sending `@/*` to `to`.
  */
 const unquoted = (to: string): string => `{compilerOptions:{paths:{'@/*':['${to}']}}}`
 
@@ -209,6 +209,15 @@ describe('the version of the cache webpack saves to disk, for a project with a c
       LATER_WINS,
     ],
     [
+      'a list in extends gains the config its first one extends, which then wins',
+      {
+        ...layered(options({ paths: { '@/*': ['./a/*'] } }, { extends: './y.json' })),
+        'tsconfig.json': JSON.stringify({ extends: ['./x.json'] }),
+        'y.json': options({ paths: { '@/*': ['./b/*'] } }),
+      },
+      LATER_WINS,
+    ],
+    [
       'an extended config is no longer valid JSON, and nothing else sets either option',
       { 'tsconfig.json': EXTENDING, 'config/base.json': BROKEN },
       { 'config/base.json': '{}' },
@@ -258,6 +267,23 @@ describe('the version of the cache webpack saves to disk, for a project with a c
     expect(first).not.toBe(UNCHANGED)
     project.write(after)
     expect(cacheVersionOf(project)).toBe(first)
+  })
+
+  // Webpack reads what a linked config extends beside the link, and Turbopack beside the file.
+  it.each([
+    ['beside the link, which webpack follows', 'more.json'],
+    ['beside the file, which Turbopack follows', 'shared/more.json'],
+  ])('changes when a config is edited that a linked one extends %s', (_where, edited) => {
+    const project = projectWith({
+      'tsconfig.json': BESIDE,
+      'shared/next.json': JSON.stringify({ extends: './more.json' }),
+      'more.json': TO_A,
+      'shared/more.json': TO_A,
+    })
+    symlinkSync('shared/next.json', path.join(project.dir, 'base.json'))
+    const first = cacheVersionOf(project)
+    project.write({ [edited]: TO_B })
+    expect(cacheVersionOf(project)).not.toBe(first)
   })
 
   it('says so, and does not fail, when the config cannot be read', () => {

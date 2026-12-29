@@ -44,22 +44,27 @@ function directoriesOf(configs: readonly ConfigFile[], file: string): string[] {
 }
 
 /**
- * The directories the `baseUrl` of the config in `file` names, `${configDir}` expanded.
+ * The directories the `baseUrl` of the config in `file` names, `${configDir}` expanded. `null` names
+ * the directory of the project on webpack.
  */
 function baseUrlsOf(configs: readonly ConfigFile[], { file, config }: ConfigFile): string[] {
   const { baseUrl } = compilerOptionsOf(config)
+  const root = rootDirectoryOf(configs, file)
+  if (baseUrl === null) return [root]
   if (typeof baseUrl !== 'string') return []
-  const expanded = expandConfigDir(baseUrl, rootDirectoryOf(configs, file))
+  const expanded = expandConfigDir(baseUrl, root)
   return directoriesOf(configs, file).map((directory) => path.resolve(directory, expanded))
 }
 
 /**
- * The directories a `paths` target may be relative to: every `baseUrl` the chain sets, and the
- * directory of the config that sets the `paths`. Taking all of them can only add places to watch.
+ * The directories a `paths` target may be relative to: the directory of the config that sets the
+ * `paths`, the project's, and every `baseUrl` the chain sets. Taking all of them can only add places
+ * to watch.
  */
 function basesOf(configs: readonly ConfigFile[], definer: ConfigFile): string[] {
   const baseUrls = configs.flatMap((one) => baseUrlsOf(configs, one))
-  return [...new Set([...directoriesOf(configs, definer.file), ...baseUrls])]
+  const own = directoriesOf(configs, definer.file)
+  return [...new Set([...own, rootDirectoryOf(configs, definer.file), ...baseUrls])]
 }
 
 const CONFIG_DIR = /\$\{configDir\}/gu
@@ -80,12 +85,22 @@ export function expandConfigDir(text: string, root: string): string {
 }
 
 /**
- * A `paths` target as absolute path patterns: the one `${configDir}` makes absolute, or the target
- * relative to each of the `bases`.
+ * A `paths` target made absolute: the one `${configDir}` makes absolute, or the target relative to
+ * `base`, also when it starts with a slash, as in both bundlers. The slash at the end of one is
+ * kept: it names a directory.
+ */
+export function absoluteTarget(target: string, base: string, root: string): string {
+  if (target.startsWith('/')) return path.join(base, target)
+  const expanded = expandConfigDir(target, root)
+  const resolved = path.resolve(base, expanded)
+  return expanded.endsWith('/') && !resolved.endsWith('/') ? `${resolved}/` : resolved
+}
+
+/**
+ * A `paths` target as absolute path patterns, one for each of the `bases` it can start from.
  */
 function absoluteTargets(target: string, bases: readonly string[], root: string): string[] {
-  const expanded = expandConfigDir(target, root)
-  return path.isAbsolute(expanded) ? [expanded] : bases.map((base) => path.resolve(base, expanded))
+  return [...new Set(bases.map((base) => path.resolve(absoluteTarget(target, base, root))))]
 }
 
 /**

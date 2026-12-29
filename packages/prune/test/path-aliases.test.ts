@@ -133,6 +133,24 @@ describe('the places the aliases list besides those beside the config', () => {
   })
 
   it.each([
+    { what: 'paths', options: '{ "paths": { "k": ["./src/k"] } }', listed: ['cfg/src/k', 'src/k'] },
+    { what: 'a baseUrl of null', options: '{ "baseUrl": null }', listed: ['k'] },
+  ])('includes the project directory for $what of an extended config', ({ options, listed }) => {
+    const files = {
+      'tsconfig.json': JSON.stringify({ extends: './cfg/b.json' }),
+      'cfg/b.json': `{ "compilerOptions": ${options} }`,
+    }
+    expect(candidatesOf(files, 'k')).toEqual(listed)
+  })
+
+  it('starts a paths target that begins with a slash from the baseUrl and beside the config', () => {
+    const config = { compilerOptions: { baseUrl: './src', paths: { '@/*': ['/own/*'] } } }
+    expect(candidatesOf({ 'tsconfig.json': JSON.stringify(config) }, '@/k')).toEqual(
+      expect.arrayContaining(['own/k', 'src/own/k']),
+    )
+  })
+
+  it.each([
     { setting: 'baseUrl', options: { baseUrl: '${configDir}/src' } },
     { setting: 'a paths target', options: { paths: { k: ['${configDir}/src/k'] } } },
   ])('reads ${configDir} in $setting of an extended config as the project', ({ options }) => {

@@ -18,9 +18,10 @@ export const required = (id: string): HTMLElement => {
 }
 
 /**
-How a popup is opened: a key on the focused control, or, for the Context Menu, a right click.
+How a popup is opened: a key on the focused control, or a pointer: a click, a hover, or, for the
+Context Menu, a right click.
  */
-export type Opening = 'ArrowDown' | 'Enter' | 'RightClick' | 'Tab'
+export type Opening = 'ArrowDown' | 'Click' | 'Enter' | 'Hover' | 'RightClick' | 'Tab'
 
 /**
  * Opens a scene's popup the way its case says and waits for the element to exist. The Context Menu
@@ -29,14 +30,28 @@ export type Opening = 'ArrowDown' | 'Enter' | 'RightClick' | 'Tab'
  */
 export const open = async (opening: Opening): Promise<HTMLElement> => {
   const control = required('trigger')
-  if (opening === 'Tab') {
-    document.body.focus()
-    await userEvent.tab()
-  } else if (opening === 'RightClick') {
-    await userEvent.click(control, { button: 'right' })
-  } else {
-    control.focus()
-    await userEvent.keyboard(`{${opening}}`)
+  switch (opening) {
+    case 'Click': {
+      await userEvent.click(control)
+      break
+    }
+    case 'Hover': {
+      await userEvent.hover(control)
+      break
+    }
+    case 'RightClick': {
+      await userEvent.click(control, { button: 'right' })
+      break
+    }
+    case 'Tab': {
+      document.body.focus()
+      await userEvent.tab()
+      break
+    }
+    default: {
+      control.focus()
+      await userEvent.keyboard(`{${opening}}`)
+    }
   }
   return appears()
 }
