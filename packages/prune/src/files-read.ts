@@ -10,6 +10,7 @@ import type { Handoff } from './handoff.ts'
 import { configFilesIn } from './config-files.ts'
 import { digestOf } from './digest.ts'
 import { extendFileIn } from './extend.ts'
+import { isDevelopmentRun } from './phase.ts'
 
 /**
  * The digest of a file's text, or of nothing when it cannot be read.
@@ -31,9 +32,27 @@ export function filesRead(handoff: Handoff, graph: Graph): Map<string, string> {
   const extendFile = extendFileIn(handoff.options, handoff.dir)
   const read = [
     ...graph.inputs.files,
+    ...graph.inputs.configManifests,
     ...configFilesIn(handoff.dir),
     ...(extendFile === undefined ? [] : [extendFile]),
   ]
   for (const file of read) files.set(file, digestFileSafely(file))
   return files
+}
+
+/**
+ * The files of `files`, which the plugin read, that the bundler is told of. `next dev` on webpack
+ * reads the config only as it starts, so an edit to the `package.json` of a package the config
+ * extends leaves its page on the component it had. It is not told of a file read only for that, or
+ * it would build the stylesheet again for a component the page does not have.
+ */
+export function filesToDeclare(
+  handoff: Handoff,
+  { files: ofGraph, inputs }: Graph,
+  files: ReadonlyMap<string, string>,
+): Iterable<string> {
+  const isWebpackDevelopment = handoff.isBundlerDir === true && isDevelopmentRun(handoff)
+  if (!isWebpackDevelopment) return files.keys()
+  const untold = inputs.configManifests.difference(inputs.files).difference(ofGraph)
+  return files.keys().filter((file) => !untold.has(file))
 }
