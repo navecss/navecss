@@ -213,6 +213,7 @@ describe('AC-base-ui-bridge-59: the kept mark of a Checkbox and a Radio in a bro
       expect(centre.y).toBeCloseTo(control.y, 0)
       expect(borderOf('off')).toBe('0px')
       expect(isDisplayed('on')).toBe(false)
+      expect(isSeen('on')).toBe(true)
       expect(borderOf('on')).not.toBe('0px')
     },
   )
@@ -247,7 +248,22 @@ describe('AC-base-ui-bridge-59: the kept mark of a Checkbox and a Radio in a bro
       await expect.poll(() => markOf('on').dataset.endingStyle).toBe('')
 
       expect(isDisplayed('on')).toBe(false)
+      expect(isSeen('on')).toBe(true)
       expect(borderOf('on')).not.toBe('0px')
+    },
+  )
+
+  it.each(CONTROLS)(
+    'control: without the leaving exception, a fading mark is not seen: $name',
+    async ({ pressed, scene }) => {
+      await open(
+        scene({ className: 'mark' }),
+        `${fadeOut('data-ending-style', '10s')} @layer components.consumer { .mark[data-unchecked] { visibility: hidden } }`,
+      )
+      await userEvent.click(byTestId(pressed)!)
+      await expect.poll(() => markOf('on').dataset.endingStyle).toBe('')
+
+      expect(isSeen('on')).toBe(false)
     },
   )
 

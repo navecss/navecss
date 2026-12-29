@@ -1,4 +1,4 @@
-import { queryAllByLabelText, queryAllByRole } from '@testing-library/dom'
+import { queryAllByRole } from '@testing-library/dom'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { type ComponentType, createElement, type ReactElement } from 'react'
@@ -90,15 +90,19 @@ const CONTROL_ROLES = [
 ]
 
 /**
-The password inputs of the page that have no name with text in it, from a label or an ARIA
-attribute. A password input has no ARIA role, so it is looked up by its type.
+The password inputs of the page that have no accessible name. A password input has no ARIA role, so
+each is a text input for the time of the query, to be named the way every other control is. A
+placeholder on its own is not counted as a name here.
  */
 const unnamedPasswords = (): string[] => {
-  const selector = 'input[type="password"]'
-  const named = new Set(queryAllByLabelText(document.body, /\S/, { selector }))
-  return [...document.body.querySelectorAll<HTMLInputElement>(selector)]
-    .filter((input) => !named.has(input))
-    .map(() => 'password')
+  const inputs = [...document.body.querySelectorAll<HTMLInputElement>('input[type="password"]')]
+  try {
+    for (const input of inputs) input.type = 'text'
+    const named = new Set(queryAllByRole(document.body, 'textbox', { name: /\S/ }))
+    return inputs.filter((input) => !named.has(input)).map(() => 'password')
+  } finally {
+    for (const input of inputs) input.type = 'password'
+  }
 }
 
 /**
@@ -198,6 +202,46 @@ describe('AC-base-ui-overlay-completion-42: the README examples render, and each
 
     expect(unnamedControls()).toEqual(['password', 'password', 'password'])
   })
+
+  it.each([
+    { how: 'a title', isNamed: true, markup: '<input type="password" title="Password">' },
+    {
+      how: 'a placeholder alone',
+      isNamed: false,
+      markup: '<input type="password" placeholder="Password">',
+    },
+    {
+      how: 'a label beside a missing aria-labelledby',
+      isNamed: true,
+      markup:
+        '<label for="p">Password</label><input id="p" type="password" aria-labelledby="nowhere">',
+    },
+    {
+      how: 'a label holding an image with alt text',
+      isNamed: true,
+      markup: '<label for="p"><img alt="Password"></label><input id="p" type="password">',
+    },
+    {
+      how: 'a label whose text is aria-hidden',
+      isNamed: false,
+      markup:
+        '<label for="p"><span aria-hidden="true">Password</span></label><input id="p" type="password">',
+    },
+    {
+      how: 'a label whose text is not displayed',
+      isNamed: false,
+      markup:
+        '<label for="p"><span style="display: none">Password</span></label><input id="p" type="password">',
+    },
+  ])(
+    'control: a password input is named as any other control is: $how',
+    async ({ isNamed, markup }) => {
+      await render(createElement('div', { dangerouslySetInnerHTML: { __html: markup } }))
+
+      expect(unnamedControls()).toEqual(isNamed ? [] : ['password'])
+      expect(document.body.querySelector('input')?.type).toBe('password')
+    },
+  )
 
   it('control: a part rendered without the wrapper is reported', async () => {
     const body =

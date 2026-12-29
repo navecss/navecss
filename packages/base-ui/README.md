@@ -329,7 +329,7 @@ If your items have no indicator, or you place it yourself (in a Combobox grid, s
 }
 ```
 
-In a [copy from the registry](#copy-a-component-into-your-project), make any of these changes in the copy's `.module.css` instead: its rules are in the same layer as yours. One class of your own does not bring a kept indicator into view there, because the copied rule that hides it is more specific. Change that rule's `visibility: hidden` to `visible`, and hide the icon yourself, as above, in every indicator you keep mounted: the copy then hides none of them.
+In a [copy from the registry](#copy-a-component-into-your-project), make any of these changes in the copy's `.module.css` instead: its rules are in the same layer as yours. One class of your own does not bring a kept indicator into view there, because the copied rule that hides it is more specific. Change that rule's `visibility: hidden` to `visible`, and hide the icon yourself, as above, in every indicator you keep mounted: the copy then hides none of them. Hide the icon with `opacity: 0`: one class with `visibility: hidden` on the indicator loses to the changed rule.
 
 ### Checkbox and Radio with `keepMounted`
 
