@@ -44,9 +44,10 @@ function entryOnTurbopack(matching: readonly PathAlias[]): PathAlias | undefined
 }
 
 /**
- * The entry to follow for `name` under `reading`: the one its bundler takes. `undefined` stands for
- * none, when nothing matches, and on webpack when the star of its entry stands for no text, since
- * webpack then leaves the star in the target, where no file is.
+ * The entry to follow for `name` under `reading`: the one its bundler takes, or `undefined` when
+ * nothing matches. When the star of the entry stands for no text, webpack leaves the star in a
+ * target that has one, where no file is, and takes a target without one as written, so only those
+ * are kept.
  */
 function entryUnder(
   reading: Reading,
@@ -57,7 +58,8 @@ function entryUnder(
   if (reading === 'turbopack') return entryOnTurbopack(matching)
   const entry = entryOnWebpack(matching, name)
   const isStarEmpty = entry?.pattern.includes('*') && capturedBy(entry.pattern, name) === ''
-  return isStarEmpty ? undefined : entry
+  if (!entry || !isStarEmpty) return entry
+  return { ...entry, targets: entry.targets.filter((target) => !target.includes('*')) }
 }
 
 /**

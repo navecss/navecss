@@ -180,6 +180,25 @@ describe('AC-nextjs-used-atoms-04: an import that two paths entries match', () =
     expect(filesOf(projectWith(files, { paths: { 'kit*': ['./b/kit*'] } }), 'kit')).toEqual(files)
   })
 
+  it('gives the target without a star webpack takes when the star of the entry stands for nothing', () => {
+    // Webpack leaves the star in the first target, where no file is.
+    const files = ['b/kit.js', 'c/fb.js']
+    const paths = { 'kit*': ['./b/kit*', './c/fb'] }
+    const project = projectWith([...files, 'node_modules/kit/index.js'], { paths })
+    expect(filesOf(project, 'kit')).toEqual(files)
+  })
+
+  it('gives that target when only webpack has the entry, and the package Turbopack takes', () => {
+    // Turbopack passes over a list in `extends`.
+    const files = ['c/fb.js', 'node_modules/kit/index.js']
+    const project = projectWith(files)
+    project.write({
+      'tsconfig.json': JSON.stringify({ extends: ['./base.json'] }),
+      'base.json': JSON.stringify({ compilerOptions: { paths: { 'kit*': ['./c/fb'] } } }),
+    })
+    expect(filesOf(project, 'kit')).toEqual(files)
+  })
+
   it('passes over an entry neither bundler takes, given the paths each has in effect', async () => {
     // Turbopack adds the inherited entry, the longest start. Webpack has only the project's two, and
     // takes the first.
