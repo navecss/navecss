@@ -58,7 +58,7 @@ export function withNote(text: string, note: string): string {
  * `text` split into its body (every line before a closing `Available: ...` line) and that line, when
  * it ends with one. A text's own lines past the first (a multi-line token it quotes) stay in the body.
  */
-function splitAvailable(text: string): { available: string | undefined; body: string } {
+export function splitAvailable(text: string): { available: string | undefined; body: string } {
   const lines = text.split('\n')
   const last = lines.at(-1)
   if (lines.length > 1 && last?.startsWith('Available: ')) {
@@ -70,7 +70,7 @@ function splitAvailable(text: string): { available: string | undefined; body: st
 /**
 `text` without its leading `@nave: `, which only the first line of a report carries.
  */
-function withoutNavePrefix(text: string): string {
+export function withoutNavePrefix(text: string): string {
   return text.startsWith('@nave: ') ? text.slice(7) : text
 }
 

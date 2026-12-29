@@ -35,6 +35,8 @@ export default {
 }
 ```
 
+If the file already lists `'@tailwindcss/postcss'`, put this plugin above it: [Tailwind CSS 4](#tailwind-css-4).
+
 Then wrap your Next.js config in `withNave()`:
 
 ```ts
@@ -67,6 +69,36 @@ On Next.js 16.3 and later, `next dev` may keep a block of its own in `AGENTS.md`
 
 If `withNave()` is in place and the plugin is not listed, `next build` fails and names the PostCSS entry to change. `next dev` does not report it: there is no hook in dev, so it serves the full atom layer, and nothing says the plugin is missing. If `cx.dynamic()` seems to return nothing in dev, check that the plugin is listed. If the plugin is listed and `withNave()` is not, the build ships every atom, as `@navecss/core/postcss` does, and prints one line naming `withNave()`.
 
+### Tailwind CSS 4
+
+List this plugin before Tailwind's:
+
+```js
+// postcss.config.mjs
+export default {
+  plugins: {
+    '@navecss/prune/postcss': {},
+    '@tailwindcss/postcss': {},
+  },
+}
+```
+
+[Tailwind CSS 4](https://github.com/navecss/navecss/tree/main/packages/core#tailwind-css-4) in
+`@navecss/core`'s README shows the stylesheet and the imports that go with it. Import from your
+code, not from Tailwind's stylesheet:
+
+- `@navecss/core`, because its styles can be lost there.
+- Any file that holds `@nave`, because Tailwind removes it there and nothing says so.
+
+If Tailwind is listed first, it removes each `@nave` from the stylesheets it compiles before this
+plugin runs. By default `next build` then stops and lists each one. `next dev` lists them in its
+terminal and serves the page without those styles. Correct the order, and the next build no longer
+reports them. If your PostCSS config takes its plugin list from another file and you build with
+webpack, delete the `.next` folder too. Otherwise the build can repeat the old report.
+
+The setup was built with Tailwind CSS 4.3.5 on Next.js 16.5.3's App Router, with Turbopack and with
+webpack.
+
 ### Layer order
 
 Nave's layers keep their order only if Nave's order statement is the first `@layer` declaration a
@@ -91,10 +123,7 @@ Some things are left to you: a layer that `@import './x.css' layer(overrides)` b
 `@import` alone gets no statement; another site's stylesheet that you `@import`; layers that a
 PostCSS plugin listed after this one writes; and a stylesheet this plugin does not process, such as
 a file in `public/`. The place of your own layers can still depend on which stylesheet loads first.
-With Tailwind CSS 4, list this plugin before `@tailwindcss/postcss`, import the stylesheet that
-opens with the whole order first, and see
-[Plugin order](https://github.com/navecss/navecss/tree/main/packages/core#plugin-order): Tailwind
-removes `@nave` from the stylesheets it compiles.
+With Tailwind CSS 4, open Tailwind's stylesheet with the whole order: [Tailwind CSS 4](#tailwind-css-4).
 [The order statement it writes](https://github.com/navecss/navecss/tree/main/packages/core#the-order-statement-it-writes)
 has the details.
 
@@ -208,7 +237,9 @@ This was measured on Next.js 16.2.0 and 16.5.1, on Turbopack and on webpack.
 
 ### What it does
 
-The plugin reads the `cx()` calls in the code your build compiles, dependencies included, and ships the rules for the atoms those calls name, for the atom of each Nave class written as text (`nave-grid` in a JSX attribute or a string in your code, say), and for the atoms you list in `keep` and `keepFor`. `srOnlyFocusable` also ships whenever `srOnly` does. Every atom ships whole. `@nave` is expanded as `@navecss/core/postcss` expands it, and a project that never calls `cx()` and writes no Nave class ships no rule from the atom layer on the CSS-first path.
+The plugin reads the `cx()` calls in the code your build compiles, dependencies included, and ships the rules for the atoms those calls name, for the atom of each Nave class written as text (`nave-grid` in a JSX attribute or a string in your code, say), and for the atoms you list in `keep` and `keepFor`. `srOnlyFocusable` also ships whenever `srOnly` does. Every atom ships whole. `@nave` is expanded as `@navecss/core/postcss` expands it, except where a mixin or a variable supplies it (below), and a project that never calls `cx()` and writes no Nave class ships no rule from the atom layer on the CSS-first path.
+
+This plugin does not expand a `@nave` that a mixin holds, or one whose atom name is a variable, as with `postcss-mixins` or `postcss-simple-vars`. `@navecss/core/postcss` does, except in a stylesheet that Tailwind CSS 4 compiles. One that comes from a mixin written in JavaScript reaches the browser as it is, and nothing says so. Write the `@nave` in the rule itself, and run [`navecss-core check`](https://github.com/navecss/navecss/tree/main/packages/core#navecss-core-check) after `next build` to find any that is left.
 
 So that nothing is dropped on a guess, a `cx()` call whose atoms the build cannot read fails `next build`. The build reads everything first and fails once, at the end, with a report that lists each such use with its file, line and column, then says how to fix them. It opens with the same message as on Vite, so a search for it finds one answer:
 

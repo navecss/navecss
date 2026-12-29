@@ -60,6 +60,14 @@ export interface PipelineOptions {
    * Plugins listed after the Nave plugin.
    */
   readonly after?: readonly postcss.AcceptedPlugin[]
+  /**
+   * The syntax the PostCSS config names; PostCSS's own when absent.
+   */
+  readonly syntax?: postcss.ProcessOptions['syntax']
+  /**
+   * The parser the PostCSS config names; PostCSS's own when absent.
+   */
+  readonly parser?: postcss.ProcessOptions['parser']
 }
 
 /**
@@ -129,7 +137,11 @@ export async function runSheets(
   for (const sheet of sheets) {
     results.push(
       await withHandoff(project, run, () =>
-        processor.process(sheet.css, { from: path.join(project.dir, sheet.file) }),
+        processor.process(sheet.css, {
+          from: path.join(project.dir, sheet.file),
+          ...(run.syntax !== undefined && { syntax: run.syntax }),
+          ...(run.parser !== undefined && { parser: run.parser }),
+        }),
       ),
     )
   }
