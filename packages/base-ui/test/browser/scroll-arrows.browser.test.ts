@@ -213,6 +213,19 @@ it.each(EDGES)('$name is 24px high', async ({ direction }) => {
   expect(boxOf(direction).height).toBeCloseTo(24, 1)
 })
 
+it.each(EDGES)('$name the app fills with a small icon is 24px high', async ({ direction }) => {
+  await open({ hasIcons: true })
+
+  expect(boxOf(direction).height).toBeCloseTo(24, 1)
+})
+
+it.each(EDGES)('$name keeps its height under a padding of the app', async ({ direction }) => {
+  const sheet = `@layer components.consumer { [data-testid='${direction}'] { padding: 4px } }`
+  await open({}, stylesheet, sheet)
+
+  expect(boxOf(direction).height).toBeCloseTo(24, 1)
+})
+
 it('gives way to an item under the up arrow, without the clip of the list (control)', async () => {
   await open({}, without(/clip-path: inset\([^;]*\) 0 0\);/))
   const { bottom, left, right } = boxOf('up')

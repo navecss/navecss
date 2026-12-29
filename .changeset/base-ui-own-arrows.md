@@ -13,9 +13,10 @@ Until now Base UI filled all of these but the last with a character of its own, 
 different in every font. An empty `Combobox.ChipRemove` showed nothing.
 
 **You have nothing to do if** what you put in these parts draws something, such as an icon or a text, or
-you pass a `render` that has content of its own: they look as before. If you left them empty, they show
-Nave's symbol. A clear button you leave empty is still named "x" when it has no `aria-label`, and an
-empty `Combobox.ChipRemove` still has no name without one.
+you pass a `render` that has content of its own: they look as before, except a Select's scroll arrows
+around a `Select.List`, which Nave now places. If you left them empty, they show Nave's symbol. A clear
+button you leave empty is still named "x" when it has no `aria-label`, and an empty `Combobox.ChipRemove`
+still has no name without one.
 
 **Check these if they are in your app:**
 
