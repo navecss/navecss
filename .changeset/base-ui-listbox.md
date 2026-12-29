@@ -13,10 +13,9 @@ import can then stop building until a later release of this package follows. The
 avoid that.
 
 The items look like the Select's, with the mark of a selected item in a column before the text. The
-stylesheet has four new classes: `nave-base-ui-listbox`, a bordered box with the Input's corners,
-which scrolls once you give it a height and in a horizontal list keeps each item on one line;
-`nave-base-ui-listbox-label`, the space between the label and the list; and
-`nave-base-ui-listbox-item` and `nave-base-ui-listbox-item-indicator`, that column. The shadcn
+stylesheet has two new classes for it: `nave-base-ui-listbox`, a bordered box with the Input's
+corners, which scrolls once you give it a height and in a horizontal list keeps each item on one
+line, and `nave-base-ui-listbox-label`, the space between the label and the list. The shadcn
 registry has a copy of the component too, `base-ui-listbox`, which also needs `@base-ui/react` 1.10
 or later.
 

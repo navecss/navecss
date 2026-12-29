@@ -98,6 +98,24 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     text: "Sizes follow the page's root font size: text, controls, spacing, corners, borders, the focus ring and a popup's arrow. A `sideOffset` you pass is in pixels and does not, so at a large root an arrow needs a larger one to stay clear of its trigger. If your page sets `html { font-size: 62.5% }`, see [Sizes follow the root font size](https://github.com/navecss/navecss/tree/main/packages/tokens#sizes-follow-the-root-font-size).",
   },
   {
+    bytes: 669,
+    name: 'mark icon',
+    prefix: '2b73dd9a0140cd49',
+    text: "In a Menu or a Context Menu you can leave the indicator empty: Nave draws a tick for a checkbox item and a dot for a radio item, in the text's colour. What you put in the indicator replaces them. In a Select, a Combobox or a [Listbox](#listbox), always put an icon in it. Left empty, it shows Base UI's own default there, the character ✔️, which many systems draw as an emoji: it does not take the text's colour, and can be nearly invisible on a dark background. Draw any icon in `currentColor`, so that it does follow the text. The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`; make your mark fit in that 1rem.",
+  },
+  {
+    bytes: 282,
+    name: 'item background ring',
+    prefix: 'c8655d94b41e4ac4',
+    text: 'That background can cover the edge of the focus ring on the item before it. Give the focused item `position: relative` and `z-index: 1` with a class of your own: on `:focus-visible`, or on `[data-highlighted]` for a `Combobox.Item`. In a menu, put that class on the plain items too.',
+  },
+  {
+    bytes: 388,
+    name: 'items without an indicator',
+    prefix: '1bd4ddf7f9b15ccd',
+    text: "If your items have no indicator, or you place it yourself (in a Combobox grid, say, where the room pushes each cell's content off centre), take the room out with a class of your own on the items. Without an indicator, show what is selected in another way, and not by colour alone. On a `Combobox.Item`, hide `::after` only: its `::before` is the ring on the option that Enter will choose:",
+  },
+  {
     bytes: 210,
     name: 'password toggle name',
     prefix: '4bd6e48526448862',

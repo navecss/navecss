@@ -180,8 +180,7 @@ function textOf(file: string): string | false {
 /**
  * What one config of the chain says about where an import goes: the file it is, the files it
  * extends under each reading, and its `baseUrl` and `paths` as written. For one this package cannot
- * parse, its whole text stands in for them, since Next.js reads some such configs, such as one with
- * unquoted keys.
+ * parse, its whole text stands in for them, since Next.js can read one it cannot.
  */
 function importSettings({ file, config, extended }: ConfigFile): object {
   const { baseUrl, paths } = compilerOptionsOf(config)

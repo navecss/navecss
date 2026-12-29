@@ -12,11 +12,10 @@ import { ResolverFactory } from 'oxc-resolver'
 
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
-import { resolverConfigs, unreadableConfig } from './config-chain.ts'
-import { configPathsOf, specifierListsFor, specifierOf } from './config-paths.ts'
+import { specifierListsFor, specifierOf } from './config-paths.ts'
 import { EXTENSION_OPTIONS } from './extension-options.ts'
 import { configProblem } from './graph-parts.ts'
-import { pathAliasesOf } from './path-aliases.ts'
+import { readProjectConfigs } from './project-configs.ts'
 import { emptyInputs, noteResolution } from './resolution-inputs.ts'
 import { isDependencyPath, isRelativeSpecifier, relativeTo } from './source-files.ts'
 
@@ -209,11 +208,7 @@ export function createResolver(
   inputs: ResolutionInputs = emptyInputs(),
   tsconfigPath?: string,
 ): Resolver {
-  const configs = resolverConfigs(dir, tsconfigPath)
-  for (const { file } of configs) inputs.files.add(file)
-  const aliases = pathAliasesOf(configs)
-  const configPaths = configPathsOf(configs)
-  const unreadable = unreadableConfig(configs)
+  const { settingsFor, unreadable } = readProjectConfigs({ dir, tsconfigPath }, inputs)
   const resolvers = resolversFor(modes)
   const cache = new Map<string, Resolution>()
   return {
@@ -228,6 +223,7 @@ export function createResolver(
       const known = cache.get(key)
       if (known) return known
       const isNamed = isProject && !isRelativeSpecifier(specifier)
+      const { aliases, paths: configPaths } = settingsFor(directory)
       const found = resolveAcross(resolvers, {
         directory,
         isRequire,

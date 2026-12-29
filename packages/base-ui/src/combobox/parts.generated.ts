@@ -89,12 +89,12 @@ export declare namespace GroupLabel {
   export type State = Base.GroupLabel.State
   export type Props = Base.GroupLabel.Props
 }
-export const Item: typeof Base.Item = /*#__PURE__*/ (() => wrapPart(Base.Item, 'nave-base-ui-item nave-base-ui-item-highlight nave-base-ui-active-option'))()
+export const Item: typeof Base.Item = /*#__PURE__*/ (() => wrapPart(Base.Item, 'nave-base-ui-item nave-base-ui-item-highlight nave-base-ui-active-option nave-base-ui-selectable-option'))()
 export declare namespace Item {
   export type State = Base.Item.State
   export type Props = Base.Item.Props
 }
-export const ItemIndicator: typeof Base.ItemIndicator = /*#__PURE__*/ (() => Base.ItemIndicator)()
+export const ItemIndicator: typeof Base.ItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.ItemIndicator, 'nave-base-ui-item-indicator'))()
 export declare namespace ItemIndicator {
   export type Props = Base.ItemIndicator.Props
   export type State = Base.ItemIndicator.State

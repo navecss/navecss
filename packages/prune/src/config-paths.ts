@@ -185,11 +185,13 @@ function configPathsUnder(configs: readonly ConfigFile[], reading: Reading): Con
 }
 
 /**
- * The `paths` and `baseUrl` in effect for the project whose config chain is `configs`, under each
- * bundler's reading that can read the chain.
+ * The `paths` and `baseUrl` in effect for the config chain `configs`, under each of `readings`.
  */
-export function configPathsOf(configs: readonly ConfigFile[]): ConfigPaths[] {
-  return readingsOf(configs).map((reading) => configPathsUnder(configs, reading))
+export function configPathsOf(
+  configs: readonly ConfigFile[],
+  readings = readingsOf(configs),
+): ConfigPaths[] {
+  return readings.map((reading) => configPathsUnder(configs, reading))
 }
 
 /**

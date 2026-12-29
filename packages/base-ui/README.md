@@ -255,6 +255,17 @@ export default function FruitCombobox() {
             <Combobox.List>
               {(item: string) => (
                 <Combobox.Item key={item} value={item}>
+                  <Combobox.ItemIndicator>
+                    <svg
+                      viewBox="0 0 16 16"
+                      width="16"
+                      height="16"
+                      fill="none"
+                      stroke="currentColor"
+                    >
+                      <path d="m3 8 3 3 7-7" />
+                    </svg>
+                  </Combobox.ItemIndicator>
                   {item}
                 </Combobox.Item>
               )}
@@ -288,6 +299,37 @@ const fruits = BaseCombobox.createItems(
 The types under a part, such as `Menu.Item.Props`, take their names and type parameters from Base UI 1.3, so thirteen that Base UI added up to 1.10.0 do not come through: `ContextMenu.Root.Actions`, the third type parameter of `Combobox.Root.Props` (`Item`), the type parameter of `NavigationMenu.Root.Props`, `NavigationMenu.Root.Value`, `OpenChangeEventDetails` under the roots of Select, Combobox and Autocomplete, `HighlightEventDetails` and `HighlightEventReason` under the roots of Menu and Select, and the type parameter of `Menu.RadioGroup.Props` and `ContextMenu.RadioGroup.Props`. Import `ContextMenuRootActions` from `@navecss/base-ui/context-menu`, `ComboboxRootProps<Value, Multiple, Item>` from `@navecss/base-ui/combobox`, `NavigationMenuRootProps<Value>` and `NavigationMenuRoot.Value<Value>` from `@navecss/base-ui/navigation-menu`, `SelectRootOpenChangeEventDetails`, `ComboboxRootOpenChangeEventDetails` and `AutocompleteRootOpenChangeEventDetails` from their own subpaths, `MenuRootHighlightEventDetails`, `MenuRootHighlightEventReason` and `MenuRadioGroupProps<Value>` from `@navecss/base-ui/menu`, `SelectRootHighlightEventDetails` and `SelectRootHighlightEventReason` from `@navecss/base-ui/select`, and `ContextMenuRadioGroupProps<Value>` from `@navecss/base-ui/context-menu` instead.
 
 Two more things Base UI added after 1.3 to the components styled here are not exported, because this package supports Base UI from 1.3. The filtering parts of the Menu (`Menu.FilterProvider`, `Menu.Input`, `Menu.List`, `Menu.Empty`, `Menu.Clear` and `Menu.useFilter`, from 1.9.0) and of the Select (`Select.FilterProvider`, `Select.Input`, `Select.Clear`, `Select.Empty` and `Select.useFilter`, from 1.10.0), which Base UI marks as a preview, are left out, and Nave does not style them; import them from `@base-ui/react/menu` and `@base-ui/react/select` if you use them. With them, keyboard focus does not move to the items, so Nave draws no ring on the item that Enter will choose, only a faint background that disappears in forced colours. Give that item an outline or border of your own, on `[data-highlighted]`. The parts' flat type names, such as `MenuInputProps` and `SelectFilter`, still come through. The objects that name each part's data attributes and CSS variables, such as `DialogPopupDataAttributes`, which Base UI started adding in 1.9.0, come through as types only: to read their values, import them from Base UI's subpath.
+
+### Selected items
+
+Nave gives a selected or checked item no look of its own: the item's indicator shows it. Write `Select.ItemIndicator`, `Combobox.ItemIndicator`, `Menu.CheckboxItemIndicator` or `Menu.RadioItemIndicator` in every item, before or after the text. Nave puts it in a column before the text and keeps room for it in every item, so the text lines up whether or not an item is selected. In a menu that has checkbox or radio items, the other items keep that room too. A Context Menu does the same.
+
+In a Menu or a Context Menu you can leave the indicator empty: Nave draws a tick for a checkbox item and a dot for a radio item, in the text's colour. What you put in the indicator replaces them. In a Select, a Combobox or a [Listbox](#listbox), always put an icon in it. Left empty, it shows Base UI's own default there, the character ✔️, which many systems draw as an emoji: it does not take the text's colour, and can be nearly invisible on a dark background. Draw any icon in `currentColor`, so that it does follow the text. The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`; make your mark fit in that 1rem.
+
+That is all, unless something below applies to your app:
+
+- **It keeps indicators mounted.** If you pass `keepMounted` to an item's indicator, Nave hides it while the item is not selected or checked. To draw something there too, set `visibility: visible` on it with a class of your own.
+- **It draws in the items or lays them out.** The room is drawn with the item's `::before`, or `::after` on a `Combobox.Item`, so keep your own content off that pseudo-element. Nave lays each item out as a row, from its start edge: a `justify-content`, `flex-direction: column` or `display: block` of your own moves the text or the mark, so take the room out as below. If your items are `display: block`, give the indicator `display: inline-block` too.
+- **It gives items a background.** That background can cover the edge of the focus ring on the item before it. Give the focused item `position: relative` and `z-index: 1` with a class of your own: on `:focus-visible`, or on `[data-highlighted]` for a `Combobox.Item`. In a menu, put that class on the plain items too.
+
+If your items have no indicator, or you place it yourself (in a Combobox grid, say, where the room pushes each cell's content off centre), take the room out with a class of your own on the items. Without an indicator, show what is selected in another way, and not by colour alone. On a `Combobox.Item`, hide `::after` only: its `::before` is the ring on the option that Enter will choose:
+
+```css
+/* list.module.css */
+@layer components.consumer {
+  .item::before,
+  .combobox-item::after {
+    display: none;
+  }
+
+  .indicator {
+    position: static;
+    inline-size: auto;
+  }
+}
+```
+
+In a [copy from the registry](#copy-a-component-into-your-project), make any of these changes in the copy's `.module.css` instead: its rules are in the same layer as yours.
 
 ### Password Field
 
@@ -360,7 +402,7 @@ export default function FruitListbox() {
 }
 ```
 
-Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. Nave puts it before the text and keeps room for it in every item, so the text lines up; the room is 1rem wide (16px at the default root size), so size the icon to fit it. The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row, each on one line, and the list scrolls when they do not fit. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
+Nave gives a selected item no look of its own, so put a `Listbox.ItemIndicator` in every item: it is what shows the selection. Nave puts it in the same column as in [the other lists](#selected-items). The list is as tall as its items. Give `Listbox.List` a height or a maximum height with a class of your own, and it scrolls. With `orientation="horizontal"` on `Listbox.Root` the items sit in a row, each on one line, and the list scrolls when they do not fit. Nave does not style `Listbox.Group`, so items in a group still stack there until you give the group `display: flex` with a class of your own.
 
 Base UI's Listbox does not work with `Field`, and a form does not send its value. Inside a `Field.Root`, the field's label does not name the list, and the field's disabled and invalid states do not reach it. Name the list with `Listbox.Label`, or with `aria-label` on `Listbox.List`, and disable it with `disabled` on `Listbox.Root`. For a choice in a form, use the Select.
 

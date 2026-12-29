@@ -7,29 +7,28 @@
 import type { AnyDraft, BackdropScope, Row } from './table-p-rows.ts'
 
 import { feedbackRows } from './table-p-feedback-rows.ts'
-import { always, BASE, row, rowWith, signedWith } from './table-p-rows.ts'
+import {
+  always,
+  BASE,
+  CHECKBOX_ITEM_INDICATORS,
+  PLAIN_ITEMS,
+  RADIO_ITEM_INDICATORS,
+  row,
+  rowWith,
+  SELECTABLE_ITEMS,
+  signedWith,
+} from './table-p-rows.ts'
 
 export { FEEDBACK_DRAFTS } from './table-p-rows.ts'
 export type { AnyDraft, BackdropScope, FeedbackDraft } from './table-p-rows.ts'
 
-const MENU_ITEMS = [
-  'Menu.Item',
-  'Menu.CheckboxItem',
-  'Menu.RadioItem',
-  'Menu.LinkItem',
-  'Menu.SubmenuTrigger',
-]
-
-const CONTEXT_MENU_ITEMS = [
-  'ContextMenu.Item',
-  'ContextMenu.CheckboxItem',
-  'ContextMenu.RadioItem',
-  'ContextMenu.LinkItem',
-  'ContextMenu.SubmenuTrigger',
-]
-
 const rows: readonly Row[] = [
-  row(['Menu.Popup'], always('list-popup'), signedWith('popup-fade', 'popup-motion')),
+  row(
+    ['Menu.Popup', 'ContextMenu.Popup'],
+    always('list-popup'),
+    signedWith('popup-fade', 'popup-motion'),
+    always('menu-popup'),
+  ),
   row(['Select.Popup'], always('list-popup'), signedWith('popup-fade', 'popup-fade')),
   row(['Popover.Popup'], always('popover-popup'), signedWith('popup-fade', 'popup-motion')),
   row(['Dialog.Popup'], always('dialog-popup'), signedWith('popup-fade', 'popup-fade')),
@@ -48,11 +47,16 @@ const rows: readonly Row[] = [
   ),
   row(['Dialog.Title', 'Popover.Title'], always('title')),
   row(['Dialog.Description', 'Popover.Description'], always('description')),
+  row(PLAIN_ITEMS, always('item'), signedWith('highlight-fill', 'item-highlight')),
   row(
-    [...MENU_ITEMS, 'Select.Item'],
+    SELECTABLE_ITEMS,
     always('item'),
     signedWith('highlight-fill', 'item-highlight'),
+    always('selectable-item'),
   ),
+  row(CHECKBOX_ITEM_INDICATORS, always('item-indicator'), always('checkbox-item-indicator')),
+  row(RADIO_ITEM_INDICATORS, always('item-indicator'), always('radio-item-indicator')),
+  row(['Select.ItemIndicator'], always('item-indicator')),
   row(['Menu.Separator', 'Select.Separator'], always('separator')),
   row(['Menu.GroupLabel', 'Select.GroupLabel'], always('group-label')),
   row(
@@ -123,9 +127,7 @@ const rows: readonly Row[] = [
   row(['AlertDialog.Title'], always('title')),
   row(['AlertDialog.Description'], always('description')),
   // Context Menu.
-  row(['ContextMenu.Popup'], always('list-popup'), signedWith('popup-fade', 'popup-motion')),
   row(['ContextMenu.Arrow'], always('arrow'), always('arrow-inline')),
-  row(CONTEXT_MENU_ITEMS, always('item'), signedWith('highlight-fill', 'item-highlight')),
   row(['ContextMenu.GroupLabel'], always('group-label')),
   row(['ContextMenu.Separator'], always('separator')),
   // Menubar.
@@ -157,7 +159,16 @@ const rows: readonly Row[] = [
   ),
   rowWith(
     'combobox',
-    ['Combobox.Item', 'Autocomplete.Item'],
+    ['Combobox.Item'],
+    always('item'),
+    signedWith('highlight-fill', 'item-highlight'),
+    always('active-option'),
+    always('selectable-option'),
+  ),
+  rowWith('combobox', ['Combobox.ItemIndicator'], always('item-indicator')),
+  rowWith(
+    'combobox',
+    ['Autocomplete.Item'],
     always('item'),
     signedWith('highlight-fill', 'item-highlight'),
     always('active-option'),
@@ -198,8 +209,8 @@ export const tablePFor = (
 export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
   Object.entries({
     'Listbox.GroupLabel': ['group-label'],
-    'Listbox.Item': ['item', 'item-highlight', 'listbox-item'],
-    'Listbox.ItemIndicator': ['listbox-item-indicator'],
+    'Listbox.Item': ['item', 'item-highlight', 'selectable-item'],
+    'Listbox.ItemIndicator': ['item-indicator'],
     'Listbox.Label': ['label', 'listbox-label'],
     'Listbox.List': ['listbox'],
     'PasswordField.Group': ['number-field-group'],
@@ -209,13 +220,18 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
 )
 
 /**
-The classes that only a part newer than the floor takes.
+The classes added after the spec, which no draft owns: the Listbox's, the ones for the mark of a
+selected item, and the one that lines up a mixed menu's plain items.
  */
 const LATER_CLASSES: readonly string[] = [
   `${BASE}listbox`,
   `${BASE}listbox-label`,
-  `${BASE}listbox-item`,
-  `${BASE}listbox-item-indicator`,
+  `${BASE}selectable-item`,
+  `${BASE}selectable-option`,
+  `${BASE}item-indicator`,
+  `${BASE}checkbox-item-indicator`,
+  `${BASE}radio-item-indicator`,
+  `${BASE}menu-popup`,
 ]
 
 /**

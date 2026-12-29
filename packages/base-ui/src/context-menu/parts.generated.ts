@@ -31,7 +31,7 @@ export declare namespace Positioner {
   export type State = Base.Positioner.State
   export type Props = Base.Positioner.Props
 }
-export const Popup: typeof Base.Popup = /*#__PURE__*/ (() => wrapPart(Base.Popup, 'nave-base-ui-list-popup nave-base-ui-popup-motion'))()
+export const Popup: typeof Base.Popup = /*#__PURE__*/ (() => wrapPart(Base.Popup, 'nave-base-ui-list-popup nave-base-ui-popup-motion nave-base-ui-menu-popup'))()
 export declare namespace Popup {
   export type Props = Base.Popup.Props
   export type State = Base.Popup.State
@@ -56,14 +56,14 @@ export declare namespace Item {
   export type State = Base.Item.State
   export type Props = Base.Item.Props
 }
-export const CheckboxItem: typeof Base.CheckboxItem = /*#__PURE__*/ (() => wrapPart(Base.CheckboxItem, 'nave-base-ui-item nave-base-ui-item-highlight'))()
+export const CheckboxItem: typeof Base.CheckboxItem = /*#__PURE__*/ (() => wrapPart(Base.CheckboxItem, 'nave-base-ui-item nave-base-ui-item-highlight nave-base-ui-selectable-item'))()
 export declare namespace CheckboxItem {
   export type State = Base.CheckboxItem.State
   export type Props = Base.CheckboxItem.Props
   export type ChangeEventReason = Base.CheckboxItem.ChangeEventReason
   export type ChangeEventDetails = Base.CheckboxItem.ChangeEventDetails
 }
-export const CheckboxItemIndicator: typeof Base.CheckboxItemIndicator = /*#__PURE__*/ (() => Base.CheckboxItemIndicator)()
+export const CheckboxItemIndicator: typeof Base.CheckboxItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.CheckboxItemIndicator, 'nave-base-ui-item-indicator nave-base-ui-checkbox-item-indicator'))()
 export declare namespace CheckboxItemIndicator {
   export type Props = Base.CheckboxItemIndicator.Props
   export type State = Base.CheckboxItemIndicator.State
@@ -80,12 +80,12 @@ export declare namespace RadioGroup {
   export type ChangeEventReason = Base.RadioGroup.ChangeEventReason
   export type ChangeEventDetails = Base.RadioGroup.ChangeEventDetails
 }
-export const RadioItem: typeof Base.RadioItem = /*#__PURE__*/ (() => wrapPart(Base.RadioItem, 'nave-base-ui-item nave-base-ui-item-highlight'))()
+export const RadioItem: typeof Base.RadioItem = /*#__PURE__*/ (() => wrapPart(Base.RadioItem, 'nave-base-ui-item nave-base-ui-item-highlight nave-base-ui-selectable-item'))()
 export declare namespace RadioItem {
   export type State = Base.RadioItem.State
   export type Props = Base.RadioItem.Props
 }
-export const RadioItemIndicator: typeof Base.RadioItemIndicator = /*#__PURE__*/ (() => Base.RadioItemIndicator)()
+export const RadioItemIndicator: typeof Base.RadioItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.RadioItemIndicator, 'nave-base-ui-item-indicator nave-base-ui-radio-item-indicator'))()
 export declare namespace RadioItemIndicator {
   export type Props = Base.RadioItemIndicator.Props
   export type State = Base.RadioItemIndicator.State

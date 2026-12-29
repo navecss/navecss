@@ -18,6 +18,7 @@ import {
   READINGS,
 } from './config-extends.ts'
 import { parseConfig } from './config-text.ts'
+import { parseJson5 } from './json5.ts'
 
 /**
  * A value that is one string or a list, as a list.
@@ -60,10 +61,12 @@ function referencesOf(file: string, config: unknown): string[] {
 }
 
 /**
- * One `extends` value of a config, and the file it names, or `undefined` when it names none.
+ * One `extends` value of a config, the directory it is looked for from, and the file it names, or
+ * `undefined` when it names none.
  */
 interface ExtendedConfig {
   readonly value: string
+  readonly directory: string
   readonly file: string | undefined
 }
 
@@ -87,12 +90,16 @@ function isDirectory(file: string): boolean {
 }
 
 /**
- * The config at `file`, parsed, or `undefined`.
+ * The config at `file`, parsed, or `undefined`. A `jsconfig.json` may be JSON5, which webpack
+ * accepts there and Turbopack does not.
  */
 function readConfig(file: string): unknown {
   if (!existsSync(file)) return undefined
   try {
-    return parseConfig(readFileSync(file, 'utf8'))
+    const text = readFileSync(file, 'utf8')
+    const config = parseConfig(text)
+    const isJson5 = config === undefined && path.basename(file) === 'jsconfig.json'
+    return isJson5 ? parseJson5(text) : config
   } catch {
     return undefined
   }
@@ -116,10 +123,13 @@ function addChain(
   const { findPackageConfig, isJsConfig, project } = context
   const config = readConfig(file)
   const values = extendsOf(config, isJsConfig)
-  const candidatesUnder = (reading: Reading): { candidates: string[]; value: string }[] => {
+  const candidatesUnder = (
+    reading: Reading,
+  ): (Omit<ExtendedConfig, 'file'> & { readonly candidates: string[] })[] => {
     const place = placeOf(file, project, reading)
     return values[reading].map((value) => ({
       value,
+      directory: path.dirname(place),
       candidates: extendsCandidates(place, value, reading, findPackageConfig),
     }))
   }
@@ -128,8 +138,9 @@ function addChain(
     turbopack: candidatesUnder('turbopack'),
   }
   const extendedUnder = (reading: Reading): ExtendedConfig[] =>
-    named[reading].map(({ value, candidates }) => ({
+    named[reading].map(({ value, directory, candidates }) => ({
       value,
+      directory,
       file: candidates.find((one) => isFile(one)),
     }))
   found.set(file, {

@@ -18,14 +18,23 @@ plugin now reads both files, and keeps the atoms of both, in these cases:
 - an `extends` that is a list. Webpack follows it, Turbopack does not.
 - `paths` or `baseUrl` set to `null` over an inherited value. Webpack removes the value, Turbopack
   keeps it.
-- `extends` in a `jsconfig.json`. Turbopack follows it, webpack does not, unless
-  `typescript.tsconfigPath` names that file.
 - an import that starts with `/`, such as `/ui/card`, with a `paths` entry that matches it.
   Turbopack follows the entry, webpack takes the file in your project.
 - an import in a dependency that only your `baseUrl` answers. Webpack takes it there, Turbopack does
   not.
 
 A config that only one of the two bundlers can read no longer stops the build of the other.
+
+When your app has no `tsconfig.json`, only Turbopack opens the config of a workspace package, or of
+a directory of your app. The plugin now reads it as Turbopack does, and:
+
+- a package with no config above it no longer misses the CSS of an import that your `jsconfig.json`
+  sends to a file of your app. Turbopack takes that import from `node_modules`.
+- a `cx()` call the build cannot read is no longer reported in a file that neither bundler takes.
+
+`next dev` on Turbopack, and the check `next build` makes, also notice a change to a package that an
+extended config names when that config is a symbolic link: its link in `node_modules`, and its
+`package.json`. Turbopack looks for the package beside the linked file, not beside the link.
 
 The plugin also missed a file that both bundlers take. Neither one tries `.cjs`, `.mts` or `.cts`
 for an import written without an extension, but the plugin stopped at such a file, and the build
