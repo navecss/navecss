@@ -693,6 +693,26 @@ describe('the marks of selected items in a browser', () => {
     },
   )
 
+  it.each(tickLists)(
+    "takes a list's own tick away at once on deselect, its indicator kept: $name",
+    async ({ name, scene }) => {
+      const removeOwn = useSheets(
+        `@layer components.consumer { .indicator { transition: opacity 10s } .indicator[data-ending-style] { opacity: 0 } }`,
+      )
+      try {
+        await open(name, scene)
+        expect(drawnIn('tick-on-kept')).toBe('""')
+        await userEvent.click(byTestId('tick-on-kept')!)
+        const mark = markOf('tick-on-kept')
+        await settled(() => (mark.dataset.endingStyle === undefined ? undefined : mark))
+
+        expect(drawnIn('tick-on-kept')).toBe('none')
+      } finally {
+        removeOwn()
+      }
+    },
+  )
+
   it('keeps no room in an Autocomplete, whose items have no indicator', async () => {
     await open('Autocomplete', () =>
       h(
