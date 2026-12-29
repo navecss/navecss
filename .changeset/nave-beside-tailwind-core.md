@@ -20,7 +20,7 @@ The rare case is a stylesheet that Tailwind leaves as it is although it holds an
 `@import url(...)` or `@tailwind base`. Nave now expands `@nave` earlier there: before a PostCSS
 plugin listed after Nave's that works on the whole stylesheet at once, such as
 `postcss-conditionals` or `postcss-px-to-viewport`. With the first, a `@nave` directly inside `@if`
-stops the build. With the second, the build passes, but the `px` values of Nave's atoms are now
+stops the build. With the second, the build passes, but some `px` values in Nave's atoms are now
 converted. To get the old result, list that plugin before Nave's.
 
 `onUnknown` decides, as for any other problem: `'error'`, the default, stops the build, and `'warn'`
