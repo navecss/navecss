@@ -118,8 +118,45 @@ export function corePluginFor(
 }
 
 /**
+ * What PostCSS has at run time and its types keep to its own classes.
+ */
+interface Markable {
+  markDirty: () => void
+}
+
+/**
+ * Marks the root and every node in it as not visited yet, as they are before any plugin's visitors
+ * run. A run of its own over the root leaves them marked as visited, and the run that called this
+ * plugin would then skip each of them for every other plugin in the list.
+ */
+function markUnvisited(root: postcss.Root): void {
+  const mark = (node: postcss.Node): void => {
+    ;(node as unknown as Markable).markDirty()
+  }
+  mark(root)
+  root.walk(mark)
+}
+
+/**
+ * Runs `plugin` alone over `root` and returns the warnings it raised.
+ */
+async function warningsOf(
+  root: postcss.Root,
+  plugin: postcss.Plugin,
+  from: string | undefined,
+): Promise<postcss.Warning[]> {
+  try {
+    const expanded = await postcss([plugin]).process(root, { from })
+    return expanded.warnings()
+  } finally {
+    markUnvisited(root)
+  }
+}
+
+/**
  * Runs `plugin`, made by `corePluginFor()`, on `root`: it writes the layer order statement and
- * expands the `@nave` directives. A problem is returned as a finding, for the caller to record
+ * expands the `@nave` directives. The other plugins in the list then visit the root as if this run
+ * had not been, also when it fails. A problem is returned as a finding, for the caller to record
  * (`'error'`) or print (`'warn'`).
  */
 export async function expandDirectives(
@@ -129,8 +166,8 @@ export async function expandDirectives(
   const hasDirective = hasNaveDirective(root)
   const { from, plugin } = input
   if (plugin === undefined) return { hasDirective, findings: [], orderWarnings: [] }
-  const expanded = await postcss([plugin]).process(root, { from })
-  const located = expanded.warnings().map((warning) => {
+  const warnings = await warningsOf(root, plugin, from)
+  const located = warnings.map((warning) => {
     const isOrder = isOrderWarning(warning)
     // A problem is framed at its directive; an order warning at the place core positions it, the
     // later atom's name or the later content.
