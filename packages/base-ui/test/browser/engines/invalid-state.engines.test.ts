@@ -300,6 +300,15 @@ describe('AC-scaling-lengths-22 covers: R14 (changing state moves nothing)', () 
         problemsAtRoots(chipsPage, () => chipsMoves(chipsPage, name).slice(0, 1)),
       ).toHaveLength(ROOTS.length)
     }
+
+    // The row that only just fits is only that if, with no room made, turning invalid wraps it.
+    const tight = 'one row that only just fits'
+    const unwrapped = problemsAtRoots(chipsPage, () => {
+      chipsMoves(chipsPage, tight)
+      const rows = rowsIn(chipsPage.find(`[data-turned="${tight}"]`))
+      return rows === 2 ? [] : [`${tight}: ${String(rows)} rows`]
+    })
+    expect(unwrapped).toEqual([])
   })
 
   it('control: with the padding the Switch had, it moves at a 24px and a 28px root', () => {

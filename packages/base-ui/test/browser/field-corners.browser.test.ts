@@ -67,6 +67,8 @@ const NUMBER_LAYOUTS: readonly Layout[] = [
     ['Decrement', 'ScrubArea', 'Input', 'Increment'],
     ['Decrement', 'Input', 'ScrubArea', 'Increment'],
   ].map((order) => ({ corners: 'are square', name: 'Number Field', order }) as const),
+  // A button of the consumer's own has no `tabindex`, and is a control all the same.
+  { corners: 'are square', name: 'Number Field', order: ['button', 'Input', 'Increment'] },
 ]
 
 const sameShape = (shape: Shape): readonly Shape[] => [shape, shape]
@@ -127,7 +129,12 @@ const childrenOf =
       if (part === 'Input') return fieldInput(parts)
       const shape = SHAPES[shapes[controls.indexOf(part)] ?? 'button']
       const props = { 'aria-label': part, 'data-testid': part, key: part }
-      return h(parts[part], part === 'ScrubArea' ? props : { ...props, ...shape }, 'x')
+      // `button` names no part of the component: it is the element itself.
+      return h(
+        part === 'button' ? part : parts[part],
+        part === 'ScrubArea' ? props : { ...props, ...shape },
+        'x',
+      )
     })
   }
 

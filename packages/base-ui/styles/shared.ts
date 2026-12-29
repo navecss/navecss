@@ -59,7 +59,8 @@ export const lessAbsorbed = (space: string): string =>
 /**
  * A gap or a padding that leaves the focus ring room: a spacing token, as `read` gives it, and
  * never less than `px` at a 16px root, in both units. It is never computed from the ring's width: a
- * width of the wrong type would take the padding with it.
+ * width of the wrong type would take the padding with it, as a border width that `read` adds still
+ * can.
  */
 export const ringRoom = (px: 4 | 6, space: string, read = V): string =>
   `max(${String(px)}px, ${String(px / 16)}rem, ${read(space)})`
