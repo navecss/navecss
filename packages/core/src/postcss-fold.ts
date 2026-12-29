@@ -34,8 +34,9 @@ export function createFold(): Fold {
 
 /**
  * Numbers the at-rules of the outermost style rule around `node` (`node` itself when there is
- * none), top to bottom. Called before anything in it is replaced: PostCSS visits those one after
- * another down the stylesheet, so the numbers follow it, while a directive is out of the tree by
+ * none), top to bottom. Called before anything in it is replaced, and in the order of the
+ * stylesheet: PostCSS visits those one after another down it, and the pass ahead of Tailwind CSS
+ * numbers them all before it expands one. A directive is out of the tree by
  * the time the report is made and its line number says nothing across two files.
  */
 export function numberDirectives(fold: Fold, node: Rule | PostCSSAtRule): void {

@@ -1078,6 +1078,9 @@ export default {
 }
 ```
 
+If the file already lists `'@tailwindcss/postcss'`, put Nave's plugin above it:
+[Tailwind CSS 4](#tailwind-css-4).
+
 The `navePlugin()` form above fails on Next.js's webpack pipeline with
 `An unknown PostCSS plugin was provided`: that is Next 15's default and `next build --webpack`
 on Next 16. Next 16's default, Turbopack, accepts either form.
@@ -1165,23 +1168,8 @@ Four things are left to you:
 
 #### Plugin order
 
-Put `navePlugin()` after a plugin that writes `@layer` rules, so that it can read them. Tailwind
-CSS 4's `@tailwindcss/postcss` is the exception: put `navePlugin()` before it. Open the stylesheet
-that imports Tailwind with the whole order, and import that stylesheet first in your root layout,
-ahead of `@navecss/core/layers` and every other stylesheet:
-
-```css
-@layer theme, base, tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, utilities, overrides;
-@import 'tailwindcss';
-```
-
-Tailwind's `theme`, `base` and `utilities` stay before `overrides` only when this stylesheet loads
-first. If a stylesheet that names a Nave layer loads before it, all three come after `overrides`,
-and Tailwind's base styles and utilities then beat Nave's styles and yours. On a Next.js page
-[with no stylesheet links](#layer-order-on-nextjs) the order of loading is not fixed, so this can
-happen there. Write no `@nave` in a stylesheet Tailwind compiles, such as this one, one it imports,
-or one that uses `@apply`: Tailwind removes the directive, and nothing says so. Put those rules in
-a stylesheet of their own, and import it from your code.
+Put `navePlugin()` after a plugin that writes `@layer` rules, so that it can read them, and before
+Tailwind CSS 4's `@tailwindcss/postcss`: see [Tailwind CSS 4](#tailwind-css-4).
 
 Put it before any autoprefixing or syntax-down-levelling plugin (`autoprefixer`,
 `postcss-preset-env`, and the like). `navePlugin()` resolves `@nave` directives into literal
@@ -1189,6 +1177,64 @@ declarations; a prefixer ordered before it only ever sees the unexpanded directi
 nothing of Nave's to add a prefix to. Nave's own atoms already ship the vendor-prefixed
 properties their declarations need (`interactive`'s `-webkit-user-select` alongside
 `user-select`, for one), so this is only a concern for your own CSS sharing the same pipeline.
+
+#### Tailwind CSS 4
+
+List Nave's plugin before Tailwind's:
+
+```js
+// postcss.config.mjs
+export default {
+  plugins: {
+    '@navecss/core/postcss': {},
+    '@tailwindcss/postcss': {},
+  },
+}
+```
+
+Open the stylesheet that imports Tailwind with the whole layer order:
+
+```css
+/* app/globals.css */
+@layer theme, base, tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, utilities, overrides;
+@import 'tailwindcss';
+```
+
+Import it first in your root layout, ahead of every other stylesheet, and `@navecss/core` after it:
+
+```tsx
+// app/layout.tsx
+import './globals.css'
+import '@navecss/core'
+```
+
+Import `@navecss/core` from your code, as here, and not from Tailwind's stylesheet, where Nave's
+tokens, reset and atoms can be lost.
+
+`@nave` then also works in the stylesheets Tailwind compiles: `globals.css`, and any that uses
+`@apply` or `@reference`. There are two exceptions:
+
+- **A file that Tailwind's stylesheet `@import`s.** Tailwind reads the file itself and removes each
+  `@nave` in it, and neither the build nor [`navecss-core check`](#navecss-core-check) says so.
+  Import the file from your code instead.
+- **A rule that also holds another PostCSS plugin's at-rule,** such as a mixin, or a `@nave`
+  directly inside such an at-rule. In a stylesheet Tailwind compiles, give the `@nave` a rule of its
+  own.
+
+If Tailwind is listed first, or in the second case above, Tailwind removes a `@nave` before Nave can
+expand it. That is a problem under [`onUnknown`](#options): by default the build stops, and the
+message gives the line and what to change. If you set `'warn'` and build with webpack, delete the
+`.next` folder after you correct the order. Otherwise webpack can reuse an old stylesheet: its styles
+stay missing, and the warning is gone.
+
+Tailwind's `theme`, `base` and `utilities` stay before `overrides` only when `globals.css` loads
+first. If a stylesheet that names a Nave layer loads before it, all three come after `overrides`,
+and Tailwind's base styles and utilities then beat Nave's styles and yours. On a Next.js page
+[with no stylesheet links](#layer-order-on-nextjs) the order of loading is not fixed, so this can
+happen there.
+
+The setup was built with Tailwind CSS 4.3.5 on Next.js 16.5.3's App Router, with Turbopack and with
+webpack. `@tailwindcss/vite` beside Nave's Vite plugin was not tried.
 
 ### Lightning CSS adapter setup
 
@@ -1256,7 +1302,9 @@ file. A problem PostCSS has no position for, as in a rule some plugins add,
 prints only `<css input>:` and its text, whether or not the others name their
 file. The report covers one stylesheet, so a bundler that stops at the first
 failing file reports one file per build. Under `'warn'`, each problem is a
-warning of its own.
+warning of its own. With the PostCSS plugin, a `@nave` that Tailwind CSS removed
+before Nave could expand it is one of these problems too
+([Tailwind CSS 4](#tailwind-css-4)).
 The [order warning](#order-inside-a-rule) is not one of these problems: it is printed as a
 warning whatever `onUnknown` says. On Turbopack, Next 16's default bundler, which shows no
 PostCSS warning, the PostCSS plugin prints each problem under `'warn'` and each order warning

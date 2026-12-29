@@ -109,8 +109,8 @@ reaches the CSS it writes; for any other pipeline, add
 script, and a build whose `@nave` directives were never resolved fails instead
 of shipping.
 
-**Vite's `css.transformer: 'lightningcss'` option is the one place the PostCSS
-route fails with no error, with your PostCSS config still in place.** Setting it
+**Vite's `css.transformer: 'lightningcss'` option makes the PostCSS route fail
+with no error, with your PostCSS config still in place.** Setting it
 replaces Vite's CSS pipeline with Lightning CSS, which does not run PostCSS
 plugins at all: the build stays green, `@nave` reaches the browser as an unknown
 at-rule, and the browser drops it, so the rule renders with none of the

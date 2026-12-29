@@ -8,6 +8,7 @@ import { defineConfig } from 'vitest/config'
  */
 const DIRECTIVE_ROWS = [
   'test/directive-turbopack.test.ts',
+  'test/nave-beside-tailwind.test.ts',
   'test/plugin-directive-problems.test.ts',
   'test/plugin-layer-sheet.test.ts',
   'test/plugin-never-throws.test.ts',

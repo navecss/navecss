@@ -1,0 +1,22 @@
+---
+'@navecss/core': minor
+---
+
+`@nave` now works in a stylesheet that Tailwind CSS 4 compiles, when `@navecss/core/postcss` is
+listed before `@tailwindcss/postcss`. Before, Tailwind removed every `@nave` from such a stylesheet,
+in either order, and nothing said so.
+
+**A build that passed can now stop.** It stops only where a `@nave` was not being expanded:
+
+- Tailwind's plugin is listed first. List Nave's first.
+- A `@nave` in a stylesheet Tailwind compiles has a problem that went unreported, such as a
+  misspelled atom name. Fix what the message names.
+- Its rule also holds another PostCSS plugin's at-rule, such as a mixin, or the `@nave` is directly
+  inside one. Give the `@nave` a rule of its own.
+
+`onUnknown` decides, as for any other problem: `'error'`, the default, stops the build, and `'warn'`
+prints it. With `'warn'` on webpack, delete the `.next` folder after you correct the order.
+
+One case is still not reported: a `@nave` in a file that Tailwind's stylesheet `@import`s. Import
+that file from your code. The README's new section, "Tailwind CSS 4", has the whole setup. Without
+Tailwind CSS 4 in your PostCSS config, nothing changes.

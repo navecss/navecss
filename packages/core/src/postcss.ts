@@ -8,8 +8,10 @@
  * (`postcss-at-rule.ts`), which walks the AST to answer `plan()`'s three
  * facts and splices its result back in as PostCSS nodes. The order statement
  * is `postcss-layer-order.ts`'s, and goes in first, before `extend` loads and
- * before any directive expands. Setup, options and observable behaviour are
- * unchanged except where this package's CHANGELOG says so.
+ * before any directive expands. Where Tailwind CSS 4's plugin is listed after this one, a directive
+ * it would remove is expanded in `Once`, ahead of it. One it did remove, in either order, is
+ * reported. Setup, options and observable behaviour are unchanged except where this package's
+ * CHANGELOG says so.
  *
  * Setup:
  *   import { navePlugin } from '@navecss/core/postcss'
@@ -48,15 +50,19 @@
  *     },
  *   }
  */
-import type { Plugin, AtRule as PostCSSAtRule } from 'postcss'
+import type { Parser, Plugin, AtRule as PostCSSAtRule, Root } from 'postcss'
 
 import type { AtomDefinition } from './atoms.ts'
 import type { ExtendMap } from './directive/resolve.ts'
+import type { LeftDirective } from './postcss-early.ts'
+import type { RuleContext } from './postcss-rule.ts'
 
+import { expandEarly, reportListedLast, reportRemoved } from './postcss-early.ts'
 import { applyExtendModule, resolveExtendSpecifier } from './postcss-extend-module.ts'
 import { createFold, foldError } from './postcss-fold.ts'
 import { writeLayerOrder } from './postcss-layer-order.ts'
 import { expandLeftovers, handleDirective } from './postcss-rule.ts'
+import { droppedAhead, isCompiledByTailwind, neighboursOf } from './postcss-tailwind.ts'
 import { snapshotExtendMap } from './snapshot-extend-atoms.ts'
 import { validateExtendAtoms } from './validate-extend-atoms.ts'
 
@@ -81,7 +87,8 @@ export interface NavePluginOptions {
   /**
    * Behaviour on a problem in a @nave directive: an unknown atom name, no
    * atom named at all, anything but a name between the names (a comma, a
-   * string), a {} block, or a place the directive cannot expand. Under
+   * string), a {} block, a place the directive cannot expand, or a directive
+   * Tailwind CSS removed before it could expand. Under
    * 'error', every such problem in one stylesheet is reported in one error.
    * 'warn'  — log and skip
    * 'error' — throw, failing the build (default)
@@ -117,7 +124,7 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
   validateExtendAtoms(staticExtend)
   const loadCache = new Map<string, Promise<ExtendMap>>()
 
-  return {
+  const plugin: Plugin = {
     postcssPlugin: 'postcss-nave',
 
     // Per-run state lives here, not in the factory closure above: PostCSS
@@ -128,12 +135,24 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
     prepare(result) {
       const fold = createFold()
       let extend: ExtendMap = staticExtend
+      let left: readonly LeftDirective[] = []
+      const context = (): RuleContext => ({ onUnknown, printWarnings, result, extend, fold })
+      const besideTailwind = (root: Root, parse: Parser): void => {
+        const { hasVisitors, isTailwindAhead, isTailwindBehind } = neighboursOf(plugin, result)
+        if (isTailwindAhead) reportListedLast(droppedAhead(root, result, parse), context())
+        if (isTailwindBehind && isCompiledByTailwind(root)) {
+          left = expandEarly(root, context(), hasVisitors)
+        }
+      }
 
       return {
-        Once(root, { AtRule }) {
+        Once(root, { AtRule, parse }) {
           fold.entries.length = 0
           writeLayerOrder(root, AtRule)
-          if (extendFile === undefined) return
+          if (extendFile === undefined) {
+            besideTailwind(root, parse)
+            return
+          }
           // Pushed before the load, unconditionally, so a host's dependency
           // graph sees the module whether or not this stylesheet errors.
           result.messages.push({
@@ -153,21 +172,30 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
             const snapshot = snapshotExtendMap(value)
             validateExtendAtoms(snapshot)
             extend = snapshot
+            besideTailwind(root, parse)
           })
         },
 
+        // Every `Once` has run by now. A stylesheet that changes later is visited again, and what
+        // Tailwind removed from it is reported on the first visit only.
+        Root(root) {
+          reportRemoved(root, left, context())
+          left = []
+        },
+
         AtRule(atRule: PostCSSAtRule) {
-          handleDirective(atRule, { onUnknown, printWarnings, result, extend, fold })
+          handleDirective(atRule, context())
         },
 
         OnceExit(root) {
-          expandLeftovers(root, { onUnknown, printWarnings, result, extend, fold })
+          expandLeftovers(root, context())
           const error = foldError(fold)
           if (error !== undefined) throw error
         },
       }
     },
   }
+  return plugin
 }
 
 navePlugin.postcss = true
