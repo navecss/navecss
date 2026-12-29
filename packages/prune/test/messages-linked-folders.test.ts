@@ -22,7 +22,7 @@ describe('what is in a linked folder is declared by its real path only', () => {
 
     expect(throughLinks(declared)).toEqual([])
     expect(declared.files).toEqual([...new Set(declared.files)])
-    expect(declared.files).toEqual(expect.arrayContaining([...CODE]))
+    expect(declared.files.filter((file) => file.endsWith('.jsx'))).toEqual(CODE)
     expect(declared.directories).toEqual(FOLDERS)
   })
 

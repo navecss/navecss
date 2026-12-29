@@ -125,8 +125,9 @@ function walk(
       (entry) => entry.isDirectory && isWalked(entry.name, isPrivateSkipped),
     )
     const files = found.filter((entry) => !entry.isDirectory && isEntry(entry.name))
-    const names = [...folders.map(({ name }) => `${name}/`), ...files.map(({ name }) => name)]
     const ahead = folders.filter(({ real }) => !folder.above.includes(real))
+    // A link left out is not named, so pointing it at a folder that is read changes the list.
+    const names = [...ahead.map(({ name }) => `${name}/`), ...files.map(({ name }) => name)]
     queue.push(...ahead.map((entry) => ({ ...entry, above: [...folder.above, entry.real] })))
     entries.push(...files)
     walked.push(folder)

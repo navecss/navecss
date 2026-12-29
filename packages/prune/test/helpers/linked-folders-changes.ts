@@ -53,6 +53,19 @@ function move(project: Project, place: string, from: string, to: string): void {
 }
 
 /**
+ * A project whose folder of `pages/` holds a link back to itself, and a folder beside `pages/`.
+ */
+export function looping(): Project {
+  return linkedProject({
+    files: {
+      'pages/view/index.jsx': rendering('gap'),
+      'views/one/index.jsx': rendering('grid'),
+    },
+    links: { 'pages/view/back': 'pages/view' },
+  })
+}
+
+/**
  * What no build could see.
  */
 export const UNSEEN_CHANGES: readonly Omit<Change, 'names'>[] = [

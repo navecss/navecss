@@ -90,7 +90,11 @@ const CHANGES: readonly Fact[] = [
   },
   {
     subject: 'a project with no linked folder builds as before',
-    words: 'A project with no linked folder in `app/` or `pages/` builds as before.',
+    words: 'a project with no linked folder in `app/` or `pages/` builds as before.',
+  },
+  {
+    subject: 'one whose root folder is itself the link does not',
+    words: 'when `app/`, `pages/`, `src/app/`, `src/pages/` or `src/` is itself the link',
   },
 ]
 

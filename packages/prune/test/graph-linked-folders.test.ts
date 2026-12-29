@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 
 import { writeBuildOutput } from './helpers/build-output.ts'
 import { runCheck } from './helpers/hook-run.ts'
+import { rendering } from './helpers/linked-entries.ts'
 import {
   IMPORT_ROWS,
   LINKED_FILE_ROW,
@@ -38,6 +39,18 @@ describe('a linked folder is read as the folder it leads to', () => {
 
     expect(atoms).toEqual(['flex', 'gap', 'grid'])
     expect(problems).toEqual([])
+  })
+
+  it('AC-layer-order-default-39: a link that leads nowhere in a linked folder is one problem, named by its real path', async () => {
+    const { atoms, problems } = await folderReading(
+      linkedProject({
+        files: { 'shared/shop/in/page.jsx': rendering('grid') },
+        links: { 'shared/shop/page.jsx': 'nowhere.jsx', 'app/shop': 'shared/shop' },
+      }),
+    )
+
+    expect(atoms).toEqual(['grid'])
+    expect(problems).toEqual([expect.stringMatching(/^shared\/shop\/page\.jsx \| .*ENOENT/u)])
   })
 
   it('AC-layer-order-default-39: row o: the build’s warning about MDX names the page by its real path', async () => {

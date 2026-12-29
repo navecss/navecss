@@ -10,17 +10,20 @@ import type { Project } from './helpers/project.ts'
 
 import { writeBuildOutput } from './helpers/build-output.ts'
 import { NOTHING, runCheck } from './helpers/hook-run.ts'
-import { changeable, CHANGES, UNSEEN_CHANGES } from './helpers/linked-folders-changes.ts'
+import { changeable, CHANGES, looping, UNSEEN_CHANGES } from './helpers/linked-folders-changes.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
+import { link } from './helpers/symlinks.ts'
 
 registerIsolation()
 
 /**
  * What the check prints after the change to a built project.
  */
-async function printedAfter(apply: (project: Project) => void): Promise<Printed> {
-  const project = changeable()
+async function printedAfter(
+  apply: (project: Project) => void,
+  project = changeable(),
+): Promise<Printed> {
   const { css } = await runAtomic(project)
   writeBuildOutput(project, css)
   apply(project)
@@ -37,6 +40,16 @@ describe('a change in or of a linked folder after the plugin ran', () => {
       expect(printed.errors).toEqual([expect.stringContaining(`: ${names} changed after`)])
     },
   )
+
+  it('AC-layer-order-default-43: a link that led back to its own folder moved to one with a page: the build stops and names the folder that holds the link', async () => {
+    const moved = await printedAfter(
+      (project) => link(project.dir, 'pages/view/back', 'views/one'),
+      looping(),
+    )
+
+    expect(moved.error).toBeInstanceOf(Error)
+    expect(moved.errors).toEqual([expect.stringContaining(': pages/view/ changed after')])
+  })
 
   it.each(UNSEEN_CHANGES)(
     'AC-layer-order-default-43: control: $what: the build passes',
