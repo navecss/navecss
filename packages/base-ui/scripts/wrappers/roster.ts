@@ -16,6 +16,11 @@ const atoms = (...names: string[]): Pick<StyledPart, 'atoms'> => ({ atoms: names
 
 const button: StyledPart = { ...atoms('baseUiButton'), variants: 'variant' }
 const item = atoms('baseUiItem', 'baseUiItemHighlight')
+const selectableItem = atoms('baseUiItem', 'baseUiItemHighlight', 'baseUiSelectableItem')
+const itemIndicator = atoms('baseUiItemIndicator')
+const checkboxItemIndicator = atoms('baseUiItemIndicator', 'baseUiCheckboxItemIndicator')
+const radioItemIndicator = atoms('baseUiItemIndicator', 'baseUiRadioItemIndicator')
+const menuPopup = atoms('baseUiListPopup', 'baseUiPopupMotion', 'baseUiMenuPopup')
 const popupArrow = atoms('baseUiArrow', 'baseUiArrowInline')
 
 export const styledParts: Readonly<Record<string, StyledPart>> = {
@@ -26,12 +31,14 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'AlertDialog.Title': atoms('baseUiTitle'),
   'AlertDialog.Trigger': button,
   'ContextMenu.Arrow': popupArrow,
-  'ContextMenu.CheckboxItem': item,
+  'ContextMenu.CheckboxItem': selectableItem,
+  'ContextMenu.CheckboxItemIndicator': checkboxItemIndicator,
   'ContextMenu.GroupLabel': atoms('baseUiGroupLabel'),
   'ContextMenu.Item': item,
   'ContextMenu.LinkItem': item,
-  'ContextMenu.Popup': atoms('baseUiListPopup', 'baseUiPopupMotion'),
-  'ContextMenu.RadioItem': item,
+  'ContextMenu.Popup': menuPopup,
+  'ContextMenu.RadioItem': selectableItem,
+  'ContextMenu.RadioItemIndicator': radioItemIndicator,
   'ContextMenu.Separator': atoms('baseUiSeparator'),
   'ContextMenu.SubmenuTrigger': item,
   Menubar: atoms('baseUiToolbar'),
@@ -47,7 +54,13 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'Combobox.Icon': atoms('baseUiSelectIcon'),
   'Combobox.Input': atoms('baseUiNumberFieldInput'),
   'Combobox.InputGroup': atoms('baseUiInputGroup'),
-  'Combobox.Item': atoms('baseUiItem', 'baseUiItemHighlight', 'baseUiActiveOption'),
+  'Combobox.Item': atoms(
+    'baseUiItem',
+    'baseUiItemHighlight',
+    'baseUiActiveOption',
+    'baseUiSelectableOption',
+  ),
+  'Combobox.ItemIndicator': itemIndicator,
   'Combobox.Label': atoms('baseUiLabel'),
   'Combobox.Popup': atoms('baseUiListPopup', 'baseUiPopupFade'),
   'Combobox.Separator': atoms('baseUiSeparator'),
@@ -87,18 +100,20 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'Fieldset.Root': atoms('baseUiFieldset'),
   Input: atoms('baseUiInput'),
   'Menu.Arrow': popupArrow,
-  'Menu.CheckboxItem': item,
+  'Menu.CheckboxItem': selectableItem,
+  'Menu.CheckboxItemIndicator': checkboxItemIndicator,
   'Menu.GroupLabel': atoms('baseUiGroupLabel'),
   'Menu.Item': item,
   'Menu.LinkItem': item,
-  'Menu.Popup': atoms('baseUiListPopup', 'baseUiPopupMotion'),
-  'Menu.RadioItem': item,
+  'Menu.Popup': menuPopup,
+  'Menu.RadioItem': selectableItem,
+  'Menu.RadioItemIndicator': radioItemIndicator,
   'Menu.Separator': atoms('baseUiSeparator'),
   'Menu.SubmenuTrigger': item,
   'Menu.Trigger': button,
   'ListboxPreview.GroupLabel': atoms('baseUiGroupLabel'),
-  'ListboxPreview.Item': atoms('baseUiItem', 'baseUiItemHighlight', 'baseUiListboxItem'),
-  'ListboxPreview.ItemIndicator': atoms('baseUiListboxItemIndicator'),
+  'ListboxPreview.Item': selectableItem,
+  'ListboxPreview.ItemIndicator': itemIndicator,
   'ListboxPreview.Label': atoms('baseUiLabel', 'baseUiListboxLabel'),
   'ListboxPreview.List': atoms('baseUiListbox'),
   'NumberField.Decrement': atoms('baseUiNumberFieldStepper'),
@@ -121,7 +136,8 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'Select.Arrow': popupArrow,
   'Select.GroupLabel': atoms('baseUiGroupLabel'),
   'Select.Icon': atoms('baseUiSelectIcon'),
-  'Select.Item': item,
+  'Select.Item': selectableItem,
+  'Select.ItemIndicator': itemIndicator,
   'Select.Label': atoms('baseUiLabel'),
   'Select.Popup': atoms('baseUiListPopup', 'baseUiPopupFade'),
   'Select.Separator': atoms('baseUiSeparator'),

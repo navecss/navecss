@@ -780,6 +780,30 @@ const isInstantAdmitted = ({ owner, isInGuard }: Place): boolean =>
   (isInGuard && MOTION_CLASSES.some((name) => owner === `${PREFIX}${name}`))
 
 /**
+The two classes that draw a mark in an empty indicator of a checked menu item.
+ */
+const DRAWN_MARKS = ['checkbox-item-indicator', 'radio-item-indicator']
+
+const isDrawnMark = (owner: string): boolean =>
+  DRAWN_MARKS.some((name) => owner === `${PREFIX}${name}`)
+
+/**
+The one key of those two classes, whole: a checked item's indicator that holds nothing.
+ */
+const isDrawnKey = ({ owner, selector }: Place): boolean =>
+  isDrawnMark(owner) && selector === `.${owner}[data-checked]:empty::before`
+
+// Read only to say that the state is absent: a kept mark of an item that has no state is hidden.
+const isUnmarkedRead = ({ owner }: Place, _node: Attribute, inside: readonly string[]): boolean =>
+  owner === `${PREFIX}item-indicator` && inside.includes(':not')
+
+/**
+ * One of the fourteen that the indicator reads only as absent, beside the two mark states.
+ */
+const isShownRead = (owner: string, name: string, inside: readonly string[]): boolean =>
+  owner === `${PREFIX}item-indicator` && name === 'data-ending-style' && !inside.includes(':not')
+
+/**
  * The attributes beyond the fourteen, each with where it may appear.
  */
 const SCOPED_ATTRIBUTES: ReadonlyMap<
@@ -799,6 +823,10 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
         POPUP_VALUES.includes(node.value ?? '')),
   ],
   [
+    'data-checked',
+    (place, node, inside) => isUnmarkedRead(place, node, inside) || isDrawnKey(place),
+  ],
+  [
     'data-empty',
     ({ owner, selector }) =>
       owner === `${PREFIX}list-empty` && selector === `[data-empty] > .${owner}`,
@@ -813,6 +841,7 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
   ['data-instant', (place) => isInstantAdmitted(place)],
   ['data-invalid', ({ owner }) => owner === `${PREFIX}input-group`],
   ['data-limited', ({ owner }) => owner === `${PREFIX}toast-limit`],
+  ['data-selected', isUnmarkedRead],
   [
     'data-swipe-direction',
     ({ owner }, _node, inside) => owner === `${PREFIX}toast-fade` && inside.includes(':not'),
@@ -854,9 +883,11 @@ const isRingPseudo = (owner: string, inside: readonly string[]): boolean =>
 const isThumbPseudo = (owner: string, inside: readonly string[]): boolean =>
   owner === THUMB && inside.includes(':has')
 
-const isPseudoOutside = (value: string, inside: readonly string[], owner: string): boolean => {
+const isPseudoOutside = (value: string, inside: readonly string[], place: Place): boolean => {
+  const { owner } = place
   if (value.startsWith('::')) return !PSEUDO_ELEMENTS.has(value)
   if (PSEUDO_CLASSES.has(value)) return false
+  if (value === ':empty') return !isDrawnKey(place)
   if (value === ':is') return !(owner === `${PREFIX}button` && inside.length === 0)
   const isFocus = value === ':focus-visible'
   return !(isFocus && (isRingPseudo(owner, inside) || isThumbPseudo(owner, inside)))
@@ -873,7 +904,8 @@ const isNodeOutside = ({ node, inside }: SelectorNode, place: Place): boolean =>
   switch (node.type) {
     case 'attribute': {
       const scoped = SCOPED_ATTRIBUTES.get(node.attribute)
-      return scoped === undefined ? !ATTRIBUTES.has(node.attribute) : !scoped(place, node, inside)
+      if (scoped !== undefined) return !scoped(place, node, inside)
+      return !ATTRIBUTES.has(node.attribute) || isShownRead(place.owner, node.attribute, inside)
     }
     case 'class': {
       return node.value !== place.owner
@@ -882,7 +914,7 @@ const isNodeOutside = ({ node, inside }: SelectorNode, place: Place): boolean =>
       return node.value !== '>'
     }
     case 'pseudo': {
-      return isPseudoOutside(node.value, inside, place.owner)
+      return isPseudoOutside(node.value, inside, place)
     }
     case 'tag': {
       return !isTypeAdmitted(node.value, inside, place.owner)
@@ -1004,12 +1036,22 @@ const isCornerKey = ({ atRules, owner }: FlatRule, selector: string): boolean =>
   atRules.length === 1
 
 /**
+ * The other selector outside the vocabulary: a menu's plain items keep the mark's room when a
+ * checkbox or radio item is anywhere in the same popup. Those can sit in a group, so neither end is
+ * a direct child, and no attribute of Base UI's tells the kinds of item apart. Their ARIA roles do.
+ */
+const MIXED_MENU_KEY = `.${PREFIX}menu-popup:has([role="menuitemcheckbox"], [role="menuitemradio"]) [role="menuitem"]::before`
+
+/**
  * What AC-27 asserts, as the list of what is wrong.
  */
 const vocabularyViolations = (css: string): string[] =>
   flattenRules(css).flatMap((item) =>
     item.selectors.flatMap((selector) => {
       if (isCornerKey(item, selector)) return []
+      // Admitted on its own only: a condition around it would change when the rows keep their room.
+      const isConditional = item.atRules.some((rule) => /^@(?:media|supports) /.test(rule))
+      if (selector === MIXED_MENU_KEY && !isConditional) return []
       const place: Place = {
         owner: item.owner,
         selector,
@@ -1059,6 +1101,42 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(vocabularyViolations(css)).not.toEqual([])
   })
 
+  it.each([
+    ['item', ':has([role="menuitemcheckbox"], [role="menuitemradio"]) [role="menuitem"]::before'],
+    ['menu-popup', ':has([role="menuitemcheckbox"]) [role="menuitem"]::before'],
+    ['menu-popup', ' [role="menuitem"]'],
+  ])(
+    'admits the mixed menu key whole and on its own class only: reds on %s%s (control)',
+    (name, key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
+  it.each(['@media (min-width: 40rem)', '@supports (display: grid)'])(
+    'does not admit the mixed menu key inside %s (control)',
+    (condition) => {
+      const css = `${readStylesheet()}\n@layer components.nave { ${condition} { ${MIXED_MENU_KEY} { color: red } } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
+  it.each([
+    ['item', ':not([data-selected], [data-checked])'],
+    ['item-indicator', '[data-selected]'],
+    ['item-indicator', '[data-checked]'],
+    ['item-indicator', '[data-ending-style]'],
+  ])(
+    'admits the two mark states only as absent, and reads the leaving one so, on the indicator: reds on %s%s (control)',
+    (name, key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
   it('reds on a descendant combinator, a type selector outside the disclosure icon and an unadmitted pseudo-class', () => {
     const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}item span:focus { color: red } }`
 
@@ -1097,6 +1175,29 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(new Set(ownersKeyedOn('data-invalid'))).toEqual(new Set(['input-group']))
     expect(new Set(ownersKeyedOn('aria-haspopup'))).toEqual(new Set(['button', 'combobox-trigger']))
   })
+
+  it('keys on data-checked only in the classes that draw a mark, and as absent on the indicator', () => {
+    expect(new Set(ownersKeyedOn('data-checked'))).toEqual(
+      new Set([...DRAWN_MARKS, 'item-indicator']),
+    )
+  })
+
+  it.each([
+    ['[data-checked]'],
+    [':empty'],
+    ['[data-checked]:empty'],
+    ['[data-checked]::before'],
+    [':empty::before'],
+    [':not([data-checked])'],
+    ['[data-checked="false"]:empty::before'],
+  ])(
+    'admits the drawn mark key whole only: reds on %s of a class that draws one (control)',
+    (key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}radio-item-indicator${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
 
   it('keys data-instant outside the guard only in popup-motion and tooltip-motion', () => {
     const outside = flattenRules(readStylesheet())
@@ -1228,6 +1329,9 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['item-highlight', '[data-popup-open]'],
     ['title', '[data-highlighted]'],
     ['item', '[data-highlighted]'],
+    ['item-indicator', '[data-checked]'],
+    ['item-indicator', ':empty'],
+    ['item-indicator', '[data-checked]:empty::before'],
     ['popup-fade', '[data-instant]'],
     ['chip', '[data-invalid]'],
     ['combobox-trigger', '[aria-haspopup="menu"]'],
@@ -1247,7 +1351,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(vocabularyViolations(css)).toEqual([])
   })
 
-  it('admits the fourteen attribute names, overlay five scoped ones and this spec six scoped ones: the vocabulary gains exactly the six names', () => {
+  it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones and the two mark states: the spec gives the vocabulary exactly the six names', () => {
     const scoped = SCOPED_ATTRIBUTES.keys().toArray().toSorted(byText)
 
     expect(ATTRIBUTES.size).toBe(14)
@@ -1261,12 +1365,14 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ])
     expect(scoped.filter((name) => !ADDED_ATTRIBUTES.includes(name))).toEqual([
       'aria-haspopup',
+      'data-checked',
       'data-empty',
       'data-highlighted',
       'data-instant',
       'data-invalid',
+      'data-selected',
     ])
-    expect(scoped).toHaveLength(11)
+    expect(scoped).toHaveLength(13)
     expect(ADDED_ATTRIBUTES.filter((name) => ATTRIBUTES.has(name))).toEqual([])
   })
 

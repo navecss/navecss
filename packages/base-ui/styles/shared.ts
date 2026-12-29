@@ -99,3 +99,26 @@ export const disabledControl: Declarations = {
   color: V('color-content-disabled'),
   cursor: 'not-allowed',
 }
+
+/**
+The marks Nave draws, in the text's colour: a tick and a dot.
+ */
+export const tick: Declarations = {
+  'box-sizing': 'border-box',
+  display: 'block',
+  'inline-size': '0.3125rem',
+  'block-size': '0.5625rem',
+  'margin-block-start': '-0.125rem',
+  'border-right': `${V('border-width-mark')} solid currentColor`,
+  'border-bottom': `${V('border-width-mark')} solid currentColor`,
+  rotate: '45deg',
+}
+
+export const dot: Declarations = {
+  'box-sizing': 'border-box',
+  display: 'block',
+  'inline-size': '0',
+  'block-size': '0',
+  border: `${V('border-width-lg')} solid currentColor`,
+  'border-radius': V('radius-full'),
+}

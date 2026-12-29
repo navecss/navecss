@@ -179,6 +179,16 @@ export const LISTBOX_PAIRS: Table = {
 }
 
 /**
+The pairs the selection marks' rows assert (`test/render/selection-marks.test.ts`).
+ */
+export const SELECTION_PAIRS: Table = {
+  marks: pairs('item-indicator', 'data-checked', 'data-ending-style', 'data-selected'),
+  menuDot: pairs('radio-item-indicator', 'data-checked'),
+  menuRoles: pairs('menu-popup', 'role'),
+  menuTick: pairs('checkbox-item-indicator', 'data-checked'),
+}
+
+/**
 The pairs jsdom cannot produce, asserted by the Tier B rows of the criterion each names (AC-39's
 second scenario): an opening toast (`data-starting-style` is not set on `Toast.Root` in jsdom), a
 swiped toast, and an overflowing Viewport. Each is a pair of the stylesheet and each is asserted
@@ -211,4 +221,5 @@ export const ROW_PAIRS: Table = {
   ...POPUP_PAIRS,
   ...FEEDBACK_PAIRS,
   ...LISTBOX_PAIRS,
+  ...SELECTION_PAIRS,
 }

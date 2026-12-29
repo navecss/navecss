@@ -119,9 +119,11 @@ export const readOracle = (name: string): string =>
 export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
-The Listbox's four rules, which ship last and in every state.
+The rules added after the spec, which ship last and in every state: the Listbox's two, then the six
+for the mark of a selected item.
  */
-export const listboxBlock = (): string => readOracle('listbox-block.css')
+export const laterBlock = (): string =>
+  readOracle('listbox-block.css') + readOracle('selection-block.css')
 
 /**
  * The all-signed overlay sheet, built independently of this package's atoms (32,327 B).
@@ -152,10 +154,10 @@ export const blockFor = (unsigned: readonly DraftFeedback[] = []): string => {
 
 /**
  * What a sheet has after the overlay release's rules: the feedback block of the state, then the
- * Listbox's rules.
+ * later rules.
  */
 export const appendedBlock = (unsigned: readonly DraftFeedback[] = []): string =>
-  blockFor(unsigned) + listboxBlock()
+  blockFor(unsigned) + laterBlock()
 
 /**
 The classes of that text with every draft signed.
@@ -164,14 +166,18 @@ export const APPENDED_CLASSES: readonly string[] = [
   ...NEW_CLASSES_FEEDBACK,
   `${BASE}listbox`,
   `${BASE}listbox-label`,
-  `${BASE}listbox-item`,
-  `${BASE}listbox-item-indicator`,
+  `${BASE}selectable-item`,
+  `${BASE}selectable-option`,
+  `${BASE}item-indicator`,
+  `${BASE}checkbox-item-indicator`,
+  `${BASE}radio-item-indicator`,
+  `${BASE}menu-popup`,
 ]
 
 const LAYER_CLOSE = '\n}\n'
 
 /**
- * A overlay sheet with the feedback block and the Listbox's rules appended before the closing `}` of
+ * A overlay sheet with the feedback block and the later rules appended before the closing `}` of
  * `@layer components.nave`: the construction of Appendix C, textual and without `focusRing`.
  */
 export const composeSheet = (sheet: string, unsigned: readonly DraftFeedback[] = []): string => {
