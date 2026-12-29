@@ -67,8 +67,12 @@ const NUMBER_LAYOUTS: readonly Layout[] = [
     ['Decrement', 'ScrubArea', 'Input', 'Increment'],
     ['Decrement', 'Input', 'ScrubArea', 'Increment'],
   ].map((order) => ({ corners: 'are square', name: 'Number Field', order }) as const),
-  // A button of the consumer's own has no `tabindex`, and is a control all the same.
-  { corners: 'are square', name: 'Number Field', order: ['button', 'Input', 'Increment'] },
+  // A button of the consumer's own has no `tabindex`, and is a control all the same, on either side
+  // of the input.
+  ...[
+    ['button', 'Input', 'Increment'],
+    ['Decrement', 'Input', 'button'],
+  ].map((order) => ({ corners: 'are square', name: 'Number Field', order }) as const),
 ]
 
 const sameShape = (shape: Shape): readonly Shape[] => [shape, shape]
