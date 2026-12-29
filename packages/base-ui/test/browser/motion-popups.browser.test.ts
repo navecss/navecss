@@ -4,11 +4,12 @@
  * finishes, and at rest carries no opacity, transform, scale or translate. A `-popup-motion` popup
  * runs no transition for a change Base UI marks `data-instant`: an Escape close, an opening from the
  * keyboard or by focus, a pick with Enter, and a click outside or a Tab away from a Preview Card
- * that focus opened. A Select, Combobox or Autocomplete popup opened by a click or by typing fades
- * in, and fades out on a pick with a pointer and on Tab. A Preview Card opened by hover fades in too.
- * A Context Menu opened by a right click is marked, so it does not. The control is the fading close
- * with the `-popup-motion` and `-popup-fade` rules taken out of the stylesheet, as a build without
- * the signature would have it: nothing animates and the popup is gone within a few frames.
+ * that focus opened. A Select popup opened by a click, and a Combobox or Autocomplete popup opened
+ * by a click or by typing, fades in. All three fade out on a pick with a pointer and on Tab. A
+ * Preview Card opened by hover fades in too. A Context Menu opened by a right click is marked, so
+ * it does not. The control is the fading close with the `-popup-motion` and `-popup-fade` rules
+ * taken out of the stylesheet, as a build without the signature would have it: nothing animates and
+ * the popup is gone within a few frames.
  *
  * Read in a real engine, since only one runs a transition and reports it through `getAnimations()`.
  */
