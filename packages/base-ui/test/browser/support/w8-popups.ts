@@ -33,16 +33,36 @@ export interface PopupCase {
    */
   readonly closes: 'close' | 'outside'
   /**
-  Whether an Escape close is instant. Of this file's two motion classes, Nave reads `data-instant`
-  outside reduced motion on `-popup-motion` only (the Menu, Context Menu, Popover).
+  Whether an Escape close is instant at the current Base UI: it marks the popup `data-instant`, which
+  `-popup-motion` reads outside reduced motion and `-popup-fade` does not.
    */
   readonly dismissesInstantly: boolean
+  /**
+  How the popup is opened so that Base UI marks the opening instant, and the mark it gives it, where
+  a criterion names one.
+   */
+  readonly marked?: { readonly instant: 'click' | 'focus'; readonly opening: Opening }
   /**
   The motion class the wrapper puts on the popup.
    */
   readonly motion: 'popup-fade' | 'popup-motion'
   readonly name: string
   readonly opening: Opening
+  /**
+  The keys that pick an option of the open popup, where it has options.
+   */
+  readonly picks?: string
+  /**
+  How a pointer opens the popup, where a criterion names it, with what the Root needs for that.
+   */
+  readonly pointed?: {
+    readonly opening: 'Click' | 'Hover'
+    readonly root?: Readonly<Record<string, unknown>>
+  }
+  /**
+  What to type into the trigger so that typing opens the popup, where it is an input.
+   */
+  readonly typed?: string
   /**
   The scene, its Root given the props passed (a test opens a popup on mount with `defaultOpen`).
    */
@@ -83,7 +103,7 @@ export const popupCases: readonly PopupCase[] = [
   },
   {
     closes: 'outside',
-    dismissesInstantly: false,
+    dismissesInstantly: true,
     motion: 'popup-motion',
     name: 'Menubar menu',
     opening: 'Enter',
@@ -138,10 +158,13 @@ export const popupCases: readonly PopupCase[] = [
   },
   {
     closes: 'outside',
-    dismissesInstantly: false,
-    motion: 'popup-fade',
+    dismissesInstantly: true,
+    marked: { instant: 'click', opening: 'Enter' },
+    motion: 'popup-motion',
     name: 'Select',
     opening: 'Enter',
+    picks: '{ArrowDown}{Enter}',
+    pointed: { opening: 'Click' },
     scene: (root = {}) =>
       h(
         'div',
@@ -190,10 +213,12 @@ export const popupCases: readonly PopupCase[] = [
   },
   {
     closes: 'outside',
-    dismissesInstantly: false,
-    motion: 'popup-fade',
+    dismissesInstantly: true,
+    marked: { instant: 'focus', opening: 'Tab' },
+    motion: 'popup-motion',
     name: 'Preview Card',
-    opening: 'Tab',
+    opening: 'Hover',
+    pointed: { opening: 'Hover' },
     scene: (root = {}) =>
       h(
         'div',
@@ -213,18 +238,26 @@ export const popupCases: readonly PopupCase[] = [
   },
   {
     closes: 'outside',
-    dismissesInstantly: false,
-    motion: 'popup-fade',
+    dismissesInstantly: true,
+    marked: { instant: 'click', opening: 'ArrowDown' },
+    motion: 'popup-motion',
     name: 'Combobox',
     opening: 'ArrowDown',
+    picks: '{ArrowDown}{Enter}',
+    pointed: { opening: 'Click', root: { openOnInputClick: true } },
     scene: (root = {}) => comboboxLike(Combobox, root),
+    typed: 'a',
   },
   {
     closes: 'outside',
-    dismissesInstantly: false,
-    motion: 'popup-fade',
+    dismissesInstantly: true,
+    marked: { instant: 'click', opening: 'ArrowDown' },
+    motion: 'popup-motion',
     name: 'Autocomplete',
     opening: 'ArrowDown',
+    picks: '{ArrowDown}{Enter}',
+    pointed: { opening: 'Click', root: { openOnInputClick: true } },
     scene: (root = {}) => comboboxLike(Autocomplete, root),
+    typed: 'a',
   },
 ]
