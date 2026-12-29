@@ -13,11 +13,15 @@ plugin now reads both files, and keeps the atoms of both, in these cases:
   webpack uses only the first.
 - `paths` in one config and `baseUrl` in another. Turbopack starts from the config that sets the
   `paths`, webpack from the `baseUrl`.
+- `paths` in an extended config, with no `baseUrl` in any config, on Next.js 16.2. Turbopack starts
+  from the config that sets the `paths`, webpack from your app's directory. From Next.js 16.3 on,
+  webpack starts from that config too.
 - an extended config that is a symbolic link. Turbopack starts from the file it links to, webpack
   from the link, for its `paths`, its `baseUrl` and what it extends.
 - an `extends` that is a list. Webpack follows it, Turbopack does not.
-- `paths` or `baseUrl` set to `null` over an inherited value. Webpack removes the value, Turbopack
-  keeps it.
+- `paths` or `baseUrl` set to `null` over an inherited value. Turbopack keeps the value. Webpack
+  removes the `paths`. It removes the `baseUrl` too on Next.js 16.2, and later versions take the
+  directory of your app's `tsconfig.json` instead.
 - an import that starts with `/`, such as `/ui/card`, with a `paths` entry that matches it.
   Turbopack follows the entry, webpack takes the file in your project.
 - an import in a dependency that only your `baseUrl` answers. Webpack takes it there, Turbopack does
@@ -54,5 +58,14 @@ passed without the CSS of the file on the page. It now reads that file as well w
 The `.cjs`, `.mts` or `.cts` file is still read too, because an option such as
 `turbopack.resolveExtensions` can have Next.js take it.
 
-The stylesheet can hold a few more atoms than before in such a project. A `cx()` call the build
-cannot read is reported in either file, also in the one your bundler leaves out.
+The plugin also missed the file that a `paths` target starting with `/` leads to, such as
+`"kit": ["/own/kit"]`. Both bundlers read such a target from the directory the other targets start
+from, but the plugin looked for it at the top of the disk.
+
+The stylesheet can hold a few more atoms than before in such a project. A build that passed can now
+stop, because a `cx()` call the build cannot read, or an import it cannot resolve, is reported in
+either file, also in the one your bundler leaves out.
+
+If a name in `cxModules` is both a file under your `baseUrl` and a package, the plugin now reads the
+package too, and stops the build if the package's export can give a `cx` it does not follow. On
+Turbopack, list your file by its path instead, such as `./src/cx.js`.

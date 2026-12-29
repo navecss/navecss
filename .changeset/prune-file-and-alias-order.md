@@ -27,5 +27,6 @@ It also reads two files it missed or refused on both bundlers:
   stopped there on an import it called unresolved.
 
 The stylesheet can hold a few more atoms than before in such a project. A build that passed can now
-stop, because a `cx()` call the build cannot read is reported in either file, also in the one your
-bundler leaves out. Fix the call the report names, or remove the file that is not used.
+stop, because a `cx()` call the build cannot read, or an import it cannot resolve, is reported in
+either file, also in the one your bundler leaves out. Fix what the report names, or remove the file
+that is not used.

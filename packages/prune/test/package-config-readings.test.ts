@@ -148,6 +148,23 @@ describe('a config of a workspace package, in an app without a tsconfig.json', (
     expect(kitFrom(project, `${UI}/index.js`)).toEqual(sorted(KIT.app, KIT.installed))
   })
 
+  it('leads to the package webpack takes over the baseUrl of the app', () => {
+    const project = appWith({
+      'jsconfig.json': JSON.stringify({ compilerOptions: { baseUrl: './src' } }),
+      'src/kit.js': '',
+      [`${UI}/tsconfig.json`]: OWN_CONFIG,
+    })
+    expect(kitFrom(project, `${UI}/index.js`)).toEqual(sorted(KIT.installed, KIT.own))
+  })
+
+  it('leads to the package webpack takes over that baseUrl when tsconfigPath names no file', () => {
+    const project = appWith({
+      'jsconfig.json': JSON.stringify({ compilerOptions: { baseUrl: './src' } }),
+      'src/kit.js': '',
+    })
+    expect(kitFrom(project, `${UI}/index.js`, 'gone.json')).toEqual([KIT.installed])
+  })
+
   it('has a call in a file no bundler takes left alone', async () => {
     const project = appWith({
       'jsconfig.json': APP_CONFIG,

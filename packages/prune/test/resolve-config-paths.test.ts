@@ -240,7 +240,7 @@ describe('AC-nextjs-used-atoms-04: the targets of a paths entry', () => {
   ])('can be $target alone, for an import in $from', ({ target, from }) => {
     const config = pathsOf({ root: [target] })
     const project = projectWith(config, ['index.ts'])
-    expect(filesOf(project, 'root', from)).toEqual(target === '/' ? [] : ['index.ts'])
+    expect(filesOf(project, 'root', from)).toEqual(['index.ts'])
   })
 
   it('that end in a slash have both the directory and the files beside it watched', () => {

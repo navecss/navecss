@@ -209,6 +209,15 @@ describe('the version of the cache webpack saves to disk, for a project with a c
       LATER_WINS,
     ],
     [
+      'a list in extends gains the config its first one extends, which then wins',
+      {
+        ...layered(options({ paths: { '@/*': ['./a/*'] } }, { extends: './y.json' })),
+        'tsconfig.json': JSON.stringify({ extends: ['./x.json'] }),
+        'y.json': options({ paths: { '@/*': ['./b/*'] } }),
+      },
+      LATER_WINS,
+    ],
+    [
       'an extended config is no longer valid JSON, and nothing else sets either option',
       { 'tsconfig.json': EXTENDING, 'config/base.json': BROKEN },
       { 'config/base.json': '{}' },
