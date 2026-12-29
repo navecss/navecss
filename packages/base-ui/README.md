@@ -244,8 +244,8 @@ export default function FruitCombobox() {
   return (
     <Combobox.Root items={['apple', 'banana']}>
       <Combobox.InputGroup>
-        <Combobox.Input />
-        <Combobox.Trigger>
+        <Combobox.Input aria-label="Fruit" />
+        <Combobox.Trigger aria-label="Fruit options">
           <Combobox.Icon />
         </Combobox.Trigger>
       </Combobox.InputGroup>
@@ -308,7 +308,7 @@ In a Menu or a Context Menu you can leave the indicator empty: Nave draws a tick
 
 That is all, unless something below applies to your app:
 
-- **It keeps indicators mounted.** If you pass `keepMounted` to an item's indicator, Nave hides it while the item is not selected or checked. To draw something there too, set `visibility: visible` on it with a class of your own.
+- **It keeps indicators mounted.** If you pass `keepMounted` to an item's indicator, Nave hides it while the item is not selected or checked. It does the same with the indicator of a `Checkbox` or a `Radio`. A CSS fade-out on the indicator itself still shows. To draw something there too, or to fade the mark out with JavaScript, set `visibility: visible` on it with a class of your own. Nave then no longer hides the mark, so hide it yourself while the item or the control is not selected or checked, or it looks as if it were: end a fade at `opacity: 0`, and start an unselected or unchecked one there too. The tick of a `Checkbox` and the dot of a `Radio` are the indicator's own border, so to draw something else while it is unchecked, set `border: 0` on `[data-unchecked]` too.
 - **It draws in the items or lays them out.** The room is drawn with the item's `::before`, or `::after` on a `Combobox.Item`, so keep your own content off that pseudo-element. Nave lays each item out as a row, from its start edge: a `justify-content`, `flex-direction: column` or `display: block` of your own moves the text or the mark, so take the room out as below. If your items are `display: block`, give the indicator `display: inline-block` too.
 - **It gives items a background.** That background can cover the edge of the focus ring on the item before it. Give the focused item `position: relative` and `z-index: 1` with a class of your own: on `:focus-visible`, or on `[data-highlighted]` for a `Combobox.Item`. In a menu, put that class on the plain items too.
 

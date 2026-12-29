@@ -1,3 +1,4 @@
+import { queryAllByRole } from '@testing-library/dom'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { type ComponentType, createElement } from 'react'
@@ -67,6 +68,31 @@ const missingClasses = (body: string, root: ParentNode): string[] =>
   )
 
 /**
+The roles of the controls a person presses, fills in or chooses from.
+ */
+const CONTROL_ROLES = [
+  'button',
+  'checkbox',
+  'combobox',
+  'listbox',
+  'radio',
+  'spinbutton',
+  'switch',
+  'textbox',
+]
+
+/**
+The controls of the page that have no accessible name, each by its role.
+ */
+const unnamedControls = (): string[] =>
+  CONTROL_ROLES.flatMap((role) => {
+    const named = new Set(queryAllByRole(document.body, role, { name: /\S/ }))
+    return queryAllByRole(document.body, role)
+      .filter((control) => !named.has(control))
+      .map(() => role)
+  })
+
+/**
 A Menubar with one menu whose trigger takes the props written.
  */
 const plantedMenubar = (props: string): string =>
@@ -107,6 +133,22 @@ describe('AC-base-ui-overlay-completion-42: the README examples render, and each
       expect(unmatched).toEqual([])
     },
   )
+
+  it.each(components.map(({ body }, index) => ({ body, index })))(
+    'gives every control of example $index an accessible name',
+    async ({ body, index }) => {
+      const Example = await load(`example-${index}`, body)
+      await render(createElement(Example))
+
+      expect(unnamedControls()).toEqual([])
+    },
+  )
+
+  it('control: a field or a button with no accessible name is reported', async () => {
+    await render(createElement('div', {}, createElement('input'), createElement('button')))
+
+    expect(unnamedControls()).toEqual(['button', 'textbox'])
+  })
 
   it('control: a part rendered without the wrapper is reported', async () => {
     const body =

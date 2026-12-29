@@ -70,6 +70,14 @@ const choiceHitArea: Declarations = {
   'margin-inline-start': `calc(${V('size-control-xs')} / -2)`,
 }
 
+/**
+ * With `keepMounted`, Base UI renders the mark of an unchecked control too. One that is leaving
+ * stays in view, as in `baseUiItemIndicator`, so an app's fade-out can be seen.
+ */
+const goneMark: Record<string, Declarations> = {
+  '&[data-unchecked]:not([data-ending-style])': { visibility: 'hidden' },
+}
+
 const switchWidth = `calc(2 * ${V('size-icon-md')})`
 
 export const fieldAtoms: Record<string, AtomDefinition> = {
@@ -137,6 +145,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
         'border-right-style': 'none',
         rotate: '0deg',
       },
+      ...goneMark,
     },
   },
   baseUiRadio: {
@@ -149,6 +158,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
   },
   baseUiRadioIndicator: {
     declarations: dot,
+    pseudos: goneMark,
   },
   baseUiChoiceGroup: {
     declarations: {
