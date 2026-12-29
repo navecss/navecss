@@ -101,7 +101,8 @@ export const RADIO_ITEM_INDICATORS = ['Menu.RadioItemIndicator', 'ContextMenu.Ra
 
 /**
  * The classes added after the spec, which no draft owns: the Listbox's, the ones for the mark of a
- * selected item, the one that lines up a mixed menu's plain items, and the arrows and the cross.
+ * selected item, the one that lines up a mixed menu's plain items, the arrows and the
+ * cross, and a Select's popup.
  */
 export const LATER_CLASSES: readonly string[] = [
   `${BASE}listbox`,
@@ -118,4 +119,5 @@ export const LATER_CLASSES: readonly string[] = [
   `${BASE}cross-mark`,
   `${BASE}field-cross-mark`,
   `${BASE}scroll-arrow`,
+  `${BASE}select-popup`,
 ]

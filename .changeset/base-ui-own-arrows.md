@@ -25,8 +25,8 @@ without an `aria-label` is still named "x".
   or move yours to an element inside the part, and Nave then draws none.
 - **CSS that hid or changed Base UI's character**, such as `font-size: 0` or `color: transparent`. A font
   size no longer changes the symbol, and `color` still does.
-- **The scroll arrows of a Select.** Each is now a box of 1rem by 1rem with the arrow in the middle. Your
-  own position, size and background still win, and Nave still gives them none of its own.
+- **The scroll arrows of a Select.** Left empty, each is a box with the arrow in the middle, at least 1rem
+  by 1rem. Your own position, size and background still win.
 - **A `render` function that shows the `children` it is given.** With none from you, it now gets `null`
   where it got the character.
 - **Tests that look for ▼, ▲ or x** in these parts. They are empty now.

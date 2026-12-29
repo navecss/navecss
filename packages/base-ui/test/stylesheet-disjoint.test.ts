@@ -38,7 +38,8 @@ const OVERLAY_ROWS: readonly (readonly [readonly string[], readonly string[]])[]
     classes('item', 'item-highlight'),
   ],
   [['Menu.Popup', 'ContextMenu.Popup'], classes('list-popup', 'popup-motion')],
-  [['Select.Popup', 'Combobox.Popup', 'Autocomplete.Popup'], classes('list-popup', 'popup-fade')],
+  [['Select.Popup'], classes('list-popup', 'select-popup', 'popup-fade')],
+  [['Combobox.Popup', 'Autocomplete.Popup'], classes('list-popup', 'popup-fade')],
   [['Popover.Popup'], classes('popover-popup', 'popup-motion')],
   [['PreviewCard.Popup'], classes('popover-popup', 'popup-fade')],
   [['Dialog.Popup', 'AlertDialog.Popup'], classes('dialog-popup', 'popup-fade')],
@@ -160,7 +161,7 @@ const addLonghands = (
     byRule.set(key, {
       owner: item.owner,
       selector,
-      box: generatedBox(selector),
+      box: paintedBox(item.owner, selector),
       properties: new Set(longhands),
     })
   } else {
@@ -202,6 +203,23 @@ const where = (rule: SettingRule): string =>
   rule.box === 'element' ? rule.selector : `${rule.selector} on ${rule.box}`
 
 /**
+The box a rule paints on: the one its selector ends in, on the part itself or on a child of it.
+ */
+const paintedBox = (owner: string, selector: string): string => {
+  const box = generatedBox(selector)
+  const isOnChild = new RegExp(String.raw`\.${owner}(?![\w-]).* > [^>()]+$`).test(selector)
+  return isOnChild ? `child ${box}` : box
+}
+
+/**
+The one property a class of this package sets again on a part that has it from another: the height of
+a Select's popup over its trigger. The key is the more specific of the two, so it wins in any order.
+ */
+const ADMITTED_AGAIN: ReadonlySet<string> = new Set([
+  `max-height: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup[data-side="none"] (0,2,0, unequal)`,
+])
+
+/**
 Each longhand both classes of a pair set on rules that can match one element, on the same generated
 box, with the specificity of each.
  */
@@ -228,7 +246,9 @@ const conflictsOf = (css: string, pair: readonly string[]): string[] => {
 }
 
 const conflicts = (css: string, parts: Parts): string[] =>
-  sharedPairs(parts).flatMap((pair) => conflictsOf(css, pair))
+  sharedPairs(parts)
+    .flatMap((pair) => conflictsOf(css, pair))
+    .filter((conflict) => !ADMITTED_AGAIN.has(conflict))
 
 /**
  * The shared-part pairs both of whose classes the stylesheet styles, each with the conflicts the
@@ -256,6 +276,8 @@ const SHARED = keysOf([
   ['dialog-popup', 'popup-fade'],
   ['list-popup', 'popup-motion'],
   ['list-popup', 'popup-fade'],
+  ['list-popup', 'select-popup'],
+  ['select-popup', 'popup-fade'],
   ['popover-popup', 'popup-motion'],
   ['popover-popup', 'popup-fade'],
   ['tooltip-popup', 'tooltip-motion'],
@@ -339,12 +361,12 @@ describe('AC-base-ui-feedback-navigation-10 and AC-base-ui-overlay-completion-10
     )
   })
 
-  it('checks all 33 shared-part pairs of the expected sheet and finds them conflict-free, the named six among them (the instrument on the oracle)', () => {
+  it('checks all 35 shared-part pairs of the expected sheet and finds them conflict-free, the named six among them (the instrument on the oracle)', () => {
     const oracle = expectedSheet()
     const { checked, free } = checkedPairs(oracle, COMBINED)
 
     expect(checked.toSorted(byText)).toEqual(SHARED)
-    expect(SHARED).toHaveLength(33)
+    expect(SHARED).toHaveLength(35)
     expect(free).toEqual(expect.arrayContaining(NAMED_FREE))
     expect(conflicts(oracle, COMBINED)).toEqual([])
   })
@@ -414,6 +436,22 @@ describe('AC-base-ui-feedback-navigation-10 and AC-base-ui-overlay-completion-10
       `padding-top: .${PREFIX}toolbar-link (0,1,0) against .${PREFIX}current-link (0,1,0, equal)`,
       `padding-bottom: .${PREFIX}toolbar-link (0,1,0) against .${PREFIX}current-link (0,1,0, equal)`,
     ])
+  })
+
+  it('reports the height of a Select over its trigger once its key is no more specific than the one of the list popup (control)', () => {
+    const css = readStylesheet().replace('&[data-side="none"]{ max-block-size', '&{ max-block-size')
+
+    expect(conflicts(css, COMBINED)).toEqual([
+      `max-height: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup (0,1,0, equal)`,
+    ])
+  })
+
+  it('compares the rules on the children of a part with their own kind only (control)', () => {
+    const onPart = planted(`.${PREFIX}list-popup { &:has(> [role="listbox"]) { clip-path: none } }`)
+    const onChild = planted(`.${PREFIX}list-popup { & > [role="listbox"] { clip-path: none } }`)
+
+    expect(conflicts(onPart, COMBINED)).toEqual([])
+    expect(conflicts(onChild, COMBINED)).toHaveLength(1)
   })
 
   it('reports a highlight rule on Menu.Item against the item disabled colour, at equal specificity (first control)', () => {

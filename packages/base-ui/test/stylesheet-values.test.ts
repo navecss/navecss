@@ -75,6 +75,8 @@ const MARK_PARTS: ReadonlySet<string> = new Set([
   `${PREFIX}field-cross-mark content: "x"`,
   `${PREFIX}field-cross-mark margin-inline: 0.6875rem`,
   `${PREFIX}scroll-arrow translate: 0.125rem`,
+  // What the up arrow covers of the list, and nothing off its other three sides.
+  `${PREFIX}select-popup clip-path: inset(var(--nave-size-icon-sm) 0 0)`,
 ])
 
 const unacceptedIn = (item: FlatDeclaration): string[] => {

@@ -23,6 +23,7 @@ import {
 export { FEEDBACK_DRAFTS } from './table-p-rows.ts'
 export type { AnyDraft, BackdropScope, FeedbackDraft } from './table-p-rows.ts'
 
+const FADE = signedWith('popup-fade', 'popup-fade')
 const LIST_INDICATOR = [always('item-indicator'), always('selected-item-indicator')]
 
 const rows: readonly Row[] = [
@@ -32,9 +33,9 @@ const rows: readonly Row[] = [
     signedWith('popup-fade', 'popup-motion'),
     always('menu-popup'),
   ),
-  row(['Select.Popup'], always('list-popup'), signedWith('popup-fade', 'popup-fade')),
+  row(['Select.Popup'], always('list-popup'), always('select-popup'), FADE),
   row(['Popover.Popup'], always('popover-popup'), signedWith('popup-fade', 'popup-motion')),
-  row(['Dialog.Popup'], always('dialog-popup'), signedWith('popup-fade', 'popup-fade')),
+  row(['Dialog.Popup'], always('dialog-popup'), FADE),
   row(['Tooltip.Popup'], always('tooltip-popup'), signedWith('tooltip-fade', 'tooltip-motion')),
   row(
     [
@@ -127,7 +128,7 @@ const rows: readonly Row[] = [
   rowWith('scrim', ['AlertDialog.Backdrop'], always('backdrop')),
   // Alert Dialog.
   row(['AlertDialog.Trigger', 'AlertDialog.Close'], always('button')),
-  row(['AlertDialog.Popup'], always('dialog-popup'), signedWith('popup-fade', 'popup-fade')),
+  row(['AlertDialog.Popup'], always('dialog-popup'), FADE),
   row(['AlertDialog.Title'], always('title')),
   row(['AlertDialog.Description'], always('description')),
   // Context Menu.
@@ -137,7 +138,7 @@ const rows: readonly Row[] = [
   // Menubar.
   row(['Menubar'], always('toolbar')),
   // Preview Card.
-  row(['PreviewCard.Popup'], always('popover-popup'), signedWith('popup-fade', 'popup-fade')),
+  row(['PreviewCard.Popup'], always('popover-popup'), FADE),
   row(['PreviewCard.Arrow'], always('arrow'), always('arrow-inline')),
   // Combobox and Autocomplete: they ship with `combobox`.
   rowWith('combobox', ['Combobox.InputGroup', 'Autocomplete.InputGroup'], always('input-group')),
@@ -159,12 +160,7 @@ const rows: readonly Row[] = [
   rowWith('combobox', ['Combobox.Chips'], always('chips')),
   rowWith('combobox', ['Combobox.Chip'], always('chip')),
   rowWith('combobox', ['Combobox.ChipRemove'], always('chip-remove'), always('cross-mark')),
-  rowWith(
-    'combobox',
-    ['Combobox.Popup', 'Autocomplete.Popup'],
-    always('list-popup'),
-    signedWith('popup-fade', 'popup-fade'),
-  ),
+  rowWith('combobox', ['Combobox.Popup', 'Autocomplete.Popup'], always('list-popup'), FADE),
   rowWith(
     'combobox',
     ['Combobox.Arrow', 'Autocomplete.Arrow'],

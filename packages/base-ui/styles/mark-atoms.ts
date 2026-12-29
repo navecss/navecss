@@ -1,9 +1,9 @@
 /**
-The arrow and the cross Nave draws in the parts an app leaves empty.
+The arrow and the cross Nave draws in the parts an app leaves empty, and the place of a Select's scroll arrows.
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { arrow, type Declarations, V } from './shared.ts'
+import { arrow, type Declarations, ringRoom, V } from './shared.ts'
 
 /**
  * The margin that moves a mark of the given width from the middle of a field's square button to where
@@ -11,6 +11,18 @@ import { arrow, type Declarations, V } from './shared.ts'
  */
 const fieldInset = (markWidth: string): string =>
   `calc(${V('size-control-sm')} - 2 * ${V('spacing-control-md')} - ${markWidth})`
+
+/**
+How far a scroll arrow reaches over the list, past the popup's padding.
+ */
+const scrollArrowOverlap = V('size-icon-sm')
+
+/**
+The height of a scroll arrow: the popup's padding and the part of the list it covers. It is also the
+list's scroll padding on that edge, so that an item the keyboard moves to stops clear of the arrow
+with room for its focus ring.
+ */
+const scrollArrowSize = `calc(${ringRoom(6, 'spacing-control-sm')} + ${scrollArrowOverlap})`
 
 const crossLine: Declarations = {
   'box-sizing': 'border-box',
@@ -72,8 +84,10 @@ export const markAtoms: Record<string, AtomDefinition> = {
     declarations: {},
     pseudos: cross({ content: '"x"', overflow: 'hidden' }, fieldInset('0.6875rem')),
   },
-  // Where the arrow goes is the app's: Base UI takes it out of the flow and gives it no place. It scrolls
-  // the list while the pointer is on it, so it keeps a box larger than the mark.
+  // Base UI takes it out of the flow and gives it no place. Beside a `Select.List`, which scrolls
+  // inside the popup, it goes over an edge of the popup. Without one the popup itself scrolls, the
+  // arrows with it, so there they get no place. It scrolls the list while the pointer is on it, so
+  // it is as wide as the popup.
   baseUiScrollArrow: {
     declarations: {},
     pseudos: {
@@ -86,6 +100,48 @@ export const markAtoms: Record<string, AtomDefinition> = {
       },
       '&:empty::before': { content: '""', ...arrow },
       '&[data-direction="up"]:empty::before': { translate: '0 0.125rem', rotate: '225deg' },
+      '[role="presentation"] > &': {
+        'box-sizing': 'border-box',
+        display: 'flex',
+        'align-items': 'center',
+        'justify-content': 'center',
+        'inset-inline-start': V('border-width-sm'),
+        // Not both insets: an app that centres the arrow with `left: 50%` and a `translate` keeps it whole.
+        'inline-size': `calc(100% - 2 * ${V('border-width-sm')})`,
+        'block-size': scrollArrowSize,
+        'background-color': 'inherit',
+      },
+      '[role="presentation"] > &[data-direction="up"]': {
+        'inset-block-start': V('border-width-sm'),
+        'border-start-start-radius': 'inherit',
+        'border-start-end-radius': 'inherit',
+      },
+      '[role="presentation"] > &[data-direction="down"]': {
+        'inset-block-end': V('border-width-sm'),
+        'border-end-start-radius': 'inherit',
+        'border-end-end-radius': 'inherit',
+      },
+      // One the app keeps mounted, while there is nothing to scroll to.
+      '[role="presentation"] > &:not([data-visible], [data-ending-style])': {
+        visibility: 'hidden',
+      },
+    },
+  },
+  baseUiSelectPopup: {
+    declarations: {},
+    pseudos: {
+      // Open over its trigger, the popup is as tall as Base UI makes its positioner. The height left
+      // below the trigger is less, and the chosen item would not line up with the trigger's text.
+      '&[data-side="none"]': { 'max-block-size': '100%' },
+      // The list is positioned and comes after the up arrow, so it paints over it and takes its
+      // pointer: it gives up the part the arrow covers.
+      '&:has(> [data-direction="up"][data-visible]) > [role="listbox"]': {
+        'clip-path': `inset(${scrollArrowOverlap} 0 0)`,
+        'scroll-padding-block-start': scrollArrowSize,
+      },
+      '&:has(> [data-direction="down"][data-visible]) > [role="listbox"]': {
+        'scroll-padding-block-end': scrollArrowSize,
+      },
     },
   },
 }

@@ -332,7 +332,7 @@ What you put in the part replaces Nave's symbol. Draw an icon of your own in `cu
 
 Give the three buttons with a cross an `aria-label` in your users' language. Without one, an empty clear button is named "x", as it is without Nave, and an empty `Combobox.ChipRemove` has no name.
 
-Where the two scroll arrows of the Select go is up to you: Base UI positions them absolutely, and Nave gives them no place and no background. Put the items in a `Select.List`, so that the arrows stay where they are while the list scrolls.
+The two scroll arrows of a Select show when its list is longer than the popup. Put the items in a `Select.List`, between the two arrows and right inside the `Select.Popup`, and Nave places them: each lies along its edge of the popup, over the items, with the popup's background. To place them yourself, set their position and size in a class of your own. Without a `Select.List` the arrows would scroll away with the items, so Nave gives them no place there.
 
 ### Password Field
 

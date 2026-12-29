@@ -120,7 +120,7 @@ export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
 The rules added after the spec, which ship last and in every state: the Listbox's two, the seven for
-the mark of a selected item, then the five for the arrows and the cross.
+the mark of a selected item, the five for the arrows and the cross, then the one for a Select's popup.
  */
 export const laterBlock = (): string =>
   readOracle('listbox-block.css') +
@@ -180,6 +180,7 @@ export const APPENDED_CLASSES: readonly string[] = [
   `${BASE}cross-mark`,
   `${BASE}field-cross-mark`,
   `${BASE}scroll-arrow`,
+  `${BASE}select-popup`,
 ]
 
 const LAYER_CLOSE = '\n}\n'

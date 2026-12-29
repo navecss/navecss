@@ -1,0 +1,157 @@
+/**
+ * What the stylesheet reads off a Select to place its scroll arrows: the role of the popup and of
+ * its list, the side of a popup over its trigger, and whether an arrow shows, is leaving or is only
+ * kept.
+ */
+/* eslint-disable unicorn/max-nested-calls -- a scene is a tree, written as the nested calls it renders */
+import { act, type ElementType, createElement as h, type ReactNode } from 'react'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { overflowingLayout } from '../support/feedback-render.ts'
+import { cleanup, render } from '../support/react.ts'
+import { recordCarried, recordRelated, unrecordedPairs } from '../support/row-pairs.ts'
+import { loadNave } from '../support/sources.ts'
+import { SCROLL_ARROW_PAIRS } from '../support/vocabulary-pairs.ts'
+import { FLOOR_MINOR, runMinor } from '../support/w6-minors.ts'
+
+type Parts = Readonly<Record<string, ElementType>>
+
+const Select = (await loadNave())('select') as Parts
+
+// Base UI marks an arrow on its way out from 1.6.0 on. Before that a kept one is hidden at once.
+const isLeavingMarked = runMinor() !== FLOOR_MINOR
+
+const undo: (() => void)[] = []
+
+/**
+ * Gives the window room for a popup over its trigger, which sits in the middle. Base UI puts the
+ * popup beside the trigger when there is none, and jsdom has no layout.
+ */
+const withRoomOverTheTrigger = (): (() => void) => {
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, 'getBoundingClientRect')!
+  Element.prototype.getBoundingClientRect = () => new DOMRect(300, 300, 200, 30)
+  Object.defineProperty(document.documentElement, 'clientHeight', {
+    configurable: true,
+    value: 800,
+  })
+  return () => {
+    Object.defineProperty(Element.prototype, 'getBoundingClientRect', original)
+    Reflect.deleteProperty(document.documentElement, 'clientHeight')
+  }
+}
+
+/**
+An animation that never finishes, which keeps an arrow on its way out for as long as a row reads it.
+ */
+const withAnimationThatNeverFinishes = (): (() => void) => {
+  Object.defineProperty(Element.prototype, 'getAnimations', {
+    configurable: true,
+    value: () => [{ finished: new Promise<void>(() => {}) }],
+  })
+  return () => {
+    Reflect.deleteProperty(Element.prototype, 'getAnimations')
+  }
+}
+
+beforeEach(() => {
+  undo.push(overflowingLayout(), withRoomOverTheTrigger())
+})
+
+afterEach(async () => {
+  await cleanup()
+  for (const step of undo.toReversed()) step()
+  undo.length = 0
+})
+
+const select = (hasList: boolean): ReactNode => {
+  const item = h(Select.Item!, { value: 'one' }, h(Select.ItemText!, {}, 'One'))
+  return h(
+    Select.Root!,
+    { open: true, value: 'one' },
+    h(Select.Trigger!, {}, h(Select.Value!)),
+    h(
+      Select.Portal!,
+      {},
+      h(
+        Select.Positioner!,
+        {},
+        h(
+          Select.Popup!,
+          // At its greatest height, so that scrolling moves the list and does not make the popup taller.
+          { 'data-popup': '', style: { maxHeight: '100px' } },
+          h(Select.ScrollUpArrow!, { keepMounted: true }),
+          hasList ? h(Select.List!, {}, item) : item,
+          h(Select.ScrollDownArrow!, { keepMounted: true }),
+        ),
+      ),
+    ),
+  )
+}
+
+const find = (selector: string): HTMLElement => document.querySelector<HTMLElement>(selector)!
+
+const scrollTo = async (offset: number): Promise<void> => {
+  const list = find('[role="listbox"]')
+  await act(async () => {
+    list.scrollTop = offset
+    list.dispatchEvent(new Event('scroll', { bubbles: true }))
+    await Promise.resolve()
+  })
+}
+
+const UP = '[data-direction="up"]'
+const DOWN = '[data-direction="down"]'
+const shown = (): string[] => [UP, DOWN].filter((arrow) => find(arrow).matches('[data-visible]'))
+
+describe('a Select open over its trigger', () => {
+  it('has the arrows and the list right in a popup with role="presentation" and data-side="none"', async () => {
+    await render(select(true) as never)
+    const popup = find('[data-popup]')
+
+    expect(popup.matches('[role="presentation"][data-side="none"]')).toBe(true)
+    recordCarried(popup, 'data-side', 'none')
+    for (const child of [UP, DOWN, '[role="listbox"]']) {
+      expect(find(child).parentElement, child).toBe(popup)
+    }
+    recordRelated(find(UP), popup, 'role', 'presentation')
+    recordRelated(popup, find('[role="listbox"]'), 'role', 'listbox')
+    recordRelated(popup, find(UP), 'data-direction', 'up')
+  })
+
+  it('says which arrows have something to scroll to', async () => {
+    await render(select(true) as never)
+    await scrollTo(50)
+    expect(shown()).toEqual([UP, DOWN])
+    recordCarried(find(UP), 'data-visible')
+    recordRelated(find('[data-popup]'), find(UP), 'data-visible')
+
+    await scrollTo(400)
+    expect(shown()).toEqual([UP])
+
+    await scrollTo(0)
+    expect(shown()).toEqual([DOWN])
+  })
+
+  it('says that an arrow is leaving, from Base UI 1.6.0 on', async () => {
+    undo.push(withAnimationThatNeverFinishes())
+    await render(select(true) as never)
+    await scrollTo(50)
+    await scrollTo(400)
+
+    expect(find(DOWN).matches('[data-visible]')).toBe(false)
+    expect(find(DOWN).matches('[data-ending-style]')).toBe(isLeavingMarked)
+    recordCarried(find(DOWN), 'data-ending-style')
+  })
+
+  it('has no role="presentation" when the popup scrolls itself, with no Select.List', async () => {
+    await render(select(false) as never)
+
+    expect(find('[data-popup]').getAttribute('role')).toBe('listbox')
+  })
+})
+
+it('covers every pair of the scroll arrows', () => {
+  expect(unrecordedPairs(SCROLL_ARROW_PAIRS)).toEqual(
+    isLeavingMarked ? [] : ['nave-base-ui-scroll-arrow data-ending-style'],
+  )
+})

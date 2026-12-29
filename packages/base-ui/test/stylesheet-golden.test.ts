@@ -53,15 +53,15 @@ const INDEPENDENT_BUILD_BYTES = 31_938
 // Table T2 as amended, written from the spec text by a script and not copied from a build.
 const BLOCK_SHA256 = 'd53d8d60045a8013597137da7d27fa812cc2810a8aceb2ed2d547b7a16da87ea'
 const BLOCK_BYTES = 7032
-const COMBINED_SHA256 = '53a7dd8fd4c743494e099b8050f2b687af882d3cc74bc3211448d6087050c062'
-const COMBINED_BYTES = 43_934
-const GOLDEN_BYTES = 48_326
+const COMBINED_SHA256 = '388af77a6575baa8b7931e3840786ca72d482538ab60e5045596fff4998fef0c'
+const COMBINED_BYTES = 45_251
+const GOLDEN_BYTES = 49_643
 // The parent contract's stylesheet alone, which is what the independent build holds once the ghost
 // keys and the 14 new rules are taken out.
 const PARENT_STYLESHEET_SHA256 = '79a484e13f8fd81424741070f8e812bf535a9214a39f65786b28e3c12625ee76'
 
 // The golden is the combined package's sheet (Appendix C.4's all-signed one with the later rules,
-// 43,934 B, plus the 16 `focusRing` blocks of Table T2 as amended, 48,326 B). It is written from the spec text by a
+// 45,251 B, plus the 16 `focusRing` blocks of Table T2 as amended, 49,643 B). It is written from the spec text by a
 // script and is never a copy of `dist/styles.css`: a change to the stylesheet that is intended is
 // a change to the spec's bytes first.
 
@@ -195,7 +195,7 @@ describe('AC-base-ui-feedback-navigation-06 and AC-base-ui-overlay-completion-06
   it('has the byte count and sha256 prefix Appendix C gives the all-signed state, focusRing left out (a check on the expected value)', () => {
     expect(Buffer.byteLength(expected)).toBe(COMBINED_BYTES)
     expect(sha256(expected)).toBe(COMBINED_SHA256)
-    expect(sha256(expected).slice(0, 16)).toBe('53a7dd8fd4c74349')
+    expect(sha256(expected).slice(0, 16)).toBe('388af77a6575baa8')
     expect(Buffer.byteLength(expectedOverlay)).toBe(INDEPENDENT_BUILD_BYTES)
     expect(sha256(expectedOverlay).slice(0, 16)).toBe('0c85d5e9f85d1ff0')
   })
@@ -574,6 +574,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
       'cross-mark',
       'field-cross-mark',
       'scroll-arrow',
+      'select-popup',
     ])
     expect(
       builtRules

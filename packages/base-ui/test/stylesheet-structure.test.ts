@@ -1036,6 +1036,25 @@ const iconExpandedViolations = (owner: string, selector: string): string[] =>
 const MIXED_MENU_KEY = `.${PREFIX}menu-popup:has([role="menuitemcheckbox"], [role="menuitemradio"]) [role="menuitem"]::before`
 
 /**
+The keys that place the scroll arrows of a Select, each whole and on its own class: on the arrow,
+beside a `Select.List`, which is when Base UI gives the popup `role="presentation"`; and on the
+popup, over its trigger, and for its list while an arrow is over it. Base UI gives the list no
+attribute but its role.
+ */
+const SCROLL_ARROW_KEYS: ReadonlySet<string> = new Set([
+  ...[
+    '',
+    '[data-direction="up"]',
+    '[data-direction="down"]',
+    ':not([data-visible], [data-ending-style])',
+  ].map((key) => `[role="presentation"] > .${PREFIX}scroll-arrow${key}`),
+  ...['up', 'down'].map(
+    (direction) =>
+      `.${PREFIX}select-popup:has(> [data-direction="${direction}"][data-visible]) > [role="listbox"]`,
+  ),
+])
+
+/**
  * What AC-27 asserts, as the list of what is wrong.
  */
 const vocabularyViolations = (css: string): string[] =>
@@ -1043,7 +1062,8 @@ const vocabularyViolations = (css: string): string[] =>
     item.selectors.flatMap((selector) => {
       // Admitted on its own only: a condition around it would change when the rows keep their room.
       const isConditional = item.atRules.some((rule) => /^@(?:media|supports) /.test(rule))
-      if (selector === MIXED_MENU_KEY && !isConditional) return []
+      const isWholeKey = selector === MIXED_MENU_KEY || SCROLL_ARROW_KEYS.has(selector)
+      if (isWholeKey && !isConditional) return []
       const place: Place = {
         owner: item.owner,
         selector,
@@ -1103,6 +1123,23 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
       const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
 
       expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
+  it.each([
+    ['popover-popup', '&:has(> [data-direction="up"][data-visible]) > [role="listbox"]'],
+    ['select-popup', '&:has(> [data-direction="up"]) > [role="listbox"]'],
+    ['select-popup', '&:has([data-direction="up"][data-visible]) > [role="listbox"]'],
+    ['select-popup', '&:has(> [data-direction="up"][data-visible]) [role="listbox"]'],
+    ['select-popup', '& > [role="listbox"]'],
+    ['scroll-arrow', '[role="presentation"] &'],
+    ['scroll-arrow', '[role="listbox"] > &'],
+    ['scroll-arrow', '&:not([data-visible])'],
+    ['arrow-mark', '[role="presentation"] > &'],
+  ])(
+    'admits the keys that place a scroll arrow whole and on their own classes only: reds on %s with %s (control)',
+    (name, key) => {
+      expect(vocabularyViolations(plantedKey(name, key))).not.toEqual([])
     },
   )
 
