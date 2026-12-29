@@ -169,6 +169,13 @@ const overlayRows: readonly OverlayRow[] = [
     items: ['data-highlighted'],
   },
   {
+    files: [
+      'menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.d.ts',
+      'menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.d.ts',
+    ],
+    items: ['data-checked'],
+  },
+  {
     files: ['menu/link-item/MenuLinkItemDataAttributes.d.ts'],
     items: ['data-highlighted'],
   },
@@ -206,6 +213,26 @@ const overlayRows: readonly OverlayRow[] = [
   {
     files: ['combobox/input-group/ComboboxInputGroupDataAttributes.d.ts'],
     items: ['data-invalid', 'data-disabled'],
+  },
+  // The states a mark's rule reads. The Select's and the Combobox's indicator files name neither:
+  // Base UI sets `data-selected` on them from the item's state, which
+  // `test/render/selection-marks.test.ts` reads off the rendered indicator at the floor.
+  {
+    files: [
+      'select/item/SelectItemDataAttributes.d.ts',
+      'combobox/item/ComboboxtemDataAttributes.d.ts',
+    ],
+    items: ['data-selected'],
+  },
+  // A mark that is leaving, which the same rule keeps in view.
+  {
+    files: [
+      'select/item-indicator/SelectItemIndicatorDataAttributes.d.ts',
+      'combobox/item-indicator/ComboboxItemIndicatorDataAttributes.d.ts',
+      'menu/checkbox-item-indicator/MenuCheckboxItemIndicatorDataAttributes.d.ts',
+      'menu/radio-item-indicator/MenuRadioItemIndicatorDataAttributes.d.ts',
+    ],
+    items: ['data-ending-style'],
   },
 ]
 
@@ -288,12 +315,17 @@ const isSharedItemDeclared = (file: string, shared: SharedItem, root: string = F
   return isAssigned && isMapped
 }
 
+/**
+The attributes Base UI's own vocabulary has to declare: not ARIA's, `role` among them, nor Nave's.
+ */
 const keyedAttributes = (css: string): string[] =>
   flatten(css)
     .flatMap(({ selectors }) =>
       selectors.flatMap((selector) => attributeReads(selector).map(({ name }) => name)),
     )
-    .filter((name) => !name.startsWith('aria-') && !name.startsWith('data-nave-'))
+    .filter(
+      (name) => name !== 'role' && !name.startsWith('aria-') && !name.startsWith('data-nave-'),
+    )
 
 const keyedVariables = (css: string): string[] =>
   flatten(css)

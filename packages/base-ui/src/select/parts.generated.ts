@@ -57,12 +57,12 @@ export declare namespace List {
   export type Props = Base.List.Props
   export type State = Base.List.State
 }
-export const Item: typeof Base.Item = /*#__PURE__*/ (() => wrapPart(Base.Item, 'nave-base-ui-item nave-base-ui-item-highlight'))()
+export const Item: typeof Base.Item = /*#__PURE__*/ (() => wrapPart(Base.Item, 'nave-base-ui-item nave-base-ui-item-highlight nave-base-ui-selectable-item'))()
 export declare namespace Item {
   export type State = Base.Item.State
   export type Props = Base.Item.Props
 }
-export const ItemIndicator: typeof Base.ItemIndicator = /*#__PURE__*/ (() => Base.ItemIndicator)()
+export const ItemIndicator: typeof Base.ItemIndicator = /*#__PURE__*/ (() => wrapPart(Base.ItemIndicator, 'nave-base-ui-item-indicator'))()
 export declare namespace ItemIndicator {
   export type State = Base.ItemIndicator.State
   export type Props = Base.ItemIndicator.Props
