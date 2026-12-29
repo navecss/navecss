@@ -1,7 +1,7 @@
 /**
  * Whether what the plugin read is still what is on disk: each file's content digest, each
  * selected directory's listing digest, the entries a specifier could have matched, where each
- * package was found through `node_modules`, and the options digest.
+ * package was found through `node_modules` and where each linked entry led, and the options digest.
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -58,7 +58,8 @@ function inOrder(names: readonly string[]): string[] {
 /**
  * The files and directories of the record that differ from the disk, in path order; when none
  * does, the directories whose entries a specifier could have matched, then the links through
- * `node_modules`, which the files that changed with them have already explained.
+ * `node_modules` and those of the entries, which the files that changed with them have already
+ * explained.
  */
 function differences(
   dir: string,

@@ -37,8 +37,10 @@ import {
   type Walk,
 } from './graph-walk.ts'
 import { placerFor } from './lines.ts'
+import { linkedResolver } from './linked-resolver.ts'
 import { createPackageReader, packageNameOfSpecifier } from './packages.ts'
 import { addPagesDynamicPackages } from './pages-reach.ts'
+import { followEntry } from './resolution-inputs.ts'
 import { createResolver } from './resolve.ts'
 import { isDependencyPath, relativeTo } from './source-files.ts'
 import { judgedProblems } from './takes.ts'
@@ -255,7 +257,13 @@ export async function readGraph(
   const entries = findEntries(options.dir, options.pageExtensions)
   graph.directories.push(...entries.directories)
   const { dir, modes, tsconfigPath, transpilePackages } = options
-  const resolver = createResolver(dir, modes, graph.inputs, { tsconfigPath, transpilePackages })
+  // Both bundlers read an entry that is a link at the file it leads to.
+  const fileOf = new Map(entries.files.map((entry) => [entry, followEntry(graph.inputs, entry)]))
+  const linked = entries.files.filter((entry) => fileOf.get(entry) !== entry)
+  const resolver = linkedResolver(
+    createResolver(dir, modes, graph.inputs, { tsconfigPath, transpilePackages }),
+    Map.groupBy(linked, (entry) => fileOf.get(entry)!),
+  )
   graph.problems.push(...resolver.configProblems)
   const declared = declaredModules(options.dir, options.cxModules, resolver)
   const naveNames = new Set([
@@ -276,9 +284,10 @@ export async function readGraph(
     seen: new Map(),
     graph,
   }
-  for (const file of entries.files) enqueue(walk, file, true)
+  for (const file of fileOf.values()) enqueue(walk, file, true)
   while (walk.queue.length > 0) visit(walk, walk.queue.pop()!)
   graph.problems.push(...(await judgedProblems(walk, walk.outcomes)))
-  addPagesDynamicPackages(graph, entries.pagesFiles, (file) => packageNameOf(walk, file))
+  const pagesFiles = entries.pagesFiles.map((entry) => fileOf.get(entry)!)
+  addPagesDynamicPackages(graph, pagesFiles, (file) => packageNameOf(walk, file))
   return graph
 }
