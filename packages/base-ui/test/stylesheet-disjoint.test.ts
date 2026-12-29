@@ -38,9 +38,8 @@ const OVERLAY_ROWS: readonly (readonly [readonly string[], readonly string[]])[]
     classes('item', 'item-highlight'),
   ],
   [['Menu.Popup', 'ContextMenu.Popup'], classes('list-popup', 'popup-motion')],
-  [['Select.Popup', 'Combobox.Popup', 'Autocomplete.Popup'], classes('list-popup', 'popup-fade')],
-  [['Popover.Popup'], classes('popover-popup', 'popup-motion')],
-  [['PreviewCard.Popup'], classes('popover-popup', 'popup-fade')],
+  [['Select.Popup', 'Combobox.Popup', 'Autocomplete.Popup'], classes('list-popup', 'popup-motion')],
+  [['Popover.Popup', 'PreviewCard.Popup'], classes('popover-popup', 'popup-motion')],
   [['Dialog.Popup', 'AlertDialog.Popup'], classes('dialog-popup', 'popup-fade')],
   [['Tooltip.Popup'], classes('tooltip-popup', 'tooltip-motion')],
   [
@@ -255,9 +254,7 @@ const SHARED = keysOf([
   ['disclosure-trigger', 'disclosure-icon'],
   ['dialog-popup', 'popup-fade'],
   ['list-popup', 'popup-motion'],
-  ['list-popup', 'popup-fade'],
   ['popover-popup', 'popup-motion'],
-  ['popover-popup', 'popup-fade'],
   ['tooltip-popup', 'tooltip-motion'],
   ['arrow', 'arrow-inline'],
   ['item', 'item-highlight'],
@@ -333,12 +330,12 @@ describe('AC-base-ui-feedback-navigation-10 and AC-base-ui-overlay-completion-10
     )
   })
 
-  it('checks all 27 shared-part pairs of the expected sheet and finds them conflict-free, the named six among them (the instrument on the oracle)', () => {
+  it('checks all 25 shared-part pairs of the expected sheet and finds them conflict-free, the named six among them (the instrument on the oracle)', () => {
     const oracle = expectedSheet()
     const { checked, free } = checkedPairs(oracle, COMBINED)
 
     expect(checked.toSorted(byText)).toEqual(SHARED)
-    expect(SHARED).toHaveLength(27)
+    expect(SHARED).toHaveLength(25)
     expect(free).toEqual(expect.arrayContaining(NAMED_FREE))
     expect(conflicts(oracle, COMBINED)).toEqual([])
   })

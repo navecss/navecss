@@ -17,6 +17,7 @@ import {
   openContextMenu,
   selectTree,
 } from '../support/w6-menus.ts'
+import { CURRENT_MINOR, runMinor } from '../support/w6-minors.ts'
 import {
   dialogTree,
   popoverTree,
@@ -272,10 +273,15 @@ describe('AC-base-ui-overlay-completion-16: Alert Dialog is modal whatever it is
 })
 
 /**
- * The popups of the criterion: the first four take `-popup-motion`, the others `-popup-fade`;
- * the Menu, Context Menu and Popover popups are marked `data-instant="dismiss"` on an Escape
- * close. From 1.10.0 Base UI marks the Select, Combobox and Autocomplete popups too;
- * `-popup-fade` does not read it outside reduced motion, so they still fade.
+Whether the run's Base UI marks the Select, Combobox and Autocomplete popups, as it does from 1.10.0.
+ */
+const isMarkingLists = runMinor().version === CURRENT_MINOR.version
+
+/**
+ * The popups of the criterion: the Dialog and Alert Dialog popups take `-popup-fade`, the others
+ * `-popup-motion`. `instant` says whether Base UI marks the popup `data-instant="dismiss"` on an
+ * Escape close: the Menu, Context Menu, Popover and Preview Card popups at both runs, the Select,
+ * Combobox and Autocomplete popups at the current one.
  */
 const POPUPS = [
   {
@@ -319,8 +325,8 @@ const POPUPS = [
     },
   },
   {
-    cls: 'popup-fade',
-    instant: false,
+    cls: 'popup-motion',
+    instant: isMarkingLists,
     marker: 'Select.Popup',
     name: 'Select',
     open: async () => {
@@ -351,8 +357,8 @@ const POPUPS = [
     },
   },
   {
-    cls: 'popup-fade',
-    instant: false,
+    cls: 'popup-motion',
+    instant: true,
     marker: 'PreviewCard.Popup',
     name: 'Preview Card',
     open: async () => {
@@ -362,8 +368,8 @@ const POPUPS = [
     },
   },
   ...KINDS.map((kind: Kind) => ({
-    cls: 'popup-fade',
-    instant: false,
+    cls: 'popup-motion',
+    instant: isMarkingLists,
     marker: `${topName(kind)}.Popup`,
     name: topName(kind),
     open: async () => {
@@ -434,31 +440,36 @@ describe('AC-base-ui-overlay-completion-17: popup classes and the transient attr
     expect(hasSeenAttribute(seen, popup.marker, 'data-ending-style')).toBe(false)
   })
 
-  it('names the ten popups of the criterion: four with the motion class, six with the fade', () => {
+  it('names the ten popups of the criterion: eight with the motion class, two with the fade', () => {
     expect(POPUPS.filter(({ cls }) => cls === 'popup-motion').map(({ name }) => name)).toEqual([
       'Menu',
       'Context Menu',
       'Menubar menu',
       'Popover',
-    ])
-    expect(POPUPS.filter(({ cls }) => cls === 'popup-fade').map(({ name }) => name)).toEqual([
       'Select',
-      'Dialog',
-      'Alert Dialog',
       'Preview Card',
       'Combobox',
       'Autocomplete',
     ])
+    expect(POPUPS.filter(({ cls }) => cls === 'popup-fade').map(({ name }) => name)).toEqual([
+      'Dialog',
+      'Alert Dialog',
+    ])
   })
 
-  it('under the shipping table the four motion popups take popup-motion and the six take popup-fade, and no popup takes both', () => {
+  it('under the shipping table the motion popups take popup-motion and the two dialogs popup-fade, and no popup takes both', () => {
     const table = tablePFor()
     const popups = [
-      ...['Menu', 'ContextMenu', 'Popover'].map((name) => `${name}.Popup`),
-      ...['Select', 'Dialog', 'AlertDialog', 'PreviewCard', 'Combobox', 'Autocomplete'].map(
-        (name) => `${name}.Popup`,
-      ),
-    ]
+      'Menu',
+      'ContextMenu',
+      'Popover',
+      'Select',
+      'PreviewCard',
+      'Combobox',
+      'Autocomplete',
+      'Dialog',
+      'AlertDialog',
+    ].map((name) => `${name}.Popup`)
     expect(
       popups.map((marker) => [
         marker,
@@ -470,12 +481,12 @@ describe('AC-base-ui-overlay-completion-17: popup classes and the transient attr
       ['Menu.Popup', [`${C}popup-motion`]],
       ['ContextMenu.Popup', [`${C}popup-motion`]],
       ['Popover.Popup', [`${C}popup-motion`]],
-      ['Select.Popup', [`${C}popup-fade`]],
+      ['Select.Popup', [`${C}popup-motion`]],
+      ['PreviewCard.Popup', [`${C}popup-motion`]],
+      ['Combobox.Popup', [`${C}popup-motion`]],
+      ['Autocomplete.Popup', [`${C}popup-motion`]],
       ['Dialog.Popup', [`${C}popup-fade`]],
       ['AlertDialog.Popup', [`${C}popup-fade`]],
-      ['PreviewCard.Popup', [`${C}popup-fade`]],
-      ['Combobox.Popup', [`${C}popup-fade`]],
-      ['Autocomplete.Popup', [`${C}popup-fade`]],
     ])
   })
 })

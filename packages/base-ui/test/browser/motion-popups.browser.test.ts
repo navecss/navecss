@@ -1,15 +1,17 @@
 /**
  * AC-base-ui-overlay-completion-17, second scenario: each of the ten popups that take a motion class
  * fades out over `motion.duration.fast` on the accelerate easing and unmounts when that transition
- * finishes, an Escape close of a Menu, Context Menu or Popover popup is instant, and at rest a popup
- * carries no opacity, transform, scale or translate. The control is the same close with the
+ * finishes, and at rest carries no opacity, transform, scale or translate. A `-popup-motion` popup
+ * runs no transition for a change Base UI marks `data-instant`: an Escape close, an opening from the
+ * keyboard or by focus, a pick with Enter, and a click outside a Preview Card that focus opened. The
+ * same popups opened by a pointer fade in. The control is the fading close with the
  * `-popup-motion` and `-popup-fade` rules taken out of the stylesheet, as a build without the
  * signature would have it: nothing animates and the popup is gone within a few frames.
  *
  * Read in a real engine, since only one runs a transition and reports it through `getAnimations()`.
  */
 import { type ReactNode, useState } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { userEvent } from 'vitest/browser'
 
 import type { Scene } from './support/w8-scenes.ts'
@@ -24,10 +26,18 @@ import {
   tokens,
   useSheets,
 } from './support/page.ts'
-import { closeBy, open, required } from './support/w8-actions.ts'
+import { closeBy, open, parkPointer, required } from './support/w8-actions.ts'
 import { popupCases } from './support/w8-popups.ts'
 import { tokenEasing, tokenMilliseconds } from './support/w8-tokens.ts'
-import { appears, atRest, framesAfterFinish, type Watch, watchPopup } from './support/w8-watch.ts'
+import {
+  appears,
+  atRest,
+  framesAfterFinish,
+  type Moment,
+  type Tracked,
+  type Watch,
+  watchPopup,
+} from './support/w8-watch.ts'
 
 /**
  * A scene whose Root is controlled by a button that is not its trigger, so the popup opens from
@@ -69,10 +79,39 @@ const withoutPopupFade = (): string => {
   return sheet
 }
 
+interface Closing {
+  readonly animations: Moment['animations']
+  readonly duration: string
+  /**
+  How many frames after it started to close the popup left the page.
+   */
+  readonly framesToLeave: number
+  readonly instant: string | undefined
+}
+
+/**
+Reads the popup at the moment it starts to close, then waits for it to leave the page.
+ */
+const closingOf = async (seen: Watch, followed: Tracked): Promise<Closing> => {
+  const [ending] = seen.of('data-ending-style', true)
+  await isReachedWithin(() => followed.goneFrame() !== undefined, MAX_FRAMES)
+  const goneFrame = followed.goneFrame()
+  if (ending === undefined || goneFrame === undefined) {
+    throw new Error(`the popup never ${ending === undefined ? 'started closing' : 'left the page'}`)
+  }
+  const { animations, duration, frame, instant } = ending
+  return { animations, duration, framesToLeave: goneFrame - frame, instant }
+}
+
 describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (popupCase) => {
   let page: Page | undefined
   let removeSheets: (() => void) | undefined
   let watch: Watch | undefined
+
+  // A scene mounted under a pointer the last test left there is already hovered.
+  beforeEach(async () => {
+    await parkPointer()
+  })
 
   afterEach(async () => {
     watch?.stop()
@@ -84,10 +123,10 @@ describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (
     await emulateReducedMotion('no-preference')
   })
 
-  const start = (sheet: string, isFromState = false): Watch => {
+  const start = (sheet: string, scene = popupCase.scene()): Watch => {
     removeSheets = useSheets(tokens, sheet)
     watch = watchPopup()
-    page = mount(isFromState ? h(Controlled, { scene: popupCase.scene }) : popupCase.scene())
+    page = mount(scene)
     return watch
   }
 
@@ -142,7 +181,7 @@ describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (
   it.runIf(popupCase.motion === 'popup-motion')(
     'AC-base-ui-overlay-completion-17: opened without a click it fades in on the decelerate easing, in one opacity transition of the fast duration',
     async () => {
-      const seen = start(stylesheet, true)
+      const seen = start(stylesheet, h(Controlled, { scene: popupCase.scene }))
       const fast = tokenMilliseconds('--nave-motion-duration-fast')
       await userEvent.click(required('toggle'))
       await appears()
@@ -179,6 +218,68 @@ describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (
         followed.goneFrame()! - dismissed!.frame,
         'within a few frames of the dismiss',
       ).toBeLessThanOrEqual(FEW_FRAMES)
+    },
+  )
+
+  it.runIf(popupCase.marked !== undefined)(
+    'AC-base-ui-overlay-completion-17: opened from the keyboard or by focus it carries the mark and runs no transition when data-starting-style is removed',
+    async () => {
+      const { instant, opening } = popupCase.marked!
+      const seen = start(stylesheet)
+      await open(opening)
+      await atRest()
+      const [starting] = seen.of('data-starting-style', false)
+      expect(starting, 'data-starting-style was removed').toBeDefined()
+      expect(starting?.instant).toBe(instant)
+      expect(starting?.duration).toBe('0s')
+      expect(starting?.animations, 'the opening runs no transition').toEqual([])
+    },
+  )
+
+  it.runIf(popupCase.pointed !== undefined)(
+    'AC-base-ui-overlay-completion-17: opened by a pointer it has no data-instant and fades in on the decelerate easing',
+    async () => {
+      const { opening, root } = popupCase.pointed!
+      const seen = start(stylesheet, popupCase.scene(root))
+      await open(opening)
+      await atRest()
+      const [starting] = seen.of('data-starting-style', false)
+      expect(starting, 'data-starting-style was removed').toBeDefined()
+      expect(starting?.instant).toBeUndefined()
+      expect(starting?.animations).toEqual([
+        {
+          duration: tokenMilliseconds('--nave-motion-duration-fast'),
+          easing: tokenEasing('--nave-motion-easing-decelerate'),
+          kind: 'CSSTransition',
+          property: 'opacity',
+        },
+      ])
+    },
+  )
+
+  it.runIf(popupCase.picks !== undefined)(
+    'AC-base-ui-overlay-completion-17: picking an option with Enter closes it with data-instant "click" and no transition',
+    async () => {
+      const seen = start(stylesheet)
+      await open(popupCase.opening)
+      const followed = seen.track(await atRest())
+      await userEvent.keyboard(popupCase.picks!)
+      const { framesToLeave, ...closing } = await closingOf(seen, followed)
+      expect(closing).toEqual({ animations: [], duration: '0s', instant: 'click' })
+      expect(framesToLeave, 'within a few frames').toBeLessThanOrEqual(FEW_FRAMES)
+    },
+  )
+
+  it.runIf(popupCase.marked?.instant === 'focus')(
+    'AC-base-ui-overlay-completion-17: opened by focus, a click outside closes it with data-instant "focus" and no transition',
+    async () => {
+      const seen = start(stylesheet)
+      await open(popupCase.marked!.opening)
+      const followed = seen.track(await atRest())
+      await closeBy('outside')
+      const { framesToLeave, ...closing } = await closingOf(seen, followed)
+      expect(closing).toEqual({ animations: [], duration: '0s', instant: 'focus' })
+      expect(framesToLeave, 'within a few frames').toBeLessThanOrEqual(FEW_FRAMES)
     },
   )
 
