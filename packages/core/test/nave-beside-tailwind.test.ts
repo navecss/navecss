@@ -119,6 +119,13 @@ describe('AC-nave-beside-tailwind-01: listed first, @nave expands in a styleshee
     expect(result.css).toContain('display: flex')
   })
 
+  it('AC-nave-beside-tailwind-01: `@tailwind base` is compiled, and the rule expands', async () => {
+    const css = '@tailwind base; .t { color: --alpha(red / 50%) } .a { @nave flex; }'
+    const result = await through([navePlugin(), tailwind()], css)
+
+    expect(result.css).toContain('display: flex')
+  })
+
   it.each([
     ['apply', '@apply underline;'],
     ['container', '@container (min-width: 1px) { color: red }'],

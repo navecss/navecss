@@ -185,6 +185,16 @@ describe('AC-nave-beside-tailwind-05 and -06: prune listed after Tailwind record
     ])
   })
 
+  it('AC-nave-beside-tailwind-05: the stylesheet is read by a parser given as a function', async () => {
+    const project = tailwindProject()
+    const css = `${TRIGGER}// @nave x;\n.a { @nave flex; }`
+    await processed(css, { before: [tailwind()], parser: LINE_COMMENTS.parse! }, project)
+
+    expect(sheetRecordOf(project).problems).toEqual([
+      { file: SHEET, line: 3, column: 6, text: LAST },
+    ])
+  })
+
   it('AC-nave-beside-tailwind-05: a directive is recorded when only another plugin gave Tailwind something to compile', async () => {
     const project = tailwindProject()
     await processed('.a { @nave flex; }', { before: [themeWriter, tailwind()] }, project)
@@ -284,6 +294,15 @@ describe('AC-nave-beside-tailwind-06: the PostCSS config is declared, so correct
     expect(await declaredBy(project, run)).toEqual(['postcss.config.mjs'])
     rmSync(path.join(project.dir, 'next.config.ts'))
     expect(await declaredBy(project, run)).toEqual([])
+  })
+
+  it('AC-nave-beside-tailwind-06: with no hand-off and the order correct, no config is declared', async () => {
+    capturePrinted()
+    const project = tailwindProject()
+    vi.spyOn(process, 'cwd').mockReturnValue(project.dir)
+    const css = `${TRIGGER}.a { @nave flex; }`
+
+    expect(await declaredBy(project, { after: [tailwind()], options: false }, css)).toEqual([])
   })
 
   it('AC-nave-beside-tailwind-06: under ignore, the config is still declared', async () => {

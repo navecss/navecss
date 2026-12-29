@@ -240,6 +240,12 @@ const ROWS: readonly LostRow[] = [
     entries: [{ at: [2, 16], text: MOVE }],
   },
   {
+    row: 'h, the other at-rule in a nested rule',
+    list: WITH_WRITER,
+    css: '.a { .b { @mixin m; } @nave flex; }',
+    entries: [{ at: [2, 23], text: MOVE }],
+  },
+  {
     row: 'i',
     list: WITH_WRITER,
     css: '.a { @mixin m; @nave flx; }',
@@ -289,6 +295,12 @@ const ROWS: readonly LostRow[] = [
     list: WITH_IDLE,
     css: '@define-mixin m { @nave flex; }',
     entries: [{ at: [2, 19], text: MOVE }],
+  },
+  {
+    row: 'n, a style rule between the directive and the other at-rule',
+    list: WITH_WRITER,
+    css: '@define-mixin m { .x { @nave flx; } }',
+    entries: [{ at: [2, 24], text: own(FLX) }],
   },
   {
     row: 'o',
@@ -526,5 +538,21 @@ describe('AC-nave-beside-tailwind-05: Nave listed after Tailwind is reported, an
 
   it('AC-nave-beside-tailwind-05: a root with no source gives no report and no throw', async () => {
     expect(await warned(BEHIND_UNSOURCED, LOST_SHEET)).toEqual([])
+  })
+
+  it('AC-nave-beside-tailwind-05: the stylesheet is read by a parser given as a function', async () => {
+    const css = `${TRIGGER}// @nave x;\n.a { @nave flex; }`
+
+    expect(await warned(NAVE_LAST, css, { parser: LINE_COMMENTS.parse! })).toEqual(lastAt([3, 6]))
+  })
+
+  it('AC-nave-beside-tailwind-05: a stylesheet whose text cannot be read again gives no report and no throw', async () => {
+    const root = postcss.parse(TRIGGER, { from: absentSheet() })
+    ;(root.source!.input as { css: string }).css = '.a { @nave flex;'
+    const result = await postcss(listed(NAVE_LAST, 'warn')).process(root, {
+      from: root.source!.input.file!,
+    })
+
+    expect(result.warnings()).toHaveLength(0)
   })
 })
