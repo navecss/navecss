@@ -117,6 +117,8 @@ describe('AC-nave-beside-tailwind-01: listed first, @nave expands in a styleshee
     const result = await through([navePlugin(), tailwind()], css)
 
     expect(result.css).toContain('display: flex')
+    // Tailwind did compile it: a stylesheet it leaves alone keeps its functions.
+    expect(result.css).not.toContain('--alpha(')
   })
 
   it('AC-nave-beside-tailwind-01: `@tailwind base` is compiled, and the rule expands', async () => {
@@ -124,6 +126,8 @@ describe('AC-nave-beside-tailwind-01: listed first, @nave expands in a styleshee
     const result = await through([navePlugin(), tailwind()], css)
 
     expect(result.css).toContain('display: flex')
+    // Tailwind did compile it: a stylesheet it leaves alone keeps its functions.
+    expect(result.css).not.toContain('--alpha(')
   })
 
   it.each([
