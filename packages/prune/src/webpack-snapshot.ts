@@ -179,13 +179,14 @@ function textOf(file: string): string | false {
 
 /**
  * What one config of the chain says about where an import goes: the file it is, the files it
- * extends, and its `baseUrl` and `paths` as written. For one this package cannot parse, its whole
- * text stands in for them, since Next.js reads some such configs, such as one with unquoted keys.
+ * extends under each reading, and its `baseUrl` and `paths` as written. For one this package cannot
+ * parse, its whole text stands in for them, since Next.js can read one it cannot.
  */
 function importSettings({ file, config, extended }: ConfigFile): object {
   const { baseUrl, paths } = compilerOptionsOf(config)
   const text = config === undefined ? textOf(file) : undefined
-  return { file, extends: extended.map(({ files }) => files), baseUrl, paths, text }
+  const extendedFiles = READINGS.map((reading) => extended[reading].map((one) => one.file))
+  return { file, extends: extendedFiles, baseUrl, paths, text }
 }
 
 /**
@@ -199,10 +200,9 @@ function canMoveImports({ config }: ConfigFile): boolean {
 
 /**
  * A digest of the settings the project's imports are resolved from, as a list, empty when no config
- * of the `extends` chain, under either reading, can have a say. It covers inputs, not the `paths`
- * and `baseUrl` this package finds in effect: webpack reads some configs differently (it does not
- * follow `extends` in a `jsconfig.json`, and `null` removes an inherited value), so what is in
- * effect here can stay equal while what webpack resolves changes.
+ * of the `extends` chain, under either reading, can have a say. It covers inputs, as written, and
+ * not the `paths` and `baseUrl` this package finds in effect: those leave out a config this package
+ * cannot parse, and Next.js can read one, so an edit to it can change what webpack resolves.
  */
 function digestOfImportSettings(configs: readonly ConfigFile[]): string[] {
   const chain = READINGS.flatMap((reading) => extendsChain(configs, reading))

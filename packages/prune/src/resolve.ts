@@ -12,53 +12,12 @@ import { ResolverFactory } from 'oxc-resolver'
 
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
-import { specifierOf, specifiersFor } from './config-paths.ts'
+import { specifierListsFor, specifierOf } from './config-paths.ts'
+import { EXTENSION_OPTIONS } from './extension-options.ts'
 import { configProblem } from './graph-parts.ts'
 import { readProjectConfigs } from './project-configs.ts'
 import { emptyInputs, noteResolution } from './resolution-inputs.ts'
 import { isDependencyPath, isRelativeSpecifier, relativeTo } from './source-files.ts'
-
-/**
- * The extensions tried for a specifier written without one. With their default options, where
- * Next.js's bundlers agree on which of two files wins, this order gives that file. They disagree on
- * `.js` beside `.ts`, `.tsx` or `.jsx`, and on `.mjs` beside those three. Neither tries the last
- * three extensions, so a file with one of them comes after every other.
- *
- * An app can set its own list (`turbopack.resolveExtensions`, or webpack's `resolve.extensions`),
- * which this package does not read, so the order in `TYPESCRIPT_FIRST_EXTENSIONS` is tried too, and
- * where the two orders pick different files both are read. A list that puts first a file neither
- * picks, such as `.jsx` ahead of `.js`, is not followed.
- */
-const EXTENSIONS = ['.tsx', '.ts', '.js', '.jsx', '.mjs', '.json', '.mts', '.cts', '.cjs']
-
-/**
- * A second order for a specifier written without an extension, with TypeScript files ahead of
- * JavaScript ones. It is tried as well as `EXTENSIONS`, since an app's own list of extensions can
- * have a bundler take a file that the default list does not, and this order picks some of those.
- */
-const TYPESCRIPT_FIRST_EXTENSIONS = [
-  '.ts',
-  '.tsx',
-  '.mts',
-  '.cts',
-  '.js',
-  '.jsx',
-  '.mjs',
-  '.cjs',
-  '.json',
-]
-
-/**
- * The files `experimental.extensionAlias` can have webpack take for a JavaScript extension.
- * Without it, both bundlers take the file as written, so each specifier is resolved both without
- * it, in the order of `EXTENSIONS`, and with it, in the order of `TYPESCRIPT_FIRST_EXTENSIONS`.
- */
-const EXTENSION_ALIAS = {
-  '.cjs': ['.cts', '.cjs'],
-  '.js': ['.ts', '.tsx', '.js'],
-  '.jsx': ['.tsx', '.jsx'],
-  '.mjs': ['.mts', '.mjs'],
-}
 
 /**
  * The environments a specifier is resolved for: the server (React Server Components, Node), the
@@ -115,8 +74,7 @@ export interface Resolver {
 
 interface SetResolver {
   /**
-   * One that takes a file as written, and one that takes the TypeScript file beside it first, with
-   * or without an extension.
+   * One for each of `EXTENSION_OPTIONS`.
    */
   readonly factories: readonly ResolverFactory[]
   readonly isRequire: boolean
@@ -128,14 +86,13 @@ interface SetResolver {
 
 /**
  * The resolvers for each condition set and module system. None is given the project's config, which
- * `specifiersFor` applies.
+ * `specifierListsFor` applies.
  */
 function resolversFor(modes: readonly Mode[]): SetResolver[] {
   return CONDITION_SETS.flatMap((set) =>
     [false, true].map((isRequire) => {
       const options = {
         conditionNames: [...set, isRequire ? 'require' : 'import', 'default'],
-        extensions: EXTENSIONS,
         // The client build reads a package's legacy `browser` field first, as a file in place
         // of `main` and as a map from one of its files to another.
         ...(set.includes('browser')
@@ -143,19 +100,16 @@ function resolversFor(modes: readonly Mode[]): SetResolver[] {
           : { mainFields: ['module', 'main'] }),
         builtinModules: true,
       }
-      const asWritten = new ResolverFactory(options)
+      const [first, ...others] = EXTENSION_OPTIONS.map((extensions) => ({
+        ...options,
+        ...extensions,
+      }))
+      const factory = new ResolverFactory(first)
       return {
         isRequire,
         isInMode: modes.some((mode) => set.includes(mode)),
-        // The second shares the first one's cache of the disk.
-        factories: [
-          asWritten,
-          asWritten.cloneWithOptions({
-            ...options,
-            extensions: TYPESCRIPT_FIRST_EXTENSIONS,
-            extensionAlias: EXTENSION_ALIAS,
-          }),
-        ],
+        // The others share the first one's cache of the disk.
+        factories: [factory, ...others.map((other) => factory.cloneWithOptions(other))],
       }
     }),
   )
@@ -273,10 +227,8 @@ export function createResolver(
       const found = resolveAcross(resolvers, {
         directory,
         isRequire,
-        specifierLists: configPaths.map((paths) =>
-          specifiersFor(paths, importer, specifier).flatMap((one) =>
-            fromProject(dir, directory, one),
-          ),
+        specifierLists: specifierListsFor(configPaths, importer, specifier).map((specifiers) =>
+          specifiers.flatMap((one) => fromProject(dir, directory, one)),
         ),
       })
       const resolution = {

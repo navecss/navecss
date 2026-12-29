@@ -10,7 +10,13 @@ import path from 'node:path'
 
 import type { FindPackageConfig, Reading } from './config-extends.ts'
 
-import { createPackageConfigFinder, extendsCandidates, isFile, READINGS } from './config-extends.ts'
+import {
+  createPackageConfigFinder,
+  extendsCandidates,
+  isFile,
+  placeOf,
+  READINGS,
+} from './config-extends.ts'
 import { parseConfig } from './config-text.ts'
 import { parseJson5 } from './json5.ts'
 
@@ -33,13 +39,15 @@ function referencedConfig(from: string, reference: unknown): string[] {
 }
 
 /**
- * The `extends` values of a config, in order.
+ * The `extends` values of a config each reading follows, in order. Turbopack follows one string and
+ * passes over a list. Webpack follows neither when the project has a `jsconfig.json` in place of a
+ * `tsconfig.json`, since it reads that file alone: `isJsConfig` says it does.
  */
-function extendsOf(config: unknown): string[] {
-  if (typeof config !== 'object' || config === null) return []
-  return listOf((config as { extends?: unknown }).extends).filter(
-    (value) => typeof value === 'string',
-  )
+function extendsOf(config: unknown, isJsConfig: boolean): Readonly<Record<Reading, string[]>> {
+  if (typeof config !== 'object' || config === null) return { typescript: [], turbopack: [] }
+  const { extends: value } = config as { extends?: unknown }
+  const values = listOf(value).filter((one) => typeof one === 'string')
+  return { typescript: isJsConfig ? [] : values, turbopack: Array.isArray(value) ? [] : values }
 }
 
 /**
@@ -53,12 +61,13 @@ function referencesOf(file: string, config: unknown): string[] {
 }
 
 /**
- * One `extends` value of a config, and the file each reading takes it to name, or `undefined` when
- * it names none.
+ * One `extends` value of a config, the directory it is looked for from, and the file it names, or
+ * `undefined` when it names none.
  */
-interface ExtendedConfig {
+export interface ExtendedConfig {
   readonly value: string
-  readonly files: Readonly<Record<Reading, string | undefined>>
+  readonly directory: string
+  readonly file: string | undefined
 }
 
 export interface ConfigFile {
@@ -68,9 +77,9 @@ export interface ConfigFile {
    */
   readonly config: unknown
   /**
-   * What the config extends, in order.
+   * What the config extends under each reading, in order.
    */
-  readonly extended: readonly ExtendedConfig[]
+  readonly extended: Readonly<Record<Reading, readonly ExtendedConfig[]>>
 }
 
 /**
@@ -97,32 +106,53 @@ function readConfig(file: string): unknown {
 }
 
 /**
- * Adds the config file and everything it names, recursively, to `found`.
+ * Adds the config file and everything it names, recursively, to `found`. `project` is the config
+ * the chain starts from, and `isJsConfig` whether it is a `jsconfig.json` in place of a
+ * `tsconfig.json`.
  */
 function addChain(
   found: Map<string, ConfigFile>,
   file: string,
-  findPackageConfig: FindPackageConfig,
+  context: {
+    readonly findPackageConfig: FindPackageConfig
+    readonly isJsConfig: boolean
+    readonly project: string
+  },
 ): void {
   if (found.has(file) || isDirectory(file)) return
+  const { findPackageConfig, isJsConfig, project } = context
   const config = readConfig(file)
-  const named = extendsOf(config).map((value) => ({
-    value,
-    candidates: extendsCandidates(file, value, findPackageConfig),
-  }))
-  const extended = named.map(({ value, candidates }) => ({
-    value,
-    files: {
-      typescript: candidates.typescript.find((one) => isFile(one)),
-      turbopack: candidates.turbopack.find((one) => isFile(one)),
-    },
-  }))
-  found.set(file, { file, config, extended })
-  const extendedFiles = named.flatMap(({ candidates }) =>
-    READINGS.flatMap((reading) => candidates[reading]),
+  const values = extendsOf(config, isJsConfig)
+  const candidatesUnder = (
+    reading: Reading,
+  ): (Omit<ExtendedConfig, 'file'> & { readonly candidates: string[] })[] => {
+    const place = placeOf(file, project, reading)
+    return values[reading].map((value) => ({
+      value,
+      directory: path.dirname(place),
+      candidates: extendsCandidates(place, value, reading, findPackageConfig),
+    }))
+  }
+  const named = {
+    typescript: candidatesUnder('typescript'),
+    turbopack: candidatesUnder('turbopack'),
+  }
+  const extendedUnder = (reading: Reading): ExtendedConfig[] =>
+    named[reading].map(({ value, directory, candidates }) => ({
+      value,
+      directory,
+      file: candidates.find((one) => isFile(one)),
+    }))
+  found.set(file, {
+    file,
+    config,
+    extended: { typescript: extendedUnder('typescript'), turbopack: extendedUnder('turbopack') },
+  })
+  const extendedFiles = READINGS.flatMap((reading) =>
+    named[reading].flatMap(({ candidates }) => candidates),
   )
   for (const next of [...extendedFiles, ...referencesOf(file, config)]) {
-    addChain(found, next, findPackageConfig)
+    addChain(found, next, context)
   }
 }
 
@@ -137,7 +167,11 @@ export function resolverConfigs(dir: string, tsconfigPath = 'tsconfig.json'): Co
   const findPackageConfig = createPackageConfigFinder()
   for (const name of [tsconfigPath, 'jsconfig.json']) {
     const file = path.join(dir, name)
-    addChain(found, file, findPackageConfig)
+    addChain(found, file, {
+      project: file,
+      findPackageConfig,
+      isJsConfig: name !== tsconfigPath,
+    })
     if (existsSync(file)) break
   }
   return found.values().toArray()
@@ -171,8 +205,9 @@ export function extendsChain(configs: readonly ConfigFile[], reading: Reading): 
   const add = (config: ConfigFile | undefined): void => {
     if (config === undefined || chain.has(config)) return
     chain.add(config)
-    for (const { files } of config.extended) {
-      add(configs.find((one) => one.file === files[reading]))
+    const extended = config.extended[reading]
+    for (const { file } of extended) {
+      add(configs.find((one) => one.file === file))
     }
   }
   add(projectConfig(configs))
@@ -191,7 +226,7 @@ function problemUnder(
   const unparsed = chain.find(({ config }) => config === undefined)
   if (unparsed) return { file: unparsed.file, reason: 'it could not be read as JSON' }
   for (const { file, extended } of chain) {
-    const missing = extended.find((one) => one.files[reading] === undefined)
+    const missing = extended[reading].find((one) => one.file === undefined)
     if (missing) {
       return { file, reason: `extends '${missing.value}' names no config file it can read` }
     }
@@ -209,16 +244,9 @@ export function unreadableConfig(configs: readonly ConfigFile[]): UnreadableConf
 }
 
 /**
- * The readings to apply: one when every `extends` of the chain names the same file under both,
- * else each that can read its chain, or both when neither can.
+ * The readings to apply: each that can read its chain, or both when neither can.
  */
 export function readingsOf(configs: readonly ConfigFile[]): readonly Reading[] {
-  const isSplit = READINGS.some((reading) =>
-    extendsChain(configs, reading).some(({ extended }) =>
-      extended.some(({ files }) => files.typescript !== files.turbopack),
-    ),
-  )
-  if (!isSplit) return ['typescript']
   const readable = READINGS.filter((reading) => problemUnder(configs, reading) === undefined)
   return readable.length > 0 ? readable : READINGS
 }

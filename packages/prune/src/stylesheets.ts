@@ -15,7 +15,7 @@ import type { Graph } from './graph-types.ts'
 import type { ProjectPlace } from './project-configs.ts'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
-import { specifiersFor } from './config-paths.ts'
+import { specifierListsFor } from './config-paths.ts'
 import { digestOf } from './digest.ts'
 import { readProjectConfigs } from './project-configs.ts'
 import { noteResolution } from './resolution-inputs.ts'
@@ -108,8 +108,7 @@ function createStylesheetResolver(
     const relative = path.resolve(directory, specifier)
     if (isFile(relative)) found.add(relative)
     const { aliases, paths: configPaths } = settingsFor(directory)
-    for (const paths of configPaths) {
-      const specifiers = specifiersFor(paths, importer, specifier)
+    for (const specifiers of specifierListsFor(configPaths, importer, specifier)) {
       for (const factory of factories) {
         const resolved = firstResolved(factory, directory, specifiers)?.path
         if (resolved !== undefined) found.add(resolved)
