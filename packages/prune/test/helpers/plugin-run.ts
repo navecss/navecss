@@ -41,6 +41,10 @@ export interface PipelineOptions {
    */
   readonly phase?: string
   /**
+   * The config's `pageExtensions`; absent when it sets none.
+   */
+  readonly pageExtensions?: readonly string[]
+  /**
    * The `typescript.tsconfigPath` of `next.config`; absent when it sets none.
    */
   readonly tsconfigPath?: string
@@ -93,6 +97,7 @@ function handoffFor(project: Project, run: PipelineOptions): Handoff {
     distDir: run.distDir ?? '.next',
     root: run.root ?? project.dir,
     ...(run.phase !== undefined && { phase: run.phase }),
+    ...(run.pageExtensions !== undefined && { pageExtensions: run.pageExtensions }),
     ...(run.tsconfigPath !== undefined && { tsconfigPath: run.tsconfigPath }),
     ...(run.isBundlerDir === true && { isBundlerDir: true }),
   }

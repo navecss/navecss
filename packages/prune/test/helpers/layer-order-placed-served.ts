@@ -10,6 +10,7 @@ import type { Page } from 'playwright'
 import type { EntryKind } from './layer-order-placed-apps.ts'
 import type { NextApp } from './next-app.ts'
 import type { Cell } from './next-cells.ts'
+import type { AppFiles } from './symlinks.ts'
 
 import { computed, withPage } from './chromium.ts'
 import { CORE_POSTCSS, PLAIN_CONFIG, PROBE_CSS } from './layer-order-next-apps.ts'
@@ -100,7 +101,7 @@ export async function servedReading(
  */
 export async function plainReading(
   cell: Cell,
-  files: Readonly<Record<string, string>>,
+  files: AppFiles,
   routes: readonly string[],
 ): Promise<Served> {
   const app = createUnorderedApp(PLAIN_CONFIG, { nextRoot: await nextRootOf(cell) })
