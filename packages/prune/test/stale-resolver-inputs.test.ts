@@ -340,7 +340,8 @@ describe('AC-nextjs-used-atoms-31: a change to what steers the resolver stops th
 
     expect(await stoppedWith(project)).toContain('withNave(): node_modules/dep/ changed after')
     await built(project)
-    expect(recordOf(project).atoms).toEqual(['grid'])
+    // Turbopack takes `val.ts` and webpack `val.js`.
+    expect(recordOf(project).atoms).toEqual(['flex', 'grid'])
   })
 
   it('a package.json created between an importer and the nearest one stops it naming that file', async () => {

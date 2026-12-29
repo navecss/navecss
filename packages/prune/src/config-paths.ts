@@ -1,15 +1,9 @@
 /**
- * Where the project's config sends an import: the `paths` and `baseUrl` its `extends` chain leaves
- * in effect, matched as Next.js's bundlers match them. The two differ in places. Where they read
- * the config itself differently, or try `baseUrl` and `node_modules` in a different order, both are
- * followed; elsewhere one of them is, and the code says which. The resolver is not given the
- * config, since it would also apply options Next.js does not read (`customConditions`,
- * `moduleSuffixes`, `rootDirs`, `references`) and resolve to a file no build bundles.
- *
- * Both are followed even though the plugin can tell which bundler runs it. The two share one
- * record of what was read, and webpack keeps the stylesheet of an earlier build in its cache, so a
- * webpack build can be checked against the record of a Turbopack one: what is read cannot depend on
- * the bundler. Reading a file one build does not bundle keeps too much CSS, which is safe.
+ * Where the project's config says imports lead: the `paths` and `baseUrl` its `extends` chain leaves
+ * in effect, as each of Next.js's bundlers reads them. `lookups.ts` applies them to an import. The
+ * resolver is not given the config, since it would also apply options Next.js does not read
+ * (`customConditions`, `moduleSuffixes`, `rootDirs`, `references`) and resolve to a file no build
+ * bundles.
  */
 import path from 'node:path'
 
@@ -19,8 +13,7 @@ import type { PathAlias } from './path-aliases.ts'
 
 import { projectConfig, readingsOf } from './config-chain.ts'
 import { placeOf } from './config-extends.ts'
-import { capturedBy, compilerOptionsOf, expandConfigDir, substituted } from './path-aliases.ts'
-import { isDependencyPath, isRelativeSpecifier, relativeTo } from './source-files.ts'
+import { compilerOptionsOf, expandConfigDir } from './path-aliases.ts'
 
 export interface ConfigPaths {
   /**
@@ -192,109 +185,4 @@ export function configPathsOf(
   readings = readingsOf(configs),
 ): ConfigPaths[] {
   return readings.map((reading) => configPathsUnder(configs, reading))
-}
-
-/**
- * The entry that governs `name`: the one that equals it, else the one with the longest text before
- * its star, the first of them when several are as long. An exact key ahead of a star key with the
- * same text is webpack's choice.
- */
-function governingAlias(paths: readonly PathAlias[], name: string): PathAlias | undefined {
-  const exact = paths.find(({ pattern }) => pattern === name)
-  if (exact) return exact
-  let best: PathAlias | undefined
-  for (const alias of paths) {
-    if (capturedBy(alias.pattern, name) === undefined) continue
-    if (!best || alias.pattern.indexOf('*') > best.pattern.indexOf('*')) best = alias
-  }
-  return best
-}
-
-/**
- * The specifier that names `target` from `directory`. It is relative, so a `?` or `#` in the
- * project's own path is not read as a query, and keeps the slash at the end of one that names a
- * directory and never the file beside it.
- */
-export function specifierOf(directory: string, target: string): string {
-  const relative = relativeTo(directory, target)
-  return `./${relative}${relative !== '' && target.endsWith('/') ? '/' : ''}`
-}
-
-/**
- * Where the `paths` entry that governs `name` sends it, in order, the targets that are declaration
- * files apart from the others, and the targets that end in a slash once more without it.
- */
-function aliasTargets(
-  paths: readonly PathAlias[],
-  name: string,
-): {
-  readonly declarations: string[]
-  readonly sources: string[]
-  readonly unslashed: string[]
-} {
-  const alias = governingAlias(paths, name)
-  const captured = (alias && capturedBy(alias.pattern, name)) ?? ''
-  const targets = alias?.targets ?? []
-  const substitute = (isDeclaration: boolean): string[] =>
-    targets
-      .filter((target) => target.endsWith('.d.ts') === isDeclaration)
-      .map((target) => substituted(target, captured))
-  const unslashed = targets
-    .filter((target) => target.endsWith('/'))
-    .map((target) => path.resolve(substituted(target, captured)))
-  return { sources: substitute(false), declarations: substitute(true), unslashed }
-}
-
-/**
- * A specifier without its query or fragment. One may open with `#`, which is then part of its name.
- */
-function nameOf(specifier: string): string {
-  const mark = specifier.slice(1).search(/[#?]/u)
-  return mark === -1 ? specifier : specifier.slice(0, mark + 1)
-}
-
-/**
- * The specifiers to try for `specifier` written in `importer`, in order, the first that resolves
- * being the one taken: each source target of the `paths` entry that governs it, then the place
- * `baseUrl` gives it and the specifier as written, in that order on Turbopack and in the other on
- * webpack, where a package comes first. What is left when nothing else is there comes last: the
- * targets that end in a slash, without it, since Turbopack takes `./lib/f.js/` to the file, and then
- * the entry's declaration targets, which hold no code. A relative specifier is only tried as
- * written, and so is any in a dependency, except that webpack applies `baseUrl` there too. An
- * absolute one can have an alias, which Turbopack follows and webpack does not, and `baseUrl` never
- * applies to it.
- */
-function specifiersFor(
-  { baseUrl, paths, reading }: ConfigPaths,
-  importer: string,
-  specifier: string,
-): string[] {
-  if (isRelativeSpecifier(specifier)) return [specifier]
-  const name = nameOf(specifier)
-  const query = specifier.slice(name.length)
-  const directory = path.dirname(importer)
-  const isTurbopack = reading === 'turbopack'
-  const isProject = !isDependencyPath(importer)
-  const written = (targets: readonly string[]): string[] =>
-    targets.map((target) => `${specifierOf(directory, target)}${query}`)
-  const isAbsolute = path.isAbsolute(name)
-  const isAliasable = isProject && (isTurbopack || !isAbsolute)
-  const { sources, declarations, unslashed } = aliasTargets(isAliasable ? paths : [], name)
-  const isUnderBaseUrl = baseUrl !== undefined && !isAbsolute && (isProject || !isTurbopack)
-  const inBaseUrl = written(isUnderBaseUrl ? [`${baseUrl}/${name}`] : [])
-  const named = isTurbopack ? [...inBaseUrl, specifier] : [specifier, ...inBaseUrl]
-  return [...written(sources), ...named, ...written(unslashed), ...written(declarations)]
-}
-
-/**
- * The lists of specifiers to try for `specifier` written in `importer`, one per reading, or one
- * when they are the same.
- */
-export function specifierListsFor(
-  configPaths: readonly ConfigPaths[],
-  importer: string,
-  specifier: string,
-): string[][] {
-  const lists = configPaths.map((paths) => specifiersFor(paths, importer, specifier))
-  return new Map(lists.map((list) => [list.join('\0'), list])).values().toArray()
 }

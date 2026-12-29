@@ -105,7 +105,9 @@ function followEdges(
   for (const edge of parsed.edges) {
     if (edge.specifier === CX_SOURCE) listed.isOnlyListed = false
     const resolution = walk.resolver.resolve(facts.file, edge.specifier, edge.isRequire)
-    if (resolution.isBuiltin || isBuiltin(edge.specifier)) continue
+    // A name Node also has can still lead to a file of the project, which the browser is sent.
+    const isNode = resolution.isBuiltin || isBuiltin(edge.specifier)
+    if (isNode && resolution.files.length === 0) continue
     if (isUnboundCxEdge(walk, facts.file, edge, resolution.files)) {
       recordUnboundCx(walk, facts, { edge, program: parsed.program })
       continue
@@ -252,7 +254,8 @@ export async function readGraph(
 ): Promise<Graph> {
   const entries = findEntries(options.dir, options.pageExtensions)
   graph.directories.push(...entries.directories)
-  const resolver = createResolver(options.dir, options.modes, graph.inputs, options.tsconfigPath)
+  const { dir, modes, tsconfigPath, transpilePackages } = options
+  const resolver = createResolver(dir, modes, graph.inputs, { tsconfigPath, transpilePackages })
   graph.problems.push(...resolver.configProblems)
   const declared = declaredModules(options.dir, options.cxModules, resolver)
   const naveNames = new Set([

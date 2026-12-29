@@ -66,7 +66,7 @@ function appWith(files: Record<string, string>, links: Record<string, string> = 
  * The files `kit` reaches from the module `from`, relative to the app and sorted.
  */
 function kitFrom(project: Project, from: string, tsconfigPath?: string): string[] {
-  const resolver = createResolver(project.dir, ['production'], emptyInputs(), tsconfigPath)
+  const resolver = createResolver(project.dir, ['production'], emptyInputs(), { tsconfigPath })
   return resolver
     .resolve(path.join(project.dir, from), 'kit', false)
     .files.map((file) => path.relative(project.dir, file))
@@ -204,7 +204,7 @@ describe('a config of the app that both bundlers read for a workspace package', 
     'is no problem when it is %s and only one of them cannot read what it extends',
     (name, tsconfigPath) => {
       const problemsOf = (project: Project): unknown =>
-        createResolver(project.dir, ['production'], emptyInputs(), tsconfigPath).configProblems
+        createResolver(project.dir, ['production'], emptyInputs(), { tsconfigPath }).configProblems
       // Turbopack passes over the list, and webpack stops on it.
       const list = appWith({ [name]: extending(['./gone.json']) })
       expect(problemsOf(list)).toEqual([])
@@ -357,7 +357,7 @@ function packagesNoted(
   tsconfigPath?: string,
 ): { readonly links: string[]; readonly manifests: string[] } {
   const inputs = emptyInputs()
-  const resolver = createResolver(project.dir, ['production'], inputs, tsconfigPath)
+  const resolver = createResolver(project.dir, ['production'], inputs, { tsconfigPath })
   resolver.resolve(path.join(project.dir, UI, 'index.js'), './own/kit.js', false)
   const relative = (files: Iterable<string>): string[] =>
     [...files].map((file) => path.relative(project.dir, file))

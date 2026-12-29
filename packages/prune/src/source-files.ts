@@ -46,6 +46,15 @@ export function isDependencyPath(file: string): boolean {
 }
 
 /**
+ * Whether a path is inside the `node_modules` directory of one of `packages`, at any depth: a
+ * package installed inside that one counts too.
+ */
+export function isInPackages(file: string, packages: readonly string[]): boolean {
+  const place = `${file.split(path.sep).join('/')}/`
+  return packages.some((name) => place.includes(`/node_modules/${name}/`))
+}
+
+/**
  * Whether a specifier is relative to the file that writes it: `.`, `..`, or one that begins with
  * `./` or `../`. One that only begins with a dot (`.app/Card`) can be an alias.
  */
