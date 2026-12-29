@@ -31,6 +31,7 @@ import {
 } from '../helpers/layer-order-strict-next.ts'
 import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { link } from '../helpers/symlinks.ts'
 import { createUnorderedApp } from '../helpers/unordered-app.ts'
 import { loadStrictVariant, removeStrictVariants } from '../layer-order-strict-synth-variant.ts'
 
@@ -175,6 +176,51 @@ const EDGE: Readonly<Record<string, string>> = {
   '(main)/edge/page.jsx': `export const runtime = 'edge'\n\n${PLAIN_PAGE}`,
 }
 
+const LINKED_KINDS = { layout: 'LinkedLayout', page: 'LinkedPage', template: 'LinkedTemplate' }
+
+/**
+ * A file's place in the project, from its place in the App Router directory.
+ */
+function inDirectory(appDirectory: string, file: string): string {
+  return path.posix.join(appDirectory, file)
+}
+
+/**
+ * A page, a layout and a template, each a link to a file in `directory` that brings a stylesheet
+ * and each on a route of its own. The page's stylesheet is the only one of its route.
+ */
+function linkedEntries(directory: string): {
+  readonly files: Readonly<Record<string, string>>
+  readonly links: Readonly<Record<string, string>>
+} {
+  const kinds = Object.entries(LINKED_KINDS)
+  const real = kinds.flatMap(([kind, name]) => [
+    [`${directory}/${kind}.css`, `.${kind} {\n  color: red;\n}\n`],
+    [
+      `${directory}/${kind}-file.jsx`,
+      [
+        `import './${kind}.css'`,
+        '',
+        `export default function ${name}({ children }) {`,
+        '  return <div>{children}</div>',
+        '}',
+        '',
+      ].join('\n'),
+    ],
+  ])
+  return {
+    files: {
+      ...NO_GLOBAL_ERROR,
+      ...(Object.fromEntries(real) as Record<string, string>),
+      '(bare)/with-layout/page.jsx': PLAIN_PAGE,
+      '(bare)/with-template/page.jsx': PLAIN_PAGE,
+    },
+    links: Object.fromEntries(
+      kinds.map(([kind]) => [`(bare)/with-${kind}/${kind}.jsx`, `${directory}/${kind}-file.jsx`]),
+    ),
+  }
+}
+
 const NO_CSS: Readonly<Record<string, string>> = {
   'layout.jsx': ROOT_LAYOUT,
   'page.jsx': PLAIN_PAGE,
@@ -192,6 +238,10 @@ const REAL_BUILDS: Readonly<
       readonly config?: string
       readonly distDir?: string
       readonly files: Readonly<Record<string, string>>
+      /**
+       * What each symbolic link leads to, both relative to the App Router directory as `files` are.
+       */
+      readonly links?: Readonly<Record<string, string>>
       readonly pages: number
       readonly unlistedBy?: readonly Bundler[]
     }
@@ -215,14 +265,26 @@ const REAL_BUILDS: Readonly<
     files: { ...GROUPS, ...SLOT_ONLY },
     pages: 3,
   },
+  'a page, a layout and a template that are each a link to a file outside the App Router directory':
+    { ...linkedEntries('../linked'), pages: 5, unlistedBy: ['turbopack'] },
+  'a page, a layout and a template that are each a link to a file in the App Router directory': {
+    ...linkedEntries('_linked'),
+    pages: 5,
+    unlistedBy: ['turbopack'],
+  },
 }
 
 /**
  * What is wrong with the lists of a page's manifest file, by the three shapes the check does not
  * read: not an object, a value that is not a list, and files listed under no key that spells the
- * App Router directory.
+ * App Router directory or a file one of the project's links leads to. `targets` are those files.
  */
-function shapeProblems(file: string, appDirectory: string): string[] {
+function shapeProblems(
+  file: string,
+  appDirectory: string,
+  targets: readonly string[] = [],
+): string[] {
+  const places = [`${appDirectory}/`, ...targets.map((target) => target.replace(/\.\w+$/u, ''))]
   return Object.entries(readManifestFile(file)).flatMap(([page, { entryCSSFiles: lists }]) => {
     if (typeof lists !== 'object' || lists === null || Array.isArray(lists)) {
       return [`${page}: entryCSSFiles is ${JSON.stringify(lists)}`]
@@ -230,7 +292,9 @@ function shapeProblems(file: string, appDirectory: string): string[] {
     const loose = Object.entries(lists).filter(([, list]) => !Array.isArray(list))
     if (loose.length > 0) return loose.map(([key]) => `${page}: ${key} has no list`)
     const isListing = Object.values(lists).some((list) => (list as unknown[]).length > 0)
-    const isInApp = Object.keys(lists).some((key) => key.includes(`/apps/web/${appDirectory}/`))
+    const isInApp = Object.keys(lists).some((key) =>
+      places.some((place) => key.includes(`/apps/web/${place}`)),
+    )
     return isListing && !isInApp
       ? [`${page}: no key in ${appDirectory}: ${Object.keys(lists).join(', ')}`]
       : []
@@ -273,7 +337,10 @@ describe.skipIf(SKIP_REASON !== undefined)(
       describe.each(['app', 'src/app'])(`${cell.name}, %s`, (appDirectory) => {
         it.each(Object.entries(REAL_BUILDS))(
           `AC-layer-order-default-19: %s: every page's manifest passes the three shape tests and none is named`,
-          async (_name, { config, distDir = '.next', files, pages, unlistedBy = [] }) => {
+          async (
+            _name,
+            { config, distDir = '.next', files, links = {}, pages, unlistedBy = [] },
+          ) => {
             const app = createUnorderedApp(configOf('default', config), {
               nextRoot: await nextRootOf(cell),
             })
@@ -281,16 +348,28 @@ describe.skipIf(SKIP_REASON !== undefined)(
               app.delete('app')
               app.write(
                 Object.fromEntries(
-                  Object.entries(files).map(([file, text]) => [`${appDirectory}/${file}`, text]),
+                  Object.entries(files).map(([file, text]) => [
+                    inDirectory(appDirectory, file),
+                    text,
+                  ]),
                 ),
               )
+              for (const [place, target] of Object.entries(links)) {
+                link(app.dir, inDirectory(appDirectory, place), inDirectory(appDirectory, target))
+              }
               const run = await buildSplit(app, cell)
               expect(run.code, both(run)).toBe(0)
               expect(linesOf(run), both(run)).toEqual([])
 
               const manifests = pageManifests(app, distDir)
               expect(manifests).toHaveLength(pages)
-              expect(manifests.flatMap((file) => shapeProblems(file, appDirectory))).toEqual([])
+              const targets = Object.values(links).map((target) =>
+                inDirectory(appDirectory, target),
+              )
+              const problems = manifests.flatMap((file) =>
+                shapeProblems(file, appDirectory, targets),
+              )
+              expect(problems).toEqual([])
               expect(readManifestFiles(app.dir, distDir).unread).toEqual([])
 
               const isUnlisted = unlistedBy.includes(cell.bundler)

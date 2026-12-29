@@ -74,7 +74,8 @@ export interface PruneRecord {
    * Where each package the graph entered through `node_modules` was looked for, by the path
    * relative to the project, and the real path it led to, or an empty text where nothing was: the
    * package's own link where its directory has a `node_modules`, else that `node_modules`, so a
-   * directory made later changes one. A link re-pointed at another version changes one.
+   * directory made later changes one. A link re-pointed at another version changes one. Each entry
+   * file that is a link to a file is here too, with the file it led to.
    */
   readonly links: Readonly<Record<string, string>>
   /**

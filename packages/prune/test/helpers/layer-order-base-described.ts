@@ -9,8 +9,9 @@
  * outside its layouts and page. `fix`: the text of that route's listing. `page manifest`: an App
  * Router with no manifest of a page. `no route`: a page's manifest that names no page of the
  * project. `list shape`: a manifest whose stylesheet lists are in a shape the check does not read.
+ * `linked entry`: a page, layout or other entry file that is a symbolic link to a file.
  */
-export type Rule = 'fix' | 'judged' | 'list shape' | 'no route' | 'page manifest'
+export type Rule = 'fix' | 'judged' | 'linked entry' | 'list shape' | 'no route' | 'page manifest'
 
 export interface Described {
   readonly by?: readonly Rule[]
@@ -130,9 +131,13 @@ const FILES: Readonly<Record<string, Described>> = {
       'a route that registers some layers',
     ],
   },
+  'build/layer-order-default-shared.test.ts: 1 build': { by: ['linked entry'] },
+  'build/layer-order-default-shown.test.ts: 1 build': { by: ['linked entry'] },
+  'build/linked-entries.test.ts: 1 build': { by: ['linked entry'], like: ['good'] },
   'chromium/layer-order-default-apps.test.ts: 1 build': { by: ['judged'] },
   'chromium/layer-order-default-boundaries.test.ts: 3 builds': { by: ['judged'], like: ['bad'] },
   'chromium/layer-order-default-fixes.test.ts: 5 builds': { by: ['judged', 'fix'] },
+  'chromium/layer-order-default-linked.test.ts: 1 build': { by: ['linked entry'] },
   'chromium/layer-order-default-slots.test.ts: 2 builds': { by: ['judged'] },
   'chromium/layer-order-next-boundaries.test.ts: 4 builds': {
     by: ['judged'],
@@ -230,6 +235,7 @@ const FILES: Readonly<Record<string, Described>> = {
 const TABLES: Readonly<Record<string, Described>> = {
   'helpers/layer-order-signs-compact.ts: 1 build': { by: ['list shape'] },
   'helpers/layer-order-signs-copies.ts: 1 build': { by: ['page manifest'] },
+  'helpers/layer-order-signs-linked.ts: 1 build': { by: ['linked entry'] },
   'helpers/layer-order-signs-rows.ts: 5 builds': {
     by: ['no route', 'page manifest'],
     like: ['a manifest that cannot be read', 'lists that read as empty, with atoms'],

@@ -226,9 +226,14 @@ const STANDARD_SHEETS: Readonly<Record<string, string>> = {
  * manifest, and the project resolves Next.js 16.2.0.
  */
 export async function builtOf(input: {
+  /**
+   * The project's path below the scratch directory, such as `apps/web`.
+   */
+  readonly directory?: string
   readonly files: Record<string, string>
   readonly options?: NaveOptions
   readonly others?: readonly Sheet[]
+  readonly pageExtensions?: readonly string[]
   readonly phase?: string
   /**
    * What is changed in the project's files before the plugin runs.
@@ -237,11 +242,13 @@ export async function builtOf(input: {
   readonly routes: readonly RouteSpec[]
   readonly shape: KeyShape
 }): Promise<Project> {
-  const { files, options = OPTIONS, others = [], phase, prepare, routes, shape } = input
-  const project = makeProject(files)
+  const { directory, files, options = OPTIONS, others = [], prepare, routes, shape } = input
+  const { pageExtensions, phase } = input
+  const project = makeProject(files, directory)
   prepare?.(project)
   const result = await runAtomic(project, others, {
     options,
+    ...(pageExtensions !== undefined && { pageExtensions }),
     ...(phase !== undefined && { phase }),
   })
   writeBuildCss(project, result.css)
