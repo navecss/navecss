@@ -76,6 +76,23 @@ describe('the generated wrapper modules', () => {
     expect(files.filter((file) => !generated.has(file))).toEqual([])
   })
 
+  it('keeps a part empty by default only where ADR 0010 names it', () => {
+    const empty = generated
+      .entries()
+      .flatMap(([file, text]) =>
+        text
+          .matchAll(/^export const (\w+):.*\bwrapEmptyPart\(/gm)
+          .map((match) => `${file.split('/', 1)[0] ?? ''}/${match[1] ?? ''}`),
+      )
+      .toArray()
+
+    expect(empty.toSorted(byName)).toEqual([
+      'combobox/ItemIndicator',
+      'listbox/ItemIndicator',
+      'select/ItemIndicator',
+    ])
+  })
+
   describe('AC-base-ui-overlay-completion-43: every Table P part of the six is built with the helper and its classes', () => {
     const partsOfTheSix = tableP
       .entries()
@@ -86,14 +103,14 @@ describe('the generated wrapper modules', () => {
 
     it.each(partsOfTheSix)('%s takes %j', (part, classes) => {
       const line = declaration(generated, part)
-      expect(line).toMatch(/\(\) => wrap(?:Variant|Size)?Part\(/)
+      expect(line).toMatch(/\(\) => wrap(?:Empty|Variant|Size)?Part\(/)
       expect(line).toContain(`, '${classes.join(' ')}')`)
     })
 
     it('control: a pass-through is not a wrapped part', () => {
       const line = declaration(generated, 'ContextMenu.Portal')
       expect(line).toContain('export const Portal:')
-      expect(line).not.toMatch(/wrap(?:Variant|Size)?Part\(/)
+      expect(line).not.toMatch(/wrap(?:Empty|Variant|Size)?Part\(/)
     })
   })
 
