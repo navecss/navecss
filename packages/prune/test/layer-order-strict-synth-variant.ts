@@ -20,6 +20,7 @@ const PACKAGE_DIRECTORY = path.resolve(import.meta.dirname, '..')
 
 const COPIED = [
   'app-router-pages',
+  'entries',
   'hook',
   'layer-order',
   'layer-order-manifest-data',
@@ -29,6 +30,7 @@ const COPIED = [
   'layer-order-stops',
   'layer-order-texts',
   'options',
+  'source-files',
   'with-nave',
 ] as const
 

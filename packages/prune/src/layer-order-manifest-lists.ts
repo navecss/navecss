@@ -7,6 +7,9 @@
 import { existsSync } from 'node:fs'
 import path from 'node:path'
 
+import { findEntries } from './entries.ts'
+import { realFileOf } from './source-files.ts'
+
 /**
  * The files an entry lists, relative to the build directory. An item with no path this reads is
  * kept as a name the build directory does not hold, so the list is not read as whole.
@@ -28,12 +31,61 @@ export function appDirectoryOf(dir: string): string {
     : 'src/app'
 }
 
+const TURBOPACK_ROOT = '[project]/'
+
+/**
+ * The paths a Turbopack key can stand for. It is relative to a directory holding the project, so
+ * each of the project's ancestors is tried, farthest first: a far one lands inside the app directory
+ * only when the key spells the whole path, while a near one can land there by the project's own
+ * path.
+ */
+function pathsOf(key: string, dir: string): string[] {
+  const roots = [dir]
+  while (path.dirname(roots.at(-1)!) !== roots.at(-1)) roots.push(path.dirname(roots.at(-1)!))
+  return roots.toReversed().map((root) => path.join(root, key.slice(TURBOPACK_ROOT.length)))
+}
+
+/**
+ * A file's path without what follows its last dot, as Next.js writes it in a key.
+ */
+function keyPathOf(file: string): string {
+  const { dir, name } = path.parse(file)
+  return path.join(dir, name)
+}
+
+/**
+ * The App Router entries that share a file through a symbolic link, each project-relative and as
+ * Next.js writes it in a key, by the path of that file as Turbopack writes it: a linked entry is
+ * keyed there by the file it leads to, whose own path counts only when it is an entry too. A file
+ * no link leads to is left out.
+ * @param dir The project directory.
+ * @param appDirectory The App Router directory, project-relative.
+ * @param pageExtensions The config's `pageExtensions`, absent when it sets none.
+ */
+export function sharedEntries(
+  dir: string,
+  appDirectory: string,
+  pageExtensions?: readonly string[],
+): Map<string, string[]> {
+  const app = path.join(dir, appDirectory, path.sep)
+  const files = findEntries(dir, pageExtensions).files.filter((file) => file.startsWith(app))
+  const sharing = Map.groupBy(files, (file) => keyPathOf(realFileOf(file)))
+  const shared = new Map<string, string[]>()
+  for (const [key, entries] of sharing) {
+    const keys = entries.map((file) => keyPathOf(file))
+    if (keys.every((own) => own === key)) continue
+    shared.set(
+      key,
+      keys.map((own) => path.relative(dir, own).split(path.sep).join('/')),
+    )
+  }
+  return shared
+}
+
 /**
  * The entry a manifest key names, project-relative with `/` separators, or `undefined` for a key
  * outside the App Router directory (Next.js's own `not-found` and `global-error`, the project
- * itself). A Turbopack key is relative to a directory holding the project, so each of the
- * project's ancestors is tried, farthest first: a far one lands inside the app directory only when
- * the key spells the whole path, while a near one can land there by the project's own path.
+ * itself).
  */
 function entryOf(key: string, dir: string, appDirectory: string): string | undefined {
   const absoluteApp = path.join(dir, appDirectory)
@@ -42,15 +94,10 @@ function entryOf(key: string, dir: string, appDirectory: string): string | undef
     if (relative === '' || relative.startsWith('..') || path.isAbsolute(relative)) return undefined
     return `${appDirectory}/${relative.split(path.sep).join('/')}`
   }
-  if (!key.startsWith('[project]/')) return path.isAbsolute(key) ? inside(key) : undefined
-  const below = key.slice('[project]/'.length)
-  const roots = [dir]
-  while (path.dirname(roots.at(-1)!) !== roots.at(-1)) roots.push(path.dirname(roots.at(-1)!))
-  for (const root of roots.toReversed()) {
-    const entry = inside(path.join(root, below))
-    if (entry !== undefined) return entry
-  }
-  return undefined
+  if (!key.startsWith(TURBOPACK_ROOT)) return path.isAbsolute(key) ? inside(key) : undefined
+  return pathsOf(key, dir)
+    .map((file) => inside(file))
+    .find((entry) => entry !== undefined)
 }
 
 /**
@@ -61,6 +108,22 @@ export interface Place {
   readonly appDirectory: string
   readonly dir: string
   readonly pageExtensions?: readonly string[] | undefined
+  /**
+   * The entries that share a file through a symbolic link, as `sharedEntries` gives them.
+   */
+  readonly shared: ReadonlyMap<string, readonly string[]>
+}
+
+/**
+ * Every entry a manifest key stands for: each one that shares the file, for a Turbopack key whose
+ * file a linked entry leads to, and otherwise the one the key names, when it names one.
+ */
+function entriesOf(key: string, { appDirectory, dir, shared }: Place): readonly string[] {
+  const paths = key.startsWith(TURBOPACK_ROOT) ? pathsOf(key, dir) : []
+  const sharing = paths.map((file) => shared.get(file)).find((entries) => entries !== undefined)
+  if (sharing !== undefined) return sharing
+  const entry = entryOf(key, dir, appDirectory)
+  return entry === undefined ? [] : [entry]
 }
 
 /**
@@ -91,16 +154,27 @@ function isListed(value: unknown): value is Readonly<Record<string, readonly unk
  * to a list, or some key lists a file and no key names an entry of that directory. With no file
  * listed, that last shape cannot be told from a page with no CSS, so it is read as one.
  * @param manifest The page's manifest, as data.
- * @param place Where the project and its App Router directory are, and its page extensions.
+ * @param place Where the project and its App Router directory are, its page extensions and its
+ * linked entries.
+ * @param pageDirectory The directory of the page the manifest is of, project-relative.
  */
-export function listedIn(manifest: unknown, place: Place): Map<string, string[]> | undefined {
+export function listedIn(
+  manifest: unknown,
+  place: Place,
+  pageDirectory: string,
+): Map<string, string[]> | undefined {
   const byKey = (manifest as { entryCSSFiles?: unknown } | null)?.entryCSSFiles
   if (!isListed(byKey)) return undefined
   const listed = new Map<string, string[]>()
   for (const [key, list] of Object.entries(byKey)) {
-    const entry = entryOf(key, place.dir, place.appDirectory)
-    if (entry === undefined) continue
-    listed.set(withoutExtension(entry, place.pageExtensions ?? []), filesOf(list))
+    const entries = entriesOf(key, place).map((entry) =>
+      withoutExtension(entry, place.pageExtensions ?? []),
+    )
+    // Next.js shows a folder's page or its `default`, never both, so a page linked to that file is
+    // the page.
+    const isPage = entries.includes(`${pageDirectory}/page`)
+    const shown = isPage ? entries.filter((entry) => entry !== `${pageDirectory}/default`) : entries
+    for (const entry of shown) listed.set(entry, filesOf(list))
   }
   const isListing = Object.values(byKey).some((list) => list.length > 0)
   return isListing && listed.size === 0 ? undefined : listed
