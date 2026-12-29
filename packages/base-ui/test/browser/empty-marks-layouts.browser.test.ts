@@ -383,3 +383,44 @@ it('AC-base-ui-bridge-60: a ChipRemove the app fills keeps its own end margin', 
 
   expect(getComputedStyle(markIn()).marginInlineEnd).toBe('0px')
 })
+
+const picker = (): ReactNode =>
+  h(
+    Select.Root,
+    { defaultValue: 'kg', key: 'unit' },
+    h(Select.Trigger, { 'aria-label': 'Unit' }, h(Select.Value)),
+  )
+
+describe('AC-base-ui-bridge-60: a combobox that is not the input of the field', () => {
+  it('leaves the arrow of a dialog trigger as it is beside another picker in an app group', async () => {
+    const margins = await drawnMargins(
+      h(
+        'div',
+        { role: 'group' },
+        h(
+          Combobox.Root,
+          { items: FRUIT },
+          h(Combobox.Trigger, { 'aria-label': 'Fruit' }, h(Combobox.Icon, mark())),
+        ),
+        picker(),
+      ),
+    )
+
+    expect(margins).toEqual([2, 2])
+  })
+
+  it.each([
+    ['arrow', trigger],
+    ['cross', clear],
+  ] as const)(
+    'keeps the %s of a button after the input when a Select follows in the field',
+    async (_, button) => {
+      const alone = await drawnMargins(field(Combobox, input(Combobox), button(Combobox, mark())))
+      const followed = await drawnMargins(
+        field(Combobox, input(Combobox), button(Combobox, mark()), picker()),
+      )
+
+      expect(followed).toEqual(alone)
+    },
+  )
+})

@@ -353,7 +353,7 @@
     [aria-haspopup="dialog"] > &:empty::before{ margin-inline: 0.125rem;
     }
 
-    [role="group"] > :has(~ [role="combobox"], ~ * [role="combobox"]) > &:empty::before{ margin-inline: 0.125rem calc(var(--nave-size-control-sm) - 2 * calc(var(--nave-spacing-control-md) - var(--nave-border-width-mark) + var(--nave-border-width-sm)) - 0.5625rem);
+    [role="group"] > :has(~ input[role="combobox"], ~ * input[role="combobox"]) > &:empty::before{ margin-inline: 0.125rem calc(var(--nave-size-control-sm) - 2 * calc(var(--nave-spacing-control-md) - var(--nave-border-width-mark) + var(--nave-border-width-sm)) - 0.5625rem);
     } }
   .nave-base-ui-cross-mark {
 
@@ -373,10 +373,10 @@
     &:empty::after{ content: ""; box-sizing: border-box; display: block; flex: none; inline-size: 0.75rem; block-size: 0; border-block-start: var(--nave-border-width-mark) solid currentColor; margin-inline-end: -0.0625rem; rotate: -45deg;
     }
 
-    [role="group"] > &:has(~ [role="combobox"], ~ * [role="combobox"]):empty::before{ margin-inline: -0.0625rem -0.75rem;
+    [role="group"] > &:has(~ input[role="combobox"], ~ * input[role="combobox"]):empty::before{ margin-inline: -0.0625rem -0.75rem;
     }
 
-    [role="group"] > &:has(~ [role="combobox"], ~ * [role="combobox"]):empty::after{ margin-inline-end: calc(calc(var(--nave-size-control-sm) - 2 * calc(var(--nave-spacing-control-md) - var(--nave-border-width-mark) + var(--nave-border-width-sm)) - 0.6875rem) - 0.0625rem);
+    [role="group"] > &:has(~ input[role="combobox"], ~ * input[role="combobox"]):empty::after{ margin-inline-end: calc(calc(var(--nave-size-control-sm) - 2 * calc(var(--nave-spacing-control-md) - var(--nave-border-width-mark) + var(--nave-border-width-sm)) - 0.6875rem) - 0.0625rem);
     } }
   .nave-base-ui-scroll-arrow {
 

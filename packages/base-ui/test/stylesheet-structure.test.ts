@@ -809,9 +809,16 @@ const isEmptyPartKey = ({ owner, selector }: Place): boolean =>
   EMPTY_PART_KEYS.get(owner)?.some((key) => selector === `.${owner}${key}`) ?? false
 
 /**
-The part of a field that comes before its input, which may sit inside another part of the field.
+The part of a field that comes before its input, which may sit inside another part of the field. The
+input is an `input` that has the `combobox` role: Base UI's hidden input has no role, and its
+triggers have the role without being inputs.
  */
-const BEFORE_INPUT = ':has(~ [role="combobox"], ~ * [role="combobox"])'
+const BEFORE_INPUT = ':has(~ input[role="combobox"], ~ * input[role="combobox"])'
+
+/**
+The same place read by the role alone, which a trigger or an app's button later in the field has too.
+ */
+const BEFORE_ANY_COMBOBOX = ':has(~ [role="combobox"], ~ * [role="combobox"])'
 
 const FIELD_ARROW = `.${PREFIX}field-arrow-mark`
 const FIELD_CROSS = `.${PREFIX}field-cross-mark`
@@ -1237,6 +1244,9 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     ['field-arrow-mark', `${BEFORE_INPUT} > ${FIELD_ARROW}:empty::before`],
     ['field-cross-mark', `[role="group"] > ${FIELD_CROSS}:has(~ input):empty::before`],
     ['field-cross-mark', `[role="group"] > ${FIELD_CROSS}${BEFORE_INPUT}`],
+    ['field-arrow-mark', `[role="group"] > ${BEFORE_ANY_COMBOBOX} > ${FIELD_ARROW}:empty::before`],
+    ['field-cross-mark', `[role="group"] > ${FIELD_CROSS}${BEFORE_ANY_COMBOBOX}:empty::before`],
+    ['field-cross-mark', `[role="group"] > ${FIELD_CROSS}${BEFORE_ANY_COMBOBOX}:empty::after`],
   ])(
     'AC-base-ui-bridge-60: admits the layout keys of a field mark whole and on their own classes only: reds in %s on %s (control)',
     (name, selector) => {
