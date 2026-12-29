@@ -207,7 +207,7 @@ describe('AC-base-ui-bridge-59: the kept mark of a Checkbox and a Radio in a bro
       const box = svg.getBoundingClientRect()
       const [centre, control] = [centreOf(svg), centreOf(byTestId('off')!)]
 
-      expect(svg.checkVisibility({ visibilityProperty: true })).toBe(true)
+      expect(svg.checkVisibility({ opacityProperty: true, visibilityProperty: true })).toBe(true)
       expect([box.width, box.height]).toEqual([16, 16])
       expect(centre.x).toBeCloseTo(control.x, 0)
       expect(centre.y).toBeCloseTo(control.y, 0)

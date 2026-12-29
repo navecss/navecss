@@ -1,7 +1,7 @@
-import { queryAllByRole } from '@testing-library/dom'
+import { queryAllByLabelText, queryAllByRole } from '@testing-library/dom'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { type ComponentType, createElement } from 'react'
+import { type ComponentType, createElement, type ReactElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { cleanup, render } from '../support/react.ts'
@@ -90,13 +90,16 @@ const CONTROL_ROLES = [
 ]
 
 /**
-The password inputs of the page that have no label and no ARIA name. A password input has no ARIA
-role, so it is looked up by its type.
+The password inputs of the page that have no name with text in it, from a label or an ARIA
+attribute. A password input has no ARIA role, so it is looked up by its type.
  */
-const unnamedPasswords = (): string[] =>
-  [...document.body.querySelectorAll<HTMLInputElement>('input[type="password"]')]
-    .filter((input) => !input.labels?.length && !input.matches('[aria-label], [aria-labelledby]'))
+const unnamedPasswords = (): string[] => {
+  const selector = 'input[type="password"]'
+  const named = new Set(queryAllByLabelText(document.body, /\S/, { selector }))
+  return [...document.body.querySelectorAll<HTMLInputElement>(selector)]
+    .filter((input) => !named.has(input))
     .map(() => 'password')
+}
 
 /**
 The controls of the page that have no accessible name: each password input, then the others by role.
@@ -176,6 +179,24 @@ describe('AC-base-ui-overlay-completion-42: the README examples render, and each
     )
 
     expect(unnamedControls()).toEqual(['password', 'button', 'menuitem', 'textbox'])
+  })
+
+  it('control: a password input with an empty or missing name is reported, a named one is not', async () => {
+    const password = (props: Record<string, string>): ReactElement =>
+      createElement('input', { type: 'password', ...props })
+    await render(
+      createElement(
+        'div',
+        {},
+        password({ 'aria-label': '' }),
+        password({ 'aria-labelledby': 'nowhere' }),
+        createElement('label', { htmlFor: 'empty-label' }),
+        password({ id: 'empty-label' }),
+        password({ 'aria-label': 'Password' }),
+      ),
+    )
+
+    expect(unnamedControls()).toEqual(['password', 'password', 'password'])
   })
 
   it('control: a part rendered without the wrapper is reported', async () => {
