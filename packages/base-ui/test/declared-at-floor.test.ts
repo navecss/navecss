@@ -188,6 +188,7 @@ const overlayRows: readonly OverlayRow[] = [
       'menu/popup/MenuPopupDataAttributes.d.ts',
       'popover/popup/PopoverPopupDataAttributes.d.ts',
       'tooltip/popup/TooltipPopupDataAttributes.d.ts',
+      'combobox/popup/ComboboxPopupDataAttributes.d.ts',
     ],
     items: ['data-instant'],
   },

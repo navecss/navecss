@@ -112,7 +112,8 @@ const REACT_18 = [
 ]
 
 /**
-What the mid-exit file imports through the wrappers: the panels' and the popups', whose scenes share a helper.
+What the mid-exit and focus-return files import through the wrappers: the panels' and the popups',
+whose scenes share a helper.
  */
 const MID_EXIT_SUBPATHS = [
   'accordion',
@@ -136,6 +137,7 @@ const TRIGGER_FILE = 'test/browser/navigation-menu-trigger.browser.test.ts'
 const TOAST_FLIP_FILE = 'test/browser/toast-reduced-motion.browser.test.ts'
 const DISCLOSURE_FILE = 'test/browser/disclosure-trigger-disabled.browser.test.ts'
 const SECONDARY_FILE = 'test/browser/secondary-action-states.browser.test.ts'
+const FOCUS_RETURN_FILE = 'test/browser/popup-focus-return.browser.test.ts'
 
 /**
 What the file's registry rows stand on: the registry's copies, written before the page opens.
@@ -165,9 +167,16 @@ const SECONDARY_SUBPATHS = [
  */
 const MINORS = [
   {
-    files: [EXIT_FILE, STRIP_FILE, TRIGGER_FILE, DISCLOSURE_FILE, SECONDARY_FILE],
+    files: [
+      EXIT_FILE,
+      STRIP_FILE,
+      TRIGGER_FILE,
+      DISCLOSURE_FILE,
+      SECONDARY_FILE,
+      FOCUS_RETURN_FILE,
+    ],
     installedAs: 'floor',
-    subpaths: ['accordion', 'collapsible', 'navigation-menu', 'scroll-area', ...SECONDARY_SUBPATHS],
+    subpaths: ['navigation-menu', 'scroll-area', ...MID_EXIT_SUBPATHS, ...SECONDARY_SUBPATHS],
     version: '1.3.0',
   },
   {

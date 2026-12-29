@@ -47,7 +47,7 @@ export declare namespace Positioner {
   export type State = Base.Positioner.State
   export type Props = Base.Positioner.Props
 }
-export const Popup: typeof Base.Popup = /*#__PURE__*/ (() => wrapPart(Base.Popup, 'nave-base-ui-list-popup nave-base-ui-popup-fade'))()
+export const Popup: typeof Base.Popup = /*#__PURE__*/ (() => wrapPart(Base.Popup, 'nave-base-ui-list-popup nave-base-ui-popup-motion'))()
 export declare namespace Popup {
   export type Props = Base.Popup.Props
   export type State = Base.Popup.State
