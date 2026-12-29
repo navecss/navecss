@@ -125,6 +125,30 @@ export const PATHS: Readonly<Record<string, PathsRow>> = {
     'app/photo/layout',
     PHOTO,
   ]),
+  'slot page of the same dynamic segment': row(
+    ['app/[id]/page', `${M}/[id]/page`],
+    'app/[id]/page',
+    app('app/[id]/page', `${M}/[id]/page`),
+    ['app/[id]/page', `${M}/[id]/page`],
+  ),
+  'default above a page that intercepts two levels up': row(
+    ['app/feed/@m/(..)photo/page', 'app/feed/default'],
+    'app/feed/@m/(..)photo/page',
+    app('app/feed/default', 'app/feed/@m/(..)photo/page'),
+    ['app/feed/@m/(..)photo/page'],
+  ),
+  'default above a page that intercepts from the root': row(
+    ['app/feed/@m/(...)photo/page', 'app/feed/default'],
+    'app/feed/@m/(...)photo/page',
+    app('app/feed/default', 'app/feed/@m/(...)photo/page'),
+    ['app/feed/@m/(...)photo/page'],
+  ),
+  'default above a page below an intercepted folder': row(
+    [`${M}/(.)shop/item/page`, 'app/default'],
+    `${M}/(.)shop/item/page`,
+    app('app/default', `${M}/(.)shop/item/page`),
+    [`${M}/(.)shop/item/page`],
+  ),
   'none that the rules place': row(
     ['app/x/page', 'app/x/default'],
     PHOTO,
@@ -214,5 +238,25 @@ export const PATH_MUTANTS: readonly (readonly [name: string, mutation: Mutation,
     'nothing found counts nothing',
     ['return shown.length > 0 ? shown : sharing', 'return shown'],
     'none that the rules place',
+  ],
+  [
+    'a dynamic segment is not matched by itself',
+    ['segment === url[index])', "segment === url[index] && !segment.startsWith('['))"],
+    'slot page of the same dynamic segment',
+  ],
+  [
+    'only (.) intercepts',
+    [String.raw`/^\(\.{1,3}\)/u`, String.raw`/^\(\.\)/u`],
+    'default above a page that intercepts two levels up',
+  ],
+  [
+    'an interception from the root is not one',
+    [String.raw`/^\(\.{1,3}\)/u`, String.raw`/^\(\.{1,2}\)/u`],
+    'default above a page that intercepts from the root',
+  ],
+  [
+    'only the last folder can intercept',
+    ['url.some((segment) => INTERCEPTING.test(segment))', "INTERCEPTING.test(url.at(-1) ?? '')"],
+    'default above a page below an intercepted folder',
   ],
 ]
