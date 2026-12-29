@@ -245,19 +245,35 @@ const invalidProblems = (page: Scene): string[] =>
     return invalid > rest ? [] : [`${name} is ${String(invalid)}px, ${String(rest)}px at rest`]
   })
 
-describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () => {
-  it('knows every class that clips, has a ring or marks an invalid value', () => {
-    const clipping = classesWhere(stylesheet, ({ style }) =>
+/**
+The classes that clip what is in them. A `::before` or an `::after` holds nothing that takes focus.
+ */
+const classesThatClip = (sheet: string): string[] =>
+  classesWhere(
+    sheet,
+    ({ selector, style }) =>
+      !/::(?:before|after)$/.test(selector) &&
       ['overflow-x', 'overflow-y'].some((property) =>
         /auto|clip|hidden|scroll/.test(style.getPropertyValue(property)),
       ),
-    )
+  )
+
+describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () => {
+  it('knows every class that clips, has a ring or marks an invalid value', () => {
+    const clipping = classesThatClip(stylesheet)
     const names: ReadonlySet<string> = new Set(CLIPPERS.map(({ name }) => name))
 
     expect(clipping.length).toBeGreaterThan(0)
     expect(clipping.filter((name) => !names.has(name))).toEqual([])
     expect(RINGED.length).toBeGreaterThan(0)
     expect(INVALID.length).toBeGreaterThan(0)
+  })
+
+  it('control: counts a clip on the class itself, and none on its ::before alone', () => {
+    const whole = withText(stylesheet, /&:empty::before(\{ content: "x")/, '&$1')
+
+    expect(classesThatClip(stylesheet)).not.toContain('field-cross-mark')
+    expect(classesThatClip(whole)).toContain('field-cross-mark')
   })
 
   describe.each(TOKEN_SHEETS)('on %s', (_, tokenSheet) => {
