@@ -1,12 +1,11 @@
 /* eslint-disable unicorn/max-nested-calls -- a tree is written as the nested calls it renders */
-import type { ReactElement } from 'react'
-
+import { createElement, type ReactElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { Source } from '../support/scenes.ts'
 
 import { cleanup, render } from '../support/react.ts'
-import { recordCarried, unrecordedPairs } from '../support/row-pairs.ts'
+import { recordBeside, recordCarried, unrecordedPairs } from '../support/row-pairs.ts'
 import { loadNave } from '../support/sources.ts'
 import { flattenRules, readStylesheet } from '../support/stylesheet.ts'
 import { topName } from '../support/subpaths.ts'
@@ -340,6 +339,69 @@ describe('AC-base-ui-overlay-completion-29: the group carries no ARIA counterpar
       expect(group.hasAttribute('aria-disabled')).toBe(false)
       recordCarried(group, 'data-disabled')
     })
+  }
+})
+
+/**
+The two controls each field box puts beside its input.
+ */
+const CONTROLS_BESIDE = {
+  autocomplete: ['Trigger', 'Clear'],
+  combobox: ['Trigger', 'Clear'],
+  'number-field': ['Decrement', 'Increment'],
+} as const
+
+type FieldBox = keyof typeof CONTROLS_BESIDE
+
+/**
+A field box holding a value, so that its clear button is there, with a control on each side.
+ */
+const betweenControls = (source: Source, box: FieldBox, isDiv: boolean): ReactElement => {
+  const [before, after] = CONTROLS_BESIDE[box]
+  const props = isDiv ? { nativeButton: false, render: createElement('div') } : {}
+  const isNumber = box === 'number-field'
+  return el(
+    source,
+    box,
+    'Root',
+    isNumber ? { defaultValue: 5 } : { defaultValue: 'apple', items: FRUITS },
+    el(
+      source,
+      box,
+      isNumber ? 'Group' : 'InputGroup',
+      {},
+      el(source, box, before, props, 'a'),
+      el(source, box, 'Input', { 'aria-label': 'Field' }),
+      el(source, box, after, props, 'b'),
+    ),
+  )
+}
+
+describe('AC-base-ui-bridge-22: the controls beside a field input carry the tabindex its corners are keyed on', () => {
+  for (const box of Object.keys(CONTROLS_BESIDE) as FieldBox[]) {
+    // The loader of the other minors has no Number Field: it is read at the run's own.
+    const minors = box === 'number-field' ? [runMinor()] : minorsOfRun()
+    for (const minor of minors) {
+      it.each([
+        ['buttons', false],
+        ['divs', true],
+      ])(`${box} at ${minor.version}: as %s`, async (_name, isDiv) => {
+        const source = await sourceFor(minor)
+        await render(betweenControls(source, box, isDiv))
+        const input = need(`${topName(box)}.Input`)
+        const controls = CONTROLS_BESIDE[box].map((name) => need(`${topName(box)}.${name}`))
+        expect(controls.map(({ localName }) => localName)).toEqual(
+          controls.map(() => (isDiv ? 'div' : 'button')),
+        )
+        expect(controls.map((control) => control.getAttribute('tabindex'))).toEqual(['-1', '-1'])
+        expect(controls.map(({ parentElement }) => parentElement)).toEqual([
+          input.parentElement,
+          input.parentElement,
+        ])
+        expect(input.classList.contains(`${C}number-field-input`)).toBe(true)
+        for (const control of controls) recordBeside(input, control, 'tabindex', '-1')
+      })
+    }
   }
 })
 
