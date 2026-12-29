@@ -1,7 +1,7 @@
 /**
  * What the stylesheet reads off the items and marks Base UI renders: the roles that decide which
- * items of a menu keep room for a mark, the attributes that say a kept mark's item is selected, and
- * what tells the empty indicator of a checked menu item apart.
+ * items of a menu keep room for a mark, the attributes that say a kept mark's item is selected or
+ * its Checkbox or Radio is not, and what tells the empty indicator of a checked menu item apart.
  */
 import { type ElementType, createElement as h, type ReactNode } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -177,6 +177,61 @@ describe.each([
       restore()
     }
   })
+})
+
+type Choice = 'checked' | 'indeterminate' | 'unchecked'
+
+const checkbox = (state: Choice): ReactNode => {
+  const { Indicator, Root } = nave('checkbox') as Parts
+  return h(
+    Root!,
+    { checked: state === 'checked', indeterminate: state === 'indeterminate' },
+    keptMark(Indicator!, 'on'),
+  )
+}
+
+const radio = (state: Choice): ReactNode => {
+  const { Indicator, Root } = nave('radio') as Parts
+  return h(
+    nave('radio-group') as unknown as ElementType,
+    { value: state === 'checked' ? 'a' : 'none' },
+    h(Root!, { value: 'a' }, keptMark(Indicator!, 'on')),
+  )
+}
+
+const keptMarkElement = (): HTMLElement => document.querySelector<HTMLElement>('[data-mark="on"]')!
+
+describe.each([
+  ['Checkbox', checkbox],
+  ['Radio', radio],
+] as const)('a kept mark of the %s', (_name, scene) => {
+  it('says its control is unchecked only while it is', async () => {
+    await render(scene('unchecked') as never)
+    expect(keptMarkElement().matches('[data-unchecked]:not([data-ending-style])')).toBe(true)
+    recordCarried(keptMarkElement(), 'data-unchecked')
+
+    await render(scene('checked') as never)
+    expect(keptMarkElement().matches('[data-unchecked]')).toBe(false)
+  })
+
+  it('says it is leaving when its control is unchecked', async () => {
+    const restore = withAnimationThatNeverFinishes()
+    try {
+      const { rerender } = await render(scene('checked') as never)
+      await rerender(scene('unchecked') as never)
+
+      expect(keptMarkElement().matches('[data-ending-style][data-unchecked]')).toBe(true)
+      recordCarried(keptMarkElement(), 'data-ending-style')
+    } finally {
+      restore()
+    }
+  })
+})
+
+it('a kept mark of an indeterminate Checkbox does not say it is unchecked', async () => {
+  await render(checkbox('indeterminate') as never)
+
+  expect(keptMarkElement().matches('[data-unchecked]')).toBe(false)
 })
 
 it('covers every pair of the marks', () => {
