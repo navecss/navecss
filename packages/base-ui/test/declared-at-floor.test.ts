@@ -242,6 +242,14 @@ const overlayRows: readonly OverlayRow[] = [
     ],
     items: ['data-direction', 'data-ending-style', 'data-visible'],
   },
+  // A Checkbox's and a Radio's own mark: unchecked, and leaving.
+  {
+    files: [
+      'checkbox/indicator/CheckboxIndicatorDataAttributes.d.ts',
+      'radio/indicator/RadioIndicatorDataAttributes.d.ts',
+    ],
+    items: ['data-unchecked', 'data-ending-style'],
+  },
 ]
 
 /**

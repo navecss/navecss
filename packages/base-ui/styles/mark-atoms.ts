@@ -28,10 +28,10 @@ const scrollArrowSize = `calc(${ringRoom(6, 'spacing-control-sm')} + ${scrollArr
 
 /**
  * The part of a field that comes before its input, which may sit inside another part of the field,
- * as in the Combobox's Chips. It is the `combobox` role and not an `input` element: a trigger that
- * opens a popup is followed by a hidden input of Base UI's.
+ * as in the Combobox's Chips. The input is an `input` that has the `combobox` role: Base UI's hidden
+ * input has no role, and its triggers have the role without being inputs.
  */
-const BEFORE_INPUT = ':has(~ [role="combobox"], ~ * [role="combobox"])'
+const BEFORE_INPUT = ':has(~ input[role="combobox"], ~ * input[role="combobox"])'
 
 const crossLine: Declarations = {
   'box-sizing': 'border-box',

@@ -45,23 +45,23 @@ const INDEPENDENT_BUILD = 'independent-build.css'
 // The same agreed bytes built a second time, independently of this package's atoms: the parent
 // contract's stylesheet with the ghost keys and the 14 new rules in, before `focusRing` is composed
 // in. Held by hash so the copy cannot drift from what was agreed.
-const INDEPENDENT_BUILD_SHA256 = 'd87778c2e188777ad330d41222d1722ec602286dd02c93ee862ef94418d45505'
-const INDEPENDENT_BUILD_BYTES = 32_327
+const INDEPENDENT_BUILD_SHA256 = '21ab5f9ae60b6d87484f4a94a54502d3203e135ff73beb016fd4822807a24e81'
+const INDEPENDENT_BUILD_BYTES = 32_467
 // Appendix C: the block of the 21 rules (C.1) and the whole sheet of the all-signed state (C.4, with
 // the later rules after the block),
 // each held by its full sha256. The golden below is this sheet with `focusRing` composed over
 // Table T2 as amended, written from the spec text by a script and not copied from a build.
 const BLOCK_SHA256 = 'd53d8d60045a8013597137da7d27fa812cc2810a8aceb2ed2d547b7a16da87ea'
 const BLOCK_BYTES = 7032
-const COMBINED_SHA256 = 'c9baeb33555915531d398ef35c5e615fb3d79b9c78346908bd21e7164aa4ed5a'
-const COMBINED_BYTES = 47_000
-const GOLDEN_BYTES = 51_392
+const COMBINED_SHA256 = '409021c1fe3890ff7a6b850c3945df729e7543feaff2043041fc02d11a210a96'
+const COMBINED_BYTES = 47_170
+const GOLDEN_BYTES = 51_562
 // The parent contract's stylesheet alone, which is what the independent build holds once the ghost
 // keys and the 14 new rules are taken out.
-const PARENT_STYLESHEET_SHA256 = '851a756c7065408f249c54a042abc463dffc0c64b3efa32af5e30c744d1f7834'
+const PARENT_STYLESHEET_SHA256 = 'c7969fe27fd9a132a405facbdba42d85c57cd802e204c171b7f47d4ace981522'
 
 // The golden is the combined package's sheet (Appendix C.4's all-signed one with the later rules,
-// 47,000 B, plus the 16 `focusRing` blocks of Table T2 as amended, 51,392 B). It is written from the spec text by a
+// 47,170 B, plus the 16 `focusRing` blocks of Table T2 as amended, 51,562 B). It is written from the spec text by a
 // script and is never a copy of `dist/styles.css`: a change to the stylesheet that is intended is
 // a change to the spec's bytes first.
 
@@ -195,9 +195,9 @@ describe('AC-base-ui-feedback-navigation-06 and AC-base-ui-overlay-completion-06
   it('has the byte count and sha256 prefix Appendix C gives the all-signed state, focusRing left out (a check on the expected value)', () => {
     expect(Buffer.byteLength(expected)).toBe(COMBINED_BYTES)
     expect(sha256(expected)).toBe(COMBINED_SHA256)
-    expect(sha256(expected).slice(0, 16)).toBe('c9baeb3355591553')
+    expect(sha256(expected).slice(0, 16)).toBe('409021c1fe3890ff')
     expect(Buffer.byteLength(expectedOverlay)).toBe(INDEPENDENT_BUILD_BYTES)
-    expect(sha256(expectedOverlay).slice(0, 16)).toBe('d87778c2e188777a')
+    expect(sha256(expectedOverlay).slice(0, 16)).toBe('21ab5f9ae60b6d87')
   })
 
   it("holds Appendix C's block (7,032 B, d53d8d60), and appends it and the later rules to the overlay sheet before the layer's closing brace", () => {
@@ -503,7 +503,7 @@ describe('AC-base-ui-feedback-navigation-09: nothing earlier changes, the block 
   const expected = expectedSheet()
   const expectedOverlay = sheetOverlay()
 
-  it('builds, with every feedback class left out of the atom map, the overlay sheet of 32,327 B, d87778c2', async () => {
+  it('builds, with every feedback class left out of the atom map, the overlay sheet of 32,467 B, 21ab5f9a', async () => {
     const without = await buildWithoutClasses(APPENDED_CLASSES)
     const ringless = withoutRing(without)
 

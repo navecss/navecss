@@ -1,6 +1,7 @@
+import { queryAllByRole } from '@testing-library/dom'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
-import { type ComponentType, createElement } from 'react'
+import { type ComponentType, createElement, type ReactElement } from 'react'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { cleanup, render } from '../support/react.ts'
@@ -67,6 +68,57 @@ const missingClasses = (body: string, root: ParentNode): string[] =>
   )
 
 /**
+The roles of the controls a person presses, fills in or chooses from.
+ */
+const CONTROL_ROLES = [
+  'button',
+  'checkbox',
+  'combobox',
+  'link',
+  'listbox',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'option',
+  'radio',
+  'searchbox',
+  'slider',
+  'spinbutton',
+  'switch',
+  'tab',
+  'textbox',
+]
+
+/**
+The password inputs of the page that have no accessible name. A password input has no ARIA role, so
+each is a text input for the time of the query, to be named the way every other control is. A
+placeholder on its own is not counted as a name here.
+ */
+const unnamedPasswords = (): string[] => {
+  const inputs = [...document.body.querySelectorAll<HTMLInputElement>('input[type="password"]')]
+  try {
+    for (const input of inputs) input.type = 'text'
+    const named = new Set(queryAllByRole(document.body, 'textbox', { name: /\S/ }))
+    return inputs.filter((input) => !named.has(input)).map(() => 'password')
+  } finally {
+    for (const input of inputs) input.type = 'password'
+  }
+}
+
+/**
+The controls of the page that have no accessible name: each password input, then the others by role.
+ */
+const unnamedControls = (): string[] => [
+  ...unnamedPasswords(),
+  ...CONTROL_ROLES.flatMap((role) => {
+    const named = new Set(queryAllByRole(document.body, role, { name: /\S/ }))
+    return queryAllByRole(document.body, role)
+      .filter((control) => !named.has(control))
+      .map(() => role)
+  }),
+]
+
+/**
 A Menubar with one menu whose trigger takes the props written.
  */
 const plantedMenubar = (props: string): string =>
@@ -105,6 +157,89 @@ describe('AC-base-ui-overlay-completion-42: the README examples render, and each
           .map((name) => `${tag} -> ${name}`),
       )
       expect(unmatched).toEqual([])
+    },
+  )
+
+  it.each(components.map(({ body }, index) => ({ body, index })))(
+    'gives every control of example $index an accessible name',
+    async ({ body, index }) => {
+      const Example = await load(`example-${index}`, body)
+      await render(createElement(Example))
+
+      expect(unnamedControls()).toEqual([])
+    },
+  )
+
+  it('control: a field, a password input, a menu item or a button with no accessible name is reported', async () => {
+    await render(
+      createElement(
+        'div',
+        {},
+        createElement('input'),
+        createElement('input', { type: 'password' }),
+        createElement('div', { role: 'menuitem' }),
+        createElement('button'),
+      ),
+    )
+
+    expect(unnamedControls()).toEqual(['password', 'button', 'menuitem', 'textbox'])
+  })
+
+  it('control: a password input with an empty or missing name is reported, a named one is not', async () => {
+    const password = (props: Record<string, string>): ReactElement =>
+      createElement('input', { type: 'password', ...props })
+    await render(
+      createElement(
+        'div',
+        {},
+        password({ 'aria-label': '' }),
+        password({ 'aria-labelledby': 'nowhere' }),
+        createElement('label', { htmlFor: 'empty-label' }),
+        password({ id: 'empty-label' }),
+        password({ 'aria-label': 'Password' }),
+      ),
+    )
+
+    expect(unnamedControls()).toEqual(['password', 'password', 'password'])
+  })
+
+  it.each([
+    { how: 'a title', isNamed: true, markup: '<input type="password" title="Password">' },
+    {
+      how: 'a placeholder alone',
+      isNamed: false,
+      markup: '<input type="password" placeholder="Password">',
+    },
+    {
+      how: 'a label beside a missing aria-labelledby',
+      isNamed: true,
+      markup:
+        '<label for="p">Password</label><input id="p" type="password" aria-labelledby="nowhere">',
+    },
+    {
+      how: 'a label holding an image with alt text',
+      isNamed: true,
+      markup: '<label for="p"><img alt="Password"></label><input id="p" type="password">',
+    },
+    {
+      how: 'a label whose text is aria-hidden',
+      isNamed: false,
+      markup:
+        '<label for="p"><span aria-hidden="true">Password</span></label><input id="p" type="password">',
+    },
+    {
+      how: 'a label whose text is not displayed',
+      isNamed: false,
+      markup:
+        '<label for="p"><span style="display: none">Password</span></label><input id="p" type="password">',
+    },
+  ])(
+    'control: a password input is named as any other control is: $how',
+    async ({ isNamed, markup }) => {
+      await render(createElement('div', { dangerouslySetInnerHTML: { __html: markup } }))
+
+      expect(unnamedControls()).toEqual(isNamed ? [] : ['password'])
+      expect(document.body.querySelector('input')?.type).toBe('password')
     },
   )
 
