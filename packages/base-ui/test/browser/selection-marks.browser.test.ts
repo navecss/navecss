@@ -733,7 +733,7 @@ describe('the marks of selected items in a browser', () => {
     },
   )
 
-  describe.each(SCHEMES)('in a %s page', (scheme) => {
+  describe.each(SCHEMES)('AC-base-ui-bridge-58: in a %s page', (scheme) => {
     it.each(tickLists.flatMap((list) => ['ltr', 'rtl'].map((dir) => ({ ...list, dir }))))(
       "draws a tick in the empty indicator of a selected item, in the text's colour: $name, $dir",
       async ({ dir, name, scene }) => {
