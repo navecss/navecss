@@ -146,9 +146,9 @@ describe('AC-layer-order-guard-15: the scratch feeders F-none-first and F-each r
       await loadVariant({
         'layer-order': [
           [
-            "import { existsSync, readFileSync } from 'node:fs'",
+            "import { existsSync } from 'node:fs'",
             `import { replayLayerOrder } from '@navecss/core/collect'
-import { existsSync, readFileSync } from 'node:fs'`,
+import { existsSync } from 'node:fs'`,
           ],
           [
             "if (result.outcome === 'cannot-tell') return cannotTell(result)",
