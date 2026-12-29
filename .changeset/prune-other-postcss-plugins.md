@@ -12,13 +12,13 @@ You can only have been affected if all of these are true:
 - You build with webpack: `next build --webpack` or `next dev --webpack`.
 - Your PostCSS config also lists a plugin that works on one rule or declaration at a time, such as
   `postcss-nested`, `postcss-simple-vars` or `postcss-mixins`, before this plugin or after it.
-- A stylesheet that holds `@nave` also holds syntax for that plugin.
+- One stylesheet holds both `@nave` and something that plugin changes, counting any file that
+  `postcss-import` adds to it.
 - Next.js and `@navecss/prune` load the same copy of PostCSS.
 
-To check the last point, run `npm ls postcss` or `pnpm ls postcss --depth 1` before you upgrade.
-Compare the version of `postcss` under `next` with the one under `@navecss/prune`. If they differ,
-there are two copies and you were not affected. If they are the same, expect one copy.
+To check the last point, run `npm ls postcss` or `pnpm ls postcss --depth 1` in your app's folder
+before you upgrade. Compare the `postcss` version under `next` with the one under `@navecss/prune`.
+If they differ, you were not affected. If they match, or you do not see both, assume one copy.
 
 If all four are true, the CSS of those stylesheets can change with this release: the other plugins
-now process them, so nested rules, `$variables` and `@mixin` no longer stay as you wrote them. Check
-the pages that use them. A stylesheet without `@nave` was not affected.
+now process the nested rules, `$variables` and `@mixin` in them. Check the pages that use them.
