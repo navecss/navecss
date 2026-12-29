@@ -13,7 +13,7 @@ the atoms of both, in these cases:
   webpack the exact entry. For `@/card/idx`, Turbopack takes `"@/*/idx"` before `"@/*"`, webpack the
   one your config lists first.
 - a `paths` entry such as `"kit*"` for the import `kit`, where the star stands for nothing. Turbopack
-  follows it, webpack takes the package.
+  follows it, webpack takes the package, or a target of the entry that has no star.
 - a file and a directory of one name under your `baseUrl`, such as `k.js` and `k/index.js` for the
   import `k`. Turbopack takes the directory, webpack the file.
 - an import in a package that `transpilePackages` names. Turbopack applies your `paths` and `baseUrl`
