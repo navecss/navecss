@@ -2,7 +2,7 @@
  * An entry file that is a symbolic link to a file: a page, a layout, a file in `pages/`, `proxy`.
  * Both bundlers read it at its real path, so its imports resolve from that folder; they resolve
  * from each link's folder too, so nothing that shipped before goes missing. The file is read once,
- * under its real path.
+ * under its real path; a link to a file whose name the graph does not read is read at the link.
  */
 import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -103,6 +103,39 @@ describe('a linked entry’s imports are read from the real file’s folder', ()
     expect(problems).toEqual([expect.stringMatching(/^shared\/linked\.jsx \| /u)])
     const graph = await graphOf(project)
     expect(graph.files.has(path.join(project.dir, PAGE))).toBe(false)
+  })
+
+  it.each(['shared/view', 'shared/view.es6'])(
+    'AC-layer-order-default-32: row e: a page linked to %s, which a bundler builds, keeps its atoms',
+    async (target) => {
+      const project = makeProject({ [target]: rendering('grid') })
+      link(project.dir, 'app/linked/page.js', target)
+
+      expect(await readingOf(project)).toEqual(found({ atoms: ['grid'] }))
+    },
+  )
+
+  it('AC-layer-order-default-32: row f: a chain of two links is read at the file at its end', async () => {
+    const project = makeProject({
+      'shared/part.jsx': rendering('gap'),
+      [TARGET]: rendering('grid', "import './part'"),
+    })
+    link(project.dir, 'mid/page.jsx', TARGET)
+    link(project.dir, PAGE, 'mid/page.jsx')
+
+    expect(await readingOf(project)).toEqual(found({ atoms: ['gap', 'grid'] }))
+  })
+
+  it('AC-layer-order-default-32: row g: a linked page whose alias a broken tsconfig may set is one problem, the config', async () => {
+    const project = makeProject({
+      'tsconfig.json': '{ broken',
+      [TARGET]: rendering('grid', "import '@/lib/x'"),
+    })
+    link(project.dir, PAGE, TARGET)
+
+    const { problems } = await readingOf(project)
+
+    expect(problems).toEqual([expect.stringMatching(/^tsconfig\.json \| /u)])
   })
 })
 

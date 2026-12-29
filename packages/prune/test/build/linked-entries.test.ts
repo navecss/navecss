@@ -227,6 +227,29 @@ describe.skipIf(SKIP_REASON !== undefined)(
       )
 
       it(
+        'AC-layer-order-default-32: row e: the atom of a page linked to a file with no extension ships',
+        async () => {
+          const view = [
+            "import { cx } from '@navecss/core/cx'",
+            "import { createElement } from 'react'",
+            '',
+            "export default () => createElement('div', { className: cx('grid') }, 'x')",
+            '',
+          ].join('\n')
+          const app = await linkedApp(
+            cell,
+            { 'shared/view': view },
+            { 'app/linked/page.js': 'shared/view' },
+          )
+          const run = await build(app, cell)
+
+          expect(run.code, run.output).toBe(0)
+          expect(shipped(app)).toEqual(['grid'])
+        },
+        TIMEOUT,
+      )
+
+      it(
         'AC-layer-order-default-34: a file in a package is that package’s code: its problem comes with its keepFor line, and keepFor stands in for it',
         async () => {
           const files = {

@@ -16,8 +16,10 @@ import { packageNameOfSpecifier } from './packages.ts'
 import { aliasCandidates } from './path-aliases.ts'
 import {
   isDependencyPath,
+  isMarkdownFile,
   isPathSpecifier,
   isRelativeSpecifier,
+  isSourceFile,
   realFileOf,
 } from './source-files.ts'
 
@@ -89,13 +91,16 @@ export function emptyInputs(): ResolutionInputs {
 }
 
 /**
- * The file an entry leads to, as `realFileOf` gives it. An entry that is a link is noted, since
- * pointing it at another file changes what the code reaches.
+ * The file an entry is read as: the file it leads to, as `realFileOf` gives it, or the entry itself
+ * when the graph would not read that file by its name (`shared/view`, `shared/view.es6`), which a
+ * bundler can still build through a link called `page.js`. An entry that is a link to a file is
+ * noted, since pointing it at another file changes what the code reaches.
  */
 export function followEntry(inputs: Pick<ResolutionInputs, 'links'>, entry: string): string {
   const file = realFileOf(entry)
-  if (file !== entry) inputs.links.add(entry)
-  return file
+  if (file === entry) return entry
+  inputs.links.add(entry)
+  return isSourceFile(file) || isMarkdownFile(file) ? file : entry
 }
 
 /**

@@ -1,7 +1,8 @@
 /**
  * Resolving an import of an entry file that is a symbolic link to a file. The graph reads that file
  * once, at its real path, and an import in it is looked for in the file's own folder and in the
- * folder of every link that leads to it.
+ * folder of every link that leads to it. A link to a file whose name the graph does not read is not
+ * one of these: it is read at the link.
  */
 import type { Resolution, Resolver } from './resolve.ts'
 
