@@ -14,8 +14,7 @@
  */
 import type { LayerOrder } from '@navecss/core/collect'
 
-import { existsSync, readFileSync } from 'node:fs'
-import { createRequire } from 'node:module'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import type { RouteManifest } from './layer-order-manifests.ts'
@@ -35,6 +34,7 @@ import {
   nextUnreadableManifest,
   nextUnreadableVersion,
 } from './layer-order-texts.ts'
+import { nextVersion } from './next-version.ts'
 import { builtStylesheets, hasAtomRules } from './output-check.ts'
 
 /**
@@ -115,21 +115,6 @@ function verdictOf(route: RouteManifest, project: Project, sheets: Stylesheets):
     return { kind: 'listed', reason: 'some', label: '' }
   }
   return { kind: 'pass' }
-}
-
-/**
- * The version of the `next` the project resolves, or `unknown`.
- */
-export function nextVersion(dir: string): string {
-  try {
-    const require = createRequire(path.join(dir, 'package.json'))
-    const manifest = JSON.parse(readFileSync(require.resolve('next/package.json'), 'utf8')) as {
-      version?: unknown
-    }
-    return typeof manifest.version === 'string' ? manifest.version : 'unknown'
-  } catch {
-    return 'unknown'
-  }
 }
 
 /**

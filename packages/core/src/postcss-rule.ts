@@ -17,10 +17,10 @@ import type { DirectiveContext } from './postcss-at-rule.ts'
 import { DirectiveFailure, planRule } from './directive/rule-plan.ts'
 import {
   handleAtRule,
-  hasBlock,
   matchNaveAtRule,
   reportDiagnostic,
   throwMalformedAtom,
+  withBlock,
 } from './postcss-at-rule.ts'
 import { insertEmissions, wrapRun } from './postcss-emit.ts'
 import { numberDirectives } from './postcss-fold.ts'
@@ -37,7 +37,7 @@ import {
 } from './postcss-rule-nesting.ts'
 import { reportWarning } from './postcss-warn.ts'
 
-type RuleContext = Omit<DirectiveContext, 'atRule'>
+export type RuleContext = Omit<DirectiveContext, 'atRule'>
 
 const GROUP_NAMES = new Set(['container', 'media', 'supports'])
 
@@ -169,15 +169,8 @@ function applyItem(item: PlanItem, table: NodeTable, ctx: RuleContext): void {
   const atRule = table[item.ref] as PostCSSAtRule
   const match = matchNaveAtRule(atRule)
   const fullCtx: DirectiveContext = { ...ctx, atRule }
-  for (const diagnostic of item.diagnostics) {
+  for (const diagnostic of withBlock(atRule, item.diagnostics)) {
     reportDiagnostic(diagnostic, fullCtx, match.preludeStartIndex)
-  }
-  if (hasBlock(atRule)) {
-    reportDiagnostic(
-      { code: 'has-block', offset: 0, endOffset: atRule.toString().length },
-      fullCtx,
-      match.preludeStartIndex,
-    )
   }
   insertEmissions(atRule, item.emissions)
   atRule.remove()
@@ -211,7 +204,7 @@ function planOrThrow(
 /**
  * A style rule's plan and the table that turns the refs in it back into nodes.
  */
-interface Planned {
+export interface Planned {
   readonly plan: RulePlan
   readonly table: NodeTable
 }
@@ -222,7 +215,7 @@ interface Planned {
  * which is how the text expander reads it, so the order check sees the same output from both
  * hosts.
  */
-function planTree(root: Rule, ctx: RuleContext): Planned[] {
+export function planTree(root: Rule, ctx: RuleContext): Planned[] {
   const emittedCache: RuleInput['emittedCache'] = new Map()
   const known = new Map<unknown, Finding[]>()
   const holders = rulesAboveDirectives(root)
@@ -249,12 +242,10 @@ function planTree(root: Rule, ctx: RuleContext): Planned[] {
 }
 
 /**
- * Expands `root` and every style rule under it. The warnings of the whole tree are reported
- * together, in the order of the tree, before the first node is replaced.
+ * Applies the plans of `root` and of every style rule under it. The warnings of the whole tree are
+ * reported together, in the order of the tree, before the first node is replaced.
  */
-function handleRuleTree(root: Rule, ctx: RuleContext): void {
-  numberDirectives(ctx.fold, root)
-  const planned = planTree(root, ctx)
+export function applyTree(root: Rule, planned: readonly Planned[], ctx: RuleContext): void {
   reportInDocumentOrder(
     root,
     planned.flatMap(({ plan, table }) => pendingWarnings(plan.warnings, table)),
@@ -263,6 +254,14 @@ function handleRuleTree(root: Rule, ctx: RuleContext): void {
   for (const { plan, table } of planned) {
     for (const item of plan.items) applyItem(item, table, ctx)
   }
+}
+
+/**
+ * Expands `root` and every style rule under it.
+ */
+function handleRuleTree(root: Rule, ctx: RuleContext): void {
+  numberDirectives(ctx.fold, root)
+  applyTree(root, planTree(root, ctx), ctx)
 }
 
 /**

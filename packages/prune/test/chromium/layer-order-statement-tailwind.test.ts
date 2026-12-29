@@ -27,7 +27,7 @@ afterEach(async () => {
 })
 
 /**
- * The order line of core's README, "Plugin order".
+ * The order line of core's README, "Tailwind CSS 4".
  */
 const ORDER_LINE =
   '@layer theme, base, tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, utilities, overrides;'
@@ -65,7 +65,7 @@ async function shown(
 ): Promise<{ isHeld: boolean; layers: string[]; styles: Record<string, string> }> {
   const app = createNextApp()
   apps.push(app)
-  await linkTailwind(app)
+  linkTailwind(app)
   app.write({
     ...FILES,
     'app/layout.jsx': [

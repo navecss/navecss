@@ -71,13 +71,13 @@ describe('a specifier with no extension', () => {
     expect(filesOf(project, '@/ui')).toEqual(['ui/index.ts', 'ui/index.tsx'])
   })
 
-  it('takes a .mts file at an earlier alias target ahead of a later target', () => {
+  it('names a .mts file at an earlier alias target and the later target both bundlers take', () => {
     const project = projectWith(['a/x.mts', 'b/x.ts'], {
       'tsconfig.json': JSON.stringify({
         compilerOptions: { paths: { '@/*': ['./a/*', './b/*'] } },
       }),
     })
-    expect(filesOf(project, '@/x')).toEqual(['a/x.mts'])
+    expect(filesOf(project, '@/x')).toEqual(['a/x.mts', 'b/x.ts'])
   })
 })
 

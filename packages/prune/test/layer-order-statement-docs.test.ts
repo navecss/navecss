@@ -110,18 +110,19 @@ const ON_NEXT: readonly Fact[] = [
 const PLUGIN_ORDER: readonly Fact[] = [
   {
     subject: 'after a plugin that writes layers',
-    words:
-      'Put `navePlugin()` after a plugin that writes `@layer` rules, so that it can read them.',
+    words: 'Put `navePlugin()` after a plugin that writes `@layer` rules, so that it can read them',
   },
   {
-    subject: 'before Tailwind CSS 4’s',
+    subject: 'before Tailwind CSS 4’s, whose setup has a section of its own',
     words:
-      "Tailwind CSS 4's `@tailwindcss/postcss` is the exception: put `navePlugin()` before it.",
+      "and before Tailwind CSS 4's `@tailwindcss/postcss`: see [Tailwind CSS 4](#tailwind-css-4).",
   },
+]
+
+const TAILWIND: readonly Fact[] = [
   {
-    subject: 'Tailwind’s stylesheet opens with the whole order and comes first',
-    words:
-      'Open the stylesheet that imports Tailwind with the whole order, and import that stylesheet first in your root layout, ahead of `@navecss/core/layers` and every other stylesheet',
+    subject: 'Tailwind’s stylesheet opens with the whole order',
+    words: 'Open the stylesheet that imports Tailwind with the whole layer order:',
   },
   {
     subject: 'the whole order',
@@ -129,8 +130,13 @@ const PLUGIN_ORDER: readonly Fact[] = [
       "@layer theme, base, tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, utilities, overrides; @import 'tailwindcss';",
   },
   {
-    subject: 'no @nave in a stylesheet Tailwind compiles',
-    words: 'Write no `@nave` in a stylesheet Tailwind compiles',
+    subject: 'it comes first',
+    words: 'Import it first in your root layout, ahead of every other stylesheet',
+  },
+  {
+    subject: '@nave in a file that stylesheet imports is removed',
+    words:
+      "**A file that Tailwind's stylesheet `@import`s.** Tailwind reads the file itself and removes each `@nave` in it",
   },
 ]
 
@@ -180,9 +186,9 @@ const IN_PRUNE: readonly Fact[] = [
     words: 'The place of your own layers can still depend on which stylesheet loads first.',
   },
   {
-    subject: 'Tailwind CSS 4: the plugin order and the first import',
+    subject: 'Tailwind CSS 4: its stylesheet opens with the whole order, and the section on it',
     words:
-      'With Tailwind CSS 4, list this plugin before `@tailwindcss/postcss`, import the stylesheet that opens with the whole order first',
+      "With Tailwind CSS 4, open Tailwind's stylesheet with the whole order: [Tailwind CSS 4](#tailwind-css-4).",
   },
 ]
 
@@ -202,6 +208,7 @@ const DOCUMENTS: readonly (readonly [string, string, readonly Fact[]])[] = [
   ['core, the statement', section(CORE_DIR, 'The order statement it writes'), WRITTEN],
   ['core, Next.js', section(CORE_DIR, 'Layer order on Next.js'), ON_NEXT],
   ['core, Plugin order', section(CORE_DIR, 'Plugin order'), PLUGIN_ORDER],
+  ['core, Tailwind CSS 4', section(CORE_DIR, 'Tailwind CSS 4'), TAILWIND],
   ['prune, Setup', section(PACKAGE_DIR, 'Setup'), IN_PRUNE],
 ]
 
@@ -218,7 +225,7 @@ function askedByHand(readme: string): string[] {
     .filter(
       (words) =>
         /\b(?:add|open|opening|put|write|writing)\b/iu.test(words) &&
-        /\bstatement\b|\bwhole (?:list|order)\b|\ba plain one\b|@navecss\/core\/layers\b/iu.test(
+        /\bstatement\b|\bwhole (?:list|(?:layer )?order)\b|\ba plain one\b|@navecss\/core\/layers\b/iu.test(
           words,
         ),
     )
@@ -241,7 +248,7 @@ const BY_HAND: readonly string[] = [
   "Put Nave's order statement first in the `<head>` of every layout, as an inline style, ahead of anything that can bring a style, `<ClientRouter />` included:",
   'Declare it above the outermost rule, or write the whole order as shown below.',
   "To put a layer of your own between Nave's, write that whole list yourself, in a stylesheet that holds nothing else, and import it before everything, `@navecss/core/layers` included:",
-  'Open the stylesheet that imports Tailwind with the whole order, and import that stylesheet first in your root layout, ahead of `@navecss/core/layers` and every other stylesheet:',
+  'Open the stylesheet that imports Tailwind with the whole layer order:',
 ]
 
 describe('AC-layer-order-statement-09: the documents say what the plugin adds and what is left to the reader', () => {

@@ -11,14 +11,17 @@
 import path from 'node:path'
 
 import type { ConfigFile, UnreadableConfig } from './config-chain.ts'
+import type { Reading } from './config-extends.ts'
 import type { ConfigPaths } from './config-paths.ts'
+import type { PathsStart } from './next-version.ts'
 import type { PathAlias } from './path-aliases.ts'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
 import { projectConfig, resolverConfigs, unreadableConfig } from './config-chain.ts'
-import { isFile } from './config-extends.ts'
+import { isFile, READINGS } from './config-extends.ts'
 import { configPathsOf } from './config-paths.ts'
 import { noteExtendedPackage } from './extended-package.ts'
+import { pathsStartsOf } from './next-version.ts'
 import { pathAliasesOf } from './path-aliases.ts'
 import { isDependencyPath, isPathSpecifier } from './source-files.ts'
 
@@ -64,40 +67,54 @@ export interface ProjectConfigs {
 }
 
 /**
- * The settings of several config chains, each read on its own.
+ * A config chain, and the bundlers' readings of it that count: each that can read it, when left out.
  */
-function settingsOf(chains: readonly (readonly ConfigFile[])[]): ImportSettings {
-  return {
-    aliases: chains.flatMap((configs) => pathAliasesOf(configs)),
-    paths: chains.flatMap((configs) => configPathsOf(configs)),
-  }
+interface Chain {
+  readonly configs: readonly ConfigFile[]
+  readonly readings?: readonly Reading[]
 }
 
 /**
- * Notes the config files read, and how each package they extend was found.
+ * The settings of several config chains, each read on its own.
+ */
+type SettingsOf = (...chains: readonly Chain[]) => ImportSettings
+
+/**
+ * Reads the settings of config chains in a project where webpack starts `paths` from `starts`.
+ */
+function settingsReader(starts: readonly PathsStart[]): SettingsOf {
+  return (...chains) => ({
+    aliases: chains.flatMap(({ configs }) => pathAliasesOf(configs)),
+    paths: chains.flatMap(({ configs, readings }) => configPathsOf(configs, starts, readings)),
+  })
+}
+
+/**
+ * Notes the config files read, and how each package they extend was found: from the directory each
+ * reading looks for it, which differ for a config that is a symbolic link.
  */
 function noteConfigs(inputs: ResolutionInputs, configs: readonly ConfigFile[]): void {
   for (const { file, extended } of configs) {
     inputs.files.add(file)
-    for (const { value } of extended) {
-      if (!isPathSpecifier(value)) noteExtendedPackage(inputs, path.dirname(file), value)
-    }
+    const named = READINGS.flatMap((reading) => extended[reading])
+    for (const one of named) if (!isPathSpecifier(one.value)) noteExtendedPackage(inputs, one)
   }
 }
 
 /**
- * Webpack's reading of the app's `jsconfig.json`: the file by itself, or nothing without one.
+ * Webpack's reading of the app's `jsconfig.json`, `config`: the file by itself, or nothing without
+ * one.
  */
-function withoutExtends(config: ConfigFile | undefined): ConfigFile[] {
-  return config === undefined ? [] : [{ ...config, extended: [] }]
+function webpackAlone(config: ConfigFile | undefined): Chain {
+  return { configs: config === undefined ? [] : [config], readings: ['typescript'] }
 }
 
 /**
  * The same configs for every file, `unreadable` when a bundler cannot read them.
  */
-function sharedConfigs(configs: readonly ConfigFile[]): ProjectConfigs {
-  const settings = settingsOf([configs])
-  return { settingsFor: () => settings, unreadable: unreadableConfig(configs) }
+function sharedConfigs(chain: Chain, settingsOf: SettingsOf): ProjectConfigs {
+  const settings = settingsOf(chain)
+  return { settingsFor: () => settings, unreadable: unreadableConfig(chain.configs) }
 }
 
 /**
@@ -106,24 +123,25 @@ function sharedConfigs(configs: readonly ConfigFile[]): ProjectConfigs {
 function nearestConfigs(
   dir: string,
   configs: readonly ConfigFile[],
-  inputs: ResolutionInputs,
+  { inputs, settingsOf }: { readonly inputs: ResolutionInputs; readonly settingsOf: SettingsOf },
 ): ProjectConfigs {
   const main = projectConfig(configs)
-  const alone = withoutExtends(main)
-  const chains = main !== undefined && main.extended.length > 0 ? [configs, alone] : [configs]
-  const own = settingsOf(chains)
+  const byWebpack = webpackAlone(main)
+  const own = settingsOf({ configs })
   const known = new Map(main === undefined ? [] : [[dir, own]])
   const search = (directory: string): ImportSettings => {
     const files = [TSCONFIG, JSCONFIG].map((name) => path.join(directory, name))
     if (files.some((file) => isFile(file))) {
       const nearest = resolverConfigs(directory)
       noteConfigs(inputs, nearest)
-      return settingsOf([alone, nearest])
+      return settingsOf(byWebpack, { configs: nearest, readings: ['turbopack'] })
     }
     // A config created here would be the nearest one.
     for (const file of files) inputs.files.add(file)
     const parent = path.dirname(directory)
-    return parent === directory ? settingsOf([alone]) : settingsFor(parent)
+    if (parent !== directory) return settingsFor(parent)
+    // Turbopack has no config here, so it takes the import as written.
+    return settingsOf(byWebpack, { configs: [], readings: ['turbopack'] })
   }
   const settingsFor = (directory: string): ImportSettings => {
     if (isDependencyPath(directory)) return own
@@ -131,7 +149,7 @@ function nearestConfigs(
     known.set(directory, settings)
     return settings
   }
-  return { settingsFor, unreadable: unreadableConfig(alone) }
+  return { settingsFor, unreadable: unreadableConfig(configs) }
 }
 
 /**
@@ -144,14 +162,16 @@ export function readProjectConfigs(
   inputs: ResolutionInputs,
 ): ProjectConfigs {
   const configs = resolverConfigs(dir, tsconfigPath)
+  const settingsOf = settingsReader(pathsStartsOf(dir))
   const main = projectConfig(configs)
   const named = path.join(dir, tsconfigPath ?? TSCONFIG)
   if (tsconfigPath !== undefined && main?.file !== named) {
     // What the `jsconfig.json` extends is not read, so an edit to it changes nothing.
     const looked = new Set([named, path.join(dir, JSCONFIG)])
     for (const { file } of configs) if (looked.has(file)) inputs.files.add(file)
-    return sharedConfigs(withoutExtends(main))
+    return sharedConfigs(webpackAlone(main), settingsOf)
   }
   noteConfigs(inputs, configs)
-  return main?.file === named ? sharedConfigs(configs) : nearestConfigs(dir, configs, inputs)
+  if (main?.file === named) return sharedConfigs({ configs }, settingsOf)
+  return nearestConfigs(dir, configs, { inputs, settingsOf })
 }
