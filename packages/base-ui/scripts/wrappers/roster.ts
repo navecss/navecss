@@ -29,6 +29,15 @@ const itemIndicator: StyledPart = {
 const checkboxItemIndicator = atoms('baseUiItemIndicator', 'baseUiCheckboxItemIndicator')
 const radioItemIndicator = atoms('baseUiItemIndicator', 'baseUiRadioItemIndicator')
 const menuPopup = atoms('baseUiListPopup', 'baseUiPopupMotion', 'baseUiMenuPopup')
+const fieldArrow: StyledPart = {
+  ...atoms('baseUiSelectIcon', 'baseUiFieldArrowMark'),
+  isEmptyByDefault: true,
+}
+const fieldClear: StyledPart = {
+  ...atoms('baseUiNumberFieldStepper', 'baseUiFieldCrossMark'),
+  isEmptyByDefault: true,
+}
+const scrollArrow: StyledPart = { ...atoms('baseUiScrollArrow'), isEmptyByDefault: true }
 const popupArrow = atoms('baseUiArrow', 'baseUiArrowInline')
 
 export const styledParts: Readonly<Record<string, StyledPart>> = {
@@ -54,12 +63,12 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'PreviewCard.Popup': atoms('baseUiPopoverPopup', 'baseUiPopupFade'),
   'Combobox.Arrow': popupArrow,
   'Combobox.Chip': atoms('baseUiChip'),
-  'Combobox.ChipRemove': atoms('baseUiChipRemove'),
+  'Combobox.ChipRemove': atoms('baseUiChipRemove', 'baseUiCrossMark'),
   'Combobox.Chips': atoms('baseUiChips'),
-  'Combobox.Clear': atoms('baseUiNumberFieldStepper'),
+  'Combobox.Clear': fieldClear,
   'Combobox.Empty': atoms('baseUiListEmpty'),
   'Combobox.GroupLabel': atoms('baseUiGroupLabel'),
-  'Combobox.Icon': atoms('baseUiSelectIcon'),
+  'Combobox.Icon': fieldArrow,
   'Combobox.Input': atoms('baseUiNumberFieldInput'),
   'Combobox.InputGroup': atoms('baseUiInputGroup'),
   'Combobox.Item': atoms(
@@ -74,10 +83,10 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'Combobox.Separator': atoms('baseUiSeparator'),
   'Combobox.Trigger': atoms('baseUiComboboxTrigger'),
   'Autocomplete.Arrow': popupArrow,
-  'Autocomplete.Clear': atoms('baseUiNumberFieldStepper'),
+  'Autocomplete.Clear': fieldClear,
   'Autocomplete.Empty': atoms('baseUiListEmpty'),
   'Autocomplete.GroupLabel': atoms('baseUiGroupLabel'),
-  'Autocomplete.Icon': atoms('baseUiSelectIcon'),
+  'Autocomplete.Icon': fieldArrow,
   'Autocomplete.Input': atoms('baseUiNumberFieldInput'),
   'Autocomplete.InputGroup': atoms('baseUiInputGroup'),
   'Autocomplete.Item': atoms('baseUiItem', 'baseUiItemHighlight', 'baseUiActiveOption'),
@@ -143,11 +152,13 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   RadioGroup: atoms('baseUiChoiceGroup'),
   'Select.Arrow': popupArrow,
   'Select.GroupLabel': atoms('baseUiGroupLabel'),
-  'Select.Icon': atoms('baseUiSelectIcon'),
+  'Select.Icon': { ...atoms('baseUiSelectIcon', 'baseUiArrowMark'), isEmptyByDefault: true },
   'Select.Item': selectableItem,
   'Select.ItemIndicator': itemIndicator,
   'Select.Label': atoms('baseUiLabel'),
   'Select.Popup': atoms('baseUiListPopup', 'baseUiPopupFade'),
+  'Select.ScrollDownArrow': scrollArrow,
+  'Select.ScrollUpArrow': scrollArrow,
   'Select.Separator': atoms('baseUiSeparator'),
   'Select.Trigger': atoms('baseUiSelectTrigger'),
   'Select.Value': atoms('baseUiSelectValue'),
@@ -180,7 +191,10 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'Meter.Track': atoms('baseUiValueBarTrack'),
   'Meter.Value': atoms('baseUiSliderValue'),
   'NavigationMenu.Arrow': popupArrow,
-  'NavigationMenu.Icon': atoms('baseUiNavigationMenuIcon'),
+  'NavigationMenu.Icon': {
+    ...atoms('baseUiNavigationMenuIcon', 'baseUiArrowMark'),
+    isEmptyByDefault: true,
+  },
   'NavigationMenu.Link': atoms('baseUiToolbarLink', 'baseUiCurrentLink'),
   'NavigationMenu.List': atoms('baseUiNavigationMenuList'),
   'NavigationMenu.Popup': atoms('baseUiPopoverPopup', 'baseUiNavigationMenuFade'),

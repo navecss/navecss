@@ -87,7 +87,7 @@ export const disabledControl: Declarations = {
 }
 
 /**
-The marks Nave draws, in the text's colour: a tick and a dot.
+The marks Nave draws, in the text's colour: a tick, a dot, an arrow and a cross.
  */
 export const tick: Declarations = {
   'box-sizing': 'border-box',
@@ -107,4 +107,20 @@ export const dot: Declarations = {
   'block-size': '0',
   border: `${V('border-width-lg')} solid currentColor`,
   'border-radius': V('radius-full'),
+}
+
+/**
+An arrow pointing down: a square turned a half quarter, with two of its sides drawn. Its corners reach
+past its sides, into the margins.
+ */
+export const arrow: Declarations = {
+  'box-sizing': 'border-box',
+  display: 'block',
+  'inline-size': '0.4375rem',
+  'block-size': '0.4375rem',
+  'margin-inline': '0.125rem',
+  'border-right': `${V('border-width-mark')} solid currentColor`,
+  'border-bottom': `${V('border-width-mark')} solid currentColor`,
+  translate: '0 -0.125rem',
+  rotate: '45deg',
 }

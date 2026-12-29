@@ -125,6 +125,21 @@ helper, so a part a consumer does not import is dropped by their bundler.
   adds only a class. A default of Base UI's may be replaced only when it is something drawn, not
   behaviour, semantics or an element, when it hides information from the user, and when CSS alone
   cannot correct it. Each part this applies to is named here.
+- **Correction (2026-12-28):** the wrapper leaves out Base UI's other default characters too.
+  Nave draws its own marks, so where Base UI fills an empty part with a character, the stylesheet
+  draws Nave's mark instead: an arrow in `Select.Icon`, `Combobox.Icon`, `Autocomplete.Icon`,
+  `NavigationMenu.Icon`, `Select.ScrollUpArrow` and `Select.ScrollDownArrow`, and a cross in
+  `Combobox.Clear` and `Autocomplete.Clear`. The wrapper does it as above: it passes
+  `children: null` when the app passes no children. These characters hide nothing from the user.
+  They are replaced so that every mark looks the same whatever the font, so the condition above,
+  that a default must hide information, no longer applies. A default of Base UI's may be replaced
+  only when all of these hold: it is a character that is there to be seen, not behaviour, semantics
+  or an element; CSS alone cannot replace it; Nave draws a mark with the same meaning; an app's own
+  content still replaces that mark; and the part keeps the accessible name it had. The `x` is the
+  only name a clear button has when the app gives it none, so the cross holds it too, out of sight
+  (`content: "x"` with `overflow: hidden`, on a line that has no height). Alternative text on an empty string (`"" / "x"`) is not
+  enough: Chromium leaves it out of the name of a button in a flex container. Each part this
+  applies to is named here.
 
 **5. Versioning.** The package versions independently (ADR 0009). Base UI is a required peer,
 and a Base UI major is a major of this package; the peer floor is the oldest Base UI release

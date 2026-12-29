@@ -95,8 +95,8 @@ export const D6_TOAST_TITLE_ELEMENT: Literal = {
 Reader item D7: Navigation Menu structure, with the example.
  */
 export const D7_NAVIGATION_MENU_STRUCTURE: Literal = {
-  bytes: 1659,
-  prefix: '08f799e2ffd63adc',
+  bytes: 1481,
+  prefix: 'bb79ef09d2b8fcbd',
   text: [
     "A Navigation Menu is a `NavigationMenu.List` of `NavigationMenu.Item`s, each holding either a `NavigationMenu.Trigger` with its `NavigationMenu.Content`, or a single `NavigationMenu.Link`. The open item's content appears in one `NavigationMenu.Popup`, which you render once, after the list, through `NavigationMenu.Portal` and `NavigationMenu.Positioner`, with a `NavigationMenu.Viewport` inside it.",
     '',
@@ -110,11 +110,7 @@ export const D7_NAVIGATION_MENU_STRUCTURE: Literal = {
     '        <NavigationMenu.Item>',
     '          <NavigationMenu.Trigger>',
     '            Guides',
-    '            <NavigationMenu.Icon>',
-    '              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">',
-    '                <path d="M3 6l5 5 5-5" />',
-    '              </svg>',
-    '            </NavigationMenu.Icon>',
+    '            <NavigationMenu.Icon />',
     '          </NavigationMenu.Trigger>',
     '          <NavigationMenu.Content>',
     '            <NavigationMenu.Link href="/guides/start" active>',
@@ -144,9 +140,9 @@ export const D7_NAVIGATION_MENU_STRUCTURE: Literal = {
 Reader item D7b: the icon.
  */
 export const D7B_NAVIGATION_MENU_ICON: Literal = {
-  bytes: 107,
-  prefix: 'e2c3a298f37a4ab6',
-  text: '`NavigationMenu.Icon` turns half a turn while its item is open, so put the arrow you want turned inside it.',
+  bytes: 110,
+  prefix: '8b43508129bc58fa',
+  text: '`NavigationMenu.Icon` turns half a turn while its item is open, and turns an icon of your own in the same way.',
 }
 /**
 Reader item D8: panel size.

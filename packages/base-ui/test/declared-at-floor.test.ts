@@ -234,6 +234,14 @@ const overlayRows: readonly OverlayRow[] = [
     ],
     items: ['data-ending-style'],
   },
+  // The arrow that points up.
+  {
+    files: [
+      'select/scroll-up-arrow/SelectScrollUpArrowDataAttributes.d.ts',
+      'select/scroll-down-arrow/SelectScrollDownArrowDataAttributes.d.ts',
+    ],
+    items: ['data-direction'],
+  },
 ]
 
 /**

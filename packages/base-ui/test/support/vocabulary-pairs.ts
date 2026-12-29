@@ -189,6 +189,13 @@ export const SELECTION_PAIRS: Table = {
 }
 
 /**
+The pair the empty parts' rows assert (`test/render/empty-marks.test.ts`): the arrow that points up.
+ */
+export const EMPTY_PART_PAIRS: Table = {
+  scrollUp: pairs('scroll-arrow', 'data-direction'),
+}
+
+/**
 The pairs jsdom cannot produce, asserted by the Tier B rows of the criterion each names (AC-39's
 second scenario): an opening toast (`data-starting-style` is not set on `Toast.Root` in jsdom), a
 swiped toast, and an overflowing Viewport. Each is a pair of the stylesheet and each is asserted
@@ -222,4 +229,5 @@ export const ROW_PAIRS: Table = {
   ...FEEDBACK_PAIRS,
   ...LISTBOX_PAIRS,
   ...SELECTION_PAIRS,
+  ...EMPTY_PART_PAIRS,
 }

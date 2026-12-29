@@ -35,7 +35,7 @@ const menuItems = (h: Make): ReactNode[] => [
 const menuContent = (h: Make): ReactNode[] => [h('Arrow'), h('Viewport', {}, ...menuItems(h))]
 
 const selectContent = (h: Make): ReactNode[] => [
-  h('ScrollUpArrow'),
+  h('ScrollUpArrow', { keepMounted: true }),
   h('Arrow'),
   h(
     'List',
@@ -49,7 +49,7 @@ const selectContent = (h: Make): ReactNode[] => [
     ),
     h('Separator'),
   ),
-  h('ScrollDownArrow'),
+  h('ScrollDownArrow', { keepMounted: true }),
 ]
 
 /**

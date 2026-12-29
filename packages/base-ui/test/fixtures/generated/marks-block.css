@@ -1,0 +1,35 @@
+  .nave-base-ui-arrow-mark {
+
+    &:empty::before{ content: ""; box-sizing: border-box; display: block; inline-size: 0.4375rem; block-size: 0.4375rem; margin-inline: 0.125rem; border-right: var(--nave-border-width-mark) solid currentColor; border-bottom: var(--nave-border-width-mark) solid currentColor; translate: 0 -0.125rem; rotate: 45deg;
+    } }
+  .nave-base-ui-field-arrow-mark {
+
+    &:empty::before{ content: ""; box-sizing: border-box; display: block; inline-size: 0.4375rem; block-size: 0.4375rem; margin-inline: calc(var(--nave-size-control-sm) - 2 * var(--nave-spacing-control-md) - 0.5625rem) 0.125rem; border-right: var(--nave-border-width-mark) solid currentColor; border-bottom: var(--nave-border-width-mark) solid currentColor; translate: 0 -0.125rem; rotate: 45deg;
+    } }
+  .nave-base-ui-cross-mark {
+
+    &:empty{ margin-inline-end: calc(-1 * var(--nave-spacing-control-xs));
+    }
+
+    &:empty::before{ content: ""; box-sizing: border-box; display: block; flex: none; inline-size: 0.75rem; block-size: 0; border-block-start: var(--nave-border-width-mark) solid currentColor; margin-inline: -0.0625rem -0.75rem; rotate: 45deg;
+    }
+
+    &:empty::after{ content: ""; box-sizing: border-box; display: block; flex: none; inline-size: 0.75rem; block-size: 0; border-block-start: var(--nave-border-width-mark) solid currentColor; margin-inline-end: -0.0625rem; rotate: -45deg;
+    } }
+  .nave-base-ui-field-cross-mark {
+
+    &:empty::before{ content: "x"; overflow: hidden; box-sizing: border-box; display: block; flex: none; inline-size: 0.75rem; block-size: 0; border-block-start: var(--nave-border-width-mark) solid currentColor; margin-inline: calc(var(--nave-size-control-sm) - 2 * var(--nave-spacing-control-md) - 0.6875rem) -0.75rem; rotate: 45deg;
+    }
+
+    &:empty::after{ content: ""; box-sizing: border-box; display: block; flex: none; inline-size: 0.75rem; block-size: 0; border-block-start: var(--nave-border-width-mark) solid currentColor; margin-inline-end: -0.0625rem; rotate: -45deg;
+    } }
+  .nave-base-ui-scroll-arrow {
+
+    &:empty{ display: flex; align-items: center; justify-content: center; inline-size: var(--nave-size-icon-sm); block-size: var(--nave-size-icon-sm);
+    }
+
+    &:empty::before{ content: ""; box-sizing: border-box; display: block; inline-size: 0.4375rem; block-size: 0.4375rem; margin-inline: 0.125rem; border-right: var(--nave-border-width-mark) solid currentColor; border-bottom: var(--nave-border-width-mark) solid currentColor; translate: 0 -0.125rem; rotate: 45deg;
+    }
+
+    &[data-direction="up"]:empty::before{ translate: 0 0.125rem; rotate: 225deg;
+    } }

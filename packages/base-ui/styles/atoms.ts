@@ -18,12 +18,13 @@ import { type Draft, draftAtoms, openGhostKey } from './drafts.ts'
 import { feedbackAtoms } from './feedback-atoms.ts'
 import { fieldAtoms } from './field-atoms.ts'
 import { listboxAtoms } from './listbox-atoms.ts'
+import { markAtoms } from './mark-atoms.ts'
 import { overlayAtoms } from './overlay-atoms.ts'
 import { selectionAtoms } from './selection-atoms.ts'
 import { toolbarSliderAtoms } from './toolbar-slider-atoms.ts'
 
 /**
-The role atoms, in the order their rules ship: the first release's, the overlay completion's, the feedback and navigation atoms, then the Listbox's and the ones for the mark of a selected item.
+The role atoms, in the order their rules ship: the first release's, the overlay completion's, the feedback and navigation atoms, then the Listbox's, the ones for the mark of a selected item, and the ones for the arrows and the cross.
  */
 export const atoms: Record<string, AtomDefinition> = {
   ...overlayAtoms,
@@ -36,6 +37,7 @@ export const atoms: Record<string, AtomDefinition> = {
   ...feedbackAtoms,
   ...listboxAtoms,
   ...selectionAtoms,
+  ...markAtoms,
 }
 
 /**

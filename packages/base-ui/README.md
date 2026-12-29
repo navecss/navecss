@@ -321,6 +321,19 @@ If your items have no indicator, or you place it yourself (in a Combobox grid, s
 
 In a [copy from the registry](#copy-a-component-into-your-project), make any of these changes in the copy's `.module.css` instead: its rules are in the same layer as yours.
 
+### Arrows and crosses
+
+Leave these parts empty and Nave draws their symbol, in the text's colour:
+
+- an arrow in `Select.Icon`, `Combobox.Icon`, `Autocomplete.Icon`, `NavigationMenu.Icon`, `Select.ScrollUpArrow` and `Select.ScrollDownArrow`
+- a cross in `Combobox.Clear`, `Autocomplete.Clear` and `Combobox.ChipRemove`
+
+What you put in the part replaces Nave's symbol. Draw an icon of your own in `currentColor`, so that it follows the text too. To show nothing, set `display: none` on the part's `::before` and `::after`.
+
+Give the three buttons with a cross an `aria-label` in your users' language. Without one, an empty clear button is named "x", as it is without Nave, and an empty `Combobox.ChipRemove` has no name.
+
+Where the two scroll arrows of the Select go is up to you: Base UI positions them absolutely, and Nave gives them no place and no background. Put the items in a `Select.List`, so that the arrows stay where they are while the list scrolls.
+
 ### Password Field
 
 The Password Field needs `@base-ui/react` 1.10 or later, the version that added it, and so does a copy of it from the registry. On an older Base UI, importing `@navecss/base-ui/password-field` fails when your app is bundled or run. The package root would fail the same way, so `@navecss/base-ui` itself does not export it: import it from its own subpath, as below. A type check alone can miss an older Base UI: with `skipLibCheck` on, it passes and types the parts as `any`.
@@ -472,11 +485,7 @@ export default function SiteNav() {
         <NavigationMenu.Item>
           <NavigationMenu.Trigger>
             Guides
-            <NavigationMenu.Icon>
-              <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-                <path d="M3 6l5 5 5-5" />
-              </svg>
-            </NavigationMenu.Icon>
+            <NavigationMenu.Icon />
           </NavigationMenu.Trigger>
           <NavigationMenu.Content>
             <NavigationMenu.Link href="/guides/start" active>
@@ -501,7 +510,7 @@ export default function SiteNav() {
 }
 ```
 
-`NavigationMenu.Icon` turns half a turn while its item is open, so put the arrow you want turned inside it.
+`NavigationMenu.Icon` turns half a turn while its item is open, and turns an icon of your own in the same way.
 
 The panel takes the size of the open item's content, and changes size at once when you move to another item: Nave does not animate it.
 

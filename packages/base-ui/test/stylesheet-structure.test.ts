@@ -788,6 +788,20 @@ The one key of each of those classes, whole: the indicator of an item in that st
 const isDrawnKey = ({ owner, selector }: Place): boolean =>
   DRAWN_MARKS.has(owner) && selector === `.${owner}[${DRAWN_MARKS.get(owner) ?? ''}]:empty::before`
 
+/**
+The keys of the classes that draw an arrow or a cross in a part that holds nothing, each whole.
+ */
+const EMPTY_PART_KEYS: ReadonlyMap<string, readonly string[]> = new Map([
+  [`${PREFIX}arrow-mark`, [':empty::before']],
+  [`${PREFIX}cross-mark`, [':empty', ':empty::before', ':empty::after']],
+  [`${PREFIX}field-arrow-mark`, [':empty::before']],
+  [`${PREFIX}field-cross-mark`, [':empty::before', ':empty::after']],
+  [`${PREFIX}scroll-arrow`, [':empty', ':empty::before', '[data-direction="up"]:empty::before']],
+])
+
+const isEmptyPartKey = ({ owner, selector }: Place): boolean =>
+  EMPTY_PART_KEYS.get(owner)?.some((key) => selector === `.${owner}${key}`) ?? false
+
 const isMarkStateRead = (place: Place, node: Attribute, inside: readonly string[]): boolean =>
   isUnmarkedRead(place, node, inside) || isDrawnKey(place)
 
@@ -821,6 +835,7 @@ const SCOPED_ATTRIBUTES: ReadonlyMap<
         POPUP_VALUES.includes(node.value ?? '')),
   ],
   ['data-checked', isMarkStateRead],
+  ['data-direction', isEmptyPartKey],
   [
     'data-empty',
     ({ owner, selector }) =>
@@ -882,7 +897,7 @@ const isPseudoOutside = (value: string, inside: readonly string[], place: Place)
   const { owner } = place
   if (value.startsWith('::')) return !PSEUDO_ELEMENTS.has(value)
   if (PSEUDO_CLASSES.has(value)) return false
-  if (value === ':empty') return !isDrawnKey(place)
+  if (value === ':empty') return !(isDrawnKey(place) || isEmptyPartKey(place))
   if (value === ':is') return !(owner === `${PREFIX}button` && inside.length === 0)
   const isFocus = value === ':focus-visible'
   return !(isFocus && (isRingPseudo(owner, inside) || isThumbPseudo(owner, inside)))
@@ -1107,6 +1122,27 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     },
   )
 
+  it.each([
+    ['arrow-mark', ':empty'],
+    ['arrow-mark', ':empty::after'],
+    ['arrow-mark', '[data-direction="up"]:empty::before'],
+    ['field-arrow-mark', ':empty'],
+    ['field-cross-mark', ':empty'],
+    ['cross-mark', '[data-direction="up"]:empty::before'],
+    ['scroll-arrow', '[data-direction="up"]'],
+    ['scroll-arrow', '[data-direction="up"]::before'],
+    ['scroll-arrow', '[data-direction="down"]:empty::before'],
+    ['scroll-arrow', ':empty::after'],
+    ['select-icon', ':empty::before'],
+  ])(
+    'admits the keys of an arrow and a cross whole and on their own classes only: reds on %s%s (control)',
+    (name, key) => {
+      const css = `${readStylesheet()}\n@layer components.nave { .${PREFIX}${name}${key} { color: red } }`
+
+      expect(vocabularyViolations(css)).not.toEqual([])
+    },
+  )
+
   it.each(['@media (min-width: 40rem)', '@supports (display: grid)'])(
     'does not admit the mixed menu key inside %s (control)',
     (condition) => {
@@ -1303,7 +1339,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(vocabularyViolations(css)).toEqual([])
   })
 
-  it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones and the two mark states: the spec gives the vocabulary exactly the six names', () => {
+  it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones, the two mark states and the direction of the scroll arrow: the spec gives the vocabulary exactly the six names', () => {
     const scoped = SCOPED_ATTRIBUTES.keys().toArray().toSorted(byText)
 
     expect(ATTRIBUTES.size).toBe(14)
@@ -1318,13 +1354,14 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     expect(scoped.filter((name) => !ADDED_ATTRIBUTES.includes(name))).toEqual([
       'aria-haspopup',
       'data-checked',
+      'data-direction',
       'data-empty',
       'data-highlighted',
       'data-instant',
       'data-invalid',
       'data-selected',
     ])
-    expect(scoped).toHaveLength(13)
+    expect(scoped).toHaveLength(14)
     expect(ADDED_ATTRIBUTES.filter((name) => ATTRIBUTES.has(name))).toEqual([])
   })
 

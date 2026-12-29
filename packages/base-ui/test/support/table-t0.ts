@@ -64,8 +64,6 @@ export const T0_QUALIFIED: ReadonlySet<string> = new Set([
   'Select.ItemText',
   'Select.List',
   'Select.Root',
-  'Select.ScrollDownArrow',
-  'Select.ScrollUpArrow',
   'Slider.Indicator',
   'Slider.Label',
   'Slider.Root',

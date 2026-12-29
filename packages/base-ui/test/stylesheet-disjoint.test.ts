@@ -71,12 +71,12 @@ const OVERLAY_ROWS: readonly (readonly [readonly string[], readonly string[]])[]
   [['Combobox.InputGroup', 'Autocomplete.InputGroup'], classes('input-group')],
   [['Combobox.Input', 'Autocomplete.Input'], classes('number-field-input')],
   [['Combobox.Trigger', 'Autocomplete.Trigger'], classes('combobox-trigger')],
-  [['Combobox.Clear', 'Autocomplete.Clear'], classes('number-field-stepper')],
-  [['Combobox.Icon', 'Autocomplete.Icon'], classes('select-icon')],
+  [['Combobox.Clear', 'Autocomplete.Clear'], classes('number-field-stepper', 'field-cross-mark')],
+  [['Combobox.Icon', 'Autocomplete.Icon'], classes('select-icon', 'field-arrow-mark')],
   [['Combobox.Label'], classes('label')],
   [['Combobox.Chips'], classes('chips')],
   [['Combobox.Chip'], classes('chip')],
-  [['Combobox.ChipRemove'], classes('chip-remove')],
+  [['Combobox.ChipRemove'], classes('chip-remove', 'cross-mark')],
   [['Combobox.Empty', 'Autocomplete.Empty'], classes('list-empty')],
 ]
 
@@ -94,7 +94,7 @@ const FEEDBACK_ROWS: readonly (readonly [readonly string[], readonly string[]])[
   [['Toast.Arrow', 'NavigationMenu.Arrow'], classes('arrow', 'arrow-inline')],
   [['NavigationMenu.List'], classes('navigation-menu-list')],
   [['NavigationMenu.Trigger'], classes('navigation-menu-trigger')],
-  [['NavigationMenu.Icon'], classes('navigation-menu-icon')],
+  [['NavigationMenu.Icon'], classes('navigation-menu-icon', 'arrow-mark')],
   [['NavigationMenu.Link'], classes('toolbar-link', 'current-link')],
   [['NavigationMenu.Popup'], classes('popover-popup', 'navigation-menu-fade')],
   [['ScrollArea.Root'], classes('scroll-area')],
@@ -280,6 +280,11 @@ const SHARED = keysOf([
   ['item-indicator', 'selected-item-indicator'],
   ['item-indicator', 'checkbox-item-indicator'],
   ['item-indicator', 'radio-item-indicator'],
+  ['select-icon', 'arrow-mark'],
+  ['select-icon', 'field-arrow-mark'],
+  ['navigation-menu-icon', 'arrow-mark'],
+  ['number-field-stepper', 'field-cross-mark'],
+  ['chip-remove', 'cross-mark'],
 ])
 
 /**
@@ -334,12 +339,12 @@ describe('AC-base-ui-feedback-navigation-10 and AC-base-ui-overlay-completion-10
     )
   })
 
-  it('checks all 28 shared-part pairs of the expected sheet and finds them conflict-free, the named six among them (the instrument on the oracle)', () => {
+  it('checks all 33 shared-part pairs of the expected sheet and finds them conflict-free, the named six among them (the instrument on the oracle)', () => {
     const oracle = expectedSheet()
     const { checked, free } = checkedPairs(oracle, COMBINED)
 
     expect(checked.toSorted(byText)).toEqual(SHARED)
-    expect(SHARED).toHaveLength(28)
+    expect(SHARED).toHaveLength(33)
     expect(free).toEqual(expect.arrayContaining(NAMED_FREE))
     expect(conflicts(oracle, COMBINED)).toEqual([])
   })

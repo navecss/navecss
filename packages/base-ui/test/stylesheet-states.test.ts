@@ -513,6 +513,12 @@ const isUncomputableClip = (item: FlatDeclaration): boolean => {
 }
 
 /**
+ * Whether a declaration is for a `::before` or `::after` alone, a box with no descendant to cut off.
+ */
+const isForGeneratedBox = ({ selectors }: FlatDeclaration): boolean =>
+  /^[^,]*::(?:before|after)$/.test(selectors.at(-1) ?? '')
+
+/**
  * P >= W + O + CORNER_SAGITTA x R for each row of Table T3, every class that clips a row, and
  * every clip the inset rule cannot compute reported to be checked by hand.
  */
@@ -523,7 +529,7 @@ const clipViolations = (
   const found = flatten(css)
   const rows = table.entries().flatMap(([owner, sides]) => rowProblem(found, owner, sides))
   const missing = found
-    .filter((item) => isClipping(item) && !table.has(item.owner))
+    .filter((item) => isClipping(item) && !isForGeneratedBox(item) && !table.has(item.owner))
     .map((item) => `${item.owner} clips and is not a row of Table T3`)
   const byHand = found
     .filter((item) => isUncomputableClip(item))
@@ -609,6 +615,16 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
     expect(clipViolations(planted(`.${PREFIX}title { overflow: hidden }`))).toEqual([
       expect.stringContaining('title clips'),
     ])
+  })
+
+  it.each([
+    ['&:empty::before', 0],
+    ['&:empty', 1],
+    ['&, &::before', 1],
+  ])('counts a clip on a ::before alone as none, and any wider one: %s (control)', (key, count) => {
+    const css = planted(`.${PREFIX}title { ${key} { overflow: hidden } }`)
+
+    expect(clipViolations(css)).toHaveLength(count)
   })
 
   it.each([

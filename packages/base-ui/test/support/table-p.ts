@@ -11,6 +11,7 @@ import {
   always,
   BASE,
   CHECKBOX_ITEM_INDICATORS,
+  LATER_CLASSES,
   PLAIN_ITEMS,
   RADIO_ITEM_INDICATORS,
   row,
@@ -93,7 +94,8 @@ const rows: readonly Row[] = [
   row(['Input', 'Field.Control', 'Toolbar.Input'], always('input')),
   row(['Select.Trigger'], always('select-trigger')),
   row(['Select.Value'], always('select-value')),
-  row(['Select.Icon'], always('select-icon')),
+  row(['Select.Icon'], always('select-icon'), always('arrow-mark')),
+  row(['Select.ScrollUpArrow', 'Select.ScrollDownArrow'], always('scroll-arrow')),
   row(['Field.Root'], always('field')),
   row(['Field.Label', 'Select.Label', 'Meter.Label', 'Progress.Label'], always('label')),
   row(['Field.Description'], always('field-description')),
@@ -141,12 +143,22 @@ const rows: readonly Row[] = [
   rowWith('combobox', ['Combobox.InputGroup', 'Autocomplete.InputGroup'], always('input-group')),
   rowWith('combobox', ['Combobox.Input', 'Autocomplete.Input'], always('number-field-input')),
   rowWith('combobox', ['Combobox.Trigger', 'Autocomplete.Trigger'], always('combobox-trigger')),
-  rowWith('combobox', ['Combobox.Clear', 'Autocomplete.Clear'], always('number-field-stepper')),
-  rowWith('combobox', ['Combobox.Icon', 'Autocomplete.Icon'], always('select-icon')),
+  rowWith(
+    'combobox',
+    ['Combobox.Clear', 'Autocomplete.Clear'],
+    always('number-field-stepper'),
+    always('field-cross-mark'),
+  ),
+  rowWith(
+    'combobox',
+    ['Combobox.Icon', 'Autocomplete.Icon'],
+    always('select-icon'),
+    always('field-arrow-mark'),
+  ),
   rowWith('combobox', ['Combobox.Label'], always('label')),
   rowWith('combobox', ['Combobox.Chips'], always('chips')),
   rowWith('combobox', ['Combobox.Chip'], always('chip')),
-  rowWith('combobox', ['Combobox.ChipRemove'], always('chip-remove')),
+  rowWith('combobox', ['Combobox.ChipRemove'], always('chip-remove'), always('cross-mark')),
   rowWith(
     'combobox',
     ['Combobox.Popup', 'Autocomplete.Popup'],
@@ -220,22 +232,6 @@ export const laterParts: ReadonlyMap<string, readonly string[]> = new Map(
     'PasswordField.Toggle': ['combobox-trigger'],
   }).map(([part, names]) => [part, names.map((name) => `${BASE}${name}`)] as const),
 )
-
-/**
-The classes added after the spec, which no draft owns: the Listbox's, the ones for the mark of a
-selected item, and the one that lines up a mixed menu's plain items.
- */
-const LATER_CLASSES: readonly string[] = [
-  `${BASE}listbox`,
-  `${BASE}listbox-label`,
-  `${BASE}selectable-item`,
-  `${BASE}selectable-option`,
-  `${BASE}item-indicator`,
-  `${BASE}selected-item-indicator`,
-  `${BASE}checkbox-item-indicator`,
-  `${BASE}radio-item-indicator`,
-  `${BASE}menu-popup`,
-]
 
 /**
  * Every class Table P names for a signature state, and the ones of the parts newer than the floor.
