@@ -11,12 +11,14 @@ import type { LayerOrderCheck } from '../../src/layer-order.ts'
 import type { Shape, Split } from './layer-order-strict-next.ts'
 import type { NextApp } from './next-app.ts'
 import type { Cell } from './next-cells.ts'
+import type { AppFiles } from './symlinks.ts'
 
 import { checkLayerOrder } from '../../src/layer-order.ts'
 import { PROBE_CSS, SETUP_CSS } from './layer-order-next-apps.ts'
 import { CX } from './layer-order-probes.ts'
 import { buildSplit, configOf } from './layer-order-strict-next.ts'
 import { nextRootOf } from './next-cells.ts'
+import { writeWithLinks } from './symlinks.ts'
 import { createUnorderedApp } from './unordered-app.ts'
 
 export type EntryKind =
@@ -239,9 +241,9 @@ export function nestedLayout(imports: readonly string[] = [], hasSlot = false): 
  * Writes an app of `files` and what every app holds, and nothing of the layout and page an app
  * starts with but what `files` writes again.
  */
-export function writeApp(app: NextApp, files: Readonly<Record<string, string>>): void {
+export function writeApp(app: NextApp, files: AppFiles): void {
   for (const file of ['app/layout.jsx', 'app/page.jsx', 'app/globals.css']) app.delete(file)
-  app.write({ ...SHARED_FILES, ...files })
+  writeWithLinks(app, { ...SHARED_FILES, ...files })
 }
 
 /**
@@ -259,7 +261,7 @@ export interface GuardedApp {
  */
 export async function withGuarded<Result>(
   cell: Cell,
-  files: Readonly<Record<string, string>>,
+  files: AppFiles,
   shape: Shape,
   then: (built: GuardedApp, app: NextApp) => Promise<Result>,
 ): Promise<Result> {
