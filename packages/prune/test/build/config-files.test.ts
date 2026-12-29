@@ -144,6 +144,50 @@ function appWithPackage(nextConfig?: string): NextApp {
 }
 
 /**
+ * A config of the workspace package that sends `kit` to the package's own card.
+ */
+const KIT = JSON.stringify({ compilerOptions: { paths: { kit: ['./src/card'] } } })
+
+/**
+ * Configs of the workspace package that webpack, which opens none of them, would read differently,
+ * and the atom of the file Turbopack takes for `kit`: `grid` for the package's own card, `block` for
+ * the installed one.
+ */
+const PACKAGE_CONFIGS = [
+  {
+    config: 'extends a list, which Turbopack passes over',
+    files: { 'tsconfig.json': JSON.stringify({ extends: ['./base.json'] }), 'base.json': KIT },
+    atom: 'block',
+  },
+  {
+    config: 'inherits paths beside its own, which Turbopack adds together',
+    files: {
+      'tsconfig.json': JSON.stringify({
+        extends: './base.json',
+        compilerOptions: { paths: { '@own/*': ['./own/*'] } },
+      }),
+      'base.json': KIT,
+    },
+    atom: 'grid',
+  },
+] as const
+
+/**
+ * The monorepo of `appWithPackage`, whose workspace package imports `kit`: the app's card by the
+ * alias of the app, and another by the configs in `files` or in its `node_modules`.
+ */
+function appWithKit(files: Record<string, string>, nextConfig?: string): NextApp {
+  const app = appWithPackage(nextConfig)
+  linkReactTypes(app)
+  writeIn(path.join(app.top, UI), {
+    'index.js': "export { look } from 'kit'\n",
+    'node_modules/kit/index.js': cardUsing('block'),
+    ...files,
+  })
+  return app
+}
+
+/**
  * A config package installed the way pnpm installs one, in two versions, the link in the app's
  * `node_modules` leading to the first. Each version's alias names the directory it is given.
  */
@@ -233,6 +277,51 @@ describe.skipIf(SKIP_REASON !== undefined)(
         const { page, css } = await build(app, cell)
         expect(page).toEqual([atom])
         expect(css).toContain(atom)
+      },
+      TIMEOUT,
+    )
+
+    it.each(
+      PACKAGE_CONFIGS.flatMap((row) => [
+        { ...row, bundler: 'turbopack', cell: TURBOPACK, taken: row.atom },
+        { ...row, bundler: 'webpack', cell: WEBPACK, taken: 'flex' },
+      ]),
+    )(
+      '$bundler: the CSS holds the atoms of the file each bundler takes, and no other, when the config of a workspace package $config',
+      async ({ cell, files, atom, taken }) => {
+        const app = appWithKit(files)
+        app.write({
+          'jsconfig.json': JSON.stringify({ compilerOptions: { paths: { kit: ['./card'] } } }),
+        })
+        const { page, css } = await build(app, cell)
+        expect(page).toEqual([taken])
+        expect(css).toEqual(['flex', atom])
+      },
+      TIMEOUT,
+    )
+
+    it.each([
+      { cell: TURBOPACK, atom: 'block' },
+      { cell: WEBPACK, atom: 'flex' },
+    ])(
+      '$cell.name: a workspace package follows the config next.config names as the bundler reads it',
+      async ({ cell, atom }) => {
+        const app = appWithKit(
+          { 'tsconfig.json': KIT },
+          configWith({ ignoreBuildErrors: true, tsconfigPath: NAMED }),
+        )
+        // A list, which webpack follows and Turbopack passes over.
+        app.write({
+          [NAMED]: JSON.stringify({
+            extends: ['./base.json'],
+            compilerOptions: { allowJs: true },
+            include: ['app'],
+          }),
+          'base.json': JSON.stringify({ compilerOptions: { paths: { kit: ['./card'] } } }),
+        })
+        const { page, css } = await build(app, cell)
+        expect(page).toEqual([atom])
+        expect(css).toEqual(['flex', 'block'])
       },
       TIMEOUT,
     )
@@ -379,6 +468,33 @@ describe.skipIf(SKIP_REASON !== undefined)(
         await untilServed(server, 'flex')
 
         writeIn(cfg, edit)
+
+        await expect(untilServed(server, 'grid')).resolves.toBeUndefined()
+      },
+      TIMEOUT,
+    )
+
+    // Turbopack looks for the package beside the file the link leads to, and webpack beside the link.
+    it(
+      'turbopack: next dev serves the rule the page needs once a package is edited that a config extends through a symbolic link',
+      async () => {
+        const app = appExtendingPackage()
+        const cfg = path.join(app.top, 'packages/cfg')
+        writeIn(cfg, {
+          'package.json': JSON.stringify({ name: 'cfg', main: './a.json' }),
+          'a.json': aliasTo('../../apps/web/a/*'),
+          'b.json': aliasTo('../../apps/web/b/*'),
+        })
+        const shared = path.join(app.top, 'packages/shared')
+        writeIn(shared, { 'next.json': JSON.stringify({ extends: 'cfg' }) })
+        mkdirSync(path.join(shared, 'node_modules'))
+        symlinkSync(cfg, path.join(shared, 'node_modules/cfg'), 'dir')
+        app.write({ 'tsconfig.json': JSON.stringify({ extends: './base.json', include: ['app'] }) })
+        symlinkSync(path.join(shared, 'next.json'), path.join(app.dir, 'base.json'))
+        const server = await app.dev(TURBOPACK.flags)
+        await untilServed(server, 'flex')
+
+        writeIn(cfg, { 'package.json': JSON.stringify({ name: 'cfg', main: './b.json' }) })
 
         await expect(untilServed(server, 'grid')).resolves.toBeUndefined()
       },
