@@ -13,8 +13,8 @@ import { PACKAGE_DIR } from './support/stylesheet.ts'
 
 // The same figure as `COMBINED_SHA256` and `COMBINED_BYTES` in the golden's test: the all-signed
 // sheet without `focusRing`.
-const COMBINED_SHA256 = 'f26a0c27398fb9a1834a4ac3a06c21ce8c698692cac391b96d411f6c5ed1cffa'
-const COMBINED_BYTES = 44_459
+const COMBINED_SHA256 = 'c604f7c23d5b76cf2528bb24756af9e7ccecfe8f235a1c5b959da957deca01d2'
+const COMBINED_BYTES = 45_441
 
 const golden = readFileSync(path.join(PACKAGE_DIR, 'test/fixtures/generated/styles.css'), 'utf8')
 

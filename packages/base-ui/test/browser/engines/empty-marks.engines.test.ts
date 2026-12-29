@@ -63,7 +63,7 @@ const problemsIn =
       : [`the mark is ${String(over)}px off the padding`]
   }
 
-describe.each(CONTROLS)('the mark of $name', ({ html }) => {
+describe.each(CONTROLS)('AC-base-ui-bridge-60: the mark of $name', ({ html }) => {
   it.each(['ltr', 'rtl'])('is as far from the edge as the text: %s', (direction) => {
     const page = openScene(`<div dir="${direction}" style="inline-size: 12rem">${html}</div>`, [
       tokens,
@@ -74,7 +74,7 @@ describe.each(CONTROLS)('the mark of $name', ({ html }) => {
   })
 })
 
-it('fails for a field whose arrow stays in the middle of its button (control)', () => {
+it('AC-base-ui-bridge-60: fails for a field whose arrow stays in the middle of its button (control)', () => {
   const page = openScene(`<div style="inline-size: 12rem">${CONTROLS[1].html}</div>`, [
     tokens,
     onElements(withText(stylesheet, /margin-inline: calc\([^;]*0\.5625rem\) 0\.125rem;/, '')),
@@ -83,7 +83,7 @@ it('fails for a field whose arrow stays in the middle of its button (control)', 
   expect(problemsAtRoots(page, problemsIn(page), [16])).not.toEqual([])
 })
 
-it('holds the name of a clear button in its cross, out of sight', () => {
+it('AC-base-ui-bridge-60: holds the name of a clear button in its cross, out of sight', () => {
   const page = openScene(
     `<div ${classed('input-group')}><button ${classed('number-field-stepper', 'field-cross-mark')}></button></div>`,
     [tokens, stylesheet],
