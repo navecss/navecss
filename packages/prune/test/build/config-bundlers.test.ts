@@ -2,8 +2,8 @@
  * The places Turbopack and webpack read one config differently, on real builds: a bare import that
  * is under `baseUrl` and in `node_modules`, `paths` set by a config and by the one it extends,
  * `paths` in one config with `baseUrl` in another, an extended config that is a symbolic link, a
- * list of extended configs, an option set to `null` over an inherited one, an alias for an import
- * that starts with a slash, and `extends` in a `jsconfig.json`.
+ * list of extended configs, an option set to `null` over an inherited one, a `paths` target and an
+ * import that start with a slash, and `extends` in a `jsconfig.json`.
  * Each bundler bundles its own file, and the stylesheet holds the atoms of both.
  */
 import { mkdirSync, readFileSync, symlinkSync } from 'node:fs'
@@ -118,6 +118,24 @@ const ROWS: readonly Row[] = [
       'base.json': pathsOf({ kit: ['./own/kit'] }),
     },
     files: { turbopack: 'own/kit.js', webpack: 'node_modules/kit/index.js' },
+  },
+  {
+    difference: 'baseUrl set to null over an inherited one',
+    specifier: 'look',
+    configs: {
+      'tsconfig.json': '{ "extends": "./base.json", "compilerOptions": { "baseUrl": null } }',
+      'base.json': { compilerOptions: { baseUrl: './own' } },
+    },
+    files: { turbopack: 'own/look.js', webpack: 'look.js' },
+  },
+  {
+    difference: 'inherited paths to a target that starts with a slash, with baseUrl in the project',
+    specifier: 'kit',
+    configs: {
+      'tsconfig.json': { extends: './cfg/base.json', compilerOptions: { baseUrl: './src' } },
+      'cfg/base.json': pathsOf({ kit: ['/own/kit'] }),
+    },
+    files: { turbopack: 'cfg/own/kit.js', webpack: 'src/own/kit.js' },
   },
   {
     difference: 'an alias for an import that starts with a slash',

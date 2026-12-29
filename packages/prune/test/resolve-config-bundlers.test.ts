@@ -323,18 +323,20 @@ describe('AC-nextjs-used-atoms-04: an option set to null over an inherited one',
     expect(filesOf(project, 'kit')).toEqual(FILES)
   })
 
-  it('that is baseUrl is kept on Turbopack', () => {
+  it('that is baseUrl is kept on Turbopack and names the project directory on webpack', () => {
+    const files = ['src/x.ts', 'x.ts']
     const project = projectWith(
       {
         'tsconfig.json': '{ "extends": "./base.json", "compilerOptions": { "baseUrl": null } }',
         'base.json': baseUrlOf('./src'),
       },
-      ['src/x.ts'],
+      files,
     )
-    expect(filesOf(project, 'x')).toEqual(['src/x.ts'])
+    expect(filesOf(project, 'x')).toEqual(files)
   })
 
-  it('that is baseUrl has inherited paths start from the project on webpack', () => {
+  // The config itself is where webpack starts them with `experimental.useTypeScriptCli` off.
+  it('that is baseUrl has inherited paths start from the project and from their config on webpack', () => {
     const project = projectWith(
       {
         'tsconfig.json': '{ "extends": "./cfg/base.json", "compilerOptions": { "baseUrl": null } }',
@@ -342,7 +344,78 @@ describe('AC-nextjs-used-atoms-04: an option set to null over an inherited one',
       },
       ['x.ts', 'cfg/x.ts', 'cfg/lib/x.ts'],
     )
-    expect(filesOf(project, '@/x')).toEqual(['cfg/lib/x.ts', 'x.ts'])
+    expect(filesOf(project, '@/x')).toEqual(['cfg/lib/x.ts', 'cfg/x.ts', 'x.ts'])
+  })
+})
+
+describe('AC-nextjs-used-atoms-04: a baseUrl of null with none to inherit', () => {
+  it('names the project directory on webpack, after a package', () => {
+    const config = { 'tsconfig.json': '{ "compilerOptions": { "baseUrl": null } }' }
+    expect(filesOf(projectWith(config, ['kit.ts']), 'kit')).toEqual(['kit.ts'])
+    const files = ['kit.ts', 'node_modules/kit/index.js']
+    expect(filesOf(projectWith(config, files), 'kit')).toEqual(['node_modules/kit/index.js'])
+  })
+
+  it('in an extended config has the paths beside it start from the project on webpack', () => {
+    const files = ['cfg/x.ts', 'x.ts']
+    const project = projectWith(
+      {
+        'tsconfig.json': { extends: './cfg/base.json' },
+        'cfg/base.json': '{ "compilerOptions": { "baseUrl": null, "paths": { "@/*": ["./*"] } } }',
+      },
+      files,
+    )
+    expect(filesOf(project, '@/x')).toEqual(files)
+  })
+})
+
+describe('AC-nextjs-used-atoms-04: paths of an extended config with no baseUrl', () => {
+  const CONFIGS = {
+    'tsconfig.json': { extends: './cfg/base.json' },
+    'cfg/base.json': pathsOf({ '@/*': ['./*'] }),
+  }
+
+  it('start from that config, and from the project on webpack in Next.js 16.2', () => {
+    const files = ['cfg/x.ts', 'x.ts']
+    expect(filesOf(projectWith(CONFIGS, files), '@/x')).toEqual(files)
+  })
+
+  it.each(['cfg/x.ts', 'x.ts'])('give %s when it is alone', (file) => {
+    expect(filesOf(projectWith(CONFIGS, [file]), '@/x')).toEqual([file])
+  })
+
+  it('start from the baseUrl alone when a config sets one', () => {
+    const configs = {
+      ...CONFIGS,
+      'tsconfig.json': { ...CONFIGS['tsconfig.json'], ...baseUrlOf('./src') },
+    }
+    const project = projectWith(configs, ['cfg/x.ts', 'src/x.ts', 'x.ts'])
+    expect(filesOf(project, '@/x')).toEqual(['cfg/x.ts', 'src/x.ts'])
+  })
+})
+
+describe('AC-nextjs-used-atoms-04: a paths target that starts with a slash', () => {
+  const INSTALLED = 'node_modules/kit/index.js'
+
+  it.each([
+    { from: 'the project', more: {}, taken: 'own/kit.ts' },
+    { from: 'the baseUrl', more: { baseUrl: './src' }, taken: 'src/own/kit.ts' },
+  ])('starts from $from', ({ more, taken }) => {
+    const config = { 'tsconfig.json': pathsOf({ kit: ['/own/kit'] }, more) }
+    expect(filesOf(projectWith(config, [INSTALLED, taken]), 'kit')).toEqual([taken])
+  })
+
+  it('keeps the slash at its end, which names a directory', () => {
+    const config = { 'tsconfig.json': pathsOf({ kit: ['/own/'] }) }
+    const files = [INSTALLED, 'own.ts', 'own/index.ts']
+    expect(filesOf(projectWith(config, files), 'kit')).toEqual(['own/index.ts'])
+  })
+
+  it('is not read from the top of the disk, and leaves the next target', () => {
+    const project = projectWith({ 'tsconfig.json': '{}' }, ['b/kit.ts', 'own/kit.ts'])
+    const top = path.join(project.dir, 'own/kit')
+    project.write({ 'tsconfig.json': JSON.stringify(pathsOf({ kit: [top, './b/kit'] })) })
+    expect(filesOf(project, 'kit')).toEqual(['b/kit.ts'])
   })
 })
 
