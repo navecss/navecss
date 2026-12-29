@@ -114,6 +114,18 @@ API and renaming them is not a breaking change.
 behavioural default, no added ARIA, no changed element. The wrapper's own cost is one small
 helper, so a part a consumer does not import is dropped by their bundler.
 
+- **Correction (2026-12-28):** the wrapper replaces one default. Base UI fills an empty
+  `Select.ItemIndicator`, `Combobox.ItemIndicator` and `ListboxPreview.ItemIndicator` with the
+  character ✔️. Many systems draw it as an emoji, which ignores the text's colour and can be nearly
+  invisible on a dark popup, and nothing else in the item shows that it is selected. CSS cannot tell
+  that character from a mark the app wrote. So when an app passes one of these three parts no
+  children, the wrapper passes `children: null`: the indicator stays empty, and the stylesheet draws
+  Nave's tick in it, as it does in an empty Menu indicator. An app's own children, `render`, ref and
+  every other prop go through as before. This is also an exception to decision 1, where the wrapper
+  adds only a class. A default of Base UI's may be replaced only when it is something drawn, not
+  behaviour, semantics or an element, when it hides information from the user, and when CSS alone
+  cannot correct it. Each part this applies to is named here.
+
 **5. Versioning.** The package versions independently (ADR 0009). Base UI is a required peer,
 and a Base UI major is a major of this package; the peer floor is the oldest Base UI release
 whose declarations type-check against ours. A visual change is a `minor`.

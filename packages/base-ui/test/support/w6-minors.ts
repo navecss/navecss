@@ -39,7 +39,7 @@ export type Minor = (typeof MINORS)[number]
 export const isInstalled = (minor: Minor): boolean =>
   existsSync(path.join(PACKAGE_DIR, 'node_modules', minor.alias, 'package.json'))
 
-type Wrapped = 'autocomplete' | 'combobox' | 'field'
+type Wrapped = 'autocomplete' | 'combobox' | 'field' | 'select'
 
 type Loaders = Readonly<Record<Wrapped, () => Promise<Record<string, unknown>>>>
 
@@ -54,6 +54,7 @@ const loadersOf = (alias: string): Loaders => {
         autocomplete: () => import('base-ui-react-1.4.0/autocomplete'),
         combobox: () => import('base-ui-react-1.4.0/combobox'),
         field: () => import('base-ui-react-1.4.0/field'),
+        select: () => import('base-ui-react-1.4.0/select'),
       }
     }
     case 'base-ui-react-1.5.0': {
@@ -61,6 +62,7 @@ const loadersOf = (alias: string): Loaders => {
         autocomplete: () => import('base-ui-react-1.5.0/autocomplete'),
         combobox: () => import('base-ui-react-1.5.0/combobox'),
         field: () => import('base-ui-react-1.5.0/field'),
+        select: () => import('base-ui-react-1.5.0/select'),
       }
     }
     case 'base-ui-react-1.6.0': {
@@ -68,6 +70,7 @@ const loadersOf = (alias: string): Loaders => {
         autocomplete: () => import('base-ui-react-1.6.0/autocomplete'),
         combobox: () => import('base-ui-react-1.6.0/combobox'),
         field: () => import('base-ui-react-1.6.0/field'),
+        select: () => import('base-ui-react-1.6.0/select'),
       }
     }
     case 'base-ui-react-1.7.0': {
@@ -75,6 +78,7 @@ const loadersOf = (alias: string): Loaders => {
         autocomplete: () => import('base-ui-react-1.7.0/autocomplete'),
         combobox: () => import('base-ui-react-1.7.0/combobox'),
         field: () => import('base-ui-react-1.7.0/field'),
+        select: () => import('base-ui-react-1.7.0/select'),
       }
     }
     case 'base-ui-react-1.8.0': {
@@ -82,6 +86,7 @@ const loadersOf = (alias: string): Loaders => {
         autocomplete: () => import('base-ui-react-1.8.0/autocomplete'),
         combobox: () => import('base-ui-react-1.8.0/combobox'),
         field: () => import('base-ui-react-1.8.0/field'),
+        select: () => import('base-ui-react-1.8.0/select'),
       }
     }
     case 'base-ui-react-1.9.0': {
@@ -89,6 +94,7 @@ const loadersOf = (alias: string): Loaders => {
         autocomplete: () => import('base-ui-react-1.9.0/autocomplete'),
         combobox: () => import('base-ui-react-1.9.0/combobox'),
         field: () => import('base-ui-react-1.9.0/field'),
+        select: () => import('base-ui-react-1.9.0/select'),
       }
     }
     default: {
@@ -97,11 +103,11 @@ const loadersOf = (alias: string): Loaders => {
   }
 }
 
-const WRAPPED: readonly Wrapped[] = ['autocomplete', 'combobox', 'field']
+const WRAPPED: readonly Wrapped[] = ['autocomplete', 'combobox', 'field', 'select']
 
 /**
-The wrapped `autocomplete`, `combobox` and `field` over the Base UI alias. The wrappers are
-loaded afresh with the three Base UI specifiers redirected, and the redirect is taken out again.
+The wrapped `autocomplete`, `combobox`, `field` and `select` over the Base UI alias. The wrappers are
+loaded afresh with the four Base UI specifiers redirected, and the redirect is taken out again.
  */
 export const loadNaveOver = async (alias: string): Promise<Source> => {
   const loaders = loadersOf(alias)
@@ -114,6 +120,7 @@ export const loadNaveOver = async (alias: string): Promise<Source> => {
       autocomplete: await import('../../src/autocomplete/index.ts'),
       combobox: await import('../../src/combobox/index.ts'),
       field: await import('../../src/field/index.ts'),
+      select: await import('../../src/select/index.ts'),
     }
     return (subpath) => {
       const module = modules[subpath as keyof typeof modules] as Record<string, unknown> | undefined
