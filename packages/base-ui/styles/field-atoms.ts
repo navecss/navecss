@@ -67,6 +67,14 @@ const choiceHitArea: Declarations = {
 }
 
 /**
+ * With `keepMounted`, Base UI renders the mark of an unchecked control too. One that is leaving
+ * stays in view, as in `baseUiItemIndicator`, so an app's fade-out can be seen.
+ */
+const goneMark: Record<string, Declarations> = {
+  '&[data-unchecked]:not([data-ending-style])': { visibility: 'hidden' },
+}
+
+/**
  * A field's input with a control on both sides of it. Its corners are square there: a rounded focus
  * ring would run along the box's border. A control is a button, or any element with a `tabindex`,
  * which Base UI sets on a stepper, a clear or a trigger rendered as another element.
@@ -140,6 +148,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
         'border-right-style': 'none',
         rotate: '0deg',
       },
+      ...goneMark,
     },
   },
   baseUiRadio: {
@@ -152,6 +161,7 @@ export const fieldAtoms: Record<string, AtomDefinition> = {
   },
   baseUiRadioIndicator: {
     declarations: dot,
+    pseudos: goneMark,
   },
   baseUiChoiceGroup: {
     declarations: {
