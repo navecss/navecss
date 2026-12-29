@@ -98,10 +98,10 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     text: "Sizes follow the page's root font size: text, controls, spacing, corners, borders, the focus ring and a popup's arrow. A `sideOffset` you pass is in pixels and does not, so at a large root an arrow needs a larger one to stay clear of its trigger. If your page sets `html { font-size: 62.5% }`, see [Sizes follow the root font size](https://github.com/navecss/navecss/tree/main/packages/tokens#sizes-follow-the-root-font-size).",
   },
   {
-    bytes: 669,
+    bytes: 531,
     name: 'mark icon',
-    prefix: '2b73dd9a0140cd49',
-    text: "In a Menu or a Context Menu you can leave the indicator empty: Nave draws a tick for a checkbox item and a dot for a radio item, in the text's colour. What you put in the indicator replaces them. In a Select, a Combobox or a [Listbox](#listbox), always put an icon in it. Left empty, it shows Base UI's own default there, the character ✔️, which many systems draw as an emoji: it does not take the text's colour, and can be nearly invisible on a dark background. Draw any icon in `currentColor`, so that it does follow the text. The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`; make your mark fit in that 1rem.",
+    prefix: 'fb63f0a4b7e8aaa6',
+    text: "You can leave the indicator empty: Nave draws a tick, or a dot for a radio item, in the text's colour. In the Select, the Combobox and the [Listbox](#listbox) this takes the place of the character ✔️ that Base UI puts there, which many systems draw as an emoji. What you put in the indicator replaces Nave's mark. Draw an icon of your own in `currentColor`, so that it follows the text too. The room is as wide as `--nave-size-icon-sm`, 1rem, plus the gap after it, `--nave-spacing-control-sm`; make your mark fit in that 1rem.",
   },
   {
     bytes: 282,

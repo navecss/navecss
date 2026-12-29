@@ -71,7 +71,8 @@ const valueOf = (
   }
   const className = classNameOf(styled)
   if (styled.variants === undefined) {
-    return `export const ${name}: typeof ${reference} = /*#__PURE__*/ (() => wrapPart(${reference}, '${className}'))()`
+    const helper = styled.isEmptyByDefault === true ? 'wrapEmptyPart' : 'wrapPart'
+    return `export const ${name}: typeof ${reference} = /*#__PURE__*/ (() => ${helper}(${reference}, '${className}'))()`
   }
   const wrapper = WRAPPERS[styled.variants]
   return `export const ${name}: ${variantType(reference, part, styled)} = /*#__PURE__*/ (() => ${wrapper}(${reference}, '${className}'))()`
@@ -162,8 +163,8 @@ const partBlock = (
 }
 
 const helpersUsed = (body: string): string[] =>
-  ['wrapAvatarPart', 'wrapPart', 'wrapSizePart', 'wrapVariantPart'].filter((helper) =>
-    body.includes(`${helper}(`),
+  ['wrapAvatarPart', 'wrapEmptyPart', 'wrapPart', 'wrapSizePart', 'wrapVariantPart'].filter(
+    (helper) => body.includes(`${helper}(`),
   )
 
 const typesUsed = (body: string): string[] =>
