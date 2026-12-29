@@ -22,6 +22,7 @@ const PACKAGE_DIRECTORY = path.resolve(import.meta.dirname, '..')
 const COPIED = [
   'app-router-pages',
   'entries',
+  'folders',
   'hook',
   'layer-order',
   'layer-order-manifest-data',

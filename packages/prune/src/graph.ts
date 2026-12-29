@@ -254,8 +254,11 @@ export async function readGraph(
 ): Promise<Graph> {
   const entries = findEntries(options.dir, options.pageExtensions)
   graph.directories.push(...entries.directories)
-  // Both bundlers read an entry that is a link at the file it leads to.
-  const fileOf = new Map(entries.files.map((entry) => [entry, followEntry(graph.inputs, entry)]))
+  for (const [folder, real] of entries.linkedFolders) graph.linkedFolders.set(folder, real)
+  // Both bundlers read an entry reached through a link at the file it leads to.
+  const fileOf = new Map(
+    entries.files.map((entry) => [entry, followEntry(graph.inputs, entry, entries.links)]),
+  )
   const linked = entries.files.filter((entry) => fileOf.get(entry) !== entry)
   const resolver = linkedResolver(
     createResolver(options.dir, options.modes, graph.inputs, options.tsconfigPath),

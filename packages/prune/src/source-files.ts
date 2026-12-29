@@ -1,7 +1,6 @@
 /**
  * Which files the graph reads as code and which it only notes.
  */
-import { lstatSync, realpathSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 const SOURCE_EXTENSIONS = new Set(['.cjs', '.cts', '.js', '.jsx', '.mjs', '.mts', '.ts', '.tsx'])
@@ -37,18 +36,6 @@ export function isReadableExtension(extension: string): boolean {
  */
 export function isStylesheetFile(file: string): boolean {
   return STYLESHEET_EXTENSIONS.has(path.extname(file))
-}
-
-/**
- * The file a path leads to: the real path of a symbolic link to a file, and the path itself for
- * anything else, a link that leads nowhere or to a folder included.
- */
-export function realFileOf(file: string): string {
-  try {
-    return lstatSync(file).isSymbolicLink() && statSync(file).isFile() ? realpathSync(file) : file
-  } catch {
-    return file
-  }
 }
 
 /**

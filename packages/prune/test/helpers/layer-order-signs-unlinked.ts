@@ -1,8 +1,8 @@
 /**
  * The builds whose Turbopack-shape key lists a stylesheet and leads to no App Router entry: a link
  * that leads nowhere, no App Router directory, a link to a file that is not an entry, and a linked
- * folder. The check runs on each by itself, since the import graph reports some of these links too.
- * Not a test file and registers no tests.
+ * folder with a private name, which Next.js does not read. The check runs on each by itself, since
+ * the import graph reports some of these links too. Not a test file and registers no tests.
  */
 import path from 'node:path'
 
@@ -48,10 +48,10 @@ export function noLinkedEntryRows(): readonly UnlinkedRow[] {
       links: { 'app/CLAUDE.md': 'AGENTS.md' },
     },
     {
-      name: 'd, a linked folder',
+      name: 'd, a linked folder with a private name',
       files: { 'app/layout.jsx': PAGE, 'outside/x/page.jsx': PAGE },
       key: 'outside/x/page',
-      links: { 'app/shared': 'outside' },
+      links: { 'app/_shared': 'outside' },
     },
   ]
 }

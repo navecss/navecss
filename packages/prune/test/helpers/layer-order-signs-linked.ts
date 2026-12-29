@@ -1,10 +1,10 @@
 /**
- * The builds of an app whose page, layout or other entry file is a symbolic link to a file, with
- * what the check says of each. webpack keys such an entry by the link's place, and Turbopack by the
- * file the link leads to, so one Turbopack key can stand for several entries. Not a test file and
- * registers no tests.
+ * The builds of an app whose page, layout or other entry file is a symbolic link to a file, or is
+ * in a folder that is a link, with what the check says of each. webpack keys such an entry by the
+ * link's place, and Turbopack by the file the link leads to, so one Turbopack key can stand for
+ * several entries. Not a test file and registers no tests.
  */
-import { realpathSync } from 'node:fs'
+import { existsSync, readdirSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 
 import type { BuildSpec, KeyShape, RouteSpec } from './layer-order-next.ts'
@@ -20,6 +20,7 @@ import { pageCalling } from './plugin-fixtures.ts'
 import { linkAll } from './symlinks.ts'
 
 const PAGE = pageCalling("'flex'")
+const TURBOPACK = '[project]/'
 const IN_ORDER: readonly string[] = [LAYERS_FILE, PLAIN_FILE]
 
 /**
@@ -36,6 +37,11 @@ export interface LinkedApp {
    * What each link leads to, both project-relative.
    */
   readonly links: Readonly<Record<string, string>>
+  /**
+   * The page of the route in order beside the others, when it is not `ok/page.tsx` in the App
+   * Router directory: that directory can be in a link.
+   */
+  readonly orderedPage?: string
   readonly pageExtensions?: readonly string[]
   readonly routes: readonly RouteSpec[]
 }
@@ -48,29 +54,33 @@ function keyPathOf(file: string): string {
 }
 
 /**
- * The key each linked entry has in the bundler's shape, by the key a real file in the link's place
- * would have: the link's place for webpack, and the file it leads to, below Turbopack's root, for
- * Turbopack.
+ * The entry file a key's place names, or nothing when the project holds none there.
  */
-function linkedKeys(
+function fileAt(place: string): string | undefined {
+  const directory = path.dirname(place)
+  if (!existsSync(directory)) return undefined
+  const name = readdirSync(directory).find(
+    (entry) => entry.split('.', 1)[0] === path.basename(place),
+  )
+  return name === undefined ? undefined : path.join(directory, name)
+}
+
+/**
+ * The key of an entry in the bundler's shape, by the key a real file in its place would have. When
+ * a link leads there, the entry's own or that of a folder it is in, webpack writes the place, and
+ * Turbopack the file it leads to, below its root.
+ */
+function linkedKey(
+  key: string,
   project: Project,
   { directory = path.basename(project.dir), shape }: BuildSpec,
-  links: LinkedApp['links'],
-): Map<string, string> {
-  const root = project.dir.slice(0, -directory.length)
-  return new Map(
-    Object.keys(links).map((place) => {
-      const file = path.join(project.dir, place)
-      const [name = ''] = path.posix.basename(place).split('.', 1)
-      const entry = path.posix.join(path.posix.dirname(place), name)
-      return shape === 'webpack'
-        ? [path.join(project.dir, entry), keyPathOf(file)]
-        : [
-            `[project]/${directory}/${entry}`,
-            `[project]/${keyPathOf(path.relative(root, realpathSync(file)))}`,
-          ]
-    }),
-  )
+): string {
+  const root = shape === 'webpack' ? '' : project.dir.slice(0, -directory.length)
+  const file = fileAt(shape === 'webpack' ? key : path.join(root, key.slice(TURBOPACK.length)))
+  if (file === undefined || realpathSync(file) === file) return key
+  return shape === 'webpack'
+    ? keyPathOf(file)
+    : `${TURBOPACK}${keyPathOf(path.relative(root, realpathSync(file)))}`
 }
 
 /**
@@ -82,17 +92,15 @@ function linkedKeys(
 function linkedLists(
   project: Project,
   build: BuildSpec,
-  input: { readonly links: LinkedApp['links']; readonly route: RouteSpec },
+  route: RouteSpec,
 ): Record<string, unknown> {
-  const { links, route } = input
-  const keys = linkedKeys(project, build, links)
   const own = Object.keys(route.entries).filter((entry) => route.entries[entry]!.length > 0)
   const isKept = (key: string): boolean =>
     build.shape === 'webpack' || own.some((entry) => key.endsWith(`/app/${entry}`))
   return Object.fromEntries(
     Object.entries(entryCssFiles(project, build, route))
       .filter(([key]) => isKept(key))
-      .map(([key, files]) => [keys.get(key) ?? key, files]),
+      .map(([key, files]) => [linkedKey(key, project, build), files]),
   )
 }
 
@@ -102,8 +110,9 @@ function linkedLists(
  */
 async function linkedBuild(app: LinkedApp, shape: KeyShape): Promise<Project> {
   const { appDirectory = 'app', directory, files, links, pageExtensions, routes } = app
+  const { orderedPage = `${appDirectory}/ok/page.tsx` } = app
   const project = await builtOf({
-    files: Object.fromEntries([...files, `${appDirectory}/ok/page.tsx`].map((f) => [f, PAGE])),
+    files: Object.fromEntries([...files, orderedPage].map((f) => [f, PAGE])),
     prepare: ({ dir }) => linkAll(dir, links),
     routes: [],
     shape,
@@ -117,7 +126,7 @@ async function linkedBuild(app: LinkedApp, shape: KeyShape): Promise<Project> {
     ...(directory !== undefined && { directory }),
   }
   for (const route of [goodRoute(), ...routes]) {
-    writeManifest(project, build, route, linkedLists(project, build, { links, route }))
+    writeManifest(project, build, route, linkedLists(project, build, route))
   }
   return project
 }

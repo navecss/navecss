@@ -1,8 +1,8 @@
 /**
- * Resolving an import of an entry file that is a symbolic link to a file. The graph reads that file
- * once, at its real path, and an import in it is looked for in the file's own folder and in the
- * folder of every link that leads to it. A link to a file whose name the graph does not read is not
- * one of these: it is read at the link.
+ * Resolving an import of an entry file reached through a symbolic link, its own or that of a folder
+ * it is in. The graph reads that file once, at its real path, and an import in it is looked for in
+ * the file's own folder and in the folder of every place it is reached at. A link to a file whose
+ * name the graph does not read is not one of these: it is read at the link.
  */
 import type { Resolution, Resolver } from './resolve.ts'
 
@@ -23,13 +23,13 @@ function together(found: readonly Resolution[]): Resolution {
 }
 
 /**
- * The resolver, for a project where entries are links to files. Both bundlers resolve an import
- * from the real file's folder. The links' folders are asked too: Next.js gives `next` and `react` to
- * a file with no `node_modules` above it, which only the link's folder finds, and webpack can be
- * told to resolve from the link alone. Every file found is read, so no atom of the one the bundler
- * takes is missed.
+ * The resolver, for a project where entries are reached through links. Both bundlers resolve an
+ * import from the real file's folder. The links' folders are asked too: Next.js gives `next` and
+ * `react` to a file with no `node_modules` above it, which only the link's folder finds, and
+ * webpack can be told to resolve from the link alone. Every file found is read, so no atom of the
+ * one the bundler takes is missed.
  * @param resolver The project's resolver.
- * @param linkedFrom The entries that are links to a file, by that file.
+ * @param linkedFrom The entries reached through a link, by the file each leads to.
  */
 export function linkedResolver(
   resolver: Resolver,

@@ -9,6 +9,7 @@ import type { SignRows } from './helpers/layer-order-signs.ts'
 import type { Mutations, StrictVariant } from './layer-order-strict-synth-variant.ts'
 
 import { registerParity } from './helpers/layer-order-parity.ts'
+import { FOLDER_ROWS } from './helpers/layer-order-signs-folders.ts'
 import { linkedPageRows, unlinkedKeyRow } from './helpers/layer-order-signs-linked.ts'
 import { NO_OTHER_ENTRY_ROWS, SHARED_FILE_ROWS } from './helpers/layer-order-signs-shared.ts'
 import { SHOWN_ROWS } from './helpers/layer-order-signs-shown.ts'
@@ -26,22 +27,25 @@ registerParity()
 afterAll(removeStrictVariants)
 
 const ENTRIES = 'entries'
-const FILES = 'source-files'
+const FOLDERS = 'folders'
 const LISTS = 'layer-order-manifest-lists'
 const MANIFESTS = 'layer-order-manifests'
 const SHOWN = 'layer-order-shown'
 
 const OWN_KEYS = 'const keys = entries.map((file) => keyPathOf(file))'
-const FOLLOWED =
-  'return lstatSync(file).isSymbolicLink() && statSync(file).isFile() ? realpathSync(file) : file'
+const REAL_KEY = 'keyPathOf(found.links.get(file) ?? file)'
 
 const MUTANTS = {
   'D-any-link-name': {
     [LISTS]: [
-      ["import { existsSync } from 'node:fs'", "import { existsSync, readdirSync } from 'node:fs'"],
       [
-        'const files = findEntries(dir, pageExtensions).files.filter((file) => file.startsWith(app))',
-        'void [findEntries, pageExtensions]\n  const files = readdirSync(app, { encoding: "utf8", recursive: true }).map((file) => path.join(app, file))',
+        "import { existsSync } from 'node:fs'",
+        "import { existsSync, readdirSync, realpathSync } from 'node:fs'",
+      ],
+      [REAL_KEY, 'keyPathOf(realpathSync(file))'],
+      [
+        'const files = found.files.filter((file) => file.startsWith(app))',
+        'const files = readdirSync(app, { encoding: "utf8", recursive: true }).map((file) => path.join(app, file))',
       ],
     ],
   },
@@ -49,8 +53,8 @@ const MUTANTS = {
     [LISTS]: [['return entry === undefined ? [] : [entry]', 'return [entry ?? key]']],
   },
   'D-broken-throws': {
-    [FILES]: [
-      ['  } catch {\n    return file\n  }', '  } catch (error) {\n    throw error as Error\n  }'],
+    [FOLDERS]: [
+      ['if (real === undefined) return link', 'if (real === undefined) throw new Error(link.path)'],
     ],
   },
   'D-default-kept': {
@@ -59,15 +63,14 @@ const MUTANTS = {
   'D-every-sharing-entry': {
     [SHOWN]: [['return shown.length > 0 ? shown : sharing', 'return sharing']],
   },
-  'D-folder-counted': {
-    [ENTRIES]: [
-      ["import { readdirSync } from 'node:fs'", "import { readdirSync, statSync } from 'node:fs'"],
+  'D-folder-keys-unmapped': {
+    [LISTS]: [
+      ["import { existsSync } from 'node:fs'", "import { existsSync, lstatSync } from 'node:fs'"],
       [
-        'isDirectory: entry.isDirectory(),',
-        'isDirectory: statSync(path.join(dir, entry.name)).isDirectory(),',
+        REAL_KEY,
+        'keyPathOf(lstatSync(file).isSymbolicLink() ? (found.links.get(file) ?? file) : file)',
       ],
     ],
-    [FILES]: [[FOLLOWED, 'void [lstatSync, statSync]\n    return realpathSync(file)']],
   },
   'D-inside-skipped': {
     [LISTS]: [
@@ -88,13 +91,16 @@ const MUTANTS = {
   'D-link-every-ext': {
     [LISTS]: [
       [
-        '(file) => keyPathOf(realFileOf(file))',
-        "(file) => path.join(path.dirname(realFileOf(file)), path.basename(realFileOf(file)).split('.')[0]!)",
+        REAL_KEY,
+        "path.join(path.dirname(found.links.get(file) ?? file), path.basename(found.links.get(file) ?? file).split('.')[0]!)",
       ],
     ],
   },
   'D-link-first-only': {
     [LISTS]: [[OWN_KEYS, 'const keys = entries.slice(0, 1).map((file) => keyPathOf(file))']],
+  },
+  'D-link-last-only': {
+    [LISTS]: [[OWN_KEYS, 'const keys = entries.slice(-1).map((file) => keyPathOf(file))']],
   },
   'D-own-any-name': {
     [LISTS]: [
@@ -106,7 +112,15 @@ const MUTANTS = {
   },
   'D-own-dropped': {
     [LISTS]: [
-      ['Map.groupBy(files, ', 'Map.groupBy(files.filter((file) => realFileOf(file) !== file), '],
+      ['Map.groupBy(files, ', 'Map.groupBy(files.filter((file) => found.links.has(file)), '],
+    ],
+  },
+  'D-private-link-entered': {
+    [ENTRIES]: [
+      [
+        'isWalked(entry.name, isPrivateSkipped)',
+        'isWalked(entry.name, isPrivateSkipped && !entry.isLinked)',
+      ],
     ],
   },
 } satisfies Record<string, Mutations>
@@ -179,12 +193,28 @@ describe('entries that share a file, of which the page shows some', () => {
   })
 })
 
+describe('the stylesheets of the entries in a linked folder', () => {
+  it.each([
+    [
+      'D-folder-keys-unmapped',
+      'a real path looked for behind a linked file alone',
+      ['b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'i, src'],
+    ],
+    ['D-link-first-only', 'only the first entry that shares a file', ['f', 'h']],
+    ['D-link-last-only', 'only the last entry that shares a file', ['g', 'h']],
+  ] as const)('AC-layer-order-default-42: %s, %s, reds rows %j', async (name, _what, letters) => {
+    expect(await redLetters(name, FOLDER_ROWS)).toEqual(letters)
+  })
+})
+
 describe('a project where no entry is a link that leads to a file', () => {
   it('AC-layer-order-default-31: D-broken-throws, a link that leads nowhere not caught, reds row a', () => {
     expect(redUnlinked('D-broken-throws')).toEqual(['a, a broken link'])
   })
 
-  it('AC-layer-order-default-31: D-folder-counted, a file reached through a linked folder taken for a linked entry, reds row d', () => {
-    expect(redUnlinked('D-folder-counted')).toContain('d, a linked folder')
+  it('AC-layer-order-default-31: D-private-link-entered, a link with a private name entered, reds row d', () => {
+    expect(redUnlinked('D-private-link-entered')).toEqual([
+      'd, a linked folder with a private name',
+    ])
   })
 })

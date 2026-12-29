@@ -9,7 +9,8 @@
  * outside its layouts and page. `fix`: the text of that route's listing. `page manifest`: an App
  * Router with no manifest of a page. `no route`: a page's manifest that names no page of the
  * project. `list shape`: a manifest whose stylesheet lists are in a shape the check does not read.
- * `linked entry`: a page, layout or other entry file that is a symbolic link to a file.
+ * `linked entry`: a page, layout or other entry file that is a symbolic link to a file, or is in a
+ * folder that is a symbolic link.
  */
 export type Rule = 'fix' | 'judged' | 'linked entry' | 'list shape' | 'no route' | 'page manifest'
 
@@ -86,6 +87,7 @@ const MAKERS: Readonly<Record<string, Described>> = {
  * to a file changes its count, so it is described again.
  */
 const FILES: Readonly<Record<string, Described>> = {
+  'build/layer-order-default-folders.test.ts: 1 build': { by: ['linked entry'], like: ['good'] },
   'build/layer-order-default-signs.test.ts: 2 builds': {
     by: ['page manifest'],
     like: ['good', 'group', 'no record and no CSS of Nave'],
@@ -134,6 +136,8 @@ const FILES: Readonly<Record<string, Described>> = {
   'build/layer-order-default-shared.test.ts: 1 build': { by: ['linked entry'] },
   'build/layer-order-default-shown.test.ts: 1 build': { by: ['linked entry'] },
   'build/linked-entries.test.ts: 1 build': { by: ['linked entry'], like: ['good'] },
+  'build/linked-folders-dev.test.ts: 1 build': { by: ['linked entry'] },
+  'build/linked-folders.test.ts: 1 build': { by: ['linked entry'], like: ['good'] },
   'chromium/layer-order-default-apps.test.ts: 1 build': { by: ['judged'] },
   'chromium/layer-order-default-boundaries.test.ts: 3 builds': { by: ['judged'], like: ['bad'] },
   'chromium/layer-order-default-fixes.test.ts: 5 builds': { by: ['judged', 'fix'] },
