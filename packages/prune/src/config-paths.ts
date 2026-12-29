@@ -15,6 +15,7 @@ import path from 'node:path'
 
 import type { ConfigFile } from './config-chain.ts'
 import type { Reading } from './config-extends.ts'
+import type { PathsStart } from './next-version.ts'
 import type { PathAlias } from './path-aliases.ts'
 
 import { projectConfig, readingsOf } from './config-chain.ts'
@@ -53,7 +54,7 @@ interface PathsOption {
 }
 
 /**
- * The options in effect at one config of the chain. No config sets one that is left out.
+ * The options in effect at one config of the chain. One that is left out is set by none.
  */
 interface Settings {
   /**
@@ -159,34 +160,38 @@ function aliasesOf(options: readonly PathsOption[], root: string, start?: string
 
 /**
  * The `paths` and `baseUrl` in effect under `reading`. On webpack a `baseUrl` applies to `paths`
- * whichever config sets either. Without one, `paths` start from the project in Next.js 16.2 and
- * from the config that sets them in later versions, and `null` names the project in those: both are
- * followed, since the version is not known here.
+ * whichever config sets either. Without one, `paths` start from each of `starts`. A `null` one names
+ * the project directory from Next.js 16.3 on, and both places are followed for it on every version.
  */
-function configPathsUnder(configs: readonly ConfigFile[], reading: Reading): ConfigPaths[] {
+function configPathsUnder(
+  configs: readonly ConfigFile[],
+  starts: readonly PathsStart[],
+  reading: Reading,
+): ConfigPaths[] {
   const config = projectConfig(configs)
   if (config === undefined) return [{ baseUrl: undefined, paths: [], reading }]
   const root = path.dirname(config.file)
   const context = { configs, reading, above: [], project: config.file }
   const { baseUrl, paths = [] } = settingsAt(config, context)
-  const under = (directory?: string, start?: string): ConfigPaths => ({
-    baseUrl: directory,
-    paths: aliasesOf(paths, root, start),
-    reading,
-  })
+  const under = (directory?: string, start?: string): ConfigPaths => {
+    return { baseUrl: directory, paths: aliasesOf(paths, root, start), reading }
+  }
   if (reading === 'turbopack') return [under(baseUrl ?? undefined)]
   if (typeof baseUrl === 'string') return [under(baseUrl, baseUrl)]
-  return [under(baseUrl === null ? root : undefined, root), under()]
+  if (baseUrl === null) return [under(root, root), under()]
+  return starts.map((start) => under(undefined, start === 'project' ? root : undefined))
 }
 
 /**
  * The `paths` and `baseUrl` in effect for the config chain `configs`, under each of `readings`.
+ * `starts` is where webpack can start `paths` with no `baseUrl`.
  */
 export function configPathsOf(
   configs: readonly ConfigFile[],
+  starts: readonly PathsStart[],
   readings = readingsOf(configs),
 ): ConfigPaths[] {
-  return readings.flatMap((reading) => configPathsUnder(configs, reading))
+  return readings.flatMap((reading) => configPathsUnder(configs, starts, reading))
 }
 
 /**

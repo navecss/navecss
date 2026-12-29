@@ -13,6 +13,7 @@ import path from 'node:path'
 import type { ConfigFile, UnreadableConfig } from './config-chain.ts'
 import type { Reading } from './config-extends.ts'
 import type { ConfigPaths } from './config-paths.ts'
+import type { PathsStart } from './next-version.ts'
 import type { PathAlias } from './path-aliases.ts'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
@@ -20,6 +21,7 @@ import { projectConfig, resolverConfigs, unreadableConfig } from './config-chain
 import { isFile, READINGS } from './config-extends.ts'
 import { configPathsOf } from './config-paths.ts'
 import { noteExtendedPackage } from './extended-package.ts'
+import { pathsStartsOf } from './next-version.ts'
 import { pathAliasesOf } from './path-aliases.ts'
 import { isDependencyPath, isPathSpecifier } from './source-files.ts'
 
@@ -75,11 +77,16 @@ interface Chain {
 /**
  * The settings of several config chains, each read on its own.
  */
-function settingsOf(...chains: readonly Chain[]): ImportSettings {
-  return {
+type SettingsOf = (...chains: readonly Chain[]) => ImportSettings
+
+/**
+ * Reads the settings of config chains in a project where webpack starts `paths` from `starts`.
+ */
+function settingsReader(starts: readonly PathsStart[]): SettingsOf {
+  return (...chains) => ({
     aliases: chains.flatMap(({ configs }) => pathAliasesOf(configs)),
-    paths: chains.flatMap(({ configs, readings }) => configPathsOf(configs, readings)),
-  }
+    paths: chains.flatMap(({ configs, readings }) => configPathsOf(configs, starts, readings)),
+  })
 }
 
 /**
@@ -105,7 +112,7 @@ function webpackAlone(config: ConfigFile | undefined): Chain {
 /**
  * The same configs for every file, `unreadable` when a bundler cannot read them.
  */
-function sharedConfigs(chain: Chain): ProjectConfigs {
+function sharedConfigs(chain: Chain, settingsOf: SettingsOf): ProjectConfigs {
   const settings = settingsOf(chain)
   return { settingsFor: () => settings, unreadable: unreadableConfig(chain.configs) }
 }
@@ -116,7 +123,7 @@ function sharedConfigs(chain: Chain): ProjectConfigs {
 function nearestConfigs(
   dir: string,
   configs: readonly ConfigFile[],
-  inputs: ResolutionInputs,
+  { inputs, settingsOf }: { readonly inputs: ResolutionInputs; readonly settingsOf: SettingsOf },
 ): ProjectConfigs {
   const main = projectConfig(configs)
   const byWebpack = webpackAlone(main)
@@ -155,14 +162,16 @@ export function readProjectConfigs(
   inputs: ResolutionInputs,
 ): ProjectConfigs {
   const configs = resolverConfigs(dir, tsconfigPath)
+  const settingsOf = settingsReader(pathsStartsOf(dir))
   const main = projectConfig(configs)
   const named = path.join(dir, tsconfigPath ?? TSCONFIG)
   if (tsconfigPath !== undefined && main?.file !== named) {
     // What the `jsconfig.json` extends is not read, so an edit to it changes nothing.
     const looked = new Set([named, path.join(dir, JSCONFIG)])
     for (const { file } of configs) if (looked.has(file)) inputs.files.add(file)
-    return sharedConfigs(webpackAlone(main))
+    return sharedConfigs(webpackAlone(main), settingsOf)
   }
   noteConfigs(inputs, configs)
-  return main?.file === named ? sharedConfigs({ configs }) : nearestConfigs(dir, configs, inputs)
+  if (main?.file === named) return sharedConfigs({ configs }, settingsOf)
+  return nearestConfigs(dir, configs, { inputs, settingsOf })
 }

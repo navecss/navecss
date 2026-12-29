@@ -13,9 +13,9 @@ plugin now reads both files, and keeps the atoms of both, in these cases:
   webpack uses only the first.
 - `paths` in one config and `baseUrl` in another. Turbopack starts from the config that sets the
   `paths`, webpack from the `baseUrl`.
-- `paths` in an extended config, with no `baseUrl` in any config, on Next.js 16.2. Turbopack starts
-  from the config that sets the `paths`, webpack from your app's directory. From Next.js 16.3 on,
-  webpack starts from that config too.
+- `paths` in an extended config, with no `baseUrl` in any config, on Next.js 16.2.0 to 16.2.11.
+  Turbopack starts from the config that sets the `paths`, webpack from your app's directory. From
+  16.2.12 on, webpack starts from that config too.
 - an extended config that is a symbolic link. Turbopack starts from the file it links to, webpack
   from the link, for its `paths`, its `baseUrl` and what it extends.
 - an `extends` that is a list. Webpack follows it, Turbopack does not.

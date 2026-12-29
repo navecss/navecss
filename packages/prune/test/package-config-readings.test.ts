@@ -242,6 +242,38 @@ describe('a config of the app that both bundlers read for a workspace package', 
   )
 })
 
+describe('a config at the top of a monorepo that sends a package to its source', () => {
+  const SOURCE = `${UI}/src/index.js`
+  const BUILT = `${UI}/dist/index.cjs`
+
+  it.each([
+    { version: '16.5.1', read: 'the source only', files: [SOURCE] },
+    { version: '16.2.12', read: 'the source only', files: [SOURCE] },
+    { version: '16.2.11', read: 'its built file too, which webpack takes', files: [BUILT, SOURCE] },
+    { version: undefined, read: 'both when no next is found', files: [BUILT, SOURCE] },
+  ])('has $read, in Next.js $version', ({ version, files }) => {
+    const project = appWith(
+      {
+        'tsconfig.json': extending('../../tsconfig.base.json'),
+        '../../tsconfig.base.json': pathsTo({ '@acme/ui': ['./packages/ui/src/index.js'] }),
+        [`${UI}/package.json`]: JSON.stringify({
+          name: '@acme/ui',
+          exports: { '.': './dist/index.cjs' },
+        }),
+        [SOURCE]: '',
+        [BUILT]: '',
+        ...(version !== undefined && {
+          'node_modules/next/package.json': JSON.stringify({ name: 'next', version }),
+        }),
+      },
+      { 'node_modules/@acme/ui': '../../../../packages/ui' },
+    )
+    const resolver = createResolver(project.dir, ['production'])
+    const found = resolver.resolve(path.join(project.dir, 'app/page.jsx'), '@acme/ui', false).files
+    expect(sorted(...found.map((file) => path.relative(project.dir, file)))).toEqual(files)
+  })
+})
+
 const moduleOf = (atom: string): string =>
   `import { cx } from '@navecss/core/cx'\n\nexport const value = cx('${atom}')\n`
 
@@ -454,6 +486,16 @@ describe('a package that a config extends through a symbolic link', () => {
       [`${CFG}/package.json`]: manifest,
       [`${CFG}/index.json`]: pathsTo({ kit: ['../../kit.js'] }),
       [`${CFG}/tsconfig.json`]: TO_NOTHING,
+    })
+    expect(kitFrom(project, `${UI}/index.js`)).toEqual(sorted(KIT.app, KIT.installed))
+  })
+
+  it('gives Turbopack its tsconfig.json when its tsconfig field names another file', () => {
+    const project = appWith({
+      'tsconfig.json': extending('cfg'),
+      [`${CFG}/package.json`]: JSON.stringify({ name: 'cfg', tsconfig: './strict.json' }),
+      [`${CFG}/strict.json`]: TO_NOTHING,
+      [`${CFG}/tsconfig.json`]: pathsTo({ kit: ['../../kit.js'] }),
     })
     expect(kitFrom(project, `${UI}/index.js`)).toEqual(sorted(KIT.app, KIT.installed))
   })

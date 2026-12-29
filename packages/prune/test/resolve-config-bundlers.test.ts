@@ -369,27 +369,85 @@ describe('AC-nextjs-used-atoms-04: a baseUrl of null with none to inherit', () =
   })
 })
 
+/**
+ * Gives the project a `next` whose manifest names `version`, or one with no version to read.
+ */
+function installNext(project: Project, version?: string): void {
+  project.install('next', { 'package.json': JSON.stringify({ name: 'next', version }) })
+}
+
 describe('AC-nextjs-used-atoms-04: paths of an extended config with no baseUrl', () => {
-  const CONFIGS = {
-    'tsconfig.json': { extends: './cfg/base.json' },
-    'cfg/base.json': pathsOf({ '@/*': ['./*'] }),
+  // Turbopack starts them beside the file the link leads to, on every version. Webpack starts them
+  // from the project, or beside the link since 16.2.12.
+  const FILES = ['cfg/x.ts', 'linked/x.ts', 'x.ts']
+  const linkedProject = (): Project => {
+    const project = projectWith(
+      {
+        'tsconfig.json': { extends: './linked/base.json' },
+        'cfg/base.json': pathsOf({ '@/*': ['./*'] }),
+      },
+      FILES,
+    )
+    link(project, 'linked/base.json', '../cfg/base.json')
+    return project
   }
 
-  it('start from that config, and from the project on webpack in Next.js 16.2', () => {
-    const files = ['cfg/x.ts', 'x.ts']
-    expect(filesOf(projectWith(CONFIGS, files), '@/x')).toEqual(files)
+  it.each([
+    { version: '16.2.0', start: 'the project', files: ['cfg/x.ts', 'x.ts'] },
+    { version: '16.2.11', start: 'the project', files: ['cfg/x.ts', 'x.ts'] },
+    { version: '16.2.12', start: 'that config', files: ['cfg/x.ts', 'linked/x.ts'] },
+    { version: '16.3.0', start: 'that config', files: ['cfg/x.ts', 'linked/x.ts'] },
+    { version: '16.10.0', start: 'that config', files: ['cfg/x.ts', 'linked/x.ts'] },
+    { version: '17.0.0', start: 'that config', files: ['cfg/x.ts', 'linked/x.ts'] },
+    { version: '16.6.0-canary.2', start: 'that config', files: ['cfg/x.ts', 'linked/x.ts'] },
+    { version: '16.3.0-canary.2', start: 'both places', files: FILES },
+    { version: 'local', start: 'both places', files: FILES },
+    { version: undefined, start: 'both places', files: FILES },
+  ])('start from $start on webpack in Next.js $version', ({ version, files }) => {
+    const project = linkedProject()
+    installNext(project, version)
+    expect(filesOf(project, '@/x')).toEqual(files)
   })
 
-  it.each(['cfg/x.ts', 'x.ts'])('give %s when it is alone', (file) => {
-    expect(filesOf(projectWith(CONFIGS, [file]), '@/x')).toEqual([file])
+  it('start from both places when no next is found, also one only NODE_PATH leads to', () => {
+    expect(filesOf(linkedProject(), '@/x')).toEqual(FILES)
   })
+
+  it('have a stylesheet read from the same place as a module', async () => {
+    const project = linkedProject()
+    installNext(project, '16.5.1')
+    project.write({
+      'app/page.tsx': moduleSource('app/page.tsx', ['block'], "import './page.css'\n"),
+      'app/page.css': "@import '@/card.css';\n",
+      'linked/card.css': '.a { color: red }\n',
+      'card.css': '.b { color: red }\n',
+    })
+    const { record } = await runAndRead(project)
+    expect(record.stylesheets).toContain('linked/card.css')
+    expect(record.stylesheets).not.toContain('card.css')
+  })
+
+  it.each(['16.2.11', '16.5.1'])(
+    'start from both when baseUrl is null in Next.js %s',
+    (version) => {
+      const project = linkedProject()
+      installNext(project, version)
+      project.write({
+        'cfg/base.json': '{ "compilerOptions": { "baseUrl": null, "paths": { "@/*": ["./*"] } } }',
+      })
+      expect(filesOf(project, '@/x')).toEqual(FILES)
+    },
+  )
 
   it('start from the baseUrl alone when a config sets one', () => {
-    const configs = {
-      ...CONFIGS,
-      'tsconfig.json': { ...CONFIGS['tsconfig.json'], ...baseUrlOf('./src') },
-    }
-    const project = projectWith(configs, ['cfg/x.ts', 'src/x.ts', 'x.ts'])
+    const project = projectWith(
+      {
+        'tsconfig.json': { extends: './cfg/base.json', ...baseUrlOf('./src') },
+        'cfg/base.json': pathsOf({ '@/*': ['./*'] }),
+      },
+      ['cfg/x.ts', 'src/x.ts', 'x.ts'],
+    )
+    installNext(project, '16.2.0')
     expect(filesOf(project, '@/x')).toEqual(['cfg/x.ts', 'src/x.ts'])
   })
 })
