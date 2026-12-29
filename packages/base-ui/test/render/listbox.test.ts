@@ -36,7 +36,7 @@ const CLASSES: Readonly<Record<string, readonly string[]>> = {
     'nave-base-ui-item-highlight',
     'nave-base-ui-selectable-item',
   ],
-  [`${TOP}.ItemIndicator`]: ['nave-base-ui-item-indicator'],
+  [`${TOP}.ItemIndicator`]: ['nave-base-ui-item-indicator', 'nave-base-ui-selected-item-indicator'],
   [`${TOP}.Label`]: ['nave-base-ui-label', 'nave-base-ui-listbox-label'],
   [`${TOP}.List`]: ['nave-base-ui-listbox'],
 }
