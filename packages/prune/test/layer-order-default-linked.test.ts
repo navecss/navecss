@@ -1,8 +1,8 @@
 /**
  * The layer order check on an app whose page, layout or other entry file is a symbolic link to a
  * file. Turbopack keys an entry's stylesheets by the file the link leads to, so the check judges
- * them at every entry that shares that file, and prints what it prints for webpack, which keys them
- * by the link's place. A link that is no entry of the App Router changes nothing.
+ * them at each entry that shares that file and that the page shows, and prints what it prints for
+ * webpack, which keys them by the link's place. A link that is no entry of the App Router changes nothing.
  */
 import { describe, expect, it } from 'vitest'
 
@@ -11,6 +11,7 @@ import { SHAPES } from './helpers/layer-order-next.ts'
 import { registerParity } from './helpers/layer-order-parity.ts'
 import { linkedPageRows, unlinkedKeyRow } from './helpers/layer-order-signs-linked.ts'
 import { NO_OTHER_ENTRY_ROWS, SHARED_FILE_ROWS } from './helpers/layer-order-signs-shared.ts'
+import { SHOWN_ROWS } from './helpers/layer-order-signs-shown.ts'
 import {
   noLinkedEntryDifferences,
   noLinkedEntryRows,
@@ -50,7 +51,7 @@ describe('a page linked to a file outside the App Router directory', () => {
   })
 })
 
-describe('a key that stands for every entry that shares its file', () => {
+describe('a key that stands for each entry that shares its file and that the page shows', () => {
   it.each(Object.entries(SHARED_FILE_ROWS))(
     'AC-layer-order-default-29: row %s: both key shapes print the same',
     async (_letter, rows) => {
@@ -62,6 +63,15 @@ describe('a key that stands for every entry that shares its file', () => {
 describe('a link that makes no entry Next.js does not show', () => {
   it.each(Object.entries(NO_OTHER_ENTRY_ROWS))(
     'AC-layer-order-default-30: row %s: the linked page stops as a real one does, and nothing else is listed',
+    async (_letter, rows) => {
+      expect(await signDifferences(rows)).toEqual({})
+    },
+  )
+})
+
+describe('entries that share a file, of which the page shows some', () => {
+  it.each(Object.entries(SHOWN_ROWS))(
+    'AC-layer-order-default-37: row %s: only the entries Next.js shows with the page are judged or named, as with real files',
     async (_letter, rows) => {
       expect(await signDifferences(rows)).toEqual({})
     },

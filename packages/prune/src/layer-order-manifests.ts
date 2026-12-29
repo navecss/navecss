@@ -14,6 +14,7 @@ import type { Place } from './layer-order-manifest-lists.ts'
 
 import { readManifests } from './layer-order-manifest-data.ts'
 import { appDirectoryOf, listedIn, sharedEntries } from './layer-order-manifest-lists.ts'
+import { urlSegments } from './layer-order-shown.ts'
 
 const MANIFEST_SUFFIX = '_client-reference-manifest.js'
 
@@ -85,8 +86,7 @@ function manifestsIn(file: string): Record<string, unknown> | undefined {
  * The URL path of a page's directory: route groups and slots are not part of it.
  */
 function routeOf(segments: readonly string[]): string {
-  const kept = segments.filter((segment) => !/^\(.*\)$/u.test(segment) && !segment.startsWith('@'))
-  return `/${kept.join('/')}`
+  return `/${urlSegments(segments).join('/')}`
 }
 
 /**
@@ -194,7 +194,7 @@ export function readManifestFiles(
 ): ManifestReading {
   const appDirectory = appDirectoryOf(dir)
   const shared = sharedEntries(dir, appDirectory, pageExtensions)
-  const place = { appDirectory, dir, pageExtensions, shared }
+  const place = { appDirectory, dir, pageExtensions, ...shared }
   const app = path.join(dir, distDir, 'server/app')
   const reading: ManifestReading = { routes: [], unread: [] }
   for (const file of manifestFiles(app)) {

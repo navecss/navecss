@@ -131,6 +131,8 @@ const FILES: Readonly<Record<string, Described>> = {
       'a route that registers some layers',
     ],
   },
+  'build/layer-order-default-shared.test.ts: 1 build': { by: ['linked entry'] },
+  'build/layer-order-default-shown.test.ts: 1 build': { by: ['linked entry'] },
   'build/linked-entries.test.ts: 1 build': { by: ['linked entry'], like: ['good'] },
   'chromium/layer-order-default-apps.test.ts: 1 build': { by: ['judged'] },
   'chromium/layer-order-default-boundaries.test.ts: 3 builds': { by: ['judged'], like: ['bad'] },

@@ -11,6 +11,7 @@ import type { Mutations, StrictVariant } from './layer-order-strict-synth-varian
 import { registerParity } from './helpers/layer-order-parity.ts'
 import { linkedPageRows, unlinkedKeyRow } from './helpers/layer-order-signs-linked.ts'
 import { NO_OTHER_ENTRY_ROWS, SHARED_FILE_ROWS } from './helpers/layer-order-signs-shared.ts'
+import { SHOWN_ROWS } from './helpers/layer-order-signs-shown.ts'
 import {
   noLinkedEntryDifferences,
   noLinkedEntryRows,
@@ -28,6 +29,7 @@ const ENTRIES = 'entries'
 const FILES = 'source-files'
 const LISTS = 'layer-order-manifest-lists'
 const MANIFESTS = 'layer-order-manifests'
+const SHOWN = 'layer-order-shown'
 
 const OWN_KEYS = 'const keys = entries.map((file) => keyPathOf(file))'
 const FOLLOWED =
@@ -52,7 +54,10 @@ const MUTANTS = {
     ],
   },
   'D-default-kept': {
-    [LISTS]: [['entries.filter((entry) => entry !== `${pageDirectory}/default`)', 'entries']],
+    [LISTS]: [['shownWith(entries, `${pageDirectory}/page`, place.entries)', 'entries']],
+  },
+  'D-every-sharing-entry': {
+    [SHOWN]: [['return shown.length > 0 ? shown : sharing', 'return sharing']],
   },
   'D-folder-counted': {
     [ENTRIES]: [
@@ -146,7 +151,7 @@ describe('a page linked to a file outside the App Router directory', () => {
   })
 })
 
-describe('a key that stands for every entry that shares its file', () => {
+describe('a key that stands for each entry that shares its file and that the page shows', () => {
   it.each([
     ['D-link-first-only', 'only the first entry that shares a file', ['c', 'e', 'i']],
     ['D-own-dropped', 'a file a link leads to no longer an entry itself', ['e']],
@@ -165,6 +170,12 @@ describe('a link that makes no entry Next.js does not show', () => {
     ['D-default-kept', 'the `default` beside the page kept', ['c']],
   ] as const)('AC-layer-order-default-30: %s, %s, reds rows %j', async (name, _what, letters) => {
     expect(await redLetters(name, NO_OTHER_ENTRY_ROWS)).toEqual(letters)
+  })
+})
+
+describe('entries that share a file, of which the page shows some', () => {
+  it('AC-layer-order-default-37: D-every-sharing-entry, all that share the file counted, reds rows a to f and j', async () => {
+    expect(await redLetters('D-every-sharing-entry', SHOWN_ROWS)).toEqual([...'abcdefj'])
   })
 })
 

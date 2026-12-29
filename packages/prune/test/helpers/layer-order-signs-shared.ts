@@ -1,7 +1,7 @@
 /**
  * The builds of an app where entry files share a file through a symbolic link, with what the check
- * says of each: one Turbopack key stands for every entry that shares the file, and for no file that
- * is not an entry. Not a test file and registers no tests.
+ * says of each: one Turbopack key stands for each entry that shares the file and that the page shows,
+ * and for no file that is not an entry. Not a test file and registers no tests.
  */
 import type { LinkedApp } from './layer-order-signs-linked.ts'
 import type { SignRow, SignRows } from './layer-order-signs.ts'
@@ -37,7 +37,8 @@ const beside = (entry: string): LinkedApp => ({
 })
 
 /**
- * The rows of a key that stands for every entry that shares its file, by letter.
+ * The rows of a key that stands for each entry that shares its file and that the page shows, by
+ * letter.
  */
 export const SHARED_FILE_ROWS: Readonly<Record<string, SignRows>> = {
   a: [

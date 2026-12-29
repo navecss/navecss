@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { findEntries } from './entries.ts'
+import { shownWith } from './layer-order-shown.ts'
 import { realFileOf } from './source-files.ts'
 
 /**
@@ -54,10 +55,20 @@ function keyPathOf(file: string): string {
 }
 
 /**
- * The App Router entries that share a file through a symbolic link, each project-relative and as
- * Next.js writes it in a key, by the path of that file as Turbopack writes it: a linked entry is
- * keyed there by the file it leads to, whose own path counts only when it is an entry too. A file
- * no link leads to is left out.
+ * The App Router entries of a project, each project-relative.
+ */
+interface AppEntries {
+  readonly entries: readonly string[]
+  /**
+   * The entries that share a file through a symbolic link, as Next.js writes each in a key, by the
+   * path of that file as Turbopack writes it: a linked entry is keyed there by the file it leads
+   * to, whose own path counts only when it is an entry too. A file no link leads to is left out.
+   */
+  readonly shared: ReadonlyMap<string, readonly string[]>
+}
+
+/**
+ * Finds the App Router entries, and those that share a file.
  * @param dir The project directory.
  * @param appDirectory The App Router directory, project-relative.
  * @param pageExtensions The config's `pageExtensions`, absent when it sets none.
@@ -66,7 +77,7 @@ export function sharedEntries(
   dir: string,
   appDirectory: string,
   pageExtensions?: readonly string[],
-): Map<string, string[]> {
+): AppEntries {
   const app = path.join(dir, appDirectory, path.sep)
   const files = findEntries(dir, pageExtensions).files.filter((file) => file.startsWith(app))
   const sharing = Map.groupBy(files, (file) => keyPathOf(realFileOf(file)))
@@ -79,7 +90,13 @@ export function sharedEntries(
       keys.map((own) => path.relative(dir, own).split(path.sep).join('/')),
     )
   }
-  return shared
+  const entries = files.map((file) =>
+    withoutExtension(
+      path.relative(dir, keyPathOf(file)).split(path.sep).join('/'),
+      pageExtensions ?? [],
+    ),
+  )
+  return { entries, shared }
 }
 
 /**
@@ -104,19 +121,15 @@ function entryOf(key: string, dir: string, appDirectory: string): string | undef
  * Where a page's manifest is read for: the project, its App Router directory and the config's
  * `pageExtensions`, absent when it sets none.
  */
-export interface Place {
+export interface Place extends AppEntries {
   readonly appDirectory: string
   readonly dir: string
   readonly pageExtensions?: readonly string[] | undefined
-  /**
-   * The entries that share a file through a symbolic link, as `sharedEntries` gives them.
-   */
-  readonly shared: ReadonlyMap<string, readonly string[]>
 }
 
 /**
- * Every entry a manifest key stands for: each one that shares the file, for a Turbopack key whose
- * file a linked entry leads to, and otherwise the one the key names, when it names one.
+ * Every entry a manifest key can stand for: each one that shares the file, for a Turbopack key
+ * whose file a linked entry leads to, and otherwise the one the key names, when it names one.
  */
 function entriesOf(key: string, { appDirectory, dir, shared }: Place): readonly string[] {
   const paths = key.startsWith(TURBOPACK_ROOT) ? pathsOf(key, dir) : []
@@ -155,7 +168,7 @@ function isListed(value: unknown): value is Readonly<Record<string, readonly unk
  * listed, that last shape cannot be told from a page with no CSS, so it is read as one.
  * @param manifest The page's manifest, as data.
  * @param place Where the project and its App Router directory are, its page extensions and its
- * linked entries.
+ * entries.
  * @param pageDirectory The directory of the page the manifest is of, project-relative.
  */
 export function listedIn(
@@ -170,10 +183,7 @@ export function listedIn(
     const entries = entriesOf(key, place).map((entry) =>
       withoutExtension(entry, place.pageExtensions ?? []),
     )
-    // Next.js shows a folder's page or its `default`, never both, so a page linked to that file is
-    // the page.
-    const isPage = entries.includes(`${pageDirectory}/page`)
-    const shown = isPage ? entries.filter((entry) => entry !== `${pageDirectory}/default`) : entries
+    const shown = shownWith(entries, `${pageDirectory}/page`, place.entries)
     for (const entry of shown) listed.set(entry, filesOf(list))
   }
   const isListing = Object.values(byKey).some((list) => list.length > 0)
