@@ -25,6 +25,7 @@ import {
   tokens,
   useSheets,
 } from './support/page.ts'
+import { SCHEMES, useScheme } from './support/w7-css.ts'
 
 const icon = (): ReactNode => h('svg', { height: 16, viewBox: '0 0 16 16', width: 16 })
 
@@ -149,7 +150,8 @@ const markedItem = (
         'data-testid': `mark-${id}`,
         keepMounted: id.endsWith('-kept'),
       },
-      content,
+      // An `undefined` child is not the same as none: it takes the place of the wrapper's default.
+      ...(content === undefined ? [] : [content]),
     ),
     id,
   )
@@ -231,6 +233,56 @@ const paddingOf = (item: HTMLElement): number =>
 
 const textStarts = (ids: readonly string[]): number[] =>
   ids.map((id) => startOf(textIn(byTestId(id)!), byTestId(id)!))
+
+/**
+Selected and unselected items whose indicators hold nothing, kept mounted or not, and a selected one
+whose indicator holds an icon, in each list that takes one or several values.
+ */
+const TICKS = [...CHECKBOXES, 'tick-own'] as const
+const TICKED = TICKS.filter((id) => !id.includes('-off'))
+
+const emptyTicks = (parts: Parts): ReactNode[] =>
+  TICKS.map((id) =>
+    markedItem(
+      { indicator: parts.ItemIndicator, item: parts.Item },
+      id,
+      id === 'tick-own' ? { content: icon() } : {},
+    ),
+  )
+
+const several = { defaultValue: TICKED, multiple: true }
+
+const tickLists = [
+  {
+    name: 'Select',
+    scene: () =>
+      h(
+        Select.Root,
+        several,
+        h(Select.Trigger, { 'data-testid': 'trigger' }, h(Select.Value)),
+        popupOf(Select, h(Select.List, {}, ...emptyTicks(Select))),
+      ),
+  },
+  {
+    name: 'Combobox',
+    scene: () =>
+      h(
+        Combobox.Root,
+        several,
+        h(Combobox.Trigger, { 'data-testid': 'trigger' }, 'Open'),
+        popupOf(
+          Combobox,
+          h(Combobox.Input, { 'aria-label': 'Fruit' }),
+          h(Combobox.List, {}, ...emptyTicks(Combobox)),
+        ),
+      ),
+  },
+  {
+    name: 'Listbox',
+    scene: () =>
+      h(Listbox.Root, several, h(Listbox.List, { 'aria-label': 'Fruit' }, ...emptyTicks(Listbox))),
+  },
+] as const
 
 /**
 The CSS the README gives under "Selected items", as printed there.
@@ -391,15 +443,16 @@ const drawnIn = (id: string): string => {
   return mark === undefined ? 'no indicator' : getComputedStyle(mark, '::before').content
 }
 
-const expectDrawnMarks = (): void => {
-  for (const id of DRAWN) expect([drawnIn(id), isSeen(id)], id).toEqual(['""', true])
-  for (const id of BLANK) expect(drawnIn(id), id).toBe('none')
-  for (const id of ABSENT) expect(drawnIn(id), id).toBe('no indicator')
+const expectDrawnMarks = (drawn = DRAWN, blank = BLANK, absent = ABSENT): void => {
+  for (const id of drawn) expect([drawnIn(id), isSeen(id)], id).toEqual(['""', true])
+  for (const id of blank) expect(drawnIn(id), id).toBe('none')
+  for (const id of absent) expect(drawnIn(id), id).toBe('no indicator')
 }
 
 describe('the marks of selected items in a browser', () => {
   let removeSheets: (() => void) | undefined
   let page: Page | undefined
+  let restoreScheme: (() => void) | undefined
 
   beforeEach(() => {
     removeSheets = useSheets(tokens, stylesheet)
@@ -409,13 +462,15 @@ describe('the marks of selected items in a browser', () => {
     page?.dispose()
     page = undefined
     document.documentElement.removeAttribute('dir')
+    restoreScheme?.()
+    restoreScheme = undefined
     removeSheets?.()
   })
 
   const open = async (name: string, scene: () => ReactNode): Promise<void> => {
     page = mount(h('div', { style: { padding: 48 } }, scene()))
     if (name === 'Listbox') {
-      await settled(() => byTestId('on'))
+      await settled(() => page?.container.querySelector('[role="option"]') ?? undefined)
       return
     }
     const trigger = byTestId('trigger')!
@@ -677,6 +732,34 @@ describe('the marks of selected items in a browser', () => {
       }
     },
   )
+
+  describe.each(SCHEMES)('AC-base-ui-bridge-58: in a %s page', (scheme) => {
+    it.each(tickLists.flatMap((list) => ['ltr', 'rtl'].map((dir) => ({ ...list, dir }))))(
+      "draws a tick in the empty indicator of a selected item, in the text's colour: $name, $dir",
+      async ({ dir, name, scene }) => {
+        document.documentElement.dir = dir
+        restoreScheme = useScheme(scheme)
+        await open(name, scene)
+
+        expectDrawnMarks(['tick-on', 'tick-on-kept'], ['tick-off-kept', 'tick-own'], ['tick-off'])
+        expect(new Set(textStarts(TICKS)).size).toBe(1)
+        for (const id of ['tick-on', 'tick-on-kept']) {
+          const item = byTestId(id)!
+          const { borderBottomColor, borderRightColor } = getComputedStyle(markOf(id), '::before')
+          const { color } = getComputedStyle(item)
+
+          expect(markOf(id).textContent, id).toBe('')
+          expect([borderBottomColor, borderRightColor], id).toEqual([color, color])
+          expect(startOf(markOf(id), item), id).toBe(paddingOf(item))
+        }
+
+        await userEvent.click(byTestId('tick-off-kept')!)
+        await settled(() =>
+          drawnIn('tick-off-kept') === '""' ? byTestId('tick-off-kept') : undefined,
+        )
+      },
+    )
+  })
 
   it('leaves the text where it is when an item is checked', async () => {
     await open('Menu', menu(Menu, ...mixed(Menu)))

@@ -119,14 +119,14 @@ export const readOracle = (name: string): string =>
 export const feedbackBlock = (): string => readOracle('feedback-block.css')
 
 /**
-The rules added after the spec, which ship last and in every state: the Listbox's two, then the six
+The rules added after the spec, which ship last and in every state: the Listbox's two, then the seven
 for the mark of a selected item.
  */
 export const laterBlock = (): string =>
   readOracle('listbox-block.css') + readOracle('selection-block.css')
 
 /**
- * The all-signed overlay sheet, built independently of this package's atoms (31,938 B).
+ * The all-signed overlay sheet, built independently of this package's atoms (32,327 B).
  */
 export const sheetOverlay = (): string => readOracle('independent-build.css')
 
@@ -169,6 +169,7 @@ export const APPENDED_CLASSES: readonly string[] = [
   `${BASE}selectable-item`,
   `${BASE}selectable-option`,
   `${BASE}item-indicator`,
+  `${BASE}selected-item-indicator`,
   `${BASE}checkbox-item-indicator`,
   `${BASE}radio-item-indicator`,
   `${BASE}menu-popup`,

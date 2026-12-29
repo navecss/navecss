@@ -111,6 +111,7 @@ export const COMBOBOX_PAIRS: Table = {
 The pairs the field box's rows assert (`test/render/completion-input-group.test.ts`).
  */
 export const INPUT_GROUP_PAIRS: Table = {
+  corners: pairs('number-field-input', 'tabindex'),
   group: pairs('input-group', 'data-disabled', 'data-invalid'),
 }
 
@@ -181,6 +182,7 @@ export const LISTBOX_PAIRS: Table = {
 The pairs the selection marks' rows assert (`test/render/selection-marks.test.ts`).
  */
 export const SELECTION_PAIRS: Table = {
+  listTick: pairs('selected-item-indicator', 'data-selected'),
   marks: pairs('item-indicator', 'data-checked', 'data-ending-style', 'data-selected'),
   menuDot: pairs('radio-item-indicator', 'data-checked'),
   menuRoles: pairs('menu-popup', 'role'),
