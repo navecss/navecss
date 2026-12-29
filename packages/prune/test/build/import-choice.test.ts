@@ -199,16 +199,24 @@ describe.skipIf(SKIP_REASON !== undefined)(
           }),
           'lib/events.js': `${classOf('grid')}export const mark = 'own-events'\n`,
           'src/path.js': `${classOf('flex')}export const mark = 'own-path'\n`,
+          'src/util.js': classOf('block'),
+          'src/util/index.js': classOf('hidden'),
+          'src/querystring/package.json': JSON.stringify({ exports: './own.js' }),
+          'src/querystring/own.js': classOf('relative'),
           'app/page.tsx': [
             "'use client'",
             '',
             "import * as events from 'events'",
             "import * as path from 'path'",
+            "import * as querystring from 'querystring'",
+            "import * as util from 'util'",
             '',
             'export default function Page() {',
             '  return (',
             '    <main className={events.name} title={events.mark}>',
             '      <p className={path.name} title={path.mark} />',
+            '      <p className={util.name} />',
+            '      <p className={querystring.name} />',
             '    </main>',
             '  )',
             '}',
@@ -216,11 +224,12 @@ describe.skipIf(SKIP_REASON !== undefined)(
           ].join('\n'),
         })
 
-        const { css } = await built(app, flags, ['grid', 'flex'])
+        const atoms = ['grid', 'flex', 'block', 'hidden', 'relative']
+        const { css } = await built(app, flags, atoms)
         const scripts = browserScripts(app)
         expect(scripts).toContain('own-events')
         expect(scripts).toContain('own-path')
-        expect(css).toEqual(['grid', 'flex'])
+        expect(css).toEqual(atoms)
       },
       TIMEOUT,
     )

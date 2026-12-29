@@ -4,7 +4,7 @@
  * match, a file and a directory under `baseUrl`, a name Node also has, and an import in a package
  * `transpilePackages` names. The plugin reads the file each bundler takes.
  */
-import { rmSync } from 'node:fs'
+import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -179,6 +179,26 @@ describe('AC-nextjs-used-atoms-04: an import that two paths entries match', () =
     const files = ['b/kit.ts', 'node_modules/kit/index.js']
     expect(filesOf(projectWith(files, { paths: { 'kit*': ['./b/kit*'] } }), 'kit')).toEqual(files)
   })
+
+  it('passes over an entry neither bundler takes, given the paths each has in effect', async () => {
+    // Turbopack adds the inherited entry, the longest start. Webpack has only the project's two, and
+    // takes the first.
+    const project = projectWith([])
+    project.write({
+      'tsconfig.json': JSON.stringify({
+        extends: './base.json',
+        compilerOptions: { paths: { 'a*': ['./x/m'], 'a*c': ['./y/m'] } },
+      }),
+      'base.json': JSON.stringify({ compilerOptions: { paths: { 'ab*': ['./z/m'] } } }),
+      'app/page.tsx': moduleSource('app/page.tsx', ['block'], "import 'abc'\n"),
+      'x/m.js': moduleSource('x/m.js', ['flex']),
+      'y/m.js': "import { cx } from '@navecss/core/cx'\nexport const value = (name) => cx(name)\n",
+      'z/m.js': moduleSource('z/m.js', ['grid']),
+    })
+    const { atoms, record } = await runAndRead(project)
+    expect(atoms).toEqual(['block', 'flex', 'grid'])
+    expect(record.problems).toEqual([])
+  })
 })
 
 describe('AC-nextjs-used-atoms-04: a file and a directory of one name under baseUrl', () => {
@@ -223,6 +243,31 @@ describe('AC-nextjs-used-atoms-04: a file and a directory of one name under base
     expect(inputs.files).toContain(path.join(project.dir, 'src/k/package.json'))
   })
 
+  it.each([
+    { way: 'baseUrl', specifier: 'comp', options: { baseUrl: './link' } },
+    { way: 'a relative import', specifier: '../link/comp', options: {} },
+    { way: 'an alias', specifier: '@/comp', options: { paths: { '@/*': ['./link/*'] } } },
+    { way: 'a package', specifier: 'comp', options: {} },
+  ])(
+    'watches for the package.json of a linked directory where the link leads, through $way',
+    ({ specifier, options }) => {
+      const project = projectWith(['real/comp/index.js'], options)
+      symlinkSync('real', path.join(project.dir, 'link'), 'dir')
+      mkdirSync(path.join(project.dir, 'node_modules'), { recursive: true })
+      symlinkSync('../real/comp', path.join(project.dir, 'node_modules/comp'), 'dir')
+      const inputs = emptyInputs()
+      createResolver(project.dir, ['production'], inputs).resolve(
+        path.join(project.dir, 'app/page.tsx'),
+        specifier,
+        false,
+      )
+      const manifests = [...inputs.files]
+        .filter((file) => file.endsWith('comp/package.json'))
+        .map((file) => path.relative(project.dir, file))
+      expect(manifests).toEqual([path.join('real', 'comp', 'package.json')])
+    },
+  )
+
   it('gives the file alone for a longer path, where both take it', () => {
     const project = projectWith(['src/s/k.js', 'src/s/k/index.js'], UNDER_SRC)
     expect(filesOf(project, 's/k')).toEqual(['src/s/k.js'])
@@ -241,6 +286,24 @@ describe('AC-nextjs-used-atoms-04: a file and a directory of one name under base
     const exports = { '.': './exp.js', './sub': './subexp.js' }
     project.write({ 'src/y/package.json': JSON.stringify({ name: 'y', exports }) })
     expect(filesOf(project, specifier)).toEqual([file])
+  })
+
+  it('gives the file of the baseUrl of each directory that has a config of its own', () => {
+    const files = ['one/k/e.js', 'sub/two/k/e.js']
+    const project = projectWith(files)
+    rmSync(path.join(project.dir, 'tsconfig.json'))
+    const manifest = JSON.stringify({ exports: './e.js' })
+    project.write({
+      'jsconfig.json': JSON.stringify({ compilerOptions: { baseUrl: './one' } }),
+      'sub/jsconfig.json': JSON.stringify({ compilerOptions: { baseUrl: './two' } }),
+      'one/k/package.json': manifest,
+      'sub/two/k/package.json': manifest,
+    })
+    const { resolve } = createResolver(project.dir, ['production'])
+    const found = ['app/page.tsx', 'sub/a.js'].flatMap(
+      (importer) => resolve(path.join(project.dir, importer), 'k', false).files,
+    )
+    expect(found).toEqual(expect.arrayContaining(files.map((file) => path.join(project.dir, file))))
   })
 
   it('keeps the fragment out of the name of the file', () => {
@@ -264,6 +327,36 @@ describe('AC-nextjs-used-atoms-04: an import of a name Node also has', () => {
     })
     const { atoms, record } = await runAndRead(project)
     expect(atoms).toEqual(['block', 'grid'])
+    expect(record.problems).toEqual([])
+  })
+
+  it.each([
+    {
+      shape: 'a file and an index file',
+      manifest: undefined,
+      files: ['src/events.js', 'src/events/index.js'],
+    },
+    {
+      shape: 'a file and the main file of a directory',
+      manifest: { main: './a.js' },
+      files: ['src/events.js', 'src/events/a.js'],
+    },
+    {
+      shape: 'the file the exports of a directory name',
+      manifest: { exports: './a.js' },
+      files: ['src/events/a.js'],
+    },
+  ])('gives $shape under baseUrl', ({ manifest, files }) => {
+    const project = projectWith(files, { baseUrl: './src' })
+    if (manifest) project.write({ 'src/events/package.json': JSON.stringify(manifest) })
+    expect(filesOf(project, 'events')).toEqual(files)
+  })
+
+  it('is no problem when the directory under baseUrl has nothing an import of it can take', async () => {
+    const project = projectWith(['src/events/other.js'], { baseUrl: './src' })
+    project.write({ 'app/page.tsx': PAGE })
+    const { atoms, record } = await runAndRead(project)
+    expect(atoms).toEqual(['block'])
     expect(record.problems).toEqual([])
   })
 

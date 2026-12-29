@@ -123,7 +123,8 @@ type Found = ReturnType<ResolverFactory['sync']>
 export type Finder = (directory: string, lookup: Lookup) => Found
 
 /**
- * The finder that resolves with `options`, sharing the cache of the disk with `factory`.
+ * The finder that resolves with `options`, sharing the cache of the disk with `factory`. A lookup in
+ * one directory of modules finds what is there, also under a name Node has.
  */
 export function finderWith(factory: ResolverFactory, options: NapiResolveOptions): Finder {
   const above = factory.cloneWithOptions(options)
@@ -131,7 +132,8 @@ export function finderWith(factory: ResolverFactory, options: NapiResolveOptions
   return (directory, { modules, specifier }) => {
     if (modules === undefined) return above.sync(directory, specifier)
     const resolver =
-      inModules.get(modules) ?? factory.cloneWithOptions({ ...options, modules: [modules] })
+      inModules.get(modules) ??
+      factory.cloneWithOptions({ ...options, builtinModules: false, modules: [modules] })
     inModules.set(modules, resolver)
     return resolver.sync(directory, specifier)
   }

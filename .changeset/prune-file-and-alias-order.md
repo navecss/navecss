@@ -17,12 +17,14 @@ the atoms of both, in these cases:
 - a file and a directory of one name under your `baseUrl`, such as `k.js` and `k/index.js` for the
   import `k`. Turbopack takes the directory, webpack the file.
 - an import in a package that `transpilePackages` names. Turbopack applies your `paths` and `baseUrl`
-  there, webpack does not. You can take an atom out of `keep` if you listed it only for this.
+  there. webpack applies no `paths` there, and uses your `baseUrl` only for an import that nothing
+  else answers. You can take an atom out of `keep` if you listed it only for this.
 
 It also reads two files it missed or refused on both bundlers:
 
 - a file of your project that `paths` or `baseUrl` gives for a name Node.js also has, such as
-  `events`. Next.js sends that file to the browser when a client component imports it.
+  `events`. Next.js sends that file to the browser when a client component imports it, except that
+  webpack takes a package of that name in `node_modules` over one that `baseUrl` gives.
 - the file that the `exports` of a `package.json` name in a directory under your `baseUrl`. The build
   stopped there on an import it called unresolved.
 

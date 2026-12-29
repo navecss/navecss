@@ -42,7 +42,8 @@ export interface ProjectPlace {
   readonly tsconfigPath?: string | undefined
   /**
    * The `transpilePackages` of `next.config`. Turbopack applies the `paths` and `baseUrl` to an
-   * import in one of these packages, as to one in the app, and webpack does not.
+   * import in one of these packages, as to one in the app. Webpack applies no `paths` there, and the
+   * `baseUrl` only to an import that nothing else answers.
    */
   readonly transpilePackages?: readonly string[] | undefined
 }

@@ -129,11 +129,13 @@ function noteStem(inputs: ResolutionInputs, directory: string, stem: string): vo
 }
 
 /**
- * Notes the `package.json` in `directory`, by its real path, as the resolver returns files, or the
- * place of the absent one: a later one could name the file the directory gives.
+ * Notes the `package.json` in `directory`, or the place of the absent one: a later one could name
+ * the file the directory gives. Both are noted by the real path, as the resolver returns files. On
+ * Linux, Turbopack watches one path for each directory, so a file declared through a symbolic link
+ * takes the events of the components in the directory, and a page stops following their edits.
  */
 function noteManifestIn(inputs: ResolutionInputs, directory: string): void {
-  const file = path.join(directory, 'package.json')
+  const file = path.join(realpathSync(directory), 'package.json')
   inputs.files.add(existsSync(file) ? realpathSync(file) : file)
 }
 
