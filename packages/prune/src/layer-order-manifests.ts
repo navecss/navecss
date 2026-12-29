@@ -3,9 +3,9 @@
  * writes them into `server/app/<route>/page_client-reference-manifest.js`, a script that sets
  * `globalThis.__RSC_MANIFEST[<route>/page]`, whose `entryCSSFiles` maps each entry (a layout, the
  * page, a boundary) to the files it loads. Next.js does not document these files: their key shape
- * differs by bundler (webpack names an entry by its absolute path, Turbopack by its path below
- * Turbopack's root, after `[project]/`) and can change in any release, which is why the check that
- * reads them fails only on a list it read whole.
+ * differs by bundler (webpack names an entry by its absolute path, Turbopack by the path of the file
+ * it leads to below Turbopack's root, after `[project]/`) and can change in any release, which is why
+ * the check that reads them fails only on a list it read whole.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -13,7 +13,8 @@ import path from 'node:path'
 import type { Place } from './layer-order-manifest-lists.ts'
 
 import { readManifests } from './layer-order-manifest-data.ts'
-import { appDirectoryOf, listedIn } from './layer-order-manifest-lists.ts'
+import { appDirectoryOf, listedIn, sharedEntries } from './layer-order-manifest-lists.ts'
+import { urlSegments } from './layer-order-shown.ts'
 
 const MANIFEST_SUFFIX = '_client-reference-manifest.js'
 
@@ -85,8 +86,7 @@ function manifestsIn(file: string): Record<string, unknown> | undefined {
  * The URL path of a page's directory: route groups and slots are not part of it.
  */
 function routeOf(segments: readonly string[]): string {
-  const kept = segments.filter((segment) => !/^\(.*\)$/u.test(segment) && !segment.startsWith('@'))
-  return `/${kept.join('/')}`
+  return `/${urlSegments(segments).join('/')}`
 }
 
 /**
@@ -113,10 +113,10 @@ function isOwnOther(entry: string, pageDirectory: string): boolean {
  * `undefined` when its lists have a shape this does not read.
  */
 function routeFrom(key: string, manifest: unknown, place: Place): RouteManifest | undefined {
-  const listed = listedIn(manifest, place)
-  if (listed === undefined) return undefined
   const pageSegments = key.slice(1, -'/page'.length).split('/').filter(Boolean)
   const pageDirectory = [place.appDirectory, ...pageSegments].join('/')
+  const listed = listedIn(manifest, place, pageDirectory)
+  if (listed === undefined) return undefined
   const chainNames = [
     ...[[], ...pageSegments.map((_, index) => pageSegments.slice(0, index + 1))].map((segments) =>
       [place.appDirectory, ...segments, 'layout'].join('/'),
@@ -192,7 +192,9 @@ export function readManifestFiles(
   distDir: string,
   pageExtensions?: readonly string[],
 ): ManifestReading {
-  const place = { appDirectory: appDirectoryOf(dir), dir, pageExtensions }
+  const appDirectory = appDirectoryOf(dir)
+  const shared = sharedEntries(dir, appDirectory, pageExtensions)
+  const place = { appDirectory, dir, pageExtensions, ...shared }
   const app = path.join(dir, distDir, 'server/app')
   const reading: ManifestReading = { routes: [], unread: [] }
   for (const file of manifestFiles(app)) {

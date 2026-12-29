@@ -9,6 +9,7 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type * as Hook from '../src/hook.ts'
+import type * as Shown from '../src/layer-order-shown.ts'
 import type * as Stops from '../src/layer-order-stops.ts'
 import type * as Texts from '../src/layer-order-texts.ts'
 import type * as LayerOrder from '../src/layer-order.ts'
@@ -20,15 +21,18 @@ const PACKAGE_DIRECTORY = path.resolve(import.meta.dirname, '..')
 
 const COPIED = [
   'app-router-pages',
+  'entries',
   'hook',
   'layer-order',
   'layer-order-manifest-data',
   'layer-order-manifest-lists',
   'layer-order-manifests',
   'layer-order-placement',
+  'layer-order-shown',
   'layer-order-stops',
   'layer-order-texts',
   'options',
+  'source-files',
   'with-nave',
 ] as const
 
@@ -48,6 +52,7 @@ export interface StrictVariant {
   readonly assertNaveOptions: typeof Options.assertNaveOptions
   readonly checkBuild: typeof Hook.checkBuild
   readonly checkLayerOrder: typeof LayerOrder.checkLayerOrder
+  readonly shownWith: typeof Shown.shownWith
   readonly stops: typeof Stops
   readonly texts: typeof Texts
   readonly withNave: typeof WithNave.withNave
@@ -98,12 +103,14 @@ export async function loadStrictVariant(mutations: Mutations): Promise<StrictVar
   const order = await load<Pick<StrictVariant, 'checkLayerOrder'>>('layer-order')
   const options = await load<Pick<StrictVariant, 'assertNaveOptions'>>('options')
   const wrapper = await load<Pick<StrictVariant, 'withNave'>>('with-nave')
+  const shown = await load<typeof Shown>('layer-order-shown')
   const stops = await load<typeof Stops>('layer-order-stops')
   const texts = await load<typeof Texts>('layer-order-texts')
   return {
     assertNaveOptions: options.assertNaveOptions,
     checkBuild: hook.checkBuild,
     checkLayerOrder: order.checkLayerOrder,
+    shownWith: shown.shownWith,
     stops,
     texts,
     withNave: wrapper.withNave,
