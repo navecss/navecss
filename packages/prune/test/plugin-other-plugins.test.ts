@@ -52,7 +52,8 @@ const LISTS: readonly (readonly [string, PluginList])[] = [
  */
 const OTHERS = `$c: red;
 @define-mixin box $w: 1px { width: $w; .x & { left: 0 } }
-.a { color: $c; .b & { top: 0 } }
+/* a comment */
+.a { color: $c; .b & { top: 0 } /* another */ }
 .d { @mixin box 2px; @media print { color: $c } }
 `
 
