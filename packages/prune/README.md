@@ -93,7 +93,8 @@ code, not from Tailwind's stylesheet:
 If Tailwind is listed first, it removes each `@nave` from the stylesheets it compiles before this
 plugin runs. By default `next build` then stops and lists each one. `next dev` lists them in its
 terminal and serves the page without those styles. Correct the order, and the next build no longer
-reports them.
+reports them. If your PostCSS config takes its plugin list from another file and you build with
+webpack, delete the `.next` folder too. Otherwise the build can repeat the old report.
 
 The setup was built with Tailwind CSS 4.3.5 on Next.js 16.5.3's App Router, with Turbopack and with
 webpack.
@@ -238,7 +239,7 @@ This was measured on Next.js 16.2.0 and 16.5.1, on Turbopack and on webpack.
 
 The plugin reads the `cx()` calls in the code your build compiles, dependencies included, and ships the rules for the atoms those calls name, for the atom of each Nave class written as text (`nave-grid` in a JSX attribute or a string in your code, say), and for the atoms you list in `keep` and `keepFor`. `srOnlyFocusable` also ships whenever `srOnly` does. Every atom ships whole. `@nave` is expanded as `@navecss/core/postcss` expands it, except where a mixin or a variable supplies it (below), and a project that never calls `cx()` and writes no Nave class ships no rule from the atom layer on the CSS-first path.
 
-This plugin does not expand a `@nave` that a mixin holds, or one whose atom name is a variable, as with `postcss-mixins` or `postcss-simple-vars`. `@navecss/core/postcss` does. One that comes from a mixin written in JavaScript reaches the browser as it is, and nothing says so. Write the `@nave` in the rule itself, and run [`navecss-core check`](https://github.com/navecss/navecss/tree/main/packages/core#navecss-core-check) after `next build` to find any that is left.
+This plugin does not expand a `@nave` that a mixin holds, or one whose atom name is a variable, as with `postcss-mixins` or `postcss-simple-vars`. `@navecss/core/postcss` does, except in a stylesheet that Tailwind CSS 4 compiles. One that comes from a mixin written in JavaScript reaches the browser as it is, and nothing says so. Write the `@nave` in the rule itself, and run [`navecss-core check`](https://github.com/navecss/navecss/tree/main/packages/core#navecss-core-check) after `next build` to find any that is left.
 
 So that nothing is dropped on a guess, a `cx()` call whose atoms the build cannot read fails `next build`. The build reads everything first and fails once, at the end, with a report that lists each such use with its file, line and column, then says how to fix them. It opens with the same message as on Vite, so a search for it finds one answer:
 

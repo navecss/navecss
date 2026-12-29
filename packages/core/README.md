@@ -1212,7 +1212,7 @@ Import `@navecss/core` from your code, as here, and not from Tailwind's styleshe
 tokens, reset and atoms can be lost.
 
 `@nave` then also works in the stylesheets Tailwind compiles: `globals.css`, and any that uses
-`@apply` or `@reference`. There are two exceptions:
+`@apply` or `@reference`. There are three exceptions:
 
 - **A file that Tailwind's stylesheet `@import`s.** Tailwind reads the file itself and removes each
   `@nave` in it, and neither the build nor [`navecss-core check`](#navecss-core-check) says so.
@@ -1220,10 +1220,12 @@ tokens, reset and atoms can be lost.
 - **A rule that also holds another PostCSS plugin's at-rule,** such as a mixin, or a `@nave`
   directly inside such an at-rule. In a stylesheet Tailwind compiles, give the `@nave` a rule of its
   own.
+- **An atom name that another PostCSS plugin fills in,** such as `@nave $name`. In a stylesheet
+  Tailwind compiles, write the atom's name itself.
 
-If Tailwind is listed first, or in the second case above, Tailwind removes a `@nave` before Nave can
-expand it. That is a problem under [`onUnknown`](#options): by default the build stops, and the
-message gives the line and what to change. If you set `'warn'` and build with webpack, delete the
+If Tailwind is listed first, or in the second or third case above, Tailwind removes a `@nave` before
+Nave can expand it. That is a problem under [`onUnknown`](#options): by default the build stops, and
+the message gives the line and what to change. If you set `'warn'` and build with webpack, delete the
 `.next` folder after you correct the order. Otherwise webpack can reuse an old stylesheet: its styles
 stay missing, and the warning is gone.
 

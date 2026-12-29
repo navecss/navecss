@@ -69,6 +69,10 @@ const IN_CORE: readonly Fact[] = [
     words: "**A rule that also holds another PostCSS plugin's at-rule,**",
   },
   {
+    subject: 'an atom name another plugin fills in',
+    words: '**An atom name that another PostCSS plugin fills in,** such as `@nave $name`.',
+  },
+  {
     subject: 'a removed directive is a problem under onUnknown',
     words: 'That is a problem under [`onUnknown`](#options): by default the build stops',
   },
@@ -102,6 +106,11 @@ const IN_PRUNE: readonly Fact[] = [
     subject: 'and next dev lists them in the terminal',
     words: '`next dev` lists them in its terminal',
   },
+  {
+    subject: '.next is deleted when the plugin list is in another file, on webpack',
+    words:
+      'If your PostCSS config takes its plugin list from another file and you build with webpack, delete the `.next` folder too.',
+  },
 ]
 
 const NOT_EXPANDED: readonly Fact[] = [
@@ -110,7 +119,10 @@ const NOT_EXPANDED: readonly Fact[] = [
     words:
       'This plugin does not expand a `@nave` that a mixin holds, or one whose atom name is a variable',
   },
-  { subject: 'core’s plugin expands them', words: '`@navecss/core/postcss` does.' },
+  {
+    subject: 'core’s plugin expands them, but not where Tailwind compiles',
+    words: '`@navecss/core/postcss` does, except in a stylesheet that Tailwind CSS 4 compiles.',
+  },
   {
     subject: 'one from a JavaScript mixin is left with nothing said',
     words:
@@ -209,5 +221,7 @@ describe('AC-nave-beside-tailwind-08: the documents say how the plugins sit besi
       expect(text).toContain('**A build that passed can now stop.**')
       expect(text).toContain('It stops only where a `@nave` was not being expanded')
     }
+    const [, core] = changesets()[0]!
+    expect(flat(core.text)).toContain('or in the rare case described after this list:')
   })
 })
