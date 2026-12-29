@@ -126,6 +126,17 @@ export const themeWriter: Plugin = {
 }
 
 /**
+ * A plugin that puts a new root in place of the one it is given, in its `Once`, as a plugin that
+ * compiles another language to CSS does.
+ */
+export const swap: Plugin = {
+  postcssPlugin: 'swap',
+  Once(root, { result }) {
+    result.root = postcss.parse(root.toString(), { from: result.opts.from })
+  },
+}
+
+/**
  * A plugin that works once every visitor has run.
  */
 export const exit: Plugin = {

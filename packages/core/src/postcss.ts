@@ -50,7 +50,7 @@
  *     },
  *   }
  */
-import type { Node, Parser, Plugin, AtRule as PostCSSAtRule, Root } from 'postcss'
+import type { Node, Parser, Plugin, AtRule as PostCSSAtRule, Result, Root } from 'postcss'
 
 import type { AtomDefinition } from './atoms.ts'
 import type { ExtendMap } from './directive/resolve.ts'
@@ -107,6 +107,14 @@ export interface NavePluginOptions {
   printWarnings?: boolean
 }
 
+/**
+ * What the directives left for `root` are kept under. A `Document` has one `Once` and one `Root`
+ * visit for each root it holds, so each of those is told apart. Any other result has one root,
+ * which a plugin may replace before the visit, so it has one key whatever root that is.
+ */
+const keyOf = (result: Result, root: Root): Node | undefined =>
+  result.root.type === 'document' ? unproxied(root) : undefined
+
 export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
   const { onUnknown = 'error', printWarnings = true, extend: extendOption } = options
   // A string `extend` resolves to an absolute path at construction, so
@@ -136,14 +144,13 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
     prepare(result) {
       const fold = createFold()
       let extend: ExtendMap = staticExtend
-      // For each root: a `Document` has one `Once` and one `Root` visit per root it holds.
-      const left = new Map<Node, readonly LeftDirective[]>()
+      const left = new Map<Node | undefined, readonly LeftDirective[]>()
       const context = (): RuleContext => ({ onUnknown, printWarnings, result, extend, fold })
       const besideTailwind = (root: Root, parse: Parser): void => {
         const { hasVisitors, isTailwindAhead, isTailwindBehind } = neighboursOf(plugin, result)
         if (isTailwindAhead) reportListedLast(droppedAhead(root, result, parse), context())
         if (isTailwindBehind && isCompiledByTailwind(root)) {
-          left.set(root, expandEarly(root, context(), hasVisitors))
+          left.set(keyOf(result, root), expandEarly(root, context(), hasVisitors))
         }
       }
 
@@ -180,7 +187,7 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
         // Every `Once` has run by now. A stylesheet that changes later is visited again, and what
         // Tailwind removed from it is reported on the first visit only.
         Root(root) {
-          const key = unproxied(root)
+          const key = keyOf(result, root)
           reportRemoved(root, left.get(key) ?? [], context())
           left.delete(key)
         },

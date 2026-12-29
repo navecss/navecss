@@ -19,6 +19,7 @@ import {
   PROBLEM_SHEET,
   rejectionOf,
   strip,
+  swap,
   tailwind,
   themeWriter,
   through,
@@ -94,6 +95,8 @@ const PRUNE_FIRST: List = (nave) => [
   nave(),
 ]
 const BEHIND_THEME: List = (nave) => [themeWriter, tailwind(), nave()]
+const SWAP_AHEAD: List = (nave) => [nave(), swap, tailwind(), idle]
+const SWAP_BEHIND: List = (nave) => [nave(), tailwind(), swap, idle]
 const BEHIND_UNSOURCED: List = (nave) => [tailwind(), unsourced, nave()]
 
 describe('AC-nave-beside-tailwind-03: with no plugin that works in visitors, a problem reads as it does without Tailwind', () => {
@@ -154,6 +157,18 @@ const ROWS: readonly LostRow[] = [
   {
     row: 'a',
     list: WITH_IDLE,
+    css: '.a { @nave flx; }',
+    entries: [{ at: [2, 6], text: own(FLX) }],
+  },
+  {
+    row: 'a, the root replaced after Tailwind',
+    list: SWAP_BEHIND,
+    css: '.a { @nave flx; }',
+    entries: [{ at: [2, 6], text: own(FLX) }],
+  },
+  {
+    row: 'a, the root replaced ahead of Tailwind',
+    list: SWAP_AHEAD,
     css: '.a { @nave flx; }',
     entries: [{ at: [2, 6], text: own(FLX) }],
   },
