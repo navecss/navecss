@@ -9,6 +9,7 @@ import {
   borderControl,
   disabledControl,
   invalidBoundary,
+  lessAbsorbed,
   placeholder,
   ringRoom,
   V,
@@ -63,7 +64,7 @@ const inputBase: Declarations = {
 
 const invalidInput: Declarations = {
   ...invalidBoundary,
-  'padding-inline': `calc(${V('spacing-control-md')} - ${V('border-width-mark')} + ${V('border-width-sm')})`,
+  'padding-inline': lessAbsorbed('spacing-control-md'),
 }
 
 export const controlAtoms: Record<string, AtomDefinition> = {

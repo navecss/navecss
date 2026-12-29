@@ -3,14 +3,15 @@ The arrow and the cross Nave draws in the parts an app leaves empty, and the pla
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { arrow, type Declarations, ringRoom, V } from './shared.ts'
+import { arrow, type Declarations, lessAbsorbed, ringRoom, V } from './shared.ts'
 
 /**
  * The margin that moves a mark of the given width from the middle of a field's square button to where
- * a Select has its arrow: as far from the field's edge as the text is from the other one.
+ * a Select has its arrow: as far from the field's edge as the text is from the other one. The box
+ * around the button pads what its invalid border gains, so the margin leaves that length out.
  */
 const fieldInset = (markWidth: string): string =>
-  `calc(${V('size-control-sm')} - 2 * ${V('spacing-control-md')} - ${markWidth})`
+  `calc(${V('size-control-sm')} - 2 * ${lessAbsorbed('spacing-control-md')} - ${markWidth})`
 
 /**
 How far a scroll arrow reaches over the list, past the popup's padding.
