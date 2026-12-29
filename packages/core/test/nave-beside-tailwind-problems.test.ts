@@ -3,8 +3,9 @@
  * it does without Tailwind, a directive Tailwind removed is reported with what to do about it, and
  * so is each one lost to the wrong plugin order (AC-nave-beside-tailwind-03, -04 and -05).
  */
-import type { AcceptedPlugin, CssSyntaxError, ProcessOptions } from 'postcss'
+import type { AcceptedPlugin, CssSyntaxError, Document, ProcessOptions } from 'postcss'
 
+import postcss from 'postcss'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { NavePluginOptions } from '../src/postcss.ts'
@@ -346,6 +347,49 @@ describe('AC-nave-beside-tailwind-04: a directive Tailwind removed is reported, 
   it('AC-nave-beside-tailwind-04: control: a rule another plugin removes on purpose is not reported', async () => {
     expect(await warned(WITH_STRIP, '.dead { @nave flx; }')).toEqual([])
   })
+})
+
+/**
+ * One document holding a root for each of `sheets`, all from one file, as a syntax that reads the
+ * `<style>` blocks of an HTML file gives.
+ */
+function documentOf(...sheets: readonly string[]): Document {
+  const document = postcss.document()
+  const from = absentSheet()
+  for (const css of sheets) document.append(postcss.parse(css, { from }))
+  return document
+}
+
+describe('AC-nave-beside-tailwind-03 and -04: each root of a document has its problems reported', () => {
+  const sheets = [`${TRIGGER}.a { @nave flx; }`, `${TRIGGER}.b { @nave blockk; }`] as const
+  const BLOCKK = 'unknown atom "blockk". Did you mean "block"?'
+
+  it.each([
+    {
+      column: 12,
+      list: NAVE_FIRST,
+      row: '03',
+      texts: [`@nave: ${FLX}`, `@nave: ${BLOCKK}`],
+      what: 'no plugin that works in visitors',
+    },
+    {
+      column: 6,
+      list: WITH_IDLE,
+      row: '04',
+      texts: [own(FLX), own(BLOCKK)],
+      what: 'a plugin that works in visitors',
+    },
+  ])(
+    'AC-nave-beside-tailwind-$row: two roots, $what: two reports',
+    async ({ column, list, texts }) => {
+      const entries = texts.map((text): Entry => ({ at: [2, column], text }))
+      const warnings = await through(listed(list, 'warn'), documentOf(...sheets))
+      const error = await rejectionOf(through(listed(list, 'error'), documentOf(...sheets)))
+
+      expect(warnings.warnings().map(({ text }) => text)).toEqual(texts)
+      expect((error as CssSyntaxError).reason).toBe(reportOf(entries).text)
+    },
+  )
 })
 
 const LAST =

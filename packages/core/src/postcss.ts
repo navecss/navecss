@@ -50,7 +50,7 @@
  *     },
  *   }
  */
-import type { Parser, Plugin, AtRule as PostCSSAtRule, Root } from 'postcss'
+import type { Node, Parser, Plugin, AtRule as PostCSSAtRule, Root } from 'postcss'
 
 import type { AtomDefinition } from './atoms.ts'
 import type { ExtendMap } from './directive/resolve.ts'
@@ -61,6 +61,7 @@ import { expandEarly, reportListedLast, reportRemoved } from './postcss-early.ts
 import { applyExtendModule, resolveExtendSpecifier } from './postcss-extend-module.ts'
 import { createFold, foldError } from './postcss-fold.ts'
 import { writeLayerOrder } from './postcss-layer-order.ts'
+import { unproxied } from './postcss-node-utils.ts'
 import { expandLeftovers, handleDirective } from './postcss-rule.ts'
 import { droppedAhead, isCompiledByTailwind, neighboursOf } from './postcss-tailwind.ts'
 import { snapshotExtendMap } from './snapshot-extend-atoms.ts'
@@ -135,19 +136,19 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
     prepare(result) {
       const fold = createFold()
       let extend: ExtendMap = staticExtend
-      let left: readonly LeftDirective[] = []
+      // For each root: a `Document` has one `Once` and one `Root` visit per root it holds.
+      const left = new Map<Node, readonly LeftDirective[]>()
       const context = (): RuleContext => ({ onUnknown, printWarnings, result, extend, fold })
       const besideTailwind = (root: Root, parse: Parser): void => {
         const { hasVisitors, isTailwindAhead, isTailwindBehind } = neighboursOf(plugin, result)
         if (isTailwindAhead) reportListedLast(droppedAhead(root, result, parse), context())
         if (isTailwindBehind && isCompiledByTailwind(root)) {
-          left = expandEarly(root, context(), hasVisitors)
+          left.set(root, expandEarly(root, context(), hasVisitors))
         }
       }
 
       return {
         Once(root, { AtRule, parse }) {
-          fold.entries.length = 0
           writeLayerOrder(root, AtRule)
           if (extendFile === undefined) {
             besideTailwind(root, parse)
@@ -179,8 +180,9 @@ export const navePlugin = (options: NavePluginOptions = {}): Plugin => {
         // Every `Once` has run by now. A stylesheet that changes later is visited again, and what
         // Tailwind removed from it is reported on the first visit only.
         Root(root) {
-          reportRemoved(root, left, context())
-          left = []
+          const key = unproxied(root)
+          reportRemoved(root, left.get(key) ?? [], context())
+          left.delete(key)
         },
 
         AtRule(atRule: PostCSSAtRule) {

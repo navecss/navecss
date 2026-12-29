@@ -4,7 +4,7 @@
  * takes a `from` of its own that is not on disk: Tailwind reuses an earlier compile of a path only
  * when the file exists.
  */
-import type { AcceptedPlugin, AtRule, Plugin, ProcessOptions, Result } from 'postcss'
+import type { AcceptedPlugin, AtRule, Document, Plugin, ProcessOptions, Result } from 'postcss'
 
 import tailwindcss from '@tailwindcss/postcss'
 import { randomUUID } from 'node:crypto'
@@ -54,7 +54,7 @@ export const absentSheet = (): string => path.join(SHEET_DIR, `absent-${randomUU
  */
 export async function through(
   plugins: readonly AcceptedPlugin[],
-  css: string,
+  css: Document | string,
   options: ProcessOptions = {},
 ): Promise<Result> {
   return postcss([...plugins]).process(css, { from: absentSheet(), ...options })
