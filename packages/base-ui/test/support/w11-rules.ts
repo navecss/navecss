@@ -7,8 +7,9 @@ import type { AtRule, Rule } from 'postcss'
 
 import postcss from 'postcss'
 
+import { splitSelectorList } from './selector-list.ts'
 import { attributeReads, selectorNodes } from './selector.ts'
-import { flatten, splitSelectorList } from './stylesheet.ts'
+import { flatten } from './stylesheet.ts'
 
 export const PREFIX = 'nave-base-ui-'
 

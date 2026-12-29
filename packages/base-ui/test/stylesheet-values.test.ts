@@ -12,14 +12,9 @@ import {
   isThumbRingDeclaration,
 } from './support/focus.ts'
 import { RING_LENGTH, RING_WIDTH, ROOM } from './support/ring-forms.ts'
+import { splitSelectorList } from './support/selector-list.ts'
 import { requiresInvalid, requiresInvalidGroup } from './support/selector.ts'
-import {
-  flatten,
-  flattenRules,
-  readStylesheet,
-  resolveAgainst,
-  splitSelectorList,
-} from './support/stylesheet.ts'
+import { flatten, flattenRules, readStylesheet, resolveAgainst } from './support/stylesheet.ts'
 import { declaredTokens, workspaceTokensCss } from './support/tokens.ts'
 import {
   ADMITTED_FALLBACKS,

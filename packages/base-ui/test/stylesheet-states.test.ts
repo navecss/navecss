@@ -7,6 +7,7 @@ import { expectedSheet, NEW_CLASSES_FEEDBACK } from './support/feedback-states.t
 import { ringBlock } from './support/focus.ts'
 import { readLength } from './support/length-px.ts'
 import { ROOM } from './support/ring-forms.ts'
+import { isForGeneratedBoxes } from './support/selector-list.ts'
 import {
   requiresDisabled,
   requiresInvalidGroup,
@@ -544,12 +545,6 @@ const isListClip = ({ owner, property, selectors, value }: FlatDeclaration): boo
   value === LIST_CLIP.value
 
 /**
- * Whether a declaration is for a `::before` or `::after` alone, a box with no descendant to cut off.
- */
-const isForGeneratedBox = ({ selectors }: FlatDeclaration): boolean =>
-  /^[^,]*::(?:before|after)$/.test(selectors.at(-1) ?? '')
-
-/**
  * P >= W + O + CORNER_SAGITTA x R for each row of Table T3, every class that clips a row, and
  * every clip the inset rule cannot compute reported to be checked by hand.
  */
@@ -560,7 +555,12 @@ const clipViolations = (
   const found = flatten(css)
   const rows = table.entries().flatMap(([owner, sides]) => rowProblem(found, owner, sides))
   const missing = found
-    .filter((item) => isClipping(item) && !isForGeneratedBox(item) && !table.has(item.owner))
+    .filter(
+      (item) =>
+        isClipping(item) &&
+        !isForGeneratedBoxes(item.selectors.at(-1) ?? '') &&
+        !table.has(item.owner),
+    )
     .map((item) => `${item.owner} clips and is not a row of Table T3`)
   const byHand = found
     .filter((item) => isUncomputableClip(item) && !isListClip(item))
@@ -658,8 +658,11 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
 
   it.each([
     ['&:empty::before', 0],
+    ['&::before, &::after', 0],
+    ['&:has(~ input, ~ * input)::before', 0],
     ['&:empty', 1],
     ['&, &::before', 1],
+    ['&:has(~ input, ~ * input)', 1],
   ])('counts a clip on a ::before alone as none, and any wider one: %s (control)', (key, count) => {
     const css = planted(`.${PREFIX}title { ${key} { overflow: hidden } }`)
 

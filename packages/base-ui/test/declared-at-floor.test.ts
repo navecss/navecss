@@ -235,7 +235,7 @@ const overlayRows: readonly OverlayRow[] = [
     ],
     items: ['data-ending-style'],
   },
-  // The way an arrow points, and whether there is anything to scroll to.
+  // The way a Select scroll arrow points, and whether there is anything to scroll to.
   {
     files: [
       'select/scroll-up-arrow/SelectScrollUpArrowDataAttributes.d.ts',
