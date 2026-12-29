@@ -280,8 +280,8 @@ const isMarkingLists = runMinor().version === CURRENT_MINOR.version
 /**
  * The popups of the criterion: the Dialog and Alert Dialog popups take `-popup-fade`, the others
  * `-popup-motion`. `instant` says whether Base UI marks the popup `data-instant="dismiss"` on an
- * Escape close: the Menu, Context Menu, Popover and Preview Card popups at both runs, the Select,
- * Combobox and Autocomplete popups at the current one.
+ * Escape close: the Menu, Context Menu, Menubar menu, Popover and Preview Card popups at both runs,
+ * the Select, Combobox and Autocomplete popups at the current one.
  */
 const POPUPS = [
   {
@@ -306,7 +306,7 @@ const POPUPS = [
   },
   {
     cls: 'popup-motion',
-    instant: false,
+    instant: true,
     marker: 'Menu.Popup',
     name: 'Menubar menu',
     open: async () => {

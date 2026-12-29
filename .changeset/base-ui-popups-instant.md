@@ -19,4 +19,4 @@ close fades as before (100ms with the shipped tokens).
 - **CSS or tests that name Nave's own class on one of these popups.** They no longer carry
   `nave-base-ui-popup-fade`; they carry `nave-base-ui-popup-motion`. Nave's classes are internal and
   a release can change them. Pass a `className` of your own to the part and use that.
-- **Components you copied from the registry.** They keep fading until you run `add` again.
+- **Components you copied from the registry.** They stay as they are until you run `add` again.

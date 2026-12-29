@@ -3,9 +3,9 @@
 ---
 
 Base UI 1.10.0 is now tested, alongside every minor from 1.3.0 to 1.9.0. The components this package
-already styles export nothing new: what Base UI 1.10.0 adds to them is left out, because this
-package supports Base UI from 1.3 and an app on an older Base UI would fail to build on a name it
-does not export. The README lists what that leaves out:
+already styles get no new parts or functions: the ones Base UI 1.10.0 adds to them are left out,
+because this package supports Base UI from 1.3 and an app on an older Base UI would fail to build on
+a name it does not export. The README lists what is left out:
 
 - The Select's filtering parts, `Select.FilterProvider`, `Select.Input`, `Select.Clear`,
   `Select.Empty` and `Select.useFilter`, which Base UI marks as a preview. Import them from

@@ -60,6 +60,10 @@ export interface PopupCase {
     readonly root?: Readonly<Record<string, unknown>>
   }
   /**
+  What to type into the trigger so that typing opens the popup, where it is an input.
+   */
+  readonly typed?: string
+  /**
   The scene, its Root given the props passed (a test opens a popup on mount with `defaultOpen`).
    */
   readonly scene: Scene
@@ -99,7 +103,7 @@ export const popupCases: readonly PopupCase[] = [
   },
   {
     closes: 'outside',
-    dismissesInstantly: false,
+    dismissesInstantly: true,
     motion: 'popup-motion',
     name: 'Menubar menu',
     opening: 'Enter',
@@ -242,6 +246,7 @@ export const popupCases: readonly PopupCase[] = [
     picks: '{ArrowDown}{Enter}',
     pointed: { opening: 'Click', root: { openOnInputClick: true } },
     scene: (root = {}) => comboboxLike(Combobox, root),
+    typed: 'a',
   },
   {
     closes: 'outside',
@@ -253,5 +258,6 @@ export const popupCases: readonly PopupCase[] = [
     picks: '{ArrowDown}{Enter}',
     pointed: { opening: 'Click', root: { openOnInputClick: true } },
     scene: (root = {}) => comboboxLike(Autocomplete, root),
+    typed: 'a',
   },
 ]

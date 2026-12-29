@@ -3,10 +3,12 @@
  * fades out over `motion.duration.fast` on the accelerate easing and unmounts when that transition
  * finishes, and at rest carries no opacity, transform, scale or translate. A `-popup-motion` popup
  * runs no transition for a change Base UI marks `data-instant`: an Escape close, an opening from the
- * keyboard or by focus, a pick with Enter, and a click outside a Preview Card that focus opened. The
- * same popups opened by a pointer fade in. The control is the fading close with the
- * `-popup-motion` and `-popup-fade` rules taken out of the stylesheet, as a build without the
- * signature would have it: nothing animates and the popup is gone within a few frames.
+ * keyboard or by focus, a pick with Enter, and a click outside or a Tab away from a Preview Card
+ * that focus opened. A Select, Combobox or Autocomplete popup opened by a click or by typing fades
+ * in, and fades out on a pick with a pointer and on Tab. A Preview Card opened by hover fades in too.
+ * A Context Menu opened by a right click is marked, so it does not. The control is the fading close
+ * with the `-popup-motion` and `-popup-fade` rules taken out of the stylesheet, as a build without
+ * the signature would have it: nothing animates and the popup is gone within a few frames.
  *
  * Read in a real engine, since only one runs a transition and reports it through `getAnimations()`.
  */
@@ -60,6 +62,35 @@ const Controlled = ({ scene }: { readonly scene: Scene }): ReactNode => {
     ),
     scene({ onOpenChange: setIsOpen, open: isOpen }),
   )
+}
+
+/**
+The one transition a fade runs: opacity, for the fast duration, on the easing named.
+ */
+const opacityFade = (easing: 'accelerate' | 'decelerate'): Moment['animations'] => [
+  {
+    duration: tokenMilliseconds('--nave-motion-duration-fast'),
+    easing: tokenEasing(`--nave-motion-easing-${easing}`),
+    kind: 'CSSTransition',
+    property: 'opacity',
+  },
+]
+
+/**
+Reads the mark and the transitions a popup had when it started to fade in.
+ */
+const openingOf = (seen: Watch): Pick<Moment, 'animations' | 'instant'> | undefined => {
+  const [starting] = seen.of('data-starting-style', false)
+  return starting && { animations: starting.animations, instant: starting.instant }
+}
+
+/**
+Picks the last option of the open popup with a pointer click.
+ */
+const clickLastOption = async (): Promise<void> => {
+  const last = [...document.querySelectorAll<HTMLElement>('[role="option"]')].at(-1)
+  expect(last, 'the popup has an option').toBeDefined()
+  await userEvent.click(last!)
 }
 
 const FADE_CLASSES = ['.nave-base-ui-popup-motion', '.nave-base-ui-popup-fade']
@@ -138,21 +169,13 @@ describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (
 
   it('AC-base-ui-overlay-completion-17: it opens on the decelerate easing, and fades out in one opacity transition of the fast duration on the accelerate easing', async () => {
     const seen = start(stylesheet)
-    const fast = tokenMilliseconds('--nave-motion-duration-fast')
     await open(popupCase.opening)
     const popup = await atRest()
     const followed = seen.track(popup)
     await closeBy(popupCase.closes)
     const [ending] = seen.of('data-ending-style', true)
     expect(ending, 'data-ending-style was set').toBeDefined()
-    expect(ending?.animations).toEqual([
-      {
-        duration: fast,
-        easing: tokenEasing('--nave-motion-easing-accelerate'),
-        kind: 'CSSTransition',
-        property: 'opacity',
-      },
-    ])
+    expect(ending?.animations).toEqual(opacityFade('accelerate'))
     const [starting] = seen.of('data-starting-style', false)
     expect(starting, 'data-starting-style was removed').toBeDefined()
     expect(starting?.easing, 'the easing while opening').toBe(
@@ -160,16 +183,7 @@ describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (
     )
     const isOpensInstantly = popupCase.motion === 'popup-motion' && starting?.instant !== undefined
     expect(starting?.animations, 'the transitions that open runs').toEqual(
-      isOpensInstantly
-        ? []
-        : [
-            {
-              duration: fast,
-              easing: tokenEasing('--nave-motion-easing-decelerate'),
-              kind: 'CSSTransition',
-              property: 'opacity',
-            },
-          ],
+      isOpensInstantly ? [] : opacityFade('decelerate'),
     )
     await isReachedWithin(() => followed.goneFrame() !== undefined, MAX_FRAMES)
     const after = framesAfterFinish(ending!, followed)
@@ -182,21 +196,13 @@ describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (
     'AC-base-ui-overlay-completion-17: opened without a click it fades in on the decelerate easing, in one opacity transition of the fast duration',
     async () => {
       const seen = start(stylesheet, h(Controlled, { scene: popupCase.scene }))
-      const fast = tokenMilliseconds('--nave-motion-duration-fast')
       await userEvent.click(required('toggle'))
       await appears()
       await atRest()
-      const [starting] = seen.of('data-starting-style', false)
-      expect(starting, 'data-starting-style was removed').toBeDefined()
-      expect(starting?.instant, 'no data-instant on a popup opened from state').toBeUndefined()
-      expect(starting?.animations).toEqual([
-        {
-          duration: fast,
-          easing: tokenEasing('--nave-motion-easing-decelerate'),
-          kind: 'CSSTransition',
-          property: 'opacity',
-        },
-      ])
+      expect(openingOf(seen)).toEqual({
+        animations: opacityFade('decelerate'),
+        instant: undefined,
+      })
     },
   )
 
@@ -243,17 +249,24 @@ describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (
       const seen = start(stylesheet, popupCase.scene(root))
       await open(opening)
       await atRest()
-      const [starting] = seen.of('data-starting-style', false)
-      expect(starting, 'data-starting-style was removed').toBeDefined()
-      expect(starting?.instant).toBeUndefined()
-      expect(starting?.animations).toEqual([
-        {
-          duration: tokenMilliseconds('--nave-motion-duration-fast'),
-          easing: tokenEasing('--nave-motion-easing-decelerate'),
-          kind: 'CSSTransition',
-          property: 'opacity',
-        },
-      ])
+      expect(openingOf(seen)).toEqual({
+        animations: opacityFade('decelerate'),
+        instant: undefined,
+      })
+    },
+  )
+
+  it.runIf(popupCase.typed !== undefined)(
+    'AC-base-ui-overlay-completion-17: opened by typing it has no data-instant and fades in on the decelerate easing',
+    async () => {
+      const seen = start(stylesheet)
+      required('trigger').focus()
+      await userEvent.keyboard(popupCase.typed!)
+      await atRest()
+      expect(openingOf(seen)).toEqual({
+        animations: opacityFade('decelerate'),
+        instant: undefined,
+      })
     },
   )
 
@@ -270,13 +283,32 @@ describe.each(popupCases)('AC-base-ui-overlay-completion-17: the $name popup', (
     },
   )
 
-  it.runIf(popupCase.marked?.instant === 'focus')(
-    'AC-base-ui-overlay-completion-17: opened by focus, a click outside closes it with data-instant "focus" and no transition',
-    async () => {
+  it.runIf(popupCase.picks !== undefined).each([
+    { close: clickLastOption, how: 'picking an option with a pointer' },
+    { close: () => userEvent.tab(), how: 'Tab' },
+  ])(
+    'AC-base-ui-overlay-completion-17: $how closes it with no data-instant, fading out on the accelerate easing',
+    async ({ close }) => {
+      const seen = start(stylesheet)
+      await open(popupCase.opening)
+      const followed = seen.track(await atRest())
+      await close()
+      const { animations, instant } = await closingOf(seen, followed)
+      expect(instant).toBeUndefined()
+      expect(animations).toEqual(opacityFade('accelerate'))
+    },
+  )
+
+  it.runIf(popupCase.marked?.instant === 'focus').each([
+    { close: () => closeBy('outside'), how: 'a click outside' },
+    { close: () => userEvent.tab(), how: 'Tab' },
+  ])(
+    'AC-base-ui-overlay-completion-17: opened by focus, $how closes it with data-instant "focus" and no transition',
+    async ({ close }) => {
       const seen = start(stylesheet)
       await open(popupCase.marked!.opening)
       const followed = seen.track(await atRest())
-      await closeBy('outside')
+      await close()
       const { framesToLeave, ...closing } = await closingOf(seen, followed)
       expect(closing).toEqual({ animations: [], duration: '0s', instant: 'focus' })
       expect(framesToLeave, 'within a few frames').toBeLessThanOrEqual(FEW_FRAMES)
