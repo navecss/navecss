@@ -25,8 +25,10 @@ import {
   SHAPE_ROWS,
   SHEET_DIR,
   tailwind,
+  themeWriter,
   TRIGGER,
   TRIGGER_ROWS,
+  unsourced,
 } from '../../core/test/helpers/beside-tailwind.ts'
 import { isEquivalent } from '../../core/test/helpers/css-equivalence.ts'
 import { STATEMENT } from '../../core/test/helpers/layer-order-statement-rows.ts'
@@ -173,6 +175,32 @@ describe('AC-nave-beside-tailwind-05 and -06: prune listed after Tailwind record
     ])
   })
 
+  it('AC-nave-beside-tailwind-05: the stylesheet is read by the parser the list uses', async () => {
+    const project = tailwindProject()
+    const css = `${TRIGGER}// @nave x;\n.a { @nave flex; }`
+    await processed(css, { before: [tailwind()], parser: LINE_COMMENTS }, project)
+
+    expect(sheetRecordOf(project).problems).toEqual([
+      { file: SHEET, line: 3, column: 6, text: LAST },
+    ])
+  })
+
+  it('AC-nave-beside-tailwind-05: a directive is recorded when only another plugin gave Tailwind something to compile', async () => {
+    const project = tailwindProject()
+    await processed('.a { @nave flex; }', { before: [themeWriter, tailwind()] }, project)
+
+    expect(sheetRecordOf(project).problems).toEqual([
+      { file: SHEET, line: 1, column: 6, text: LAST },
+    ])
+  })
+
+  it('AC-nave-beside-tailwind-05: a root with no source records nothing and fails nothing', async () => {
+    const project = tailwindProject()
+    await processed(LOST_SHEET, { before: [tailwind(), unsourced] }, project)
+
+    expect(sheetRecordOf(project)).toMatchObject({ problems: [], warnings: [], failures: [] })
+  })
+
   it('AC-nave-beside-tailwind-05: a lost directive is recorded beside one with a block, which Tailwind keeps, and ahead of it', async () => {
     const project = tailwindProject()
     const css = `${TRIGGER}.b { @nave flex { color: red } }\n.a { @nave flex; }`
@@ -256,6 +284,24 @@ describe('AC-nave-beside-tailwind-06: the PostCSS config is declared, so correct
     expect(await declaredBy(project, run)).toEqual(['postcss.config.mjs'])
     rmSync(path.join(project.dir, 'next.config.ts'))
     expect(await declaredBy(project, run)).toEqual([])
+  })
+
+  it('AC-nave-beside-tailwind-06: under ignore, the config is still declared', async () => {
+    const project = tailwindProject()
+
+    expect(await declaredBy(project, { ...lost, options: { onUnknown: 'ignore' } })).toEqual([
+      'postcss.config.mjs',
+    ])
+  })
+
+  it('AC-nave-beside-tailwind-06: a package.json with a postcss key is declared beside a config file', async () => {
+    const project = tailwindProject({ 'package.json': JSON.stringify({ postcss: {} }) })
+    const declared = await declaredBy(project, lost)
+
+    expect(declared.toSorted((a, b) => a.localeCompare(b))).toEqual([
+      'package.json',
+      'postcss.config.mjs',
+    ])
   })
 
   it('AC-nave-beside-tailwind-06: with the order correct, no config is declared', async () => {

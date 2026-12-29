@@ -20,8 +20,10 @@ import {
   rejectionOf,
   strip,
   tailwind,
+  themeWriter,
   through,
   TRIGGER,
+  unsourced,
   writer,
 } from './helpers/beside-tailwind.ts'
 import { inlineMap, mapInto } from './helpers/postcss-problem.ts'
@@ -83,6 +85,16 @@ const WITH_IDLE: List = (nave) => [nave(), tailwind(), idle]
 const NAVE_AROUND: List = (nave) => [nave(), tailwind(), nave()]
 const WITH_STRIP: List = (nave) => [nave(), strip, tailwind()]
 const WITH_WRITER: List = (nave) => [nave(), writer, tailwind()]
+/**
+ * A stand-in for prune's plugin, which core does not depend on.
+ */
+const PRUNE_FIRST: List = (nave) => [
+  { postcssPlugin: 'postcss-nave-prune', Once: () => {} },
+  tailwind(),
+  nave(),
+]
+const BEHIND_THEME: List = (nave) => [themeWriter, tailwind(), nave()]
+const BEHIND_UNSOURCED: List = (nave) => [tailwind(), unsourced, nave()]
 
 describe('AC-nave-beside-tailwind-03: with no plugin that works in visitors, a problem reads as it does without Tailwind', () => {
   it('AC-nave-beside-tailwind-03: one error, with the same text, order and position', async () => {
@@ -146,6 +158,12 @@ const ROWS: readonly LostRow[] = [
     entries: [{ at: [2, 6], text: own(FLX) }],
   },
   { row: 'b', list: WITH_IDLE, css: '@nave flex;', entries: [{ at: [2, 1], text: own(PARENT) }] },
+  {
+    row: 'b, directly in @-webkit-keyframes',
+    list: WITH_IDLE,
+    css: '@-webkit-keyframes k { @nave flex; }',
+    entries: [{ at: [2, 24], text: own(PARENT) }],
+  },
   {
     row: 'b, directly in @keyframes',
     list: WITH_IDLE,
@@ -475,5 +493,23 @@ describe('AC-nave-beside-tailwind-05: Nave listed after Tailwind is reported, an
 
   it('AC-nave-beside-tailwind-05: row i: one with an empty block is lost too', async () => {
     expect(await warned(NAVE_LAST, `${TRIGGER}.a { @nave flex {} }`)).toEqual(lastAt([2, 6]))
+  })
+
+  it('AC-nave-beside-tailwind-05: row b: prune’s plugin ahead of Tailwind is a Nave plugin, and the one behind says nothing', async () => {
+    expect(await warned(PRUNE_FIRST, `${TRIGGER}.a { @nave flex; }`)).toEqual([])
+  })
+
+  it('AC-nave-beside-tailwind-05: a directive is reported when only another plugin gave Tailwind something to compile', async () => {
+    expect(await warned(BEHIND_THEME, '.a { @nave flex; }')).toEqual(lastAt([1, 6]))
+  })
+
+  it('AC-nave-beside-tailwind-05: the stylesheet is read by the parser the list uses', async () => {
+    const css = `${TRIGGER}// @nave x;\n.a { @nave flex; }`
+
+    expect(await warned(NAVE_LAST, css, { parser: LINE_COMMENTS })).toEqual(lastAt([3, 6]))
+  })
+
+  it('AC-nave-beside-tailwind-05: a root with no source gives no report and no throw', async () => {
+    expect(await warned(BEHIND_UNSOURCED, LOST_SHEET)).toEqual([])
   })
 })

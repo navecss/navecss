@@ -60,6 +60,10 @@ export interface PipelineOptions {
    * The syntax the PostCSS config names; PostCSS's own when absent.
    */
   readonly syntax?: postcss.ProcessOptions['syntax']
+  /**
+   * The parser the PostCSS config names; PostCSS's own when absent.
+   */
+  readonly parser?: postcss.ProcessOptions['parser']
 }
 
 /**
@@ -131,6 +135,7 @@ export async function runSheets(
         processor.process(sheet.css, {
           from: path.join(project.dir, sheet.file),
           ...(run.syntax !== undefined && { syntax: run.syntax }),
+          ...(run.parser !== undefined && { parser: run.parser }),
         }),
       ),
     )

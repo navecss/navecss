@@ -4,12 +4,14 @@
  * its output (AC-nave-beside-tailwind-01, -02 and -07). The same stylesheets run through
  * `@navecss/prune/postcss` in prune's test of the same name.
  */
-import type { AcceptedPlugin, CssSyntaxError } from 'postcss'
+import type { AcceptedPlugin, CssSyntaxError, Plugin } from 'postcss'
 
 import { mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
+
+import type { NavePluginOptions } from '../src/postcss.ts'
 
 import { atoms } from '../src/atoms.ts'
 import { navePlugin } from '../src/postcss.ts'
@@ -107,6 +109,76 @@ describe('AC-nave-beside-tailwind-01: listed first, @nave expands in a styleshee
     const { css } = await through(list(), `${TRIGGER}${rule}`)
 
     expect(css).toContain('display: flex')
+  })
+
+  it('AC-nave-beside-tailwind-01: a remote `@import url()` and a Tailwind function are compiled, and the rule expands', async () => {
+    const css =
+      "@import url('https://f.example.com/a.css'); .t { color: --alpha(red / 50%) } .a { @nave flex; }"
+    const result = await through([navePlugin(), tailwind()], css)
+
+    expect(result.css).toContain('display: flex')
+  })
+
+  it.each([
+    ['apply', '@apply underline;'],
+    ['container', '@container (min-width: 1px) { color: red }'],
+    ['layer', '@layer mine { color: red }'],
+    ['scope', '@scope (.b) { color: red }'],
+    ['starting-style', '@starting-style { color: red }'],
+    ['supports', '@supports (display: grid) { color: red }'],
+    ['variant', '@variant hover { color: red }'],
+  ])(
+    'AC-nave-beside-tailwind-01: `@%s` in the rule needs no other plugin, so it expands beside one that works in visitors',
+    async (_name, inside) => {
+      const css = `@reference 'tailwindcss';\n.a { ${inside} @nave flex; }`
+      const result = await through([navePlugin(), writer, tailwind()], css)
+
+      expect(result.css).toContain('display: flex')
+    },
+  )
+
+  const UNFINISHED = `${TRIGGER}.a { @include x; @nave flex; }`
+
+  /**
+   * What a list that leaves the rule for the visit gives: Tailwind has removed the directive by
+   * then, and that is reported.
+   */
+  const LEFT = {
+    isExpanded: false,
+    warnings: [expect.stringContaining('Move it to a rule of its own')],
+  }
+
+  async function outcomeOf(
+    list: AcceptedPlugin[],
+  ): Promise<{ readonly isExpanded: boolean; readonly warnings: string[] }> {
+    const result = await through(list, UNFINISHED)
+    return {
+      isExpanded: result.css.includes('display: flex'),
+      warnings: result.warnings().map(({ text }) => text),
+    }
+  }
+
+  it.each([
+    'Comment',
+    'CommentExit',
+    'Declaration',
+    'DeclarationExit',
+    'Document',
+    'DocumentExit',
+    'Root',
+    'RootExit',
+    'Rule',
+    'RuleExit',
+    'AtRule',
+    'AtRuleExit',
+  ])('AC-nave-beside-tailwind-01: a plugin with `%s` works in visitors', async (hook) => {
+    const other: Plugin = { postcssPlugin: 'other', [hook]: () => {} }
+
+    expect(await outcomeOf([navePlugin({ onUnknown: 'warn' }), other, tailwind()])).toEqual(LEFT)
+  })
+
+  it('AC-nave-beside-tailwind-01: a plugin that works in visitors counts when listed before Nave’s', async () => {
+    expect(await outcomeOf([idle, navePlugin({ onUnknown: 'warn' }), tailwind()])).toEqual(LEFT)
   })
 
   it('AC-nave-beside-tailwind-01: an edit to the module `extend` names changes the next run of a stylesheet on disk', async () => {
@@ -236,6 +308,17 @@ describe('AC-nave-beside-tailwind-02: what works without the early pass gives th
 })
 
 describe('AC-nave-beside-tailwind-07: nothing else moves', () => {
+  it('AC-nave-beside-tailwind-07: the plugin takes the same options', () => {
+    // The typecheck fails on an option that is added to the type or taken out of it.
+    const options: Record<keyof NavePluginOptions, true> = {
+      extend: true,
+      onUnknown: true,
+      printWarnings: true,
+    }
+
+    expect(Object.keys(options)).toHaveLength(3)
+  })
+
   it('AC-nave-beside-tailwind-07: the order statement is written once, first', async () => {
     const css = `@reference 'tailwindcss';\n@layer components.consumer { .a { @nave flex; } }`
     const result = await through([navePlugin(), tailwind()], css)

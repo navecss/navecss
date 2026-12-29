@@ -116,12 +116,32 @@ export const strip: Plugin = {
 export const idle: Plugin = { postcssPlugin: 'idle', prepare: () => ({}) }
 
 /**
+ * A plugin that writes an at-rule Tailwind compiles for, in its `Once`.
+ */
+export const themeWriter: Plugin = {
+  postcssPlugin: 'theme-writer',
+  Once(root, { AtRule: Made }) {
+    root.prepend(new Made({ name: 'theme', nodes: [] }))
+  },
+}
+
+/**
  * A plugin that works once every visitor has run.
  */
 export const exit: Plugin = {
   postcssPlugin: 'exit',
   OnceExit() {
     // Having the hook is all this plugin is for.
+  },
+}
+
+/**
+ * A plugin that leaves the root with no `source`, as a root made by hand has none.
+ */
+export const unsourced: Plugin = {
+  postcssPlugin: 'unsourced',
+  Once(root) {
+    delete root.source
   },
 }
 
