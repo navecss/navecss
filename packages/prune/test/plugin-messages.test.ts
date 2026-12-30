@@ -114,7 +114,7 @@ describe('AC-nextjs-used-atoms-04: the plugin declares every file and directory 
     ['as Turbopack leaves it', {}, ['.well-known']],
     ['as webpack’s callback leaves it', { isBundlerDir: true }, []],
   ])(
-    'AC-nextjs-used-atoms-04: dir-dependency messages name the directories the files were selected from the ones a specifier could have matched in and, for Turbopack, the .well-known of each folder of pages, and no other, with the hand-off %s',
+    'AC-nextjs-used-atoms-04: dir-dependency messages name the directories the files were selected from, the ones a specifier could have matched in and, for Turbopack, the .well-known of each folder of pages, and no other, with the hand-off %s',
     async (_shape, run, inPages) => {
       const project = appProject()
       const { messages } = await runAtomic(project, [], run)

@@ -168,7 +168,6 @@ function wrapConfig(
       if (dir !== undefined && webpack !== undefined)
         guardAgainstStaleStylesheet(result, webpack, {
           dir,
-          pageExtensions: config.pageExtensions ?? [],
           tsconfigPath: tsconfigPathOf(config),
         })
       return result

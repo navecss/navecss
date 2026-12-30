@@ -64,14 +64,6 @@ export interface WebpackPlugin {
 const PLUGIN = 'NaveStaleStylesheet'
 
 /**
- * What the plugin needs of the project: its directory, and the page extensions its config sets.
- */
-interface PagesProject {
-  readonly dir: string
-  readonly pageExtensions: readonly string[]
-}
-
-/**
  * Runs `run`, and gives `undefined` if it throws. A compiler without the hooks asked for, or a
  * module whose record has another shape (another bundler, or a later webpack), is left as it is:
  * the build's own check still stops a stale stylesheet.
@@ -86,9 +78,10 @@ function ignoringFailure<Result>(run: () => Result): Result | undefined {
 
 /**
  * The pages, and the folders pages are looked for in, whose name starts with a dot, as one text.
+ * The config's `pageExtensions` are not passed: no config changes which dot-named files count.
  */
-function dotNamesOf({ dir, pageExtensions }: PagesProject): string {
-  const { directories } = findEntries(dir, pageExtensions)
+function dotNamesOf(dir: string): string {
+  const { directories } = findEntries(dir)
   return directories
     .flatMap(({ path: folder, names }) =>
       names.filter((name) => name.startsWith('.')).map((name) => `${folder}/${name}`),
@@ -103,16 +96,16 @@ function dotNamesOf({ dir, pageExtensions }: PagesProject): string {
  * before webpack records them. The dot names are read once, before the first module is built: a
  * page added while a stylesheet is being built then differs from what is kept with it.
  */
-function watchCompilation(compilation: Compilation, webpack: Webpack, project: PagesProject): void {
+function watchCompilation(compilation: Compilation, webpack: Webpack, dir: string): void {
   const declaring = new WeakSet<BuiltModule>()
   let known: string | undefined
-  const dotNames = (): string => (known ??= dotNamesOf(project))
+  const dotNames = (): string => (known ??= dotNamesOf(dir))
   const { beforeSnapshot, needBuild } = webpack.NormalModule.getCompilationHooks(compilation)
   const { buildModule, succeedModule } = compilation.hooks
   ignoringFailure(() => {
     beforeSnapshot.tap(PLUGIN, (module) => {
       ignoringFailure(() => {
-        if (module.buildInfo?.contextDependencies?.has(project.dir) === true) declaring.add(module)
+        if (module.buildInfo?.contextDependencies?.has(dir) === true) declaring.add(module)
       })
     })
   })
@@ -142,14 +135,14 @@ function watchCompilation(compilation: Compilation, webpack: Webpack, project: P
 }
 
 /**
- * The plugin for `project`, whose directory the PostCSS plugin always declares.
+ * The plugin for the project in `dir`, which the PostCSS plugin always declares.
  */
-export function staleStylesheetPlugin(webpack: Webpack, project: PagesProject): WebpackPlugin {
+export function staleStylesheetPlugin(webpack: Webpack, dir: string): WebpackPlugin {
   return {
     apply: (compiler) => {
       ignoringFailure(() => {
         compiler.hooks.compilation.tap(PLUGIN, (compilation) => {
-          ignoringFailure(() => watchCompilation(compilation, webpack, project))
+          ignoringFailure(() => watchCompilation(compilation, webpack, dir))
         })
       })
     },

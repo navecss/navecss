@@ -324,6 +324,33 @@ describe('AC-nextjs-used-atoms-46: the plugin withNave() adds to webpack, for th
     expect(watchedHooks({ dir }).needBuild.call(saved)).toBe(true)
   })
 
+  it('reads the names again in a later compilation of the same compiler', () => {
+    const project = makeProject(PAGES)
+    const { dir } = project
+    const saved = savedBuild(dir)
+    let needBuild = hook<StandInModule>()
+    const compilation = hook<unknown>()
+    const plugins = pluginsOf({
+      dir,
+      normalModule: {
+        getCompilationHooks: () => ({ beforeSnapshot: hook<StandInModule>(), needBuild }),
+      },
+    })
+    for (const plugin of plugins) plugin.apply({ hooks: { compilation } })
+    const compile = (): void => {
+      needBuild = hook<StandInModule>()
+      compilation.call({
+        hooks: { buildModule: hook<StandInModule>(), succeedModule: hook<StandInModule>() },
+      })
+    }
+
+    compile()
+    expect(needBuild.call(saved)).toBeUndefined()
+    project.write({ 'app/.new/page.jsx': '' })
+    compile()
+    expect(needBuild.call(saved)).toBe(true)
+  })
+
   it('still marks a stylesheet webpack recorded nothing about on a compiler with no needBuild hook', () => {
     const { dir } = makeProject(PAGES)
     const hooks = watchedHooks({ dir, missing: ['needBuild'] })
