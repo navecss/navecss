@@ -78,9 +78,7 @@ const FADES = CONTROLS.flatMap((control) =>
 The CSS the README gives for drawing something else in an unchecked control, as printed there.
  */
 const readmeDrawing = (): string => {
-  const css = /### Checkbox and Radio with `keepMounted`\n[\s\S]*?```css\n([\s\S]*?)```/u.exec(
-    readme,
-  )?.[1]
+  const css = /### Checkbox and Radio marks\n[\s\S]*?```css\n([\s\S]*?)```/u.exec(readme)?.[1]
   if (css === undefined) throw new Error('the README has no CSS for a drawing in a kept indicator')
   return css
 }
