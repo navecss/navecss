@@ -36,6 +36,11 @@ const ROOT_CONVENTIONS = new Set([
 ])
 
 /**
+ * The glob of a folder of `app/` or `pages/`, which no other directory is given.
+ */
+export const ENTRIES_GLOB = '**/*'
+
+/**
  * A directory the entries were selected from.
  */
 export interface SelectedDirectory {
@@ -135,7 +140,7 @@ function walk(
       path: folder.path,
       names: names.toSorted((a, b) => a.localeCompare(b)),
       isRecursive: true,
-      glob: '**/*',
+      glob: ENTRIES_GLOB,
     })
   }
   return {

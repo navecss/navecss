@@ -157,13 +157,15 @@ export function installPackageLeavingWebpackAlone(app: NextApp, version: string)
 }
 
 /**
- * Installs a copy as `installPackageCopy` does, whose plugin never asks webpack to build a
- * stylesheet again.
+ * Installs a copy as `installPackageCopy` does, with the one `from` in its built `file` replaced by
+ * `to`.
  */
-export function installPackageNotTellingWebpack(app: NextApp): void {
-  const file = path.join(installPackageCopy(app, '0.0.0'), 'dist/stale-stylesheet-plugin.js')
-  const text = readFileSync(file, 'utf8')
-  const parts = text.split('needBuild.tap(')
-  if (parts.length !== 2) throw new Error(`${parts.length - 1} calls to remove in ${file}`)
-  writeFileSync(file, parts.join('void ('))
+export function installPackageWith(
+  app: NextApp,
+  { file, from, to }: { readonly file: string; readonly from: string; readonly to: string },
+): void {
+  const at = path.join(installPackageCopy(app, '0.0.0'), 'dist', file)
+  const parts = readFileSync(at, 'utf8').split(from)
+  if (parts.length !== 2) throw new Error(`${parts.length - 1} times ${from} in ${at}`)
+  writeFileSync(at, parts.join(to))
 }

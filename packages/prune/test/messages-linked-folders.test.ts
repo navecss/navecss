@@ -27,7 +27,13 @@ describe('what is in a linked folder is declared by its real path only', () => {
     expect(throughLinks(declared)).toEqual([])
     expect(declared.files).toEqual([...new Set(declared.files)])
     expect(declared.files.filter((file) => file.endsWith('.jsx'))).toEqual(CODE)
-    expect(declared.directories).toEqual(FOLDERS)
+    // Each folder pages are looked for in holds no `.well-known`, which is then declared too.
+    const wellKnown = FOLDERS.filter((line) => line.endsWith(' **/*')).map((line) =>
+      line.replace(' ', '/.well-known '),
+    )
+    expect(declared.directories.toSorted((a, b) => a.localeCompare(b))).toEqual(
+      [...FOLDERS, ...wellKnown].toSorted((a, b) => a.localeCompare(b)),
+    )
   })
 
   it('AC-layer-order-default-44: to webpack, which reads a folder at every depth, each folder once and no file in one', async () => {

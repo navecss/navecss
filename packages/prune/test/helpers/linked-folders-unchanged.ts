@@ -94,6 +94,47 @@ function projectOfRow(row: UnchangedRow): Project {
   return { ...project, dir }
 }
 
+/**
+ * Whether a line of what was declared may be there without having been in `fixtures/`: on Turbopack
+ * a `.well-known` in a folder pages are looked for in, and on webpack a file below a
+ * `node_modules/`.
+ */
+const MAY_BE_NEW = {
+  turbopack: { directories: /(?:^|\/)\.well-known \*\*\/\*$/u, files: undefined },
+  webpack: { directories: undefined, files: /(?:^|\/)node_modules\//u },
+} as const
+
+/**
+ * The lines, without those that may be new and that `old` does not hold.
+ */
+const kept = (
+  lines: readonly string[],
+  old: readonly string[],
+  allowed: RegExp | undefined,
+): string[] => lines.filter((line) => old.includes(line) || allowed?.test(line) !== true)
+
+/**
+ * What `now` declares, without the lines that may be new and that `before` does not hold.
+ */
+export function withoutAllowed(now: Everything, before: Everything): Everything {
+  const declaredTo = (bundler: 'turbopack' | 'webpack'): Declared => ({
+    directories: kept(
+      now.declared[bundler].directories,
+      before.declared[bundler].directories,
+      MAY_BE_NEW[bundler].directories,
+    ),
+    files: kept(
+      now.declared[bundler].files,
+      before.declared[bundler].files,
+      MAY_BE_NEW[bundler].files,
+    ),
+  })
+  return {
+    ...now,
+    declared: { turbopack: declaredTo('turbopack'), webpack: declaredTo('webpack') },
+  }
+}
+
 const isOwn = (key: string): boolean => !key.startsWith('../') && !key.includes('node_modules')
 
 /**

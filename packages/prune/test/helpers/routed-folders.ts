@@ -12,7 +12,7 @@ const CX = "import { cx } from '@navecss/core/cx'"
  * A page that renders one element with the class `argument` gives, written without JSX, which
  * Next.js does not compile under `node_modules`.
  */
-function plainPage(argument: string): string {
+export function plainPage(argument: string): string {
   return `import { createElement } from 'react'\n${CX}\n\nexport default function Shown(props) {\n  return createElement('div', { className: cx(${argument}) })\n}\n`
 }
 

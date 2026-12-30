@@ -3,8 +3,17 @@
  * a directory the plugin declares makes webpack lose what it knew the stylesheet depends on, and
  * an edit still runs the plugin again and ships what the code uses.
  */
-import { chmodSync, readFileSync, renameSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  lutimesSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import path from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { LinkedApp, LinkPlace } from '../helpers/file-links.ts'
@@ -21,7 +30,6 @@ import {
 import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells } from '../helpers/next-cells.ts'
 import { noteNextCrash, RETRY_ON_NEXT_CRASH } from '../helpers/next-crash.ts'
-import { ageFiles, configSavingAtOnce, isStylesheetSaved } from '../helpers/saved-cache.ts'
 import { until } from '../helpers/until.ts'
 
 const TIMEOUT = 900_000
@@ -41,6 +49,25 @@ const CONFIG = [
   "import { withNave } from '@navecss/prune'",
   '',
   "export default withNave({ transpilePackages: ['@acme/ui'] })",
+  '',
+].join('\n')
+
+/**
+ * The same config with webpack's cache written 0.3 seconds after a compile. By default a dev
+ * server writes it only after a minute with nothing to do.
+ */
+const CONFIG_SAVING_AT_ONCE = [
+  "import { withNave } from '@navecss/prune'",
+  '',
+  'export default withNave({',
+  "  transpilePackages: ['@acme/ui'],",
+  '  webpack: (config) => {',
+  '    config.cache.idleTimeout = 300',
+  '    config.cache.idleTimeoutForInitialStore = 300',
+  '    config.cache.idleTimeoutAfterLargeChanges = 300',
+  '    return config',
+  '  },',
+  '})',
   '',
 ].join('\n')
 
@@ -130,6 +157,34 @@ async function expectEditToShip(
   expect(app.builtCss()).toContain(atom)
 }
 
+/**
+ * Dates every file the app was made of an hour back. Webpack does not trust a file written within
+ * the last seconds, and builds what read it again whatever else it knows.
+ */
+function ageFiles(app: LinkedApp): void {
+  const then = new Date(Date.now() - 3_600_000)
+  const age = (directory: string): void => {
+    const entries = readdirSync(directory, { withFileTypes: true })
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.next') continue
+      const at = path.join(directory, entry.name)
+      if (entry.isDirectory()) age(at)
+      lutimesSync(at, then, then)
+    }
+  }
+  age(app.top)
+}
+
+/**
+ * Whether the cache webpack saved for the browser's compile holds the app's stylesheet.
+ */
+function isStylesheetSaved(app: LinkedApp, atom: string): boolean {
+  const saved = path.join(app.dir, '.next/dev/cache/webpack/client-development')
+  return readdirSync(saved)
+    .filter((name) => /^\d+\.pack\.gz$/u.test(name))
+    .some((name) => gunzipSync(readFileSync(path.join(saved, name))).includes(atom))
+}
+
 describe.skipIf(SKIP_REASON !== undefined)(
   `a symbolic link to a file below a declared directory${SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`}`,
   () => {
@@ -203,11 +258,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       it(
         'AC-nextjs-used-atoms-45: next dev started again after an edit made while it was stopped serves the new atom',
         async () => {
-          const app = await linkedApp(
-            cell,
-            ['root', 'app', 'lib'],
-            configSavingAtOnce(['@acme/ui']),
-          )
+          const app = await linkedApp(cell, ['root', 'app', 'lib'], CONFIG_SAVING_AT_ONCE)
           ageFiles(app)
           const first = await app.dev(cell.flags)
           await first.untilCss('/', '.nave-gap')

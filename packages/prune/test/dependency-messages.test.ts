@@ -313,7 +313,7 @@ describe('on webpack, the work of following links grows with the links met, not 
 describe('anywhere else, every file and every directory is declared', () => {
   const turbopack = { isWebpack: false }
 
-  it('AC-nextjs-used-atoms-04: names a file a declared directory holds as well as the directory', () => {
+  it('AC-nextjs-used-atoms-04: names a file a declared directory holds as well as the directory, and the .well-known one of pages does not hold', () => {
     const files = [path.join(APP, 'page.jsx'), path.join(ROOT, 'src/ui/deep/Card.jsx')]
     const directories = [EVERYTHING, STEMS]
 
@@ -321,6 +321,7 @@ describe('anywhere else, every file and every directory is declared', () => {
     expect(declared('dir-dependency', { ...turbopack, directories, files })).toEqual([
       APP,
       STEMS.path,
+      path.join(APP, '.well-known'),
     ])
   })
 

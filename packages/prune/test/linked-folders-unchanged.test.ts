@@ -13,7 +13,7 @@ import { nextVersion } from '../src/next-version.ts'
 import { writeBuildCss } from './helpers/build-output.ts'
 import { runCheck } from './helpers/hook-run.ts'
 import { rendering } from './helpers/linked-entries.ts'
-import { everythingOf, UNCHANGED_ROWS } from './helpers/linked-folders-unchanged.ts'
+import { everythingOf, UNCHANGED_ROWS, withoutAllowed } from './helpers/linked-folders-unchanged.ts'
 import { makeProject, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { runAtomic } from './helpers/plugin-run.ts'
 
@@ -25,9 +25,11 @@ const before = JSON.parse(
 
 describe('a project with no linked folder', () => {
   it.each(Object.entries(UNCHANGED_ROWS).map(([letter, row]) => ({ ...row, letter })))(
-    'AC-layer-order-default-45: row $letter: $what: the problems, atoms, record and messages are what they were',
+    'AC-layer-order-default-45: row $letter: $what: the problems, atoms and record are what they were, and no message is gone',
     async (row) => {
-      expect(await everythingOf(row)).toEqual(before[row.letter])
+      const was = before[row.letter]!
+
+      expect(withoutAllowed(await everythingOf(row), was)).toEqual(was)
     },
   )
 

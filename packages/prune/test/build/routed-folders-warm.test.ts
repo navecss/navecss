@@ -1,20 +1,24 @@
-/* eslint-disable vitest/expect-expect -- `expectChangesToShip` makes the assertions of the rows */
+/* eslint-disable vitest/expect-expect -- `expectChangesToShip` and `expectStale` make the assertions of the rows */
 /**
  * Real builds that keep `.next/cache` when a page or a folder of pages whose name starts with a dot
- * appears, changes or goes. Webpack leaves such names out when it reads a directory the plugin
- * declared, so the wrapper has it build the stylesheet again; without that, a new one stops the
- * build as stale.
+ * appears, changes or goes, and when a page under `node_modules` is edited. Webpack leaves both out
+ * when it reads a directory the plugin declared. For the dot names the wrapper has it build the
+ * stylesheet again, and the plugin names the page under `node_modules`; without that, the build
+ * stops as stale.
  */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { NextApp, Run } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 
-import { installPackageNotTellingWebpack, recordTime } from '../helpers/file-links.ts'
+import { installPackageWith, recordTime } from '../helpers/file-links.ts'
 import { rendering } from '../helpers/linked-entries.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { noteNextCrash, RETRY_ON_NEXT_CRASH } from '../helpers/next-crash.ts'
+import { plainPage } from '../helpers/routed-folders.ts'
 import { layerAtoms } from '../helpers/s3-used-atoms.ts'
 
 const TIMEOUT = 900_000
@@ -31,6 +35,10 @@ interface Change {
    */
   readonly atoms: readonly string[]
   readonly make: (app: NextApp) => void
+  /**
+   * A page Next.js built, and the class its HTML then has.
+   */
+  readonly shows?: readonly [file: string, className: string]
 }
 
 interface WarmRow {
@@ -42,8 +50,10 @@ interface WarmRow {
   readonly what: string
 }
 
+const textOf = (file: string, atom: string): string =>
+  file.includes('node_modules/') ? plainPage(`'${atom}'`) : rendering(atom)
 const page = (file: string, atom: string) => (app: NextApp) =>
-  app.write({ [file]: rendering(atom) })
+  app.write({ [file]: textOf(file, atom) })
 const gone = (file: string) => (app: NextApp) => app.delete(file)
 
 const WELL_KNOWN = { 'app/.well-known/x/page.jsx': 'grid' }
@@ -99,6 +109,35 @@ const SEEN_ROWS: Readonly<Record<string, WarmRow>> = {
   },
 }
 
+const IN_MODULES = 'app/node_modules/x/page.js'
+const PACKAGE_JSON = 'app/node_modules/x/package.json'
+const NAMED_PACKAGE = JSON.stringify({ name: 'x', version: '1.0.0' })
+
+/**
+ * Webpack takes the folder for a package and reads none of its files through the directory above.
+ */
+const NAMED_ROWS: Readonly<Record<string, WarmRow>> = {
+  q: {
+    what: 'a page in a folder of node_modules is edited',
+    before: { [IN_MODULES]: 'grid' },
+    changes: [
+      {
+        make: page(IN_MODULES, 'gap'),
+        atoms: ['gap'],
+        shows: ['app/node_modules/x.html', 'nave-gap'],
+      },
+    ],
+  },
+}
+const [EDITED_IN_MODULES] = Object.values(NAMED_ROWS) as [WarmRow]
+const STALE = 'changed after @navecss/prune/postcss read it'
+
+/**
+ * The copies of the package that leave one part out, by the name of what each no longer does.
+ */
+const NOT_TELLING = { file: 'stale-stylesheet-plugin.js', from: 'needBuild.tap(', to: 'void (' }
+const NOT_NAMING = { file: 'messages.js', from: '!isUnreadByWebpack(', to: '!void (' }
+
 async function newApp(cell: Cell, { before }: Pick<WarmRow, 'before'>): Promise<NextApp> {
   const app = createNextApp(undefined, { nextRoot: await nextRootOf(cell) })
   apps.push(app)
@@ -129,7 +168,7 @@ async function buildCold(app: NextApp, cell: Cell, { before }: WarmRow): Promise
  * ships the atoms of the pages there are.
  */
 async function expectChangesToShip(app: NextApp, cell: Cell, row: WarmRow): Promise<void> {
-  for (const [index, { atoms, make }] of row.changes.entries()) {
+  for (const [index, { atoms, make, shows }] of row.changes.entries()) {
     const written = recordTime(app)
     make(app)
     const warm = await build(app, cell)
@@ -137,7 +176,24 @@ async function expectChangesToShip(app: NextApp, cell: Cell, row: WarmRow): Prom
     expect(warm.code, `change ${index + 1}\n${warm.output}`).toBe(0)
     expect(recordTime(app), 'the plugin ran again and wrote the record').not.toBe(written)
     expect(layerAtoms(app.builtCss()), `change ${index + 1}`).toEqual(withFlex(atoms))
+    if (shows !== undefined) {
+      const html = readFileSync(path.join(app.dir, '.next/server', shows[0]), 'utf8')
+      expect(html).toContain(`class="${shows[1]}"`)
+    }
   }
+}
+
+/**
+ * Makes the first change of the row and builds after it: the build stops with the message for a
+ * stylesheet made before an edit, which names `file` when it is given.
+ */
+async function expectStale(app: NextApp, cell: Cell, row: WarmRow, file = ''): Promise<void> {
+  row.changes[0]!.make(app)
+  const warm = await build(app, cell)
+
+  expect(warm.code, warm.output).not.toBe(0)
+  expect(warm.output).toContain(STALE)
+  expect(warm.output).toContain(file)
 }
 
 const rowsOf = (rows: Readonly<Record<string, WarmRow>>): (WarmRow & { letter: string })[] =>
@@ -153,7 +209,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       '%s',
       { retry: RETRY_ON_NEXT_CRASH },
       (_name, cell) => {
-        it.each(rowsOf({ ...UNSEEN_ROWS, ...SEEN_ROWS }))(
+        it.each(rowsOf({ ...UNSEEN_ROWS, ...SEEN_ROWS, ...NAMED_ROWS }))(
           'AC-nextjs-used-atoms-46: row $letter: $what: the next build passes and ships the atoms of the pages there are',
           async (row) => {
             const app = await newApp(cell, row)
@@ -166,11 +222,38 @@ describe.skipIf(SKIP_REASON !== undefined)(
       },
     )
 
-    it.each(WEBPACK_CELLS.map((cell) => [cell.name, cell] as const))(
-      '%s: AC-nextjs-used-atoms-46: control, with a page in a dot folder a warm build right after the cold one does not run the plugin',
+    describe.each(WEBPACK_CELLS.map((cell) => [cell.name, cell] as const))(
+      '%s',
       { retry: RETRY_ON_NEXT_CRASH, timeout: TIMEOUT },
-      async (_name, cell) => {
-        const app = await newApp(cell, { before: WELL_KNOWN })
+      (_name, cell) => {
+        it('AC-nextjs-used-atoms-46: row t: a page in a package in node_modules is edited: the next build stops and names it', async () => {
+          const app = await newApp(cell, EDITED_IN_MODULES)
+          app.write({ [PACKAGE_JSON]: NAMED_PACKAGE })
+          await buildCold(app, cell, EDITED_IN_MODULES)
+
+          await expectStale(app, cell, EDITED_IN_MODULES, IN_MODULES)
+        })
+
+        it('AC-nextjs-used-atoms-46: D-node-modules-not-named: row q: with a copy of the package that does not name the page, the build after it stops as stale', async () => {
+          const app = await newApp(cell, EDITED_IN_MODULES)
+          installPackageWith(app, NOT_NAMING)
+          await buildCold(app, cell, EDITED_IN_MODULES)
+
+          await expectStale(app, cell, EDITED_IN_MODULES, IN_MODULES)
+        })
+      },
+    )
+
+    it.each(
+      WEBPACK_CELLS.flatMap((cell) => [
+        [cell.name, 'a dot folder', cell, WELL_KNOWN] as const,
+        [cell.name, 'a folder of node_modules', cell, EDITED_IN_MODULES.before] as const,
+      ]),
+    )(
+      '%s: AC-nextjs-used-atoms-46: control, with a page in %s a warm build right after the cold one does not run the plugin',
+      { retry: RETRY_ON_NEXT_CRASH, timeout: TIMEOUT },
+      async (_name, _where, cell, before) => {
+        const app = await newApp(cell, { before })
         const cold = await build(app, cell)
         expect(cold.code, cold.output).toBe(0)
         const written = recordTime(app)
@@ -187,14 +270,10 @@ describe.skipIf(SKIP_REASON !== undefined)(
         'AC-nextjs-used-atoms-46: D-webpack-not-told: row $letter: the build after it stops as stale',
         async (row) => {
           const app = await newApp(WEBPACK_NEWEST, row)
-          installPackageNotTellingWebpack(app)
+          installPackageWith(app, NOT_TELLING)
           await buildCold(app, WEBPACK_NEWEST, row)
 
-          row.changes[0]!.make(app)
-          const warm = await build(app, WEBPACK_NEWEST)
-
-          expect(warm.code, warm.output).not.toBe(0)
-          expect(warm.output).toContain('changed after @navecss/prune/postcss read it')
+          await expectStale(app, WEBPACK_NEWEST, row)
         },
         TIMEOUT,
       )
@@ -203,7 +282,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
         'AC-nextjs-used-atoms-46: D-webpack-not-told: control, row $letter: webpack sees the change by itself',
         async (row) => {
           const app = await newApp(WEBPACK_NEWEST, row)
-          installPackageNotTellingWebpack(app)
+          installPackageWith(app, NOT_TELLING)
           await buildCold(app, WEBPACK_NEWEST, row)
 
           await expectChangesToShip(app, WEBPACK_NEWEST, row)

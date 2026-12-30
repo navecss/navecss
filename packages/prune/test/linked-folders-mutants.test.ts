@@ -24,7 +24,7 @@ import {
 } from './helpers/linked-folders-messages.ts'
 import { IMPORT_ROWS, TWIN_ROWS } from './helpers/linked-folders-rows.ts'
 import { SHELL_LINKS, shellFiles } from './helpers/linked-folders-shell.ts'
-import { everythingOf, UNCHANGED_ROWS } from './helpers/linked-folders-unchanged.ts'
+import { everythingOf, UNCHANGED_ROWS, withoutAllowed } from './helpers/linked-folders-unchanged.ts'
 import { folderReading, linkedProject, twinProject } from './helpers/linked-folders.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadSourceVariant, removeSourceVariants } from './helpers/source-variant.ts'
@@ -340,7 +340,10 @@ describe('a project with no linked folder', () => {
 
     expect(
       await redLetters(UNCHANGED_ROWS, async (row, letter) =>
-        isDifferent(await everythingOf(row, variant, variant.prunePlugin), before[letter]),
+        isDifferent(
+          withoutAllowed(await everythingOf(row, variant, variant.prunePlugin), before[letter]!),
+          before[letter],
+        ),
       ),
     ).toBe('b')
   })

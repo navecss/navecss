@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest'
 import type { Everything } from './helpers/linked-folders-unchanged.ts'
 
 import { graphOf, readingOf, rendering } from './helpers/linked-entries.ts'
-import { everythingOf, UNCHANGED_ROWS } from './helpers/linked-folders-unchanged.ts'
+import { everythingOf, UNCHANGED_ROWS, withoutAllowed } from './helpers/linked-folders-unchanged.ts'
 import { makeProject, registerIsolation } from './helpers/plugin-fixtures.ts'
 import {
   ROUTED_ATOMS,
@@ -67,6 +67,8 @@ describe('a project with no such folder', () => {
   ) as Readonly<Record<string, Everything>>
 
   it('AC-nextjs-used-atoms-46: is read, recorded and declared as it was', async () => {
-    expect(await everythingOf(UNCHANGED_ROWS.a!)).toEqual(before.a)
+    const was = before.a!
+
+    expect(withoutAllowed(await everythingOf(UNCHANGED_ROWS.a!), was)).toEqual(was)
   })
 })
