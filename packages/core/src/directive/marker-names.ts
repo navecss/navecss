@@ -2,13 +2,14 @@
  * Names for a set of longhands, as short as the set allows: a shorthand stands for its longhands
  * only where the set holds every one of them.
  */
+import { compareText } from '../vite-problems.ts'
 import { PROPERTY_LONGHANDS } from './property-table.generated.ts'
 
 const SHORTHANDS: readonly (readonly [string, readonly string[]])[] = Object.entries(
   PROPERTY_LONGHANDS,
 )
   .filter(([name, longhands]) => longhands.length > 1 && name !== 'all')
-  .toSorted((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]))
+  .toSorted((a, b) => b[1].length - a[1].length || compareText(a[0], b[0]))
 
 /**
  * The shorthands the set holds whole, the largest first, none inside another one picked.

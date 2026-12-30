@@ -664,6 +664,25 @@ export default defineConfig([
     },
   },
 
+  // ── No locale order in what the packages write ─────────────────────────────
+  // `localeCompare` follows the locale data of the machine, so a file, a record or a digest built
+  // from a list sorted with it differs from one machine to the next. A test may use it: it puts
+  // both sides of an assertion in the same order, whichever that is.
+  {
+    files: ['packages/**/*.ts'],
+    ignores: ['packages/*/test/**'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          property: 'localeCompare',
+          message:
+            'Its order follows the locale of the machine. Sort with a code-unit comparator, such as compareText.',
+        },
+      ],
+    },
+  },
+
   // ── Test files ─────────────────────────────────────────────────────────────
   {
     files: ['**/*.test.ts', '**/*.spec.ts'],

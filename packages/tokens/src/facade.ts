@@ -47,6 +47,7 @@ import type { ManifestVersionSkew } from './theming/core-contract.ts'
 
 import { writeOutputs } from './builder.ts'
 import { detectCollidingNames, refuseOnCollision } from './collision.ts'
+import { compareText } from './compare-text.ts'
 import { detectVersionSkew } from './core-version.ts'
 import { composeDtcgOutputs } from './dtcg-outputs.ts'
 import { MissingContractTokensError, UsageError } from './errors.ts'
@@ -226,7 +227,7 @@ export async function build(options: TokensBuildOptions): Promise<TokensBuildRes
     seedNormalization: theming.primaryRecord.normalization,
     files: allFiles
       .map((file) => path.relative(options.outDir, file.destination))
-      .toSorted((a, b) => a.localeCompare(b)),
+      .toSorted(compareText),
     collidingNames,
     versionSkew: skew === undefined ? undefined : { ...skew, producerName: manifest.producer.name },
   }

@@ -16,6 +16,8 @@
  * third-party reader rejects those three.
  */
 
+import { compareText } from './compare-text.ts'
+
 /**
 Whether `value` is a non-array object node, as opposed to a primitive or an array.
  */
@@ -144,7 +146,7 @@ function renderColor(raw: unknown, field = 'color'): string {
     }
     throw new TypeError(
       `DTCG 2025.10 reader: "${field}" colorSpace "${colorSpace}" is not one this reader renders; ` +
-        `supported: ${[...FUNCTION_SPACES.keys(), ...COLOR_FUNCTION_SPACES].toSorted((a, b) => a.localeCompare(b)).join(', ')}`,
+        `supported: ${[...FUNCTION_SPACES.keys(), ...COLOR_FUNCTION_SPACES].toSorted(compareText).join(', ')}`,
     )
   }
   throw new TypeError(

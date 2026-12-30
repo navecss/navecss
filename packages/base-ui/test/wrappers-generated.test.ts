@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -57,6 +58,24 @@ describe('the generated wrapper modules', () => {
       .map(([file]) => file)
       .toArray()
     expect(stale).toEqual([])
+  })
+
+  it('list the subpaths in the same order under any locale', () => {
+    // Czech sorts "ch" as a letter after "h", so `checkbox` moves unless the order is by code unit.
+    const print = `
+      const { generateWrappers } = await import('./scripts/generate-wrappers.ts')
+      const { locale } = new Intl.Collator().resolvedOptions()
+      process.stdout.write(JSON.stringify({ locale, index: generateWrappers().get('index.ts') }))
+    `
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', print], {
+      cwd: path.dirname(SRC_DIR),
+      encoding: 'utf8',
+      env: { ...process.env, LC_ALL: 'cs_CZ.UTF-8' },
+    })
+    expect(run.status, run.stderr).toBe(0)
+    const { index, locale } = JSON.parse(run.stdout) as { index: string; locale: string }
+    expect(locale, 'LC_ALL took effect in the spawned process').toMatch(/^cs/)
+    expect(index).toBe(readFileSync(path.join(SRC_DIR, 'index.ts'), 'utf8'))
   })
 
   it('refuses a subpath newer than the floor once the current Base UI is a later minor than the one it came in', () => {

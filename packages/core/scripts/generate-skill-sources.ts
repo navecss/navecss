@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import type { AtomDefinition, AtomName } from '../src/atoms.ts'
 
 import { atoms } from '../src/atoms.ts'
+import { compareText } from '../src/vite-problems.ts'
 import { readDisabledStateNote } from './disabled-state-note.ts'
 import { readSections } from './generate-atoms-doc.ts'
 
@@ -139,7 +140,7 @@ export function readDeclaredPropertyNames(): string[] {
   const css = readFileSync(resolveExport('@navecss/tokens/css'), 'utf8')
   const names = new Set<string>()
   for (const match of css.matchAll(/(--nave-[\w-]+)\s*:/g)) names.add(match[1]!)
-  return [...names].toSorted((a, b) => a.localeCompare(b))
+  return [...names].toSorted(compareText)
 }
 
 const PALETTE_RECORD_KEY = /^color\.(.+)\.(light|dark)$/
