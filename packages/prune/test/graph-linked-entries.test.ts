@@ -4,7 +4,6 @@
  * from each link's folder too, so nothing that shipped before goes missing. The file is read once,
  * under its real path; a link to a file whose name the graph does not read is read at the link.
  */
-import { mkdirSync, symlinkSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
@@ -350,18 +349,5 @@ describe('a link that leads to no file is read as before', () => {
     const { problems } = await readingOf(project)
 
     expect(problems).toEqual([expect.stringMatching(/^app\/linked\/page\.jsx \| .*ENOENT/u)])
-  })
-
-  it('a link with an entry’s name that leads to a folder is one problem, named by the link', async () => {
-    const project = makeProject({})
-    const folder = path.join(project.dir, 'shared/folder')
-    mkdirSync(folder, { recursive: true })
-    writeFileSync(path.join(folder, 'index.jsx'), rendering('grid'))
-    mkdirSync(path.join(project.dir, 'app/linked'), { recursive: true })
-    symlinkSync(folder, path.join(project.dir, PAGE))
-
-    const { problems } = await readingOf(project)
-
-    expect(problems).toEqual([expect.stringMatching(/^app\/linked\/page\.jsx \| .*EISDIR/u)])
   })
 })

@@ -2,9 +2,9 @@
  * Whether a project's App Router has a page, read from its source rather than from the build:
  * Next.js can move or rename the files the build writes, never the files a project writes.
  */
-import { readdirSync } from 'node:fs'
 import path from 'node:path'
 
+import { hasRoutedFile } from './entries.ts'
 import { appDirectoryOf } from './layer-order-manifest-lists.ts'
 
 /**
@@ -23,17 +23,5 @@ export function hasAppRouterPage(dir: string, pageExtensions?: readonly string[]
   const names = new Set(
     (pageExtensions ?? DEFAULT_PAGE_EXTENSIONS).map((extension) => `page.${extension}`),
   )
-  const app = path.join(dir, appDirectoryOf(dir))
-  let entries
-  try {
-    entries = readdirSync(app, { recursive: true, withFileTypes: true })
-  } catch {
-    return false
-  }
-  return entries.some((entry) => {
-    // Next.js routes a page file that is a symlink, as it does any other.
-    if (!(entry.isFile() || entry.isSymbolicLink()) || !names.has(entry.name)) return false
-    const folders = path.relative(app, entry.parentPath).split(path.sep)
-    return folders.every((folder) => !folder.startsWith('_'))
-  })
+  return hasRoutedFile(dir, path.join(dir, appDirectoryOf(dir)), names)
 }

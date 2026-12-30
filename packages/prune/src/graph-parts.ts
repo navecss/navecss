@@ -133,6 +133,7 @@ export function emptyGraph(): Graph {
     files: new Map(),
     markdown: new Set(),
     directories: [],
+    linkedFolders: new Map(),
     inputs: emptyInputs(),
     stylesheets: new Set(),
     unreadStylesheets: new Set(),

@@ -9,7 +9,6 @@ import path from 'node:path'
 
 import { findEntries } from './entries.ts'
 import { shownWith } from './layer-order-shown.ts'
-import { realFileOf } from './source-files.ts'
 
 /**
  * The files an entry lists, relative to the build directory. An item with no path this reads is
@@ -79,8 +78,9 @@ export function sharedEntries(
   pageExtensions?: readonly string[],
 ): AppEntries {
   const app = path.join(dir, appDirectory, path.sep)
-  const files = findEntries(dir, pageExtensions).files.filter((file) => file.startsWith(app))
-  const sharing = Map.groupBy(files, (file) => keyPathOf(realFileOf(file)))
+  const found = findEntries(dir, pageExtensions)
+  const files = found.files.filter((file) => file.startsWith(app))
+  const sharing = Map.groupBy(files, (file) => keyPathOf(found.links.get(file) ?? file))
   const shared = new Map<string, string[]>()
   for (const [key, entries] of sharing) {
     const keys = entries.map((file) => keyPathOf(file))

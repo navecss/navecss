@@ -45,6 +45,7 @@ export default defineConfig([
     'packages/base-ui/test/fixtures/registry/tsconfig.app.json',
     // What the layer order check printed in an earlier release, written by a script: the same error.
     'packages/prune/test/fixtures/layer-order-base.json',
+    'packages/prune/test/fixtures/no-linked-folder.json',
     // Scratch the registry tests write inside the package while they run (gitignored, removed by
     // each test): copies of the generated items, which are linted by the test that wrote them.
     'packages/base-ui/test/.registry-*/**',

@@ -24,6 +24,7 @@ import path from 'node:path'
 
 import type { SelectedDirectory } from './entries.ts'
 
+import { realPlaceIn } from './folders.ts'
 import { isInside } from './source-files.ts'
 
 const PLUGIN = 'postcss-nave-prune'
@@ -92,6 +93,12 @@ export function dependencyMessages(input: {
    */
   readonly isWebpack?: boolean
   /**
+   * The folders reached through a symbolic link, by their path in the project, with the real path
+   * of each. What is in one is declared by its real path only: on Linux, Turbopack tells only one
+   * of two paths to a folder about an edit in it, and the page would keep the old code.
+   */
+  readonly linkedFolders?: ReadonlyMap<string, string>
+  /**
    * The links the run met, each link's path with the real path it leads to.
    */
   readonly links?: Readonly<Record<string, string>>
@@ -101,7 +108,16 @@ export function dependencyMessages(input: {
    */
   readonly root: string
 }): Message[] {
-  const { root, parent, files, directories, isWebpack = false, links = {} } = input
+  const { root, parent, isWebpack = false, linkedFolders = new Map(), links = {} } = input
+  const files = new Set(Array.from(input.files, (file) => realPlaceIn(linkedFolders, file)))
+  // By its real path, a folder can be the same as one that is declared already.
+  const byPlace = new Map(
+    input.directories.map(({ glob, path: directory }) => {
+      const place = realPlaceIn(linkedFolders, directory)
+      return [`${place} ${glob}`, { path: place, glob }]
+    }),
+  )
+  const directories = byPlace.values().toArray()
   const messages: Message[] = []
   // Only a directory that is declared can stand for a file: one outside the root gets no message.
   const declaredDirectories = directories.filter((directory) => isInside(root, directory.path))

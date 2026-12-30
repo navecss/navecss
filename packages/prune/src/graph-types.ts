@@ -51,6 +51,10 @@ export interface Graph {
   readonly markdown: Set<string>
   readonly directories: SelectedDirectory[]
   /**
+   * The folders of `app/` and `pages/` reached through a symbolic link, with the real path of each.
+   */
+  readonly linkedFolders: Map<string, string>
+  /**
    * The stylesheets the build can still hold, absolute: the ones the code imports, and every one
    * an `@import` or a `composes ... from` reaches from those.
    */

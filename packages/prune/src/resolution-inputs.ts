@@ -1,9 +1,9 @@
 /**
  * What steers the plugin's read of the code besides the files it opens: the resolver's config
  * files and their chain, the `package.json` files it opens, the directories a specifier could have
- * matched in, the links through `node_modules` the packages were found by, and the entry files that
- * are links. A change to any of them after the plugin ran changes what the code reaches, so the
- * record holds each, and the build's check compares them with the disk.
+ * matched in, the links through `node_modules` the packages were found by, and the entry files
+ * reached through a link. A change to any of them after the plugin ran changes what the code
+ * reaches, so the record holds each, and the build's check compares them with the disk.
  */
 import { existsSync, realpathSync, statSync } from 'node:fs'
 import { isBuiltin } from 'node:module'
@@ -20,7 +20,6 @@ import {
   isPathSpecifier,
   isRelativeSpecifier,
   isSourceFile,
-  realFileOf,
 } from './source-files.ts'
 
 const MODULE_EXTENSIONS = new Set([
@@ -63,7 +62,7 @@ export interface ResolutionInputs {
    * Where a package was looked for through `node_modules`, absolute, nearest first: in a
    * directory that has a `node_modules`, the package's place in it (a link or a directory when the
    * package is there, nothing when it is not); in one that has none, the `node_modules` itself,
-   * which a later install would create. Each entry file that is a link to a file is here too.
+   * which a later install would create. Each entry file reached through a link is here too.
    */
   readonly links: Set<string>
   /**
@@ -91,14 +90,18 @@ export function emptyInputs(): ResolutionInputs {
 }
 
 /**
- * The file an entry is read as: the file it leads to, as `realFileOf` gives it, or the entry itself
- * when the graph would not read that file by its name (`shared/view`, `shared/view.es6`), which a
- * bundler can still build through a link called `page.js`. An entry that is a link to a file is
- * noted, since pointing it at another file changes what the code reaches.
+ * The file an entry is read as: the file it leads to, by `links`, or the entry itself when the
+ * graph would not read that file by its name (`shared/view`, `shared/view.es6`), which a bundler
+ * can still build through a link called `page.js`. An entry reached through a link, a file's or a
+ * folder's, is noted, since pointing the link elsewhere changes what the code reaches.
  */
-export function followEntry(inputs: Pick<ResolutionInputs, 'links'>, entry: string): string {
-  const file = realFileOf(entry)
-  if (file === entry) return entry
+export function followEntry(
+  inputs: Pick<ResolutionInputs, 'links'>,
+  entry: string,
+  links: ReadonlyMap<string, string>,
+): string {
+  const file = links.get(entry)
+  if (file === undefined) return entry
   inputs.links.add(entry)
   return isSourceFile(file) || isMarkdownFile(file) ? file : entry
 }

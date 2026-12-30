@@ -1,7 +1,8 @@
 /**
  * Whether what the plugin read is still what is on disk: each file's content digest, each
  * selected directory's listing digest, the entries a specifier could have matched, where each
- * package was found through `node_modules` and where each linked entry led, and the options digest.
+ * package was found through `node_modules` and the file each entry reached through a link led to,
+ * and the options digest.
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'

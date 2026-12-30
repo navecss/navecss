@@ -11,7 +11,8 @@ export function link(dir: string, place: string, target: string): void {
   const file = path.join(dir, place)
   mkdirSync(path.dirname(file), { recursive: true })
   rmSync(file, { force: true })
-  symlinkSync(path.relative(path.dirname(file), path.join(dir, target)), file)
+  // A link to the folder that holds it is `.`: an empty text leads nowhere.
+  symlinkSync(path.relative(path.dirname(file), path.join(dir, target)) || '.', file)
 }
 
 /**

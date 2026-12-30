@@ -218,6 +218,7 @@ function declarations(run: LayerRun, files: Map<string, string>, graph: Graph): 
     // Only webpack's callback sets the flag, and webpack takes a directory without its glob.
     isWebpack: run.handoff.isBundlerDir === true,
     links: linkedPaths(graph.inputs),
+    linkedFolders: graph.linkedFolders,
     root: declarationRoot(run.handoff),
     parent: run.result.opts.from,
     files: filesToDeclare(run.handoff, graph, files),

@@ -44,6 +44,7 @@ const KNOWN_LOADS = [
   path.join(TEST, 'layer-order-next-variant.ts'),
   path.join(TEST, 'layer-order-strict-synth-variant.ts'),
   path.join(TEST, 'next-stop.test.ts'),
+  path.join(TEST, 'helpers/source-variant.ts'),
 ]
 
 /**

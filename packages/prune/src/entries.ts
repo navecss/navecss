@@ -4,9 +4,11 @@
  * `mdx-components`). A convention a later Next.js release adds is not read until this list
  * names it.
  */
-import { readdirSync } from 'node:fs'
 import path from 'node:path'
 
+import type { Folder, Found } from './folders.ts'
+
+import { folderAt, linksOf, listing } from './folders.ts'
 import { isMarkdownFile, isReadableExtension, isSourceFile } from './source-files.ts'
 
 const APP_CONVENTIONS = new Set([
@@ -60,20 +62,16 @@ export interface Entries {
    * The entries under `pages/` or `src/pages/`, which are in `files` too.
    */
   readonly pagesFiles: string[]
-}
-
-/**
- * The directory entries of `dir`, or none when it cannot be read.
- */
-function listing(dir: string): { isDirectory: boolean; name: string }[] {
-  try {
-    return readdirSync(dir, { withFileTypes: true }).map((entry) => ({
-      name: entry.name,
-      isDirectory: entry.isDirectory(),
-    }))
-  } catch {
-    return []
-  }
+  /**
+   * The entries reached through a symbolic link, a file's or a folder's, by their path in the
+   * project, with the real path of each.
+   */
+  readonly links: ReadonlyMap<string, string>
+  /**
+   * The folders reached through a symbolic link, by their path in the project, with the real path
+   * of each.
+   */
+  readonly linkedFolders: ReadonlyMap<string, string>
 }
 
 /**
@@ -99,70 +97,95 @@ function isConventionFile(
 }
 
 /**
- * Whether a directory is walked: not a dot directory, `node_modules`, or a private folder.
+ * Whether a directory is walked for entries: not a dot directory or `node_modules`.
  */
-function isWalked(name: string, isPrivateSkipped: boolean): boolean {
-  if (name === 'node_modules' || name.startsWith('.')) return false
-  return !(isPrivateSkipped && name.startsWith('_'))
+function isWalked(name: string): boolean {
+  return name !== 'node_modules' && !name.startsWith('.')
 }
 
 /**
- * Selects from the tree under `root`: files `isEntry` accepts, in every directory below it.
+ * Whether Next.js routes the pages in a directory of the App Router: not in a private folder.
+ */
+function isRouted(name: string): boolean {
+  return !name.startsWith('_')
+}
+
+/**
+ * Selects from the tree under `root`: files `isEntry` accepts, in it and in every directory below it
+ * whose name `isEntered` accepts. A link to a folder is read as that folder. One that leads back to
+ * a folder it was reached through is left out: it holds no file that folder does not, and following
+ * it would not end.
  */
 function walk(
-  root: string,
+  root: Folder,
   isEntry: (name: string) => boolean,
-  isPrivateSkipped: boolean,
+  isEntered: (name: string) => boolean,
 ): Entries {
-  const files: string[] = []
+  const entries: Found[] = []
+  const walked: Folder[] = []
   const directories: SelectedDirectory[] = []
   const queue = [root]
   while (queue.length > 0) {
-    const dir = queue.pop()!
-    const names: string[] = []
-    for (const entry of listing(dir)) {
-      if (entry.isDirectory && isWalked(entry.name, isPrivateSkipped)) {
-        queue.push(path.join(dir, entry.name))
-        names.push(`${entry.name}/`)
-      } else if (!entry.isDirectory && isEntry(entry.name)) {
-        files.push(path.join(dir, entry.name))
-        names.push(entry.name)
-      }
-    }
+    const folder = queue.pop()!
+    const found = listing(folder)
+    const folders = found.filter((entry) => entry.isDirectory && isEntered(entry.name))
+    const files = found.filter((entry) => !entry.isDirectory && isEntry(entry.name))
+    const ahead = folders.filter(({ real }) => !folder.above.includes(real))
+    // A link left out is not named, so pointing it at a folder that is read changes the list.
+    const names = [...ahead.map(({ name }) => `${name}/`), ...files.map(({ name }) => name)]
+    queue.push(...ahead.map((entry) => ({ ...entry, above: [...folder.above, entry.real] })))
+    entries.push(...files)
+    walked.push(folder)
     directories.push({
-      path: dir,
+      path: folder.path,
       names: names.toSorted((a, b) => a.localeCompare(b)),
       isRecursive: true,
       glob: '**/*',
     })
   }
-  return { files, directories, pagesFiles: [] }
+  return {
+    files: entries.map((entry) => entry.path),
+    directories,
+    pagesFiles: [],
+    links: linksOf(entries),
+    linkedFolders: linksOf(walked),
+  }
 }
 
 /**
  * The root conventions of `base`: only the files directly in it.
  */
-function rootEntries(base: string, pageExtensions: readonly string[]): Entries {
-  const names = listing(base)
+function rootEntries(base: Folder, pageExtensions: readonly string[]): Entries {
+  const found = listing(base)
     .filter(
       (entry) =>
         !entry.isDirectory && isConventionFile(entry.name, ROOT_CONVENTIONS, pageExtensions),
     )
-    .map((entry) => entry.name)
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted((a, b) => a.name.localeCompare(b.name))
   const extensions = `{${[...new Set([...ROOT_EXTENSIONS, ...pageExtensions])].join(',')}}`
   return {
     pagesFiles: [],
-    files: names.map((name) => path.join(base, name)),
+    links: linksOf(found),
+    linkedFolders: linksOf([base]),
+    files: found.map((entry) => entry.path),
     directories: [
       {
-        path: base,
-        names,
+        path: base.path,
+        names: found.map(({ name }) => name),
         isRecursive: false,
         glob: `{${[...ROOT_CONVENTIONS].join(',')}}.${extensions}`,
       },
     ],
   }
+}
+
+/**
+ * Whether the App Router directory `app` of the project in `dir` holds a file with one of `names`
+ * where Next.js routes it. That includes a dot directory and `node_modules`, which `findEntries`
+ * does not walk.
+ */
+export function hasRoutedFile(dir: string, app: string, names: ReadonlySet<string>): boolean {
+  return walk(folderAt(dir, app), (name) => names.has(name), isRouted).files.length > 0
 }
 
 /**
@@ -175,18 +198,19 @@ export function findEntries(dir: string, pageExtensions: readonly string[] = [])
   const parts: Entries[] = []
   const pagesFiles: string[] = []
   for (const base of [dir, path.join(dir, 'src')]) {
+    const app = folderAt(dir, path.join(base, 'app'))
     const pages = walk(
-      path.join(base, 'pages'),
+      folderAt(dir, path.join(base, 'pages')),
       (name) => isSourceFile(name) || isMarkdownFile(name),
-      false,
+      isWalked,
     )
     pagesFiles.push(...pages.files)
     parts.push(
-      rootEntries(base, extensions),
+      rootEntries(folderAt(dir, base), extensions),
       walk(
-        path.join(base, 'app'),
+        app,
         (name) => isConventionFile(name, APP_CONVENTIONS, extensions),
-        true,
+        (name) => isWalked(name) && isRouted(name),
       ),
       pages,
     )
@@ -195,5 +219,7 @@ export function findEntries(dir: string, pageExtensions: readonly string[] = [])
     files: parts.flatMap((part) => part.files),
     directories: parts.flatMap((part) => part.directories),
     pagesFiles,
+    links: new Map(parts.flatMap((part) => [...part.links])),
+    linkedFolders: new Map(parts.flatMap((part) => [...part.linkedFolders])),
   }
 }

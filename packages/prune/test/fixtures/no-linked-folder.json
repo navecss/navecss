@@ -1,0 +1,448 @@
+{
+  "a": {
+    "check": [
+      "1 problem in 1 file: the build cannot tell which atoms these apply, and it ships only the atoms it can read.\npages/old.jsx:3:35: cx(value): the argument is not a literal atom name.\nName the atoms at the call: a string literal, a const in the same file, or a condition choosing between them, as in cx(on ? 'flex' : 'grid').\nTo choose by a value, call cx() once per case and pick between the results: ({ row: cx('flex'), grid: cx('grid') })[variant].\nIf the name comes from data the build never sees, write cx.dynamic(name) and list every atom it can take in keep in withNave()."
+    ],
+    "declared": {
+      "turbopack": {
+        "directories": ["app **/*", "app/shop *", "app/shop **/*", "pages **/*"],
+        "files": [
+          "app/layout.jsx",
+          "app/package.json",
+          "app/shop/package.json",
+          "app/shop/page.jsx",
+          "app/shop/part.jsx",
+          "pages/old.jsx",
+          "pages/package.json"
+        ]
+      },
+      "webpack": {
+        "directories": ["app **/*", "app/shop *", "app/shop **/*", "pages **/*"],
+        "files": []
+      }
+    },
+    "read": {
+      "atoms": ["block", "flex", "gap", "grid"],
+      "entries": ["app/layout.jsx", "app/shop/page.jsx", "pages/old.jsx"],
+      "problems": ["pages/old.jsx | the argument is not a literal atom name."]
+    },
+    "record": {
+      "version": 1,
+      "optionsDigest": "44136fa355b3678a1146ad16",
+      "directiveProblems": [],
+      "entryProblems": [],
+      "hasCorePlugin": false,
+      "atoms": ["block", "flex", "gap", "grid"],
+      "problems": [
+        {
+          "kind": "argument",
+          "offset": 73,
+          "construct": "cx(value)",
+          "text": "the argument is not a literal atom name.",
+          "file": "pages/old.jsx",
+          "line": 3,
+          "column": 35
+        }
+      ],
+      "files": {
+        "app/layout.jsx": "337487823e246615e8f016b9",
+        "app/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/page.jsx": "9bdcc4e017bc8c9985b65046",
+        "app/shop/part.jsx": "1ea00103e2e57a377a6a4bc8",
+        "lib/package.json": "e3b0c44298fc1c149afbf4c8",
+        "lib/part.jsx": "d03906470fc5788e763fa8cb",
+        "next.config.ts": "fc00d19bc94e10c24f07bd9b",
+        "package.json": "0f7b2a767f6d983f27e2019b",
+        "pages/old.jsx": "cefb6ee53bd24661f582062d",
+        "pages/package.json": "e3b0c44298fc1c149afbf4c8",
+        "postcss.config.mjs": "3f7330fd76d8ed9425488e12",
+        "tsconfig.json": "0ecfd1782bc66de2606f144b"
+      },
+      "directories": {
+        "./": "e3b0c44298fc1c149afbf4c8",
+        "app/": "cc636eebe2a2906b2a7ec382",
+        "app/shop/": "74728c51304472784f5ab3f1",
+        "pages/": "8635289cd063ba98764f5c0a",
+        "src/": "e3b0c44298fc1c149afbf4c8",
+        "src/app/": "e3b0c44298fc1c149afbf4c8",
+        "src/pages/": "e3b0c44298fc1c149afbf4c8"
+      },
+      "listings": {
+        "@navecss/core/cx*": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/part*": "ea5458bb2aa316729fe72c2b",
+        "lib/part*": "ea5458bb2aa316729fe72c2b"
+      },
+      "links": {},
+      "markdown": [],
+      "pagesDynamicPackages": [],
+      "stylesheets": ["node_modules/@navecss/core/dist/atomic.css"],
+      "isStylesheetListComplete": true,
+      "readsNoCode": false,
+      "failures": [],
+      "directiveWarnings": [],
+      "readsNoUse": false
+    }
+  },
+  "b": {
+    "check": [
+      "1 problem in 1 file: the build cannot tell which atoms these apply, and it ships only the atoms it can read.\npages/old.jsx:3:35: cx(value): the argument is not a literal atom name.\nName the atoms at the call: a string literal, a const in the same file, or a condition choosing between them, as in cx(on ? 'flex' : 'grid').\nTo choose by a value, call cx() once per case and pick between the results: ({ row: cx('flex'), grid: cx('grid') })[variant].\nIf the name comes from data the build never sees, write cx.dynamic(name) and list every atom it can take in keep in withNave()."
+    ],
+    "declared": {
+      "turbopack": {
+        "directories": ["app **/*", "app/shop *", "app/shop **/*", "pages **/*"],
+        "files": [
+          "app/layout.jsx",
+          "app/package.json",
+          "app/shop/package.json",
+          "app/shop/page.jsx",
+          "pages/old.jsx",
+          "pages/package.json"
+        ]
+      },
+      "webpack": {
+        "directories": ["app **/*", "app/shop *", "app/shop **/*", "pages **/*"],
+        "files": []
+      }
+    },
+    "read": {
+      "atoms": ["block", "flex", "gap", "grid"],
+      "entries": ["app/layout.jsx", "app/shop/page.jsx", "pages/old.jsx"],
+      "problems": ["pages/old.jsx | the argument is not a literal atom name."]
+    },
+    "record": {
+      "version": 1,
+      "optionsDigest": "44136fa355b3678a1146ad16",
+      "directiveProblems": [],
+      "entryProblems": [],
+      "hasCorePlugin": false,
+      "atoms": ["block", "flex", "gap", "grid"],
+      "problems": [
+        {
+          "kind": "argument",
+          "offset": 73,
+          "construct": "cx(value)",
+          "text": "the argument is not a literal atom name.",
+          "file": "pages/old.jsx",
+          "line": 3,
+          "column": 35
+        }
+      ],
+      "files": {
+        "app/layout.jsx": "337487823e246615e8f016b9",
+        "app/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/page.jsx": "9bdcc4e017bc8c9985b65046",
+        "next.config.ts": "fc00d19bc94e10c24f07bd9b",
+        "package.json": "0f7b2a767f6d983f27e2019b",
+        "pages/old.jsx": "cefb6ee53bd24661f582062d",
+        "pages/package.json": "e3b0c44298fc1c149afbf4c8",
+        "postcss.config.mjs": "3f7330fd76d8ed9425488e12",
+        "tsconfig.json": "0ecfd1782bc66de2606f144b"
+      },
+      "directories": {
+        "./": "e3b0c44298fc1c149afbf4c8",
+        "app/": "cc636eebe2a2906b2a7ec382",
+        "app/shop/": "74728c51304472784f5ab3f1",
+        "pages/": "8635289cd063ba98764f5c0a",
+        "src/": "e3b0c44298fc1c149afbf4c8",
+        "src/app/": "e3b0c44298fc1c149afbf4c8",
+        "src/pages/": "e3b0c44298fc1c149afbf4c8"
+      },
+      "listings": {
+        "@navecss/core/cx*": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/part*": "ea5458bb2aa316729fe72c2b",
+        "lib/part*": "ea5458bb2aa316729fe72c2b"
+      },
+      "links": {},
+      "markdown": [],
+      "pagesDynamicPackages": [],
+      "stylesheets": ["node_modules/@navecss/core/dist/atomic.css"],
+      "isStylesheetListComplete": true,
+      "readsNoCode": false,
+      "failures": [],
+      "directiveWarnings": [],
+      "readsNoUse": false
+    }
+  },
+  "c": {
+    "check": [
+      "1 problem in 1 file: the build cannot tell which atoms these apply, and it ships only the atoms it can read.\npages/old.jsx:3:35: cx(value): the argument is not a literal atom name.\nName the atoms at the call: a string literal, a const in the same file, or a condition choosing between them, as in cx(on ? 'flex' : 'grid').\nTo choose by a value, call cx() once per case and pick between the results: ({ row: cx('flex'), grid: cx('grid') })[variant].\nIf the name comes from data the build never sees, write cx.dynamic(name) and list every atom it can take in keep in withNave()."
+    ],
+    "declared": {
+      "turbopack": {
+        "directories": [
+          "app **/*",
+          "app/linked *",
+          "app/linked **/*",
+          "app/shop *",
+          "app/shop **/*",
+          "pages *",
+          "pages **/*",
+          "shared *"
+        ],
+        "files": [
+          "app/layout.jsx",
+          "app/linked/package.json",
+          "app/package.json",
+          "app/shop/package.json",
+          "app/shop/page.jsx",
+          "app/shop/part.jsx",
+          "pages/old.jsx",
+          "pages/package.json",
+          "shared/one.jsx",
+          "shared/package.json",
+          "shared/two.jsx"
+        ]
+      },
+      "webpack": {
+        "directories": [
+          "app **/*",
+          "app/linked *",
+          "app/linked **/*",
+          "app/shop *",
+          "app/shop **/*",
+          "pages *",
+          "pages **/*",
+          "shared *"
+        ],
+        "files": []
+      }
+    },
+    "read": {
+      "atoms": ["block", "flex", "gap", "grid", "hidden", "relative"],
+      "entries": [
+        "app/layout.jsx",
+        "app/linked/page.jsx",
+        "app/shop/page.jsx",
+        "pages/linked.jsx",
+        "pages/old.jsx"
+      ],
+      "problems": ["pages/old.jsx | the argument is not a literal atom name."]
+    },
+    "record": {
+      "version": 1,
+      "optionsDigest": "44136fa355b3678a1146ad16",
+      "directiveProblems": [],
+      "entryProblems": [],
+      "hasCorePlugin": false,
+      "atoms": ["block", "flex", "gap", "grid", "hidden", "relative"],
+      "problems": [
+        {
+          "kind": "argument",
+          "offset": 73,
+          "construct": "cx(value)",
+          "text": "the argument is not a literal atom name.",
+          "file": "pages/old.jsx",
+          "line": 3,
+          "column": 35
+        }
+      ],
+      "files": {
+        "app/layout.jsx": "337487823e246615e8f016b9",
+        "app/linked/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/page.jsx": "9bdcc4e017bc8c9985b65046",
+        "app/shop/part.jsx": "1ea00103e2e57a377a6a4bc8",
+        "lib/package.json": "e3b0c44298fc1c149afbf4c8",
+        "lib/part.jsx": "d03906470fc5788e763fa8cb",
+        "next.config.ts": "fc00d19bc94e10c24f07bd9b",
+        "package.json": "0f7b2a767f6d983f27e2019b",
+        "pages/old.jsx": "cefb6ee53bd24661f582062d",
+        "pages/package.json": "e3b0c44298fc1c149afbf4c8",
+        "postcss.config.mjs": "3f7330fd76d8ed9425488e12",
+        "shared/one.jsx": "3bb9d07dc9e773cf69b04f87",
+        "shared/package.json": "e3b0c44298fc1c149afbf4c8",
+        "shared/two.jsx": "506d7cd85728c2117822d6cf",
+        "tsconfig.json": "0ecfd1782bc66de2606f144b"
+      },
+      "directories": {
+        "./": "e3b0c44298fc1c149afbf4c8",
+        "app/": "988909c78b55838e8d7f73fe",
+        "app/shop/": "74728c51304472784f5ab3f1",
+        "app/linked/": "74728c51304472784f5ab3f1",
+        "pages/": "5e9b958f982a94beed07377b",
+        "src/": "e3b0c44298fc1c149afbf4c8",
+        "src/app/": "e3b0c44298fc1c149afbf4c8",
+        "src/pages/": "e3b0c44298fc1c149afbf4c8"
+      },
+      "listings": {
+        "@navecss/core/cx*": "e3b0c44298fc1c149afbf4c8",
+        "app/linked/two*": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/part*": "ea5458bb2aa316729fe72c2b",
+        "lib/part*": "ea5458bb2aa316729fe72c2b",
+        "pages/two*": "e3b0c44298fc1c149afbf4c8",
+        "shared/two*": "6d393bd39bb0715dc8f96fd4"
+      },
+      "links": {
+        "app/linked/page.jsx": "shared/one.jsx",
+        "pages/linked.jsx": "shared/one.jsx"
+      },
+      "markdown": [],
+      "pagesDynamicPackages": [],
+      "stylesheets": ["node_modules/@navecss/core/dist/atomic.css"],
+      "isStylesheetListComplete": true,
+      "readsNoCode": false,
+      "failures": [],
+      "directiveWarnings": [],
+      "readsNoUse": false
+    }
+  },
+  "d": {
+    "check": [],
+    "declared": {
+      "turbopack": {
+        "directories": ["app **/*", "app/shop **/*", "pages **/*", "shared/lib *"],
+        "files": [
+          "app/layout.jsx",
+          "app/package.json",
+          "app/shop/package.json",
+          "app/shop/page.jsx",
+          "shared/lib/package.json",
+          "shared/lib/part.jsx",
+          "shared/package.json"
+        ]
+      },
+      "webpack": {
+        "directories": ["app **/*", "app/shop **/*", "pages **/*", "shared/lib *"],
+        "files": []
+      }
+    },
+    "read": {
+      "atoms": ["flex", "grid", "hidden"],
+      "entries": ["app/layout.jsx", "app/shop/page.jsx"],
+      "problems": []
+    },
+    "record": {
+      "version": 1,
+      "optionsDigest": "44136fa355b3678a1146ad16",
+      "directiveProblems": [],
+      "entryProblems": [],
+      "hasCorePlugin": false,
+      "atoms": ["flex", "grid", "hidden"],
+      "problems": [],
+      "files": {
+        "app/layout.jsx": "337487823e246615e8f016b9",
+        "app/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/page.jsx": "73a58571cd64331a05962441",
+        "next.config.ts": "fc00d19bc94e10c24f07bd9b",
+        "package.json": "0f7b2a767f6d983f27e2019b",
+        "postcss.config.mjs": "3f7330fd76d8ed9425488e12",
+        "shared/lib/package.json": "e3b0c44298fc1c149afbf4c8",
+        "shared/lib/part.jsx": "290f78008635ab2a87286d23",
+        "shared/package.json": "e3b0c44298fc1c149afbf4c8",
+        "tsconfig.json": "0ecfd1782bc66de2606f144b"
+      },
+      "directories": {
+        "./": "e3b0c44298fc1c149afbf4c8",
+        "app/": "cc636eebe2a2906b2a7ec382",
+        "app/shop/": "74728c51304472784f5ab3f1",
+        "pages/": "e3b0c44298fc1c149afbf4c8",
+        "src/": "e3b0c44298fc1c149afbf4c8",
+        "src/app/": "e3b0c44298fc1c149afbf4c8",
+        "src/pages/": "e3b0c44298fc1c149afbf4c8"
+      },
+      "listings": {
+        "@navecss/core/cx*": "e3b0c44298fc1c149afbf4c8",
+        "lib/part*": "ea5458bb2aa316729fe72c2b",
+        "shared/lib/part*": "ea5458bb2aa316729fe72c2b"
+      },
+      "links": {},
+      "markdown": [],
+      "pagesDynamicPackages": [],
+      "stylesheets": ["node_modules/@navecss/core/dist/atomic.css"],
+      "isStylesheetListComplete": true,
+      "readsNoCode": false,
+      "failures": [],
+      "directiveWarnings": [],
+      "readsNoUse": false
+    }
+  },
+  "e": {
+    "check": [
+      "1 problem in 1 file: the build cannot tell which atoms these apply, and it ships only the atoms it can read.\npages/old.jsx:3:35: cx(value): the argument is not a literal atom name.\nName the atoms at the call: a string literal, a const in the same file, or a condition choosing between them, as in cx(on ? 'flex' : 'grid').\nTo choose by a value, call cx() once per case and pick between the results: ({ row: cx('flex'), grid: cx('grid') })[variant].\nIf the name comes from data the build never sees, write cx.dynamic(name) and list every atom it can take in keep in withNave()."
+    ],
+    "declared": {
+      "turbopack": {
+        "directories": ["app **/*", "app/shop *", "app/shop **/*", "pages **/*"],
+        "files": [
+          "app/layout.jsx",
+          "app/package.json",
+          "app/shop/package.json",
+          "app/shop/page.jsx",
+          "app/shop/part.jsx",
+          "pages/old.jsx",
+          "pages/package.json"
+        ]
+      },
+      "webpack": {
+        "directories": ["app **/*", "app/shop *", "app/shop **/*", "pages **/*"],
+        "files": []
+      }
+    },
+    "read": {
+      "atoms": ["block", "flex", "gap", "grid"],
+      "entries": ["app/layout.jsx", "app/shop/page.jsx", "pages/old.jsx"],
+      "problems": ["pages/old.jsx | the argument is not a literal atom name."]
+    },
+    "record": {
+      "version": 1,
+      "optionsDigest": "44136fa355b3678a1146ad16",
+      "directiveProblems": [],
+      "entryProblems": [],
+      "hasCorePlugin": false,
+      "atoms": ["block", "flex", "gap", "grid"],
+      "problems": [
+        {
+          "kind": "argument",
+          "offset": 73,
+          "construct": "cx(value)",
+          "text": "the argument is not a literal atom name.",
+          "file": "pages/old.jsx",
+          "line": 3,
+          "column": 35
+        }
+      ],
+      "files": {
+        "app/layout.jsx": "337487823e246615e8f016b9",
+        "app/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/package.json": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/page.jsx": "9bdcc4e017bc8c9985b65046",
+        "app/shop/part.jsx": "1ea00103e2e57a377a6a4bc8",
+        "lib/package.json": "e3b0c44298fc1c149afbf4c8",
+        "lib/part.jsx": "d03906470fc5788e763fa8cb",
+        "next.config.ts": "fc00d19bc94e10c24f07bd9b",
+        "package.json": "0f7b2a767f6d983f27e2019b",
+        "pages/old.jsx": "cefb6ee53bd24661f582062d",
+        "pages/package.json": "e3b0c44298fc1c149afbf4c8",
+        "postcss.config.mjs": "3f7330fd76d8ed9425488e12",
+        "tsconfig.json": "0ecfd1782bc66de2606f144b"
+      },
+      "directories": {
+        "./": "e3b0c44298fc1c149afbf4c8",
+        "app/": "cc636eebe2a2906b2a7ec382",
+        "app/shop/": "74728c51304472784f5ab3f1",
+        "pages/": "8635289cd063ba98764f5c0a",
+        "src/": "e3b0c44298fc1c149afbf4c8",
+        "src/app/": "e3b0c44298fc1c149afbf4c8",
+        "src/pages/": "e3b0c44298fc1c149afbf4c8"
+      },
+      "listings": {
+        "@navecss/core/cx*": "e3b0c44298fc1c149afbf4c8",
+        "app/shop/part*": "ea5458bb2aa316729fe72c2b",
+        "lib/part*": "ea5458bb2aa316729fe72c2b"
+      },
+      "links": {},
+      "markdown": [],
+      "pagesDynamicPackages": [],
+      "stylesheets": ["node_modules/@navecss/core/dist/atomic.css"],
+      "isStylesheetListComplete": true,
+      "readsNoCode": false,
+      "failures": [],
+      "directiveWarnings": [],
+      "readsNoUse": false
+    }
+  }
+}
