@@ -7,7 +7,7 @@ import path from 'node:path'
 import type { ExtendedConfig } from './config-chain.ts'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
-import { packagePlaces } from './package-places.ts'
+import { packageCopies } from './package-places.ts'
 import { packageNameOfSpecifier } from './packages.ts'
 import { isDependencyPath } from './source-files.ts'
 
@@ -40,16 +40,12 @@ function noteManifests(inputs: ResolutionInputs, found: string, inside: string):
  * later, so every one up to the package that holds the config is noted.
  */
 export function noteExtendedPackage(inputs: ResolutionInputs, extended: ExtendedConfig): void {
-  const { value, file } = extended
+  const { value, directory, file } = extended
   const name = packageNameOfSpecifier(value)
-  for (let { directory } = extended; ;) {
-    const { found, looked } = packagePlaces(directory, name)
+  for (const { found, looked } of packageCopies(directory, name)) {
     for (const place of looked) inputs.links.add(place)
     if (found === undefined) return
     noteManifests(inputs, found, value.slice(name.length))
     if (file?.startsWith(`${realpathSync(found)}${path.sep}`) === true) return
-    const holder = found.slice(0, -path.join('node_modules', name).length)
-    directory = path.dirname(holder)
-    if (directory === holder) return
   }
 }

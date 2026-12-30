@@ -9,14 +9,17 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import type { FindPackageConfig, Reading } from './config-extends.ts'
+import type { FindStartConfig } from './config-start.ts'
 
 import {
   createPackageConfigFinder,
   extendsCandidates,
   isFile,
+  isPathValue,
   placeOf,
   READINGS,
 } from './config-extends.ts'
+import { createStartConfigFinder } from './config-start.ts'
 import { parseConfig } from './config-text.ts'
 import { parseJson5 } from './json5.ts'
 
@@ -80,6 +83,11 @@ export interface ConfigFile {
    * What the config extends under each reading, in order.
    */
   readonly extended: Readonly<Record<Reading, readonly ExtendedConfig[]>>
+  /**
+   * The file each value webpack follows leads to when Next.js looks for where `paths` start, in
+   * order, `undefined` for one it does not find.
+   */
+  readonly startConfigs: readonly (string | undefined)[]
 }
 
 /**
@@ -115,12 +123,13 @@ function addChain(
   file: string,
   context: {
     readonly findPackageConfig: FindPackageConfig
+    readonly findStartConfig: FindStartConfig
     readonly isJsConfig: boolean
     readonly project: string
   },
 ): void {
   if (found.has(file) || isDirectory(file)) return
-  const { findPackageConfig, isJsConfig, project } = context
+  const { findPackageConfig, findStartConfig, isJsConfig, project } = context
   const config = readConfig(file)
   const values = extendsOf(config, isJsConfig)
   const candidatesUnder = (
@@ -143,15 +152,19 @@ function addChain(
       directory,
       file: candidates.find((one) => isFile(one)),
     }))
-  found.set(file, {
-    file,
-    config,
-    extended: { typescript: extendedUnder('typescript'), turbopack: extendedUnder('turbopack') },
-  })
+  const extended = {
+    typescript: extendedUnder('typescript'),
+    turbopack: extendedUnder('turbopack'),
+  }
+  const startConfigs = extended.typescript.map((one) =>
+    isPathValue(one.value) ? one.file : findStartConfig(one.directory, one.value),
+  )
+  found.set(file, { file, config, extended, startConfigs })
   const extendedFiles = READINGS.flatMap((reading) =>
     named[reading].flatMap(({ candidates }) => candidates),
   )
-  for (const next of [...extendedFiles, ...referencesOf(file, config)]) {
+  const startFiles = startConfigs.filter((one) => one !== undefined)
+  for (const next of [...extendedFiles, ...startFiles, ...referencesOf(file, config)]) {
     addChain(found, next, context)
   }
 }
@@ -165,11 +178,13 @@ function addChain(
 export function resolverConfigs(dir: string, tsconfigPath = 'tsconfig.json'): ConfigFile[] {
   const found = new Map<string, ConfigFile>()
   const findPackageConfig = createPackageConfigFinder()
+  const findStartConfig = createStartConfigFinder()
   for (const name of [tsconfigPath, 'jsconfig.json']) {
     const file = path.join(dir, name)
     addChain(found, file, {
       project: file,
       findPackageConfig,
+      findStartConfig,
       isJsConfig: name !== tsconfigPath,
     })
     if (existsSync(file)) break
@@ -196,22 +211,37 @@ export function projectConfig(configs: readonly ConfigFile[]): ConfigFile | unde
 }
 
 /**
+ * The project's config and every config `namedBy` leads to from it, directly or not, each once.
+ */
+function chainOf(
+  configs: readonly ConfigFile[],
+  namedBy: (config: ConfigFile) => readonly (string | undefined)[],
+): ConfigFile[] {
+  const chain = new Set<ConfigFile>()
+  const add = (config: ConfigFile | undefined): void => {
+    if (config === undefined || chain.has(config)) return
+    chain.add(config)
+    for (const file of namedBy(config)) add(configs.find((one) => one.file === file))
+  }
+  add(projectConfig(configs))
+  return [...chain]
+}
+
+/**
  * The project's config and every config it extends under `reading`, directly or not, each once. The
  * ones it only references are left out: Next.js does not read them, so a build does not fail on
  * one, and an edit to one moves no import.
  */
 export function extendsChain(configs: readonly ConfigFile[], reading: Reading): ConfigFile[] {
-  const chain = new Set<ConfigFile>()
-  const add = (config: ConfigFile | undefined): void => {
-    if (config === undefined || chain.has(config)) return
-    chain.add(config)
-    const extended = config.extended[reading]
-    for (const { file } of extended) {
-      add(configs.find((one) => one.file === file))
-    }
-  }
-  add(projectConfig(configs))
-  return [...chain]
+  return chainOf(configs, ({ extended }) => extended[reading].map(({ file }) => file))
+}
+
+/**
+ * The project's config and every config Next.js reads when it looks, a second time, for where
+ * `paths` start, directly or not, each once.
+ */
+export function startChain(configs: readonly ConfigFile[]): ConfigFile[] {
+  return chainOf(configs, ({ startConfigs }) => startConfigs)
 }
 
 /**
