@@ -228,6 +228,27 @@ describe('the version of the cache webpack saves to disk, for a project with a c
       { 'jsconfig.json': unquoted('./b/*') },
     ],
     [
+      'a script appears beside the config of a package, which has webpack start its paths elsewhere',
+      {
+        'tsconfig.json': JSON.stringify({ extends: 'cfg/next' }),
+        'node_modules/cfg/next.json': TO_A,
+      },
+      { 'node_modules/cfg/next.js': '' },
+    ],
+    [
+      'the config of a package that Node finds in place of the one TypeScript takes gains paths',
+      {
+        'tsconfig.json': JSON.stringify({ extends: ['cfg/next'] }),
+        'node_modules/cfg/package.json': JSON.stringify({
+          name: 'cfg',
+          exports: { './next': { types: './next.json', default: './o/o.json' } },
+        }),
+        'node_modules/cfg/next.json': TO_A,
+        'node_modules/cfg/o/o.json': '{}',
+      },
+      { 'node_modules/cfg/o/o.json': TO_B },
+    ],
+    [
       'an extended config that is not valid JSON is repaired, beside paths set over it',
       { 'tsconfig.json': extendingWith(KIT), 'config/base.json': BROKEN },
       { 'config/base.json': '{}' },
