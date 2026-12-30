@@ -74,7 +74,7 @@ export declare namespace Arrow {
   export type State = Base.Arrow.State
   export type Props = Base.Arrow.Props
 }
-export const Icon: typeof Base.Icon = /*#__PURE__*/ (() => wrapPart(Base.Icon, 'nave-base-ui-select-icon'))()
+export const Icon: typeof Base.Icon = /*#__PURE__*/ (() => wrapEmptyPart(Base.Icon, 'nave-base-ui-select-icon nave-base-ui-field-arrow-mark'))()
 export declare namespace Icon {
   export type State = Base.Icon.State
   export type Props = Base.Icon.Props
@@ -109,7 +109,7 @@ export declare namespace Chip {
   export type State = Base.Chip.State
   export type Props = Base.Chip.Props
 }
-export const ChipRemove: typeof Base.ChipRemove = /*#__PURE__*/ (() => wrapPart(Base.ChipRemove, 'nave-base-ui-chip-remove'))()
+export const ChipRemove: typeof Base.ChipRemove = /*#__PURE__*/ (() => wrapPart(Base.ChipRemove, 'nave-base-ui-chip-remove nave-base-ui-cross-mark'))()
 export declare namespace ChipRemove {
   export type State = Base.ChipRemove.State
   export type Props = Base.ChipRemove.Props
@@ -129,7 +129,7 @@ export declare namespace Empty {
   export type State = Base.Empty.State
   export type Props = Base.Empty.Props
 }
-export const Clear: typeof Base.Clear = /*#__PURE__*/ (() => wrapPart(Base.Clear, 'nave-base-ui-number-field-stepper'))()
+export const Clear: typeof Base.Clear = /*#__PURE__*/ (() => wrapEmptyPart(Base.Clear, 'nave-base-ui-number-field-stepper nave-base-ui-field-cross-mark'))()
 export declare namespace Clear {
   export type State = Base.Clear.State
   export type Props = Base.Clear.Props

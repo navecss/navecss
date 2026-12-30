@@ -98,3 +98,24 @@ export const CHECKBOX_ITEM_INDICATORS = [
 ]
 
 export const RADIO_ITEM_INDICATORS = ['Menu.RadioItemIndicator', 'ContextMenu.RadioItemIndicator']
+
+/**
+ * The classes added after the spec, which no draft owns: the Listbox's, the ones for the mark of a
+ * selected item, the one that lines up a mixed menu's plain items, and the arrows and the cross.
+ */
+export const LATER_CLASSES: readonly string[] = [
+  `${BASE}listbox`,
+  `${BASE}listbox-label`,
+  `${BASE}selectable-item`,
+  `${BASE}selectable-option`,
+  `${BASE}item-indicator`,
+  `${BASE}selected-item-indicator`,
+  `${BASE}checkbox-item-indicator`,
+  `${BASE}radio-item-indicator`,
+  `${BASE}menu-popup`,
+  `${BASE}arrow-mark`,
+  `${BASE}field-arrow-mark`,
+  `${BASE}cross-mark`,
+  `${BASE}field-cross-mark`,
+  `${BASE}scroll-arrow`,
+]

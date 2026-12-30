@@ -26,7 +26,7 @@ export const feedbackRows: readonly Row[] = [
   // Navigation Menu: the trigger is its own atom, the popup is the popover's with a fade-in.
   row(['NavigationMenu.List'], always('navigation-menu-list')),
   row(['NavigationMenu.Trigger'], always('navigation-menu-trigger')),
-  row(['NavigationMenu.Icon'], always('navigation-menu-icon')),
+  row(['NavigationMenu.Icon'], always('navigation-menu-icon'), always('arrow-mark')),
   row(
     ['NavigationMenu.Popup'],
     always('popover-popup'),

@@ -4,7 +4,8 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 
-import { ROOM_ROWS, roomParts } from '../../support/ring-forms.ts'
+import { PREFIX, ROOM_ROWS, roomParts } from '../../support/ring-forms.ts'
+import { isForGeneratedBoxes } from '../../support/selector-list.ts'
 import {
   bandOf,
   ORIENTATIONS,
@@ -245,13 +246,22 @@ const invalidProblems = (page: Scene): string[] =>
     return invalid > rest ? [] : [`${name} is ${String(invalid)}px, ${String(rest)}px at rest`]
   })
 
-describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () => {
-  it('knows every class that clips, has a ring or marks an invalid value', () => {
-    const clipping = classesWhere(stylesheet, ({ style }) =>
+/**
+The classes that clip what is in them. A `::before` or an `::after` holds nothing that takes focus.
+ */
+const classesThatClip = (sheet: string): string[] =>
+  classesWhere(
+    sheet,
+    ({ selector, style }) =>
+      !isForGeneratedBoxes(selector) &&
       ['overflow-x', 'overflow-y'].some((property) =>
         /auto|clip|hidden|scroll/.test(style.getPropertyValue(property)),
       ),
-    )
+  )
+
+describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () => {
+  it('knows every class that clips, has a ring or marks an invalid value', () => {
+    const clipping = classesThatClip(stylesheet)
     const names: ReadonlySet<string> = new Set(CLIPPERS.map(({ name }) => name))
 
     expect(clipping.length).toBeGreaterThan(0)
@@ -259,6 +269,28 @@ describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () =
     expect(RINGED.length).toBeGreaterThan(0)
     expect(INVALID.length).toBeGreaterThan(0)
   })
+
+  it('control: counts a clip on the class itself, and none on its ::before alone', () => {
+    const whole = withText(stylesheet, /&:empty::before(\{ content: "x")/, '&$1')
+
+    expect(classesThatClip(stylesheet)).not.toContain('field-cross-mark')
+    expect(classesThatClip(whole)).toContain('field-cross-mark')
+  })
+
+  it('control: counts a clip that reaches the class itself beside its ::before', () => {
+    const listed = `.${PREFIX}x { &, &::before { overflow: hidden } }`
+
+    expect(classesThatClip(listed)).toContain('x')
+  })
+
+  it.each(['&::before, &::after', '&:has(~ input, ~ * input)::before'])(
+    'control: counts no clip that reaches generated boxes alone: %s',
+    (key) => {
+      const listed = `.${PREFIX}x { ${key} { overflow: hidden } }`
+
+      expect(classesThatClip(listed)).toEqual([])
+    },
+  )
 
   describe.each(TOKEN_SHEETS)('on %s', (_, tokenSheet) => {
     const page = (): Scene => openScene(ringScene(), [tokenSheet, atomic, stylesheet])

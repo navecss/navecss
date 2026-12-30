@@ -540,10 +540,21 @@ const ADMITTED_GROUP_FORMING = [
   `${PREFIX}toast-fade|&[data-starting-style], &[data-ending-style]:not([data-swipe-direction])|opacity: 0`,
   `${PREFIX}navigation-menu-fade|&[data-starting-style], &[data-ending-style]|opacity: 0`,
   `${PREFIX}navigation-menu-icon|[aria-expanded="true"] > &|rotate: 180deg`,
+  // The arrow and the cross, each on a pseudo-element of an empty part, which holds nothing to group.
+  ...['arrow-mark', 'field-arrow-mark', 'scroll-arrow'].flatMap((name) => [
+    `${PREFIX}${name}|&:empty::before|translate: 0 -0.125rem`,
+    `${PREFIX}${name}|&:empty::before|rotate: 45deg`,
+  ]),
+  `${PREFIX}scroll-arrow|&[data-direction="up"]:empty::before|translate: 0 0.125rem`,
+  `${PREFIX}scroll-arrow|&[data-direction="up"]:empty::before|rotate: 225deg`,
+  ...['cross-mark', 'field-cross-mark'].flatMap((name) => [
+    `${PREFIX}${name}|&:empty::before|rotate: 45deg`,
+    `${PREFIX}${name}|&:empty::after|rotate: -45deg`,
+  ]),
 ]
 
 describe('AC-base-ui-feedback-navigation-41, AC-base-ui-overlay-completion-32 and AC-base-ui-bridge-29: B3, group-forming properties only where they are admitted', () => {
-  it('has rotate on the arrows, the disclosure icon svg, the check mark and the Navigation Menu icon, opacity: 1 on ::placeholder, and opacity: 0 in the transient rule of the six fades only', () => {
+  it('has rotate on the arrows, the crosses, the disclosure icon svg, the check mark and the Navigation Menu icon, translate on the drawn arrows, opacity: 1 on ::placeholder, and opacity: 0 in the transient rule of the six fades only', () => {
     expect(groupForming(readStylesheet()).toSorted(byText)).toEqual(
       ADMITTED_GROUP_FORMING.toSorted(byText),
     )
