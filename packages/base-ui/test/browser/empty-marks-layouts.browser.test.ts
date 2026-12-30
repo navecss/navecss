@@ -300,6 +300,7 @@ describe.each(DIRECTIONS)('AC-base-ui-bridge-60: the rules of each layout win, %
   })
 })
 
+// With no `Select.List`, as Nave places the arrows itself beside one.
 const arrows = (extra: Props = {}, popup: Props = {}): ReactNode =>
   h(
     Select.Root,
@@ -315,7 +316,7 @@ const arrows = (extra: Props = {}, popup: Props = {}): ReactNode =>
           Select.Popup,
           popup,
           h(Select.ScrollUpArrow, { 'data-testid': 'mark', keepMounted: true, ...extra }),
-          h(Select.List, {}, h(Select.Item, { value: 'a' }, h(Select.ItemText, {}, 'A'))),
+          h(Select.Item, { value: 'a' }, h(Select.ItemText, {}, 'A')),
           h(Select.ScrollDownArrow, { 'data-testid': 'down', keepMounted: true, ...extra }),
         ),
       ),

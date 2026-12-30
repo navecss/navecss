@@ -156,7 +156,7 @@ export const styledParts: Readonly<Record<string, StyledPart>> = {
   'Select.Item': selectableItem,
   'Select.ItemIndicator': itemIndicator,
   'Select.Label': atoms('baseUiLabel'),
-  'Select.Popup': atoms('baseUiListPopup', 'baseUiPopupMotion'),
+  'Select.Popup': atoms('baseUiListPopup', 'baseUiSelectPopup', 'baseUiPopupMotion'),
   'Select.ScrollDownArrow': scrollArrow,
   'Select.ScrollUpArrow': scrollArrow,
   'Select.Separator': atoms('baseUiSeparator'),

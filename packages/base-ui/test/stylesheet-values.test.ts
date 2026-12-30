@@ -73,7 +73,13 @@ const MARK_PARTS: ReadonlySet<string> = new Set([
   `${PREFIX}field-cross-mark margin-inline: 0.6875rem`,
   // The margins that move the cross of a clear button before the input to the other edge.
   `${PREFIX}field-cross-mark margin-inline: -0.0625rem`,
+  // How far a scroll arrow reaches over the list, here in its height and below in the scroll padding.
+  `${PREFIX}scroll-arrow block-size: 1.125rem`,
   `${PREFIX}scroll-arrow translate: 0.125rem`,
+  // What the up arrow covers of the list, and nothing off its other three sides.
+  `${PREFIX}select-popup clip-path: inset(calc(1.125rem + var(--nave-border-width-sm)) 0 0)`,
+  `${PREFIX}select-popup scroll-padding-block-end: 1.125rem`,
+  `${PREFIX}select-popup scroll-padding-block-start: 1.125rem`,
 ])
 
 const unacceptedIn = (item: FlatDeclaration): string[] => {

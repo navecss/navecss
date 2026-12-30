@@ -23,17 +23,18 @@ import {
 export { FEEDBACK_DRAFTS } from './table-p-rows.ts'
 export type { AnyDraft, BackdropScope, FeedbackDraft } from './table-p-rows.ts'
 
+const POPUP_MOTION = signedWith('popup-fade', 'popup-motion')
 const LIST_INDICATOR = [always('item-indicator'), always('selected-item-indicator')]
 
 const rows: readonly Row[] = [
   row(
     ['Menu.Popup', 'ContextMenu.Popup'],
     always('list-popup'),
-    signedWith('popup-fade', 'popup-motion'),
+    POPUP_MOTION,
     always('menu-popup'),
   ),
-  row(['Select.Popup'], always('list-popup'), signedWith('popup-fade', 'popup-motion')),
-  row(['Popover.Popup'], always('popover-popup'), signedWith('popup-fade', 'popup-motion')),
+  row(['Select.Popup'], always('list-popup'), always('select-popup'), POPUP_MOTION),
+  row(['Popover.Popup'], always('popover-popup'), POPUP_MOTION),
   row(['Dialog.Popup'], always('dialog-popup'), signedWith('popup-fade', 'popup-fade')),
   row(['Tooltip.Popup'], always('tooltip-popup'), signedWith('tooltip-fade', 'tooltip-motion')),
   row(
@@ -137,7 +138,7 @@ const rows: readonly Row[] = [
   // Menubar.
   row(['Menubar'], always('toolbar')),
   // Preview Card.
-  row(['PreviewCard.Popup'], always('popover-popup'), signedWith('popup-fade', 'popup-motion')),
+  row(['PreviewCard.Popup'], always('popover-popup'), POPUP_MOTION),
   row(['PreviewCard.Arrow'], always('arrow'), always('arrow-inline')),
   // Combobox and Autocomplete: they ship with `combobox`.
   rowWith('combobox', ['Combobox.InputGroup', 'Autocomplete.InputGroup'], always('input-group')),
@@ -159,12 +160,7 @@ const rows: readonly Row[] = [
   rowWith('combobox', ['Combobox.Chips'], always('chips')),
   rowWith('combobox', ['Combobox.Chip'], always('chip')),
   rowWith('combobox', ['Combobox.ChipRemove'], always('chip-remove'), always('cross-mark')),
-  rowWith(
-    'combobox',
-    ['Combobox.Popup', 'Autocomplete.Popup'],
-    always('list-popup'),
-    signedWith('popup-fade', 'popup-motion'),
-  ),
+  rowWith('combobox', ['Combobox.Popup', 'Autocomplete.Popup'], always('list-popup'), POPUP_MOTION),
   rowWith(
     'combobox',
     ['Combobox.Arrow', 'Autocomplete.Arrow'],

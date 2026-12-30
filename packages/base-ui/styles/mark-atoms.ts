@@ -1,9 +1,9 @@
 /**
-The arrow and the cross Nave draws in the parts an app leaves empty.
+The arrow and the cross Nave draws in the parts an app leaves empty, and the place of a Select's scroll arrows.
  */
 import type { AtomDefinition } from '@navecss/core/atoms'
 
-import { arrow, type Declarations, lessAbsorbed, V } from './shared.ts'
+import { arrow, type Declarations, lessAbsorbed, ringRoom, V } from './shared.ts'
 
 /**
  * The margin that moves a mark of the given width from the middle of a field's square button to where
@@ -12,6 +12,19 @@ import { arrow, type Declarations, lessAbsorbed, V } from './shared.ts'
  */
 const fieldInset = (markWidth: string): string =>
   `calc(${V('size-control-sm')} - 2 * ${lessAbsorbed('spacing-control-md')} - ${markWidth})`
+
+/**
+How far a scroll arrow reaches over the list, past the popup's padding. With that padding it makes
+the arrow 24px high at a 16px root.
+ */
+const scrollArrowOverlap = '1.125rem'
+
+/**
+The height of a scroll arrow: the popup's padding and the part of the list it covers. It is also the
+list's scroll padding on that edge, so that an item the keyboard moves to stops clear of the arrow
+with room for its focus ring.
+ */
+const scrollArrowSize = `calc(${ringRoom(6, 'spacing-control-sm')} + ${scrollArrowOverlap})`
 
 /**
  * The part of a field that comes before its input, which may sit inside another part of the field,
@@ -100,12 +113,16 @@ export const markAtoms: Record<string, AtomDefinition> = {
       },
     },
   },
-  // Where the arrow goes is the app's: Base UI takes it out of the flow and gives it no place. It scrolls
-  // the list while the pointer is on it, so it is at least 24px each way, the smallest target a pointer
-  // is given here. The sizes are minimums, so an arrow the app stretches across the list stays as wide.
+  // Base UI takes it out of the flow and gives it no place. Beside a `Select.List`, which scrolls
+  // inside the popup, it goes over an edge of the popup. Without one the popup itself scrolls, the
+  // arrows with it, so there they get no place, and neither do arrows that are not the popup's
+  // children. The positioner has `role="presentation"` too, so the keys also ask for the list among
+  // the arrow's siblings. It scrolls the list while the pointer is on it, so it is as wide as the popup.
   baseUiScrollArrow: {
     declarations: {},
     pseudos: {
+      // At least 24px each way, the smallest target a pointer is given here. The sizes are minimums, so an
+      // arrow the app stretches across the list stays as wide.
       '&:empty': {
         display: 'flex',
         'align-items': 'center',
@@ -115,6 +132,60 @@ export const markAtoms: Record<string, AtomDefinition> = {
       },
       '&:empty::before': { content: '""', ...arrow },
       '&[data-direction="up"]:empty::before': { translate: '0 0.125rem', rotate: '225deg' },
+      '[role="presentation"]:has(> [role="listbox"]:not([data-side])) > &': {
+        'box-sizing': 'border-box',
+        display: 'flex',
+        'align-items': 'center',
+        'justify-content': 'center',
+        'inset-inline-start': V('border-width-sm'),
+        // Not both insets: an app that centres the arrow with `left: 50%` and a `translate` keeps it whole.
+        'inline-size': `calc(100% - 2 * ${V('border-width-sm')})`,
+        'block-size': scrollArrowSize,
+        'background-color': 'inherit',
+      },
+      '[role="presentation"]:has(> [role="listbox"]:not([data-side])) > &[data-direction="up"]': {
+        'inset-block-start': V('border-width-sm'),
+        'border-start-start-radius': 'inherit',
+        'border-start-end-radius': 'inherit',
+      },
+      '[role="presentation"]:has(> [role="listbox"]:not([data-side])) > &[data-direction="down"]': {
+        'inset-block-end': V('border-width-sm'),
+        'border-end-start-radius': 'inherit',
+        'border-end-end-radius': 'inherit',
+      },
+      // One the app keeps mounted, while there is nothing to scroll to.
+      '[role="presentation"]:has(> [role="listbox"]:not([data-side])) > &:not([data-visible], [data-ending-style])':
+        {
+          visibility: 'hidden',
+        },
+    },
+  },
+  baseUiSelectPopup: {
+    declarations: {},
+    pseudos: {
+      // Open over its trigger, the popup places the arrows inside itself, so that they stay inside
+      // a height the app gives it.
+      '&[data-side="none"]': { position: 'relative' },
+      // There the popup is as tall as Base UI makes its positioner. The height left below the trigger
+      // is less, and the chosen item would not line up with the trigger's text. Base UI gives that
+      // height inline, and clears it when the items change while the popup is open: a percentage would
+      // then have nothing to resolve against and the popup would leave the window, so the cap holds
+      // only while the inline height does. A plain `*=` would also match `line-height`, `min-height`
+      // and `max-height`.
+      '&[data-side="none"]:is([style^="height: 100%"], [style*=" height: 100%"])': {
+        'max-block-size': '100%',
+      },
+      // The list is positioned and comes after the up arrow, so it paints over it and takes its
+      // pointer: it gives up the part the arrow covers. Over its trigger the arrow is placed inside
+      // the popup's border, so its lower edge is a border's width further down, and the clip takes
+      // that too.
+      '&:has(> [data-direction="up"][data-visible]) > [role="listbox"]': {
+        'clip-path': `inset(calc(${scrollArrowOverlap} + ${V('border-width-sm')}) 0 0)`,
+        'scroll-padding-block-start': scrollArrowSize,
+      },
+      '&:has(> [data-direction="down"][data-visible]) > [role="listbox"]': {
+        'scroll-padding-block-end': scrollArrowSize,
+      },
     },
   },
 }

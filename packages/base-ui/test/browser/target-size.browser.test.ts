@@ -113,18 +113,22 @@ const openSelect = (): ReactNode =>
     ),
   )
 
+// Long enough to scroll both ways from the chosen item, and away from the window's edges, so that the
+// popup opens over its trigger and both arrows show.
 const scrollArrows = (subjectName: 'ScrollDownArrow' | 'ScrollUpArrow'): ReactNode => {
+  const items = Array.from({ length: 60 }, (_, index) => `Item ${String(index)}`)
   const arrow = (name: 'ScrollDownArrow' | 'ScrollUpArrow'): ReactNode =>
-    // Where the arrow sits is the app's: this puts it over the list, as a placement would.
     h(name === 'ScrollUpArrow' ? Select.ScrollUpArrow : Select.ScrollDownArrow, {
-      keepMounted: true,
-      style: { zIndex: 1 },
       ...(name === subjectName && subject),
     })
   return h(
     Select.Root,
-    { defaultOpen: true, defaultValue: 'a' },
-    h(Select.Trigger, { 'aria-label': 'Fruit' }, h(Select.Value)),
+    { defaultOpen: true, defaultValue: 'Item 30' },
+    h(
+      Select.Trigger,
+      { 'aria-label': 'Item', style: { insetBlockStart: '50vh', position: 'fixed' } },
+      h(Select.Value),
+    ),
     h(
       Select.Portal,
       {},
@@ -135,7 +139,13 @@ const scrollArrows = (subjectName: 'ScrollDownArrow' | 'ScrollUpArrow'): ReactNo
           Select.Popup,
           {},
           arrow('ScrollUpArrow'),
-          h(Select.List, {}, h(Select.Item, { value: 'a' }, h(Select.ItemText, {}, 'A'))),
+          h(
+            Select.List,
+            {},
+            ...items.map((value) =>
+              h(Select.Item, { key: value, value }, h(Select.ItemText, {}, value)),
+            ),
+          ),
           arrow('ScrollDownArrow'),
         ),
       ),

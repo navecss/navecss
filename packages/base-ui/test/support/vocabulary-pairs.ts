@@ -204,6 +204,22 @@ export const EMPTY_PART_PAIRS: Table = {
 }
 
 /**
+The pairs the rows of the Select's scroll arrows assert (`test/render/scroll-arrows.test.ts`): where an
+arrow is, whether it shows, and what the popup and its list do under it.
+ */
+export const SCROLL_ARROW_PAIRS: Table = {
+  scrollArrow: pairs('scroll-arrow', 'data-ending-style', 'data-side', 'data-visible', 'role'),
+  selectPopup: pairs(
+    'select-popup',
+    'data-direction',
+    'data-side',
+    'data-visible',
+    'role',
+    'style',
+  ),
+}
+
+/**
 The pairs jsdom cannot produce, asserted by the Tier B rows of the criterion each names (AC-39's
 second scenario): an opening toast (`data-starting-style` is not set on `Toast.Root` in jsdom), a
 swiped toast, and an overflowing Viewport. Each is a pair of the stylesheet and each is asserted
@@ -238,4 +254,5 @@ export const ROW_PAIRS: Table = {
   ...LISTBOX_PAIRS,
   ...SELECTION_PAIRS,
   ...EMPTY_PART_PAIRS,
+  ...SCROLL_ARROW_PAIRS,
 }

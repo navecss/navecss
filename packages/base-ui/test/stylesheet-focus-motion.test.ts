@@ -551,6 +551,8 @@ const ADMITTED_GROUP_FORMING = [
     `${PREFIX}${name}|&:empty::before|rotate: 45deg`,
     `${PREFIX}${name}|&:empty::after|rotate: -45deg`,
   ]),
+  // The list of a Select, where the up arrow covers it. Its scroll padding keeps a focus ring clear.
+  `${PREFIX}select-popup|&:has(> [data-direction="up"][data-visible]) > [role="listbox"]|clip-path: inset(calc(1.125rem + var(--nave-border-width-sm)) 0 0)`,
 ]
 
 describe('AC-base-ui-feedback-navigation-41, AC-base-ui-overlay-completion-32 and AC-base-ui-bridge-29: B3, group-forming properties only where they are admitted', () => {

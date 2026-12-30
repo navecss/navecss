@@ -235,13 +235,13 @@ const overlayRows: readonly OverlayRow[] = [
     ],
     items: ['data-ending-style'],
   },
-  // The way a Select scroll arrow points.
+  // The way a Select scroll arrow points, and whether there is anything to scroll to.
   {
     files: [
       'select/scroll-up-arrow/SelectScrollUpArrowDataAttributes.d.ts',
       'select/scroll-down-arrow/SelectScrollDownArrowDataAttributes.d.ts',
     ],
-    items: ['data-direction'],
+    items: ['data-direction', 'data-ending-style', 'data-visible'],
   },
   // A Checkbox's and a Radio's own mark: unchecked, and leaving.
   {
@@ -337,6 +337,10 @@ const isSharedItemDeclared = (file: string, shared: SharedItem, root: string = F
  * Nave's. The render tests hold `tabindex` on the parts.
  */
 const NOT_BASE_UIS = /^(?:aria-|data-nave-|role$|tabindex$)/
+
+// An element's own attribute, not one Base UI defines, so it has no declaration to read. The
+// stylesheet reads it for the height Base UI writes inline on a Select's popup over its trigger.
+const ELEMENT_ATTRIBUTES: readonly string[] = ['style']
 
 const keyedAttributes = (css: string): string[] =>
   flatten(css)
@@ -515,6 +519,7 @@ describe('AC-base-ui-feedback-navigation-38 and AC-base-ui-overlay-completion-28
       ...rows.flatMap(({ items, shared = [] }) => [...items, ...shared.map(({ item }) => item)]),
       ...overlayRows.flatMap(({ items }) => items),
       ...feedbackRows.flatMap(({ items }) => items),
+      ...ELEMENT_ATTRIBUTES,
     ])
     expect([...keyed].filter((name) => !covered.has(name))).toEqual([])
   })
@@ -526,6 +531,7 @@ describe('AC-base-ui-feedback-navigation-38 and AC-base-ui-overlay-completion-28
       ...rows.flatMap(({ items, shared = [] }) => [...items, ...shared.map(({ item }) => item)]),
       ...overlayRows.flatMap(({ items }) => items),
       ...feedbackRows.flatMap(({ items }) => items),
+      ...ELEMENT_ATTRIBUTES,
     ])
 
     expect(

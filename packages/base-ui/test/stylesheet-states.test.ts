@@ -375,7 +375,8 @@ interface Side {
   readonly property: string
   readonly selector?: string
   /**
-  What the side must clear beyond the ring and the corner: the scrollbar strip, on a scrollbar edge.
+  What the side must clear beyond the ring and the corner: the scrollbar strip, on a scrollbar edge,
+  or what a scroll arrow covers.
    */
   readonly strip?: number
 }
@@ -403,6 +404,26 @@ const VIEWPORT: readonly Side[] = [
   { property: 'scroll-padding-block-end', selector: '&[data-has-overflow-x]', strip: STRIP },
 ]
 
+// The list of a Select while a scroll arrow is over it. The arrow covers at most as much of it as the
+// clip takes off, on its own edge only, so the scroll padding of that edge has to clear that much more.
+const COVERED = 'calc(1.125rem + var(--nave-border-width-sm))'
+const listUnder = (direction: string): string =>
+  `&:has(> [data-direction="${direction}"][data-visible]) > [role="listbox"]`
+const LIST_CLIP = {
+  owner: `${PREFIX}select-popup`,
+  property: 'clip-path',
+  selector: listUnder('up'),
+  value: `inset(${COVERED} 0 0)`,
+}
+const SELECT_LIST: readonly Side[] = [
+  ['up', 'start'],
+  ['down', 'end'],
+].map(([direction = '', edge = '']) => ({
+  property: `scroll-padding-block-${edge}`,
+  selector: listUnder(direction),
+  strip: px(COVERED) ?? NaN,
+}))
+
 const T3: ReadonlyMap<string, readonly Side[]> = new Map([
   [`${PREFIX}accordion-panel`, PANEL],
   [`${PREFIX}collapsible-panel`, PANEL],
@@ -410,6 +431,7 @@ const T3: ReadonlyMap<string, readonly Side[]> = new Map([
   [`${PREFIX}list-popup`, POPUP],
   [`${PREFIX}listbox`, POPUP],
   [`${PREFIX}popover-popup`, POPUP],
+  [`${PREFIX}select-popup`, SELECT_LIST],
 ])
 
 /**
@@ -514,6 +536,15 @@ const isUncomputableClip = (item: FlatDeclaration): boolean => {
 }
 
 /**
+The one clip whose geometry a row of Table T3 computes.
+ */
+const isListClip = ({ owner, property, selectors, value }: FlatDeclaration): boolean =>
+  owner === LIST_CLIP.owner &&
+  property === LIST_CLIP.property &&
+  selectors.slice(1).join(',') === LIST_CLIP.selector &&
+  value === LIST_CLIP.value
+
+/**
  * P >= W + O + CORNER_SAGITTA x R for each row of Table T3, every class that clips a row, and
  * every clip the inset rule cannot compute reported to be checked by hand.
  */
@@ -532,7 +563,7 @@ const clipViolations = (
     )
     .map((item) => `${item.owner} clips and is not a row of Table T3`)
   const byHand = found
-    .filter((item) => isUncomputableClip(item))
+    .filter((item) => isUncomputableClip(item) && !isListClip(item))
     .map(
       (item) =>
         `${item.owner} declares ${item.property}: ${item.value}, and its geometry needs checking by hand`,
@@ -609,6 +640,14 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
     const css = withDeclaration('list-popup', 'border-radius', 'var(--nave-no-such-token)')
 
     expect(clipViolations(css)).toEqual([expect.stringContaining('does not resolve to px')])
+  })
+
+  it('reds on a scroll padding that leaves an item no room beside a scroll arrow for its ring, and on a wider clip (control)', () => {
+    const tight = withDeclaration('select-popup', 'scroll-padding-block-start', COVERED)
+    const wide = withDeclaration('select-popup', 'clip-path', `inset(${COVERED})`)
+
+    expect(clipViolations(tight)).toEqual([`${PREFIX}select-popup: 19 < 23`])
+    expect(clipViolations(wide)).toEqual([expect.stringContaining('checking by hand')])
   })
 
   it('reds on a clipping class that is not a row (control)', () => {
