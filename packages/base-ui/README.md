@@ -321,11 +321,12 @@ If your items have no indicator, or you place it yourself (in a Combobox grid, s
 
 In a [copy from the registry](#copy-a-component-into-your-project), make any of these changes in the copy's `.module.css` instead: its rules are in the same layer as yours. One class of your own does not bring a kept indicator into view there, because the copied rule that hides it is more specific. Change that rule's `visibility: hidden` to `visible`, and hide the icon yourself, as above, in every indicator you keep mounted: the copy then hides none of them. Hide the icon with `opacity: 0`: one class with `visibility: hidden` on the indicator loses to the changed rule.
 
-### Checkbox and Radio with `keepMounted`
+### Checkbox and Radio marks
 
-Skip this section if you do not pass `keepMounted` to a `Checkbox.Indicator` or a `Radio.Indicator`. If you do, the indicator is always in the page, and Nave hides it while the control is unchecked. The dash of an indeterminate Checkbox still shows.
+**Do not fade out the mark of a Checkbox that can be indeterminate, or animate it away in any other way.** That includes the `parent` Checkbox of a group, and it holds whether or not you pass `keepMounted`. When the Checkbox goes from indeterminate to unchecked, its dash turns into a tick, and the tick stays in view until the animation ends.
 
-- **Do not fade out the mark of a Checkbox that can be indeterminate.** When it goes from indeterminate to unchecked, its dash turns into a tick, and the tick stays in view until the fade ends.
+Skip the rest of this section if you do not pass `keepMounted` to a `Checkbox.Indicator` or a `Radio.Indicator`. If you do, the indicator is always in the page, and Nave hides it while the control is unchecked. The dash of an indeterminate Checkbox still shows.
+
 - **To fade the mark out with CSS**, set `opacity: 0` on the indicator's `[data-ending-style]` state and transition `opacity` only. With `all`, or with `visibility` in the list, the mark comes back for as long as the fade lasted, then goes.
 - **To fade it out with JavaScript**, set `visibility: visible` on the indicator with a class of your own. Nave then never hides the mark, so end the fade at `opacity: 0`, and start there too while the indicator has `data-unchecked`, or the control looks checked. Go back to `opacity: 1` as soon as the indicator loses that attribute: the control is then checked or indeterminate.
 - **To draw something else while the control is unchecked**, put your drawing in an element inside the indicator, with `aria-hidden="true"` on it. Do not choose one that can pass for a checked control: a cross can look like a ticked box. Give the indicator the class `mark` below, and your element the class `drawing`. Nave's tick and dot are the indicator's own border, in a box sized and turned for them, so the first rule undoes all of that:
