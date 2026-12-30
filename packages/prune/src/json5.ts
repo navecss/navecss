@@ -23,7 +23,7 @@ interface Property extends Node {
 
 const NAMED_NUMBERS: ReadonlyMap<string, number> = new Map([
   ['Infinity', Infinity],
-  ['NaN', NaN],
+  ['NaN', Number.NaN],
 ])
 
 /**

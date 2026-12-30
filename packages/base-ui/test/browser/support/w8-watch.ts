@@ -72,7 +72,7 @@ const kindOf = (animation: Animation): Seen['kind'] => {
 const describeAnimation = (animation: Animation): Seen => {
   const timing = animation.effect?.getTiming()
   return {
-    duration: Number(timing?.duration ?? NaN),
+    duration: Number(timing?.duration ?? Number.NaN),
     easing: timing?.easing ?? '',
     kind: kindOf(animation),
     property: animation instanceof CSSTransition ? animation.transitionProperty : '',

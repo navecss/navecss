@@ -190,6 +190,10 @@ function bundlingFixtureDir(packages) {
   const dir = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'nave-bundling-coverage-'))
   mkdirSync(path.join(dir, 'scripts'))
   cpSync(SCRIPT_PATH, path.join(dir, 'scripts', SCRIPT_NAME))
+  cpSync(
+    path.join(path.dirname(SCRIPT_PATH), 'compare-code-units.mjs'),
+    path.join(dir, 'scripts', 'compare-code-units.mjs'),
+  )
   for (const [name, { manifest, guarded }] of Object.entries(packages)) {
     const pkgDir = path.join(dir, 'packages', name)
     mkdirSync(pkgDir, { recursive: true })

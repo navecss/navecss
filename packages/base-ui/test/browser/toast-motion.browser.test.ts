@@ -141,7 +141,7 @@ const raiseWatched = async (
         animations: running.map((animation) => {
           const timing = animation.effect?.getTiming()
           return {
-            duration: Number(timing?.duration ?? NaN),
+            duration: Number(timing?.duration ?? Number.NaN),
             easing: timing?.easing ?? '',
             kind: animation instanceof CSSTransition ? 'CSSTransition' : 'other',
             property: animation instanceof CSSTransition ? animation.transitionProperty : '',

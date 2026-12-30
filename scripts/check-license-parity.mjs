@@ -48,6 +48,8 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { compareCodeUnits } from './compare-code-units.mjs'
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
@@ -142,7 +144,7 @@ Workspace package directory names under `packagesDir`, sorted for stable output.
 function listPackageDirs(packagesDir) {
   return readdirSync(packagesDir)
     .filter((entry) => statSync(path.join(packagesDir, entry)).isDirectory())
-    .sort()
+    .sort(compareCodeUnits)
 }
 
 /**

@@ -252,7 +252,7 @@ describe.each(ALL)('AC-base-ui-bridge-60: the space after the mark of $name', ({
   // A letter does not fill its own box, so its ink starts up to a pixel after the text does.
   it.each(DIRECTIONS)('is the space before the text: %s', async (direction) => {
     document.documentElement.dir = direction
-    const [before = NaN, after = NaN] = await gaps(scene(LINES))
+    const [before = Number.NaN, after = Number.NaN] = await gaps(scene(LINES))
 
     expect(after - before, `${before} before, ${after} after`).toBeGreaterThanOrEqual(-0.05)
     expect(after - before, `${before} before, ${after} after`).toBeLessThanOrEqual(1.1)
@@ -264,7 +264,7 @@ it('AC-base-ui-bridge-60: is not, without the margins that move the arrow of a f
 
   expect(sheet).not.toBe(stylesheet)
 
-  const [before = NaN, after = NaN] = await gaps(arrowOf(Combobox)(LINES), sheet)
+  const [before = Number.NaN, after = Number.NaN] = await gaps(arrowOf(Combobox)(LINES), sheet)
 
   expect(Math.abs(after - before)).toBeGreaterThan(1.1)
 })

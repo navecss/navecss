@@ -23,6 +23,8 @@ import { readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { compareCodeUnits } from './compare-code-units.mjs'
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const ADR_DIR = path.join(ROOT, 'docs', '04-adr')
 
@@ -101,7 +103,7 @@ const ADR_STATUS = new Set(['accepted', 'superseded', 'deprecated'])
 export function loadAdrs(dir) {
   return readdirSync(dir)
     .filter((f) => f.endsWith('.md') && adrId(f) !== null)
-    .sort()
+    .sort(compareCodeUnits)
     .map((filename) => {
       const text = readFileSync(path.join(dir, filename), 'utf8')
       const { fields, body } = parseFrontmatter(text)
@@ -143,10 +145,8 @@ export function checkStatusRules(adrs, byId) {
       continue
     }
     if (!ADR_STATUS.has(adr.status)) {
-      // Plain `.sort()`: code-unit order is the same on every CI runner, where `localeCompare`
-      // would follow the runner's locale.
       problems.push(
-        `${adr.filename}: status '${adr.status}' not in the set ${[...ADR_STATUS].sort().join(', ')}`,
+        `${adr.filename}: status '${adr.status}' not in the set ${[...ADR_STATUS].sort(compareCodeUnits).join(', ')}`,
       )
     }
 

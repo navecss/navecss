@@ -227,14 +227,14 @@ describe('AC-secondary-action-states-01 covers: R1', () => {
     for (const name of [HOVER_NAME, ACTIVE_NAME]) expect(declaring(name), name).toHaveLength(1)
     const [rest] = declaring('--nave-color-action-secondary')
     const [highlight] = declaring('--nave-color-action-highlight')
-    expect(declaring(HOVER_NAME)[0]).toBe((rest ?? NaN) + 1)
-    expect(declaring(ACTIVE_NAME)[0]).toBe((rest ?? NaN) + 2)
-    expect(highlight).toBe((rest ?? NaN) + 3)
+    expect(declaring(HOVER_NAME)[0]).toBe((rest ?? Number.NaN) + 1)
+    expect(declaring(ACTIVE_NAME)[0]).toBe((rest ?? Number.NaN) + 2)
+    expect(highlight).toBe((rest ?? Number.NaN) + 3)
     for (const [slot, name] of [
       [HOVER, HOVER_NAME],
       [ACTIVE, ACTIVE_NAME],
     ] as const) {
-      const steps = EXPECTED_STEPS[slot] ?? { light: NaN, dark: NaN }
+      const steps = EXPECTED_STEPS[slot] ?? { light: Number.NaN, dark: Number.NaN }
       const light = await emittedTextFor(steps.light, 'light')
       const dark = await emittedTextFor(steps.dark, 'dark')
       expect(lines[declaring(name)[0] ?? -1]).toBe(`    ${name}: light-dark(${light}, ${dark});`)
@@ -360,7 +360,7 @@ The two branch-data rows of the theming suite, as predicates over a mapping and 
 })
 
 function expectedStepsMapping(slot: string): SlotMapping {
-  const steps = EXPECTED_STEPS[slot] ?? { light: NaN, dark: NaN }
+  const steps = EXPECTED_STEPS[slot] ?? { light: Number.NaN, dark: Number.NaN }
   return {
     light: { scale: 'neutral', step: steps.light },
     dark: { scale: 'neutral', step: steps.dark },

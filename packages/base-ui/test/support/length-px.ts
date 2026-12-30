@@ -61,7 +61,7 @@ const reference = (cursor: Cursor): number => {
 const roundedDown = (cursor: Cursor): number => {
   expectWord(cursor, 'down')
   expectWord(cursor, ',')
-  const [value = NaN, step = NaN] = listed(cursor)
+  const [value = Number.NaN, step = Number.NaN] = listed(cursor)
   return Math.floor(value / step) * step
 }
 
