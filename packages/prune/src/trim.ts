@@ -244,6 +244,9 @@ async function trim(run: LayerRun, graph: Graph): Promise<void> {
       modes: modesOfRun(handoff),
       ...(handoff.pageExtensions !== undefined && { pageExtensions: handoff.pageExtensions }),
       ...(handoff.tsconfigPath !== undefined && { tsconfigPath: handoff.tsconfigPath }),
+      ...(handoff.transpilePackages !== undefined && {
+        transpilePackages: handoff.transpilePackages,
+      }),
     },
     graph,
   )

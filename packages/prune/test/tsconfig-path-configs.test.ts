@@ -60,7 +60,7 @@ function followed(
   tsconfigPath = NAMED,
 ): { readonly configs: string[]; readonly files: string[] } {
   const inputs = emptyInputs()
-  const resolver = createResolver(project.dir, ['production'], inputs, tsconfigPath)
+  const resolver = createResolver(project.dir, ['production'], inputs, { tsconfigPath })
   const { files } = resolver.resolve(path.join(project.dir, from), '@/card', false)
   const configs = inputs.files.values().filter((file) => /config[^/]*\.json$/u.test(file))
   return { files: relativeTo(project, files), configs: relativeTo(project, configs) }
@@ -70,12 +70,9 @@ function followed(
  * The problems with the config of the app, each as `file: text`.
  */
 function problemsOf(project: Project, tsconfigPath = NAMED): string[] {
-  const { configProblems } = createResolver(
-    project.dir,
-    ['production'],
-    emptyInputs(),
+  const { configProblems } = createResolver(project.dir, ['production'], emptyInputs(), {
     tsconfigPath,
-  )
+  })
   return configProblems.map(({ file, text }) => `${file}: ${text}`)
 }
 
@@ -206,7 +203,7 @@ describe('an app whose next.config names a config that is not there', () => {
       'node_modules/cfg/tsconfig.json': aliasTo('../../a/*'),
     })
     const inputs = emptyInputs()
-    createResolver(project.dir, ['production'], inputs, NAMED)
+    createResolver(project.dir, ['production'], inputs, { tsconfigPath: NAMED })
     // Creating the one, or editing the other, changes where an import leads.
     expect(relativeTo(project, inputs.files)).toEqual([NAMED, 'jsconfig.json'])
     expect([...inputs.configManifests, ...inputs.links]).toEqual([])
@@ -215,7 +212,7 @@ describe('an app whose next.config names a config that is not there', () => {
   it('has the path not recorded when it is a directory', () => {
     const project = appWith({ 'jsconfig.json': aliasTo('./a/*'), 'config/base.json': '{}' })
     const inputs = emptyInputs()
-    createResolver(project.dir, ['production'], inputs, 'config')
+    createResolver(project.dir, ['production'], inputs, { tsconfigPath: 'config' })
     expect(relativeTo(project, inputs.files)).not.toContain('config')
   })
 

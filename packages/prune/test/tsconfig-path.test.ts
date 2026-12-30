@@ -22,7 +22,7 @@ const aliasTo = (target: string): string =>
   JSON.stringify({ compilerOptions: { paths: { '@/*': [`${target}/*`] } } })
 
 function filesOf(project: Project, tsconfigPath: string): string[] {
-  const resolver = createResolver(project.dir, ['production'], emptyInputs(), tsconfigPath)
+  const resolver = createResolver(project.dir, ['production'], emptyInputs(), { tsconfigPath })
   const { files } = resolver.resolve(path.join(project.dir, 'app/page.tsx'), '@/x', false)
   return files.map((file) => path.relative(project.dir, file).split(path.sep).join('/'))
 }
@@ -65,12 +65,9 @@ describe('the config typescript.tsconfigPath names', () => {
 
   it('is the one a config problem names', () => {
     const project = make({ 'tsconfig.build.json': '{ "compilerOptions": ' })
-    const resolver = createResolver(
-      project.dir,
-      ['production'],
-      emptyInputs(),
-      'tsconfig.build.json',
-    )
+    const resolver = createResolver(project.dir, ['production'], emptyInputs(), {
+      tsconfigPath: 'tsconfig.build.json',
+    })
     expect(resolver.configProblems.map((problem) => problem.file)).toEqual(['tsconfig.build.json'])
   })
 })

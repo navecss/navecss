@@ -149,15 +149,14 @@ function noteStem(inputs: ResolutionInputs, directory: string, stem: string): vo
 }
 
 /**
- * Notes the `package.json` in `directory`, by its real path, as the resolver returns files; nothing
- * when there is none.
+ * Notes the `package.json` in `directory`, or the place of the absent one: a later one could name
+ * the file the directory gives. Both are noted by the real path, as the resolver returns files. On
+ * Linux, Turbopack watches one path for each directory, so a file declared through a symbolic link
+ * takes the events of the components in the directory, and a page stops following their edits.
  */
 function noteManifestIn(inputs: ResolutionInputs, directory: string): void {
-  try {
-    inputs.files.add(realpathSync(path.join(directory, 'package.json')))
-  } catch {
-    // No `package.json` there.
-  }
+  const file = path.join(realpathSync(directory), 'package.json')
+  inputs.files.add(existsSync(file) ? realpathSync(file) : file)
 }
 
 /**
@@ -248,7 +247,7 @@ function noteAliasTargets(
 
 /**
  * Notes what resolving `specifier` from `importer` depended on, given the files it resolved to and
- * the `paths` aliases of the project's config.
+ * the `paths` aliases in effect where it is written.
  */
 export function noteResolution(
   inputs: ResolutionInputs,
@@ -271,10 +270,7 @@ export function noteResolution(
   } else if (!isBuiltin(specifier) && !specifier.startsWith('#')) {
     noteLinks(inputs, importerDirectory, specifier)
   }
-  const isAliasable = !isRelativeSpecifier(specifier) && !isBuiltin(specifier)
-  if (isAliasable && !isDependencyPath(importerDirectory)) {
-    noteAliasTargets(inputs, aliases, specifier)
-  }
+  if (!isRelativeSpecifier(specifier)) noteAliasTargets(inputs, aliases, specifier)
   for (const file of resolved) {
     noteManifestOf(inputs, path.dirname(file))
     if (!isDependencyPath(file)) noteResolvedFile(inputs, file)

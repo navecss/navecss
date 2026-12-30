@@ -29,6 +29,10 @@ export interface GraphOptions {
    * The config's `typescript.tsconfigPath`, absent when it sets none.
    */
   readonly tsconfigPath?: string
+  /**
+   * The config's `transpilePackages`, absent when it sets none.
+   */
+  readonly transpilePackages?: readonly string[]
 }
 
 export interface Graph {

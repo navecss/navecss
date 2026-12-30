@@ -8,13 +8,15 @@ import type { LocatedProblem } from '@navecss/core/collect'
 
 import { statSync } from 'node:fs'
 import path from 'node:path'
-import { ResolverFactory } from 'oxc-resolver'
+import { type NapiResolveOptions, ResolverFactory } from 'oxc-resolver'
 
+import type { Lookup } from './lookups.ts'
+import type { ProjectPlace } from './project-configs.ts'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
-import { specifierListsFor, specifierOf } from './config-paths.ts'
 import { EXTENSION_OPTIONS } from './extension-options.ts'
 import { configProblem } from './graph-parts.ts'
+import { lookupListsFor, specifierOf } from './lookups.ts'
 import { readProjectConfigs } from './project-configs.ts'
 import { emptyInputs, noteResolution } from './resolution-inputs.ts'
 import { isDependencyPath, isRelativeSpecifier, relativeTo } from './source-files.ts'
@@ -76,7 +78,7 @@ interface SetResolver {
   /**
    * One for each of `EXTENSION_OPTIONS`.
    */
-  readonly factories: readonly ResolverFactory[]
+  readonly finders: readonly Finder[]
   readonly isRequire: boolean
   /**
    * Whether the set holds the condition of one of the run's modes.
@@ -86,9 +88,10 @@ interface SetResolver {
 
 /**
  * The resolvers for each condition set and module system. None is given the project's config, which
- * `specifierListsFor` applies.
+ * `lookupListsFor` applies.
  */
 function resolversFor(modes: readonly Mode[]): SetResolver[] {
+  const factory = new ResolverFactory()
   return CONDITION_SETS.flatMap((set) =>
     [false, true].map((isRequire) => {
       const options = {
@@ -100,32 +103,53 @@ function resolversFor(modes: readonly Mode[]): SetResolver[] {
           : { mainFields: ['module', 'main'] }),
         builtinModules: true,
       }
-      const [first, ...others] = EXTENSION_OPTIONS.map((extensions) => ({
-        ...options,
-        ...extensions,
-      }))
-      const factory = new ResolverFactory(first)
       return {
         isRequire,
         isInMode: modes.some((mode) => set.includes(mode)),
-        // The others share the first one's cache of the disk.
-        factories: [factory, ...others.map((other) => factory.cloneWithOptions(other))],
+        finders: EXTENSION_OPTIONS.map((order) => finderWith(factory, { ...options, ...order })),
       }
     }),
   )
 }
 
 /**
- * What the first of `specifiers` that resolves from `directory` resolves to: a file or a Node
+ * What a specifier names from a directory.
+ */
+type Found = ReturnType<ResolverFactory['sync']>
+
+/**
+ * Finds what a lookup from a directory names.
+ */
+export type Finder = (directory: string, lookup: Lookup) => Found
+
+/**
+ * The finder that resolves with `options`, sharing the cache of the disk with `factory`. A lookup in
+ * one directory of modules finds what is there, also under a name Node has.
+ */
+export function finderWith(factory: ResolverFactory, options: NapiResolveOptions): Finder {
+  const above = factory.cloneWithOptions(options)
+  const inModules = new Map<string, ResolverFactory>()
+  return (directory, { modules, specifier }) => {
+    if (modules === undefined) return above.sync(directory, specifier)
+    const resolver =
+      inModules.get(modules) ??
+      factory.cloneWithOptions({ ...options, builtinModules: false, modules: [modules] })
+    inModules.set(modules, resolver)
+    return resolver.sync(directory, specifier)
+  }
+}
+
+/**
+ * What the first of `lookups` that resolves from `directory` resolves to: a file or a Node
  * built-in, or `undefined` when none does.
  */
 export function firstResolved(
-  factory: ResolverFactory,
+  find: Finder,
   directory: string,
-  specifiers: readonly string[],
-): ReturnType<ResolverFactory['sync']> | undefined {
-  for (const specifier of specifiers) {
-    const found = factory.sync(directory, specifier)
+  lookups: readonly Lookup[],
+): Found | undefined {
+  for (const lookup of lookups) {
+    const found = find(directory, lookup)
     if (found.path !== undefined || found.builtin) return found
   }
   return undefined
@@ -155,7 +179,7 @@ export function withoutQuery(file: string): string {
 }
 
 /**
- * For each list of specifiers, resolves the first that resolves with every resolver of the module
+ * For each list of lookups, resolves the first that resolves with every resolver of the module
  * system, each under its condition set.
  */
 function resolveAcross(
@@ -163,21 +187,19 @@ function resolveAcross(
   request: {
     readonly directory: string
     readonly isRequire: boolean
-    readonly specifierLists: readonly (readonly string[])[]
+    readonly lookupLists: readonly (readonly Lookup[])[]
   },
 ): Omit<Resolution, 'isConfigCause'> {
-  const { directory, isRequire, specifierLists } = request
+  const { directory, isRequire, lookupLists } = request
   const files = new Set<string>()
   const filesInMode = new Set<string>()
   let isBuiltin = false
   const applicable = resolvers.filter((resolver) => resolver.isRequire === isRequire)
-  const attempts = applicable.flatMap(({ factories, isInMode }) =>
-    factories.flatMap((factory) =>
-      specifierLists.map((specifiers) => ({ factory, isInMode, specifiers })),
-    ),
+  const attempts = applicable.flatMap(({ finders, isInMode }) =>
+    finders.flatMap((find) => lookupLists.map((lookups) => ({ find, isInMode, lookups }))),
   )
-  for (const { factory, isInMode, specifiers } of attempts) {
-    const found = firstResolved(factory, directory, specifiers)
+  for (const { find, isInMode, lookups } of attempts) {
+    const found = firstResolved(find, directory, lookups)
     if (found?.builtin) isBuiltin = true
     else if (found?.path !== undefined) {
       const file = withoutQuery(found.path)
@@ -189,26 +211,26 @@ function resolveAcross(
 }
 
 /**
- * The specifiers to try for one written in `directory`. One that starts with `/` names a file from
+ * The lookups to try for one from `directory`. A specifier that starts with `/` names a file from
  * the project directory `dir` first, as in both bundlers, and from the top of the disk after that.
  */
-function fromProject(dir: string, directory: string, specifier: string): string[] {
-  if (!specifier.startsWith('/')) return [specifier]
-  return [specifierOf(directory, path.join(dir, specifier)), specifier]
+function fromProject(dir: string, directory: string, lookup: Lookup): Lookup[] {
+  if (!lookup.specifier.startsWith('/')) return [lookup]
+  return [{ specifier: specifierOf(directory, path.join(dir, lookup.specifier)) }, lookup]
 }
 
 /**
  * The resolver for the project in `dir`, for a build whose problems count under `modes`. What each
- * resolution depends on besides the files it returns is noted in `inputs`. `tsconfigPath` is the
- * `typescript.tsconfigPath` of `next.config`, when it sets one.
+ * resolution depends on besides the files it returns is noted in `inputs`. `config` holds what
+ * `next.config` sets.
  */
 export function createResolver(
   dir: string,
   modes: readonly Mode[],
   inputs: ResolutionInputs = emptyInputs(),
-  tsconfigPath?: string,
+  config: Omit<ProjectPlace, 'dir'> = {},
 ): Resolver {
-  const { settingsFor, unreadable } = readProjectConfigs({ dir, tsconfigPath }, inputs)
+  const { settingsFor, unreadable } = readProjectConfigs({ dir, ...config }, inputs)
   const resolvers = resolversFor(modes)
   const cache = new Map<string, Resolution>()
   return {
@@ -227,8 +249,8 @@ export function createResolver(
       const found = resolveAcross(resolvers, {
         directory,
         isRequire,
-        specifierLists: specifierListsFor(configPaths, importer, specifier).map((specifiers) =>
-          specifiers.flatMap((one) => fromProject(dir, directory, one)),
+        lookupLists: lookupListsFor(configPaths, directory, specifier).map((lookups) =>
+          lookups.flatMap((lookup) => fromProject(dir, directory, lookup)),
         ),
       })
       const resolution = {
