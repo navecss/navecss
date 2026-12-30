@@ -7,7 +7,7 @@ keeps that indicator on the page all the time, and Nave drew its tick or its dot
 The mark is now hidden while the control is unchecked, as it now is in a Select's or a Menu's items.
 
 You have nothing to do if you do not pass `keepMounted` to these indicators. If you do, the README has more
-under "Checkbox and Radio with `keepMounted`":
+under "Checkbox and Radio marks":
 
 - **A CSS fade-out on the indicator itself still shows**, and the dash of an indeterminate Checkbox does too.
   If the fade is on `[data-ending-style]`, transition `opacity` only: with `all`, or with `visibility` in the
