@@ -184,7 +184,7 @@ function isDifferent(actual: unknown, wanted: unknown): boolean {
 
 describe('what a linked folder is read as', () => {
   it.each([
-    ['D-target-name-judged', 'the name of the folder judged, not that of the link', 'ghij'],
+    ['D-target-name-judged', 'the name of the folder judged, not that of the link', 'ghi'],
     ['D-seen-anywhere', 'a folder read once refused', 'fg'],
     ['D-nested-not-entered', 'a link in a linked folder not entered', 'c'],
     ['D-outside-project-refused', 'a folder outside the project refused', 'b'],

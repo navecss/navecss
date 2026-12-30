@@ -35,7 +35,7 @@ describe('a project with no linked folder', () => {
     ['a dot folder', 'app/.well-known/x/page.jsx'],
     ['a `node_modules` folder', 'app/node_modules/x/page.jsx'],
   ])(
-    'AC-layer-order-default-45: row f: the only page is in %s, and the build wrote no page manifest: it says so',
+    'AC-layer-order-default-45: row f: the only page is in %s, and the build wrote no page manifest: its atom ships, and the check says so',
     async (_place, page) => {
       const project = makeProject({
         'app/layout.jsx': rendering('flex'),
@@ -45,6 +45,7 @@ describe('a project with no linked folder', () => {
       writeBuildCss(project, css)
       const { warnings } = await runCheck(project)
 
+      expect(css).toContain('.nave-grid')
       expect(warnings).toEqual([nextNoManifest(nextVersion(project.dir))])
     },
   )

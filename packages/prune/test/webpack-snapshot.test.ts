@@ -1,16 +1,19 @@
 /**
  * What `withNave()` does to webpack's config, on stand-ins for webpack's hooks: the plugin it adds
  * marks a stylesheet that declares the project and that webpack recorded nothing about as not
- * cacheable, and a cache webpack saves to disk carries this package's version, so an upgrade drops
- * it. `test/build/file-links.test.ts` runs both on webpack itself.
+ * cacheable, and asks for it to be built again when the dot-named pages and folders of pages are no
+ * longer those it was built with, and a cache webpack saves to disk carries this package's version,
+ * so an upgrade drops it. `test/build/file-links.test.ts` and
+ * `test/build/routed-folders-warm.test.ts` run them on webpack itself.
  */
-import { readFileSync } from 'node:fs'
+import { readFileSync, rmSync } from 'node:fs'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { ConfigLike } from './helpers/wrapper-config.ts'
 
 import { HANDOFF_VARIABLE } from '../src/handoff.ts'
 import { withNave } from '../src/index.ts'
+import { makeProject, registerIsolation } from './helpers/plugin-fixtures.ts'
 import { asConfig } from './helpers/wrapper-config.ts'
 
 const DIR = '/work/apps/web'
@@ -41,18 +44,17 @@ interface ResolvedConfig {
 }
 
 /**
- * A hook that keeps what taps it, and calls each tap.
+ * A hook that keeps what taps it. A call runs each tap, and returns what the first one with an
+ * answer said.
  */
 function hook<Argument>(): {
-  readonly call: (argument: Argument) => void
-  readonly tap: (name: string, run: (argument: Argument) => void) => void
+  readonly call: (argument: Argument) => unknown
+  readonly tap: (name: string, run: (argument: Argument) => unknown) => void
 } {
-  const taps: ((argument: Argument) => void)[] = []
+  const taps: ((argument: Argument) => unknown)[] = []
   return {
     tap: (_name, run) => void taps.push(run),
-    call: (argument) => {
-      for (const run of taps) run(argument)
-    },
+    call: (argument) => taps.map((run) => run(argument)).find((answer) => answer !== undefined),
   }
 }
 
@@ -62,13 +64,14 @@ function hook<Argument>(): {
 function webpackConfigOf(options: {
   readonly config?: Record<string, unknown>
   readonly dev?: boolean
+  readonly dir?: string
   readonly normalModule?: unknown
   readonly user?: ConfigLike
 }): ResolvedConfig {
-  const { config = { plugins: [] }, dev = false, normalModule, user = {} } = options
+  const { config = { plugins: [] }, dev = false, dir = DIR, normalModule, user = {} } = options
   const wrapped = asConfig(withNave(user))
   return wrapped.webpack?.(config, {
-    dir: DIR,
+    dir,
     dev,
     webpack: { NormalModule: normalModule },
   }) as ResolvedConfig
@@ -81,32 +84,60 @@ function pluginsOf(options: Parameters<typeof webpackConfigOf>[0]): Plugin[] {
   return webpackConfigOf(options).plugins ?? []
 }
 
+type ModuleHook = ReturnType<typeof hook<StandInModule>>
+
 /**
- * The two hooks webpack calls for each module, on a compiler with the plugin applied.
+ * The hooks webpack calls for each module.
  */
-function watchedHooks(): {
-  readonly beforeSnapshot: ReturnType<typeof hook<StandInModule>>
-  readonly succeedModule: ReturnType<typeof hook<StandInModule>>
-} {
-  const beforeSnapshot = hook<StandInModule>()
-  const succeedModule = hook<StandInModule>()
-  const compilation = hook<unknown>()
-  const plugins = pluginsOf({
-    normalModule: { getCompilationHooks: () => ({ beforeSnapshot }) },
-  })
-  for (const plugin of plugins) plugin.apply({ hooks: { compilation } })
-  compilation.call({ hooks: { succeedModule } })
-  return { beforeSnapshot, succeedModule }
+interface ModuleHooks {
+  readonly beforeSnapshot: ModuleHook
+  readonly buildModule: ModuleHook
+  readonly needBuild: ModuleHook
+  readonly succeedModule: ModuleHook
 }
 
 /**
- * Builds `module` on a compiler with webpack's two hooks and the plugin applied: webpack calls
- * `beforeSnapshot`, records `snapshot` (and drops what the module depends on either way), then
- * calls `succeedModule`.
+ * The hooks of one compilation, on a compiler with the plugin applied and without the hooks of
+ * `missing`, for the project in `dir`.
  */
-function buildWith(snapshot: object | null | undefined, buildInfo: BuildInfo): BuildInfo {
-  const { beforeSnapshot, succeedModule } = watchedHooks()
+function watchedHooks({
+  dir = DIR,
+  missing = [],
+}: {
+  readonly dir?: string
+  readonly missing?: readonly (keyof ModuleHooks)[]
+} = {}): ModuleHooks {
+  const hooks = {
+    beforeSnapshot: hook<StandInModule>(),
+    buildModule: hook<StandInModule>(),
+    needBuild: hook<StandInModule>(),
+    succeedModule: hook<StandInModule>(),
+  }
+  const { beforeSnapshot, buildModule, needBuild, succeedModule } = Object.fromEntries(
+    Object.entries(hooks).filter(([name]) => !missing.includes(name as keyof ModuleHooks)),
+  )
+  const compilation = hook<unknown>()
+  const plugins = pluginsOf({
+    dir,
+    normalModule: { getCompilationHooks: () => ({ beforeSnapshot, needBuild }) },
+  })
+  for (const plugin of plugins) plugin.apply({ hooks: { compilation } })
+  compilation.call({ hooks: { buildModule, succeedModule } })
+  return hooks
+}
+
+/**
+ * Builds `module` on a compiler with webpack's hooks and the plugin applied: webpack calls
+ * `buildModule` and `beforeSnapshot`, records `snapshot` (and drops what the module depends on
+ * either way), then calls `succeedModule`.
+ */
+function buildWith(
+  snapshot: object | null | undefined,
+  buildInfo: BuildInfo,
+  { beforeSnapshot, buildModule, succeedModule }: ModuleHooks = watchedHooks(),
+): BuildInfo {
   const module = { buildInfo }
+  buildModule.call(module)
   beforeSnapshot.call(module)
   delete buildInfo.contextDependencies
   buildInfo.snapshot = snapshot
@@ -172,6 +203,18 @@ describe('AC-nextjs-used-atoms-45: the plugin withNave() adds to webpack', () =>
     expect(buildWith(undefined, buildInfo).cacheable).toBe(true)
   })
 
+  it.each(['beforeSnapshot', 'buildModule', 'needBuild', 'succeedModule'] as const)(
+    'does nothing on a compiler with every hook but %s',
+    (name) => {
+      const hooks = watchedHooks({ missing: [name] })
+      const build = (): BuildInfo =>
+        buildWith({}, { cacheable: true, contextDependencies: new Set([DIR]) }, hooks)
+
+      expect(build).not.toThrow()
+      expect(build().cacheable).toBe(true)
+    },
+  )
+
   it.each<[string, unknown, (compilation: unknown) => unknown]>([
     ['no NormalModule', undefined, () => ({ hooks: { succeedModule: hook() } })],
     [
@@ -218,6 +261,75 @@ describe('AC-nextjs-used-atoms-45: the plugin withNave() adds to webpack', () =>
 
   it('is there when webpack’s config lists no plugins', () => {
     expect(pluginsOf({ config: {} })).toHaveLength(1)
+  })
+})
+
+const PAGES = { 'app/.well-known/x/page.jsx': '', 'app/page.jsx': '', 'pages/.file.jsx': '' }
+
+/**
+ * A stylesheet that declares `declared` (the project when omitted), as a cache webpack saved
+ * holds it after a build with the pages there are.
+ */
+function savedBuild(dir: string, declared: string = dir): StandInModule {
+  const contextDependencies = new Set([declared])
+  const built = buildWith({}, { cacheable: true, contextDependencies }, watchedHooks({ dir }))
+  return { buildInfo: structuredClone(built) }
+}
+
+describe('AC-nextjs-used-atoms-46: the plugin withNave() adds to webpack, for the names webpack leaves out', () => {
+  registerIsolation()
+  restoreHandoffAfterEach()
+
+  it('does not ask for a stylesheet built with the names there are now', () => {
+    const { dir } = makeProject(PAGES)
+    const saved = savedBuild(dir)
+
+    expect(watchedHooks({ dir }).needBuild.call(saved)).toBeUndefined()
+  })
+
+  it.each<[string, (project: ReturnType<typeof makeProject>) => void]>([
+    ['a dot folder is added to app/', ({ write }) => write({ 'app/.new/page.jsx': '' })],
+    ['one is added to a folder of app/', ({ write }) => write({ 'app/in/.new/page.jsx': '' })],
+    ['one is added to a dot folder', ({ write }) => write({ 'app/.well-known/.in/page.jsx': '' })],
+    ['one is added to pages/', ({ write }) => write({ 'pages/.new/y.jsx': '' })],
+    ['a dot-named page is added', ({ write }) => write({ 'pages/.more.jsx': '' })],
+    ['a dot folder is removed', ({ dir }) => rmSync(`${dir}/app/.well-known`, { recursive: true })],
+    ['a dot-named page is removed', ({ dir }) => rmSync(`${dir}/pages/.file.jsx`)],
+  ])('asks for it to be built again when %s', (_what, change) => {
+    const project = makeProject(PAGES)
+    const saved = savedBuild(project.dir)
+    change(project)
+
+    expect(watchedHooks({ dir: project.dir }).needBuild.call(saved)).toBe(true)
+  })
+
+  it('does not ask for one that does not declare the project', () => {
+    const project = makeProject(PAGES)
+    const saved = savedBuild(project.dir, '/work/other')
+    project.write({ 'app/.new/page.jsx': '' })
+
+    expect(watchedHooks({ dir: project.dir }).needBuild.call(saved)).toBeUndefined()
+  })
+
+  it('asks for it when the page came while it was being built', () => {
+    const project = makeProject(PAGES)
+    const { dir } = project
+    const hooks = watchedHooks({ dir })
+    const module = { buildInfo: { cacheable: true, contextDependencies: new Set([dir]) } }
+    hooks.buildModule.call(module)
+    project.write({ 'app/.new/page.jsx': '' })
+    const built = buildWith({}, module.buildInfo, hooks)
+
+    const saved = { buildInfo: structuredClone(built) }
+    expect(watchedHooks({ dir }).needBuild.call(saved)).toBe(true)
+  })
+
+  it('still marks a stylesheet webpack recorded nothing about on a compiler with no needBuild hook', () => {
+    const { dir } = makeProject(PAGES)
+    const hooks = watchedHooks({ dir, missing: ['needBuild'] })
+    const buildInfo = { cacheable: true, contextDependencies: new Set([dir]) }
+
+    expect(buildWith(undefined, buildInfo, hooks).cacheable).toBe(false)
   })
 })
 

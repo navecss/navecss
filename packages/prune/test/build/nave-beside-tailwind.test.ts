@@ -8,8 +8,8 @@
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { NextApp } from '../helpers/next-app.ts'
-import type { DevServer } from '../helpers/next-dev.ts'
 
+import { sentFor } from '../helpers/dev-sent.ts'
 import { createNextApp, isBesideNext, SKIP_REASON } from '../helpers/next-app.ts'
 import { type Cell, cells } from '../helpers/next-cells.ts'
 import { configOf } from '../helpers/order-remover.ts'
@@ -127,20 +127,6 @@ const missingFrom = (css: string, names: readonly string[]): string[] =>
     (name) =>
       !new RegExp(String.raw`${name}(?![a-z])[^{}]*\{[^}]*flex-direction:\s*column`, 'u').test(css),
   )
-
-/**
- * What the dev server sends for `route`: the CSS it links and its scripts, which is where webpack
- * puts a Pages Router page's CSS.
- */
-async function sentFor(server: DevServer, route: string): Promise<string> {
-  const { text } = await server.get(route)
-  const sources = text
-    .matchAll(/<script[^>]*\ssrc="([^"]+)"/gu)
-    .map((match) => match[1]!)
-    .toArray()
-  const scripts = await Promise.all(sources.map((source) => server.get(source)))
-  return [await server.css(route), ...scripts.map((script) => script.text)].join('\n')
-}
 
 const removedText = (plugin: Plugin): string =>
   `Tailwind CSS removed this directive before Nave could expand it. List ${plugin} before @tailwindcss/postcss in your PostCSS config.`
