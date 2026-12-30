@@ -62,6 +62,7 @@ const pathsOf = (paths: Record<string, string[]>, more: object = {}): object => 
  */
 const aliasUp = (up: string): string => JSON.stringify(pathsOf({ '@/*': [`${up}/*`] }))
 
+// Where the bundlers take different entries, both are followed: `import-choice.test.ts` has those.
 describe('AC-nextjs-used-atoms-04: the paths entry that governs a specifier', () => {
   it('is the one with the longest text before its star, wherever it is in the list', () => {
     const config = pathsOf({ '*': ['./any/*'], '@/*': ['./*'], '@/ui/*': ['./special/*'] })
@@ -72,11 +73,6 @@ describe('AC-nextjs-used-atoms-04: the paths entry that governs a specifier', ()
   it('is the only one tried', () => {
     const config = pathsOf({ '@/*': ['./*'], '@/ui/*': ['./special/*'] })
     expect(filesOf(projectWith(config, ['ui/x.ts']), '@/ui/x')).toEqual([])
-  })
-
-  it('is the one that equals the specifier before any with a star, as on webpack', () => {
-    const config = pathsOf({ 'lib*': ['./star'], lib: ['./exact'] })
-    expect(filesOf(projectWith(config, ['star.ts', 'exact.ts']), 'lib')).toEqual(['exact.ts'])
   })
 
   it('can begin with a dot', () => {
@@ -98,12 +94,6 @@ describe('AC-nextjs-used-atoms-04: the paths entry that governs a specifier', ()
     const project = projectWith(pathsOf({ '@/*': ['./*'] }), ['x.ts', 'node_modules/kit/index.js'])
     expect(filesOf(project, '@/x', 'node_modules/kit/index.js')).toEqual([])
     expect(filesOf(project, '@/x')).toEqual(['x.ts'])
-  })
-
-  it('is the first of several with as long a text before the star', () => {
-    const config = pathsOf({ '@/*': ['./first/*'], '@/*x': ['./second/*'] })
-    const project = projectWith(config, ['first/ax.ts', 'second/a.ts'])
-    expect(filesOf(project, '@/ax')).toEqual(['first/ax.ts'])
   })
 
   it('is chosen by the text before its star, not by the length of the pattern', () => {

@@ -15,11 +15,11 @@ import type { Graph } from './graph-types.ts'
 import type { ProjectPlace } from './project-configs.ts'
 import type { ResolutionInputs } from './resolution-inputs.ts'
 
-import { specifierListsFor } from './config-paths.ts'
 import { digestOf } from './digest.ts'
+import { lookupListsFor } from './lookups.ts'
 import { readProjectConfigs } from './project-configs.ts'
 import { noteResolution } from './resolution-inputs.ts'
-import { firstResolved } from './resolve.ts'
+import { finderWith, firstResolved } from './resolve.ts'
 import { isRelativeSpecifier, isStylesheetFile } from './source-files.ts'
 
 /**
@@ -92,13 +92,9 @@ function createStylesheetResolver(
   inputs: ResolutionInputs,
 ): (importer: string, url: string) => string[] {
   const { settingsFor } = readProjectConfigs(project, inputs)
-  const factories = CONDITION_SETS.map(
-    (conditionNames) =>
-      new ResolverFactory({
-        conditionNames,
-        mainFields: ['style', 'main'],
-        extensions: ['.css'],
-      }),
+  const factory = new ResolverFactory()
+  const finders = CONDITION_SETS.map((conditionNames) =>
+    finderWith(factory, { conditionNames, mainFields: ['style', 'main'], extensions: ['.css'] }),
   )
   return (importer, url) => {
     const specifier = fileSpecifierOf(url)
@@ -108,9 +104,9 @@ function createStylesheetResolver(
     const relative = path.resolve(directory, specifier)
     if (isFile(relative)) found.add(relative)
     const { aliases, paths: configPaths } = settingsFor(directory)
-    for (const specifiers of specifierListsFor(configPaths, importer, specifier)) {
-      for (const factory of factories) {
-        const resolved = firstResolved(factory, directory, specifiers)?.path
+    for (const lookups of lookupListsFor(configPaths, directory, specifier)) {
+      for (const find of finders) {
+        const resolved = firstResolved(find, directory, lookups)?.path
         if (resolved !== undefined) found.add(resolved)
       }
     }

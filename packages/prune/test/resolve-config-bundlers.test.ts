@@ -521,7 +521,9 @@ describe('AC-nextjs-used-atoms-04: extends in a jsconfig.json, which webpack doe
       },
       ['cfg/x.ts'],
     )
-    const resolver = createResolver(project.dir, ['production'], undefined, 'jsconfig.json')
+    const resolver = createResolver(project.dir, ['production'], undefined, {
+      tsconfigPath: 'jsconfig.json',
+    })
     const { files } = resolver.resolve(path.join(project.dir, 'app/page.tsx'), '@/x', false)
     expect(files).toEqual([path.join(project.dir, 'cfg/x.ts')])
   })
