@@ -113,6 +113,36 @@ const openSelect = (): ReactNode =>
     ),
   )
 
+const scrollArrows = (subjectName: 'ScrollDownArrow' | 'ScrollUpArrow'): ReactNode => {
+  const arrow = (name: 'ScrollDownArrow' | 'ScrollUpArrow'): ReactNode =>
+    // Where the arrow sits is the app's: this puts it over the list, as a placement would.
+    h(name === 'ScrollUpArrow' ? Select.ScrollUpArrow : Select.ScrollDownArrow, {
+      keepMounted: true,
+      style: { zIndex: 1 },
+      ...(name === subjectName && subject),
+    })
+  return h(
+    Select.Root,
+    { defaultOpen: true, defaultValue: 'a' },
+    h(Select.Trigger, { 'aria-label': 'Fruit' }, h(Select.Value)),
+    h(
+      Select.Portal,
+      {},
+      h(
+        Select.Positioner,
+        {},
+        h(
+          Select.Popup,
+          {},
+          arrow('ScrollUpArrow'),
+          h(Select.List, {}, h(Select.Item, { value: 'a' }, h(Select.ItemText, {}, 'A'))),
+          arrow('ScrollDownArrow'),
+        ),
+      ),
+    ),
+  )
+}
+
 const rows: readonly Row[] = [
   { part: 'Button', scene: () => h(Button, { ...subject }, 'Save'), state: 'default' },
   { part: 'Toggle', scene: () => h(Toggle, { ...subject }, 'Bold'), state: 'default' },
@@ -334,6 +364,11 @@ const rows: readonly Row[] = [
     state: 'default',
   },
   { part: 'Select.Item', scene: openSelect, state: 'default' },
+  ...(['ScrollUpArrow', 'ScrollDownArrow'] as const).map((name): Row => ({
+    part: `Select.${name}`,
+    scene: () => scrollArrows(name),
+    state: 'default',
+  })),
   {
     part: 'Tabs.Tab',
     scene: () =>

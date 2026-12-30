@@ -27,7 +27,7 @@ export declare namespace Value {
   export type State = Base.Value.State
   export type Props = Base.Value.Props
 }
-export const Icon: typeof Base.Icon = /*#__PURE__*/ (() => wrapPart(Base.Icon, 'nave-base-ui-select-icon'))()
+export const Icon: typeof Base.Icon = /*#__PURE__*/ (() => wrapEmptyPart(Base.Icon, 'nave-base-ui-select-icon nave-base-ui-arrow-mark'))()
 export declare namespace Icon {
   export type State = Base.Icon.State
   export type Props = Base.Icon.Props
@@ -77,12 +77,12 @@ export declare namespace Arrow {
   export type State = Base.Arrow.State
   export type Props = Base.Arrow.Props
 }
-export const ScrollDownArrow: typeof Base.ScrollDownArrow = /*#__PURE__*/ (() => Base.ScrollDownArrow)()
+export const ScrollDownArrow: typeof Base.ScrollDownArrow = /*#__PURE__*/ (() => wrapEmptyPart(Base.ScrollDownArrow, 'nave-base-ui-scroll-arrow'))()
 export declare namespace ScrollDownArrow {
   export type State = Base.ScrollDownArrow.State
   export type Props = Base.ScrollDownArrow.Props
 }
-export const ScrollUpArrow: typeof Base.ScrollUpArrow = /*#__PURE__*/ (() => Base.ScrollUpArrow)()
+export const ScrollUpArrow: typeof Base.ScrollUpArrow = /*#__PURE__*/ (() => wrapEmptyPart(Base.ScrollUpArrow, 'nave-base-ui-scroll-arrow'))()
 export declare namespace ScrollUpArrow {
   export type State = Base.ScrollUpArrow.State
   export type Props = Base.ScrollUpArrow.Props

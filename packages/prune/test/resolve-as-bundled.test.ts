@@ -30,13 +30,13 @@ function filesOf(project: Project, specifier: string, from = 'app/page.tsx'): st
 }
 
 describe('a specifier with no extension', () => {
-  // Where the bundlers disagree (`.js` beside `.ts`, `.tsx` or `.jsx`; `.mjs` beside those), these
-  // rows hold what the plugin reads, not what both take.
+  // The pairs the bundlers disagree on (`.js` or `.mjs` beside `.ts`, `.tsx` or `.jsx`) are in
+  // `import-choice.test.ts`: both files are read.
   it.each([
-    { taken: 'tsx', beside: ['js', 'jsx', 'mjs', 'mts', 'cts', 'cjs', 'json'] },
-    { taken: 'ts', beside: ['js', 'jsx', 'mts', 'cts', 'cjs', 'json'] },
-    { taken: 'js', beside: ['jsx', 'mjs', 'cjs', 'json'] },
-    { taken: 'jsx', beside: ['mjs', 'cjs', 'json'] },
+    { taken: 'tsx', beside: ['jsx', 'mts', 'cts', 'cjs', 'json'] },
+    { taken: 'ts', beside: ['jsx', 'mts', 'cts', 'cjs', 'json'] },
+    { taken: 'js', beside: ['mjs', 'cjs', 'json'] },
+    { taken: 'jsx', beside: ['cjs', 'json'] },
     { taken: 'mjs', beside: ['cjs', 'json'] },
   ])('names the .$taken file alone beside $beside', ({ taken, beside }) => {
     for (const other of beside) {

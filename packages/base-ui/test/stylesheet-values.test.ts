@@ -12,14 +12,9 @@ import {
   isThumbRingDeclaration,
 } from './support/focus.ts'
 import { RING_LENGTH, RING_WIDTH, ROOM } from './support/ring-forms.ts'
+import { splitSelectorList } from './support/selector-list.ts'
 import { requiresInvalid, requiresInvalidGroup } from './support/selector.ts'
-import {
-  flatten,
-  flattenRules,
-  readStylesheet,
-  resolveAgainst,
-  splitSelectorList,
-} from './support/stylesheet.ts'
+import { flatten, flattenRules, readStylesheet, resolveAgainst } from './support/stylesheet.ts'
 import { declaredTokens, workspaceTokensCss } from './support/tokens.ts'
 import {
   ADMITTED_FALLBACKS,
@@ -56,11 +51,36 @@ const BORDER_TOKENS = [
 
 const planted = (rule: string): string => `${readStylesheet()}\n@layer components.nave { ${rule} }`
 
+/**
+The lengths the arrows and the crosses are drawn with, and the name an empty clear button keeps, each
+admitted for its own class and property only.
+ */
+const MARK_PARTS: ReadonlySet<string> = new Set([
+  ...['arrow-mark', 'field-arrow-mark', 'scroll-arrow'].flatMap((name) => [
+    `${PREFIX}${name} inline-size: 0.4375rem`,
+    `${PREFIX}${name} block-size: 0.4375rem`,
+    `${PREFIX}${name} margin-inline: 0.125rem`,
+  ]),
+  ...['cross-mark', 'field-cross-mark'].flatMap((name) => [
+    `${PREFIX}${name} inline-size: 0.75rem`,
+    `${PREFIX}${name} margin-inline: -0.75rem`,
+    `${PREFIX}${name} margin-inline-end: -0.0625rem`,
+  ]),
+  `${PREFIX}cross-mark margin-inline: -0.0625rem`,
+  `${PREFIX}field-cross-mark content: "x"`,
+  `${PREFIX}field-cross-mark margin-inline-end: 0.6875rem`,
+  `${PREFIX}field-cross-mark margin-inline-end: 0.0625rem`,
+  `${PREFIX}field-cross-mark margin-inline: 0.6875rem`,
+  // The margins that move the cross of a clear button before the input to the other edge.
+  `${PREFIX}field-cross-mark margin-inline: -0.0625rem`,
+  `${PREFIX}scroll-arrow translate: 0.125rem`,
+])
+
 const unacceptedIn = (item: FlatDeclaration): string[] => {
   const isPlaceholder = item.selectors.some((selector) => selector.includes('::placeholder'))
-  return valueViolations(item.value, { isPlaceholder, property: item.property, tokens }).map(
-    (part) => `${item.owner} ${item.property}: ${part}`,
-  )
+  return valueViolations(item.value, { isPlaceholder, property: item.property, tokens })
+    .map((part) => `${item.owner} ${item.property}: ${part}`)
+    .filter((part) => !MARK_PARTS.has(part))
 }
 
 /**

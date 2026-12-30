@@ -164,7 +164,7 @@ describe('AC-base-ui-overlay-completion-37 and AC-base-ui-feedback-navigation-47
       .keys()
       .filter((name) => JSON.stringify(kept.get(name)) !== JSON.stringify(all.get(name)))
 
-    expect(kept.size).toBe(88)
+    expect(kept.size).toBe(93)
     expect(changed.toArray()).toEqual([])
   })
 
@@ -225,26 +225,26 @@ const blockOf = (ringless: string): string =>
 const bytesOf = (text: string): number => Buffer.byteLength(text)
 
 describe('AC-base-ui-feedback-navigation-47: each feedback signature removes exactly its own bytes and nothing else', () => {
-  it('names each of the 16 states once, and holds the anchors: 41,835 B and 95 classes all signed, 40,549 B and 91 none signed', () => {
+  it('names each of the 16 states once, and holds the anchors: 45,611 B and 100 classes all signed, 44,325 B and 96 none signed', () => {
     expect(statesFeedback).toHaveLength(16)
     expect(new Set(statesFeedback.map(([key]) => key)).size).toBe(16)
     expect(new Set(Object.keys(tableFeedback.states))).toEqual(
       new Set(statesFeedback.map(([key]) => key)),
     )
     expect(tableFeedback.states.none).toMatchObject({
-      bytes: 41_835,
-      classes: 95,
+      bytes: 45_611,
+      classes: 100,
       blockBytes: 7032,
     })
-    expect(tableFeedback.states.none?.sha256).toBe('a758d7d3bc7c9f83')
+    expect(tableFeedback.states.none?.sha256).toBe('17c708ec007ab9ac')
     expect(
       tableFeedback.states['toast-placement+toast-fade+toast-limit+navigation-menu-fade'],
-    ).toMatchObject({ bytes: 40_549, classes: 91, blockBytes: 5746 })
+    ).toMatchObject({ bytes: 44_325, classes: 96, blockBytes: 5746 })
     expect(tableFeedback.fullSha256.allSigned).toBe(
-      'a758d7d3bc7c9f83b42320174fc75b79179df065730cc58ed1730f095e7bd304',
+      '17c708ec007ab9ace0248d7e594cd99e6ebc36c314ce85c68060a777de7f2d8e',
     )
     expect(tableFeedback.fullSha256.allUnsigned).toBe(
-      'd63cbc96b8d5bd7f3575dd72921db49a0bbb0fd49366cde94dd5107b6afe0023',
+      '53270690f4a1f753066182a4fe8bdc9f51c0624b668783c6fc7360ec98c14a3a',
     )
   })
 
@@ -397,24 +397,24 @@ describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () =>
       classes: 53,
     })
     expect(corners['signed+signed']).toEqual({
-      bytes: 41_835,
-      sha256: 'a758d7d3bc7c9f83',
-      classes: 95,
+      bytes: 45_611,
+      sha256: '17c708ec007ab9ac',
+      classes: 100,
     })
     expect(corners['signed+unsigned']).toEqual({
-      bytes: 40_549,
-      sha256: 'd63cbc96b8d5bd7f',
-      classes: 91,
+      bytes: 44_325,
+      sha256: '53270690f4a1f753',
+      classes: 96,
     })
     expect(corners['unsigned+signed']).toEqual({
-      bytes: 35_182,
-      sha256: 'c17dadd602d73e0d',
-      classes: 83,
+      bytes: 38_958,
+      sha256: 'c3ce76267a998f6e',
+      classes: 88,
     })
     expect(corners['unsigned+unsigned']).toEqual({
-      bytes: 33_896,
-      sha256: '871f127c1f4ac958',
-      classes: 79,
+      bytes: 37_672,
+      sha256: '90f13f01f9078247',
+      classes: 84,
     })
   })
 
@@ -456,7 +456,7 @@ describe('AC-base-ui-feedback-navigation-47: the corners of Appendix C.4', () =>
     },
   )
 
-  it('builds overlay alone, with the 21 new classes and the nine later classes out of the atom map, at 32,467 B 21ab5f9a and 65 classes, and its all-unsigned state at 25,814 B 57a55995 and 53', async () => {
+  it('builds overlay alone, with the 21 new classes and the fourteen later classes out of the atom map, at 32,467 B 21ab5f9a and 65 classes, and its all-unsigned state at 25,814 B 57a55995 and 53', async () => {
     const without = withoutRing(await buildWithoutClasses(APPENDED_CLASSES))
     const unsigned = deriveState(without.text, ALL_OVERLAY)
 

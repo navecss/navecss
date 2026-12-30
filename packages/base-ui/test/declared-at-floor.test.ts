@@ -235,6 +235,14 @@ const overlayRows: readonly OverlayRow[] = [
     ],
     items: ['data-ending-style'],
   },
+  // The way a Select scroll arrow points.
+  {
+    files: [
+      'select/scroll-up-arrow/SelectScrollUpArrowDataAttributes.d.ts',
+      'select/scroll-down-arrow/SelectScrollDownArrowDataAttributes.d.ts',
+    ],
+    items: ['data-direction'],
+  },
   // A Checkbox's and a Radio's own mark: unchecked, and leaving.
   {
     files: [

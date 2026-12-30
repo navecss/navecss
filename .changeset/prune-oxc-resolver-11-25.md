@@ -7,8 +7,7 @@ applies `customConditions` and `moduleSuffixes` from your `tsconfig.json`, which
 read, so the plugin no longer hands it your config. It applies `paths` and `baseUrl` itself.
 
 Turbopack and webpack do not read every config the same way. Where a package your config `extends`
-gives each of them a different file, the plugin reads both. Elsewhere it follows one of the two: an
-alias for an absolute import such as `/lib/card` applies, as it does on Turbopack.
+gives each of them a different file, the plugin reads both.
 
 The plugin now also finds the file Next.js bundles, or watches for it, in these cases:
 

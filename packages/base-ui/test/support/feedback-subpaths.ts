@@ -93,7 +93,7 @@ export const FEEDBACK_TABLE_P: Readonly<Record<string, readonly string[]>> = {
   'Meter.Track': ['value-bar-track'],
   'Meter.Value': ['slider-value'],
   'NavigationMenu.Arrow': ['arrow', 'arrow-inline'],
-  'NavigationMenu.Icon': ['navigation-menu-icon'],
+  'NavigationMenu.Icon': ['navigation-menu-icon', 'arrow-mark'],
   'NavigationMenu.Link': ['toolbar-link', 'current-link'],
   'NavigationMenu.List': ['navigation-menu-list'],
   'NavigationMenu.Popup': ['popover-popup', 'navigation-menu-fade'],

@@ -138,6 +138,7 @@ describe('AC-base-ui-feedback-navigation-52: the README examples render, and eac
       expect(trigger.dataset.naveVariant).toBeUndefined()
       expect(trigger.dataset.naveSize).toBeUndefined()
       expect(classesOf(trigger.querySelector('.nave-base-ui-navigation-menu-icon'))).toEqual([
+        'nave-base-ui-arrow-mark',
         'nave-base-ui-navigation-menu-icon',
       ])
       const blog = one('a[href="/blog"]')

@@ -7,6 +7,8 @@
  * is in a workspace package, in a directory of the app or above the app. Both are read then,
  * whichever bundler runs, since the two share one record: reading a file one of them does not
  * bundle is safe, and missing one is not.
+ *
+ * In a package under `node_modules` the configs apply in part (`settingsInPackage`).
  */
 import path from 'node:path'
 
@@ -23,7 +25,7 @@ import { configPathsOf } from './config-paths.ts'
 import { noteExtendedPackage } from './extended-package.ts'
 import { pathsStartsOf } from './next-version.ts'
 import { pathAliasesOf } from './path-aliases.ts'
-import { isDependencyPath, isPathSpecifier } from './source-files.ts'
+import { isDependencyPath, isInPackages, isPathSpecifier } from './source-files.ts'
 
 const TSCONFIG = 'tsconfig.json'
 const JSCONFIG = 'jsconfig.json'
@@ -38,6 +40,12 @@ export interface ProjectPlace {
    * to `dir`, takes the place of the `tsconfig.json`.
    */
   readonly tsconfigPath?: string | undefined
+  /**
+   * The `transpilePackages` of `next.config`. Turbopack applies the `paths` and `baseUrl` to an
+   * import in one of these packages, as to one in the app. Webpack applies no `paths` there, and the
+   * `baseUrl` only to an import that nothing else answers.
+   */
+  readonly transpilePackages?: readonly string[] | undefined
 }
 
 /**
@@ -144,7 +152,6 @@ function nearestConfigs(
     return settingsOf(byWebpack, { configs: [], readings: ['turbopack'] })
   }
   const settingsFor = (directory: string): ImportSettings => {
-    if (isDependencyPath(directory)) return own
     const settings = known.get(directory) ?? search(directory)
     known.set(directory, settings)
     return settings
@@ -153,14 +160,44 @@ function nearestConfigs(
 }
 
 /**
+ * The settings for an import in a package under `node_modules`, given the project's. Webpack applies
+ * their `baseUrl` there and not their `paths`, and Turbopack neither.
+ */
+function settingsInPackage({ paths }: ImportSettings): ImportSettings {
+  const inPackage = paths.map(({ baseUrl, reading }) => ({
+    baseUrl: reading === 'typescript' ? baseUrl : undefined,
+    paths: [],
+    reading,
+  }))
+  return { aliases: [], paths: inPackage }
+}
+
+/**
+ * The `configs` of the project in `dir`, with the settings for its packages: in one of
+ * `transpilePackages`, the ones Turbopack applies to the app's own files count as well.
+ */
+function withPackages(
+  configs: ProjectConfigs,
+  { dir, transpilePackages = [] }: ProjectPlace,
+): ProjectConfigs {
+  const settingsFor = (directory: string): ImportSettings => {
+    if (!isDependencyPath(directory)) return configs.settingsFor(directory)
+    const inPackage = settingsInPackage(configs.settingsFor(dir))
+    if (!isInPackages(directory, transpilePackages)) return inPackage
+    const { aliases, paths } = configs.settingsFor(directory)
+    const onTurbopack = paths.filter(({ reading }) => reading === 'turbopack')
+    return { aliases, paths: [...inPackage.paths, ...onTurbopack] }
+  }
+  return { settingsFor, unreadable: configs.unreadable }
+}
+
+/**
  * Reads the configs of the project. The files they are read from, the places a nearer one would be
  * and how each package they extend was found are noted in `inputs`. When `next.config` names a
  * config that is not there, Turbopack stops, so only webpack's reading is left.
  */
-export function readProjectConfigs(
-  { dir, tsconfigPath }: ProjectPlace,
-  inputs: ResolutionInputs,
-): ProjectConfigs {
+export function readProjectConfigs(place: ProjectPlace, inputs: ResolutionInputs): ProjectConfigs {
+  const { dir, tsconfigPath } = place
   const configs = resolverConfigs(dir, tsconfigPath)
   const settingsOf = settingsReader(pathsStartsOf(dir))
   const main = projectConfig(configs)
@@ -169,9 +206,12 @@ export function readProjectConfigs(
     // What the `jsconfig.json` extends is not read, so an edit to it changes nothing.
     const looked = new Set([named, path.join(dir, JSCONFIG)])
     for (const { file } of configs) if (looked.has(file)) inputs.files.add(file)
-    return sharedConfigs(webpackAlone(main), settingsOf)
+    return withPackages(sharedConfigs(webpackAlone(main), settingsOf), place)
   }
   noteConfigs(inputs, configs)
-  if (main?.file === named) return sharedConfigs({ configs }, settingsOf)
-  return nearestConfigs(dir, configs, { inputs, settingsOf })
+  const read =
+    main?.file === named
+      ? sharedConfigs({ configs }, settingsOf)
+      : nearestConfigs(dir, configs, { inputs, settingsOf })
+  return withPackages(read, place)
 }

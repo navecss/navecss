@@ -10,6 +10,8 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import postcss from 'postcss'
 
+import { splitSelectorList } from './selector-list.ts'
+
 export const PACKAGE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 
 /**
@@ -77,27 +79,6 @@ export const flatten = (css: string): FlatDeclaration[] => {
     })
   })
   return found
-}
-
-/**
- * Splits a selector list at its top-level commas, so `&:disabled, &[aria-disabled="true"]` is two
- * selectors and `:not(:disabled, [x])` is one.
- */
-export const splitSelectorList = (list: string): string[] => {
-  const parts: string[] = []
-  let depth = 0
-  let start = 0
-  for (let index = 0; index < list.length; index += 1) {
-    const char = list[index]
-    if (char === '(' || char === '[') depth += 1
-    else if (char === ')' || char === ']') depth -= 1
-    else if (char === ',' && depth === 0) {
-      parts.push(list.slice(start, index).trim())
-      start = index + 1
-    }
-  }
-  parts.push(list.slice(start).trim())
-  return parts
 }
 
 /**

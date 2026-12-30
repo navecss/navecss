@@ -96,6 +96,10 @@ function setHandoff(
   // Next.js builds from `outputFileTracingRoot` when both are set (and warns), so it comes first.
   const root = config.outputFileTracingRoot ?? config.turbopack?.root
   const tsconfigPath = tsconfigPathOf(config)
+  // Next.js warns about an entry that is no text (`[isLocal && 'ui']`) and builds.
+  const transpilePackages = [...(config.transpilePackages ?? [])].filter(
+    (name) => typeof name === 'string',
+  )
   const handoff: Handoff = {
     options,
     dir,
@@ -103,6 +107,7 @@ function setHandoff(
     ...(root !== undefined && { root }),
     ...(config.pageExtensions !== undefined && { pageExtensions: config.pageExtensions }),
     ...(tsconfigPath !== undefined && { tsconfigPath }),
+    ...(transpilePackages.length > 0 && { transpilePackages }),
     ...(phase !== undefined && { phase }),
     ...(isBundlerDir && { isBundlerDir }),
   }

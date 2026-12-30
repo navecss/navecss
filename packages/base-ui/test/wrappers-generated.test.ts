@@ -87,9 +87,17 @@ describe('the generated wrapper modules', () => {
       .toArray()
 
     expect(empty.toSorted(byName)).toEqual([
+      'autocomplete/Clear',
+      'autocomplete/Icon',
+      'combobox/Clear',
+      'combobox/Icon',
       'combobox/ItemIndicator',
       'listbox/ItemIndicator',
+      'navigation-menu/Icon',
+      'select/Icon',
       'select/ItemIndicator',
+      'select/ScrollDownArrow',
+      'select/ScrollUpArrow',
     ])
   })
 

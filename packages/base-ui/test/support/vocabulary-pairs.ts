@@ -194,6 +194,16 @@ export const SELECTION_PAIRS: Table = {
 }
 
 /**
+ * The pairs the empty parts' rows assert (`test/render/empty-marks.test.ts`): the arrow that points
+ * up, and what places the mark of a field by where its part is.
+ */
+export const EMPTY_PART_PAIRS: Table = {
+  fieldArrow: pairs('field-arrow-mark', 'aria-haspopup', 'role'),
+  fieldCross: pairs('field-cross-mark', 'role'),
+  scrollUp: pairs('scroll-arrow', 'data-direction'),
+}
+
+/**
 The pairs jsdom cannot produce, asserted by the Tier B rows of the criterion each names (AC-39's
 second scenario): an opening toast (`data-starting-style` is not set on `Toast.Root` in jsdom), a
 swiped toast, and an overflowing Viewport. Each is a pair of the stylesheet and each is asserted
@@ -227,4 +237,5 @@ export const ROW_PAIRS: Table = {
   ...FEEDBACK_PAIRS,
   ...LISTBOX_PAIRS,
   ...SELECTION_PAIRS,
+  ...EMPTY_PART_PAIRS,
 }

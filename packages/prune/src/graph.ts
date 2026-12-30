@@ -107,7 +107,9 @@ function followEdges(
   for (const edge of parsed.edges) {
     if (edge.specifier === CX_SOURCE) listed.isOnlyListed = false
     const resolution = walk.resolver.resolve(facts.file, edge.specifier, edge.isRequire)
-    if (resolution.isBuiltin || isBuiltin(edge.specifier)) continue
+    // A name Node also has can still lead to a file of the project, which the browser is sent.
+    const isNode = resolution.isBuiltin || isBuiltin(edge.specifier)
+    if (isNode && resolution.files.length === 0) continue
     if (isUnboundCxEdge(walk, facts.file, edge, resolution.files)) {
       recordUnboundCx(walk, facts, { edge, program: parsed.program })
       continue
@@ -255,13 +257,14 @@ export async function readGraph(
   const entries = findEntries(options.dir, options.pageExtensions)
   graph.directories.push(...entries.directories)
   for (const [folder, real] of entries.linkedFolders) graph.linkedFolders.set(folder, real)
+  const { dir, modes, tsconfigPath, transpilePackages } = options
   // Both bundlers read an entry reached through a link at the file it leads to.
   const fileOf = new Map(
     entries.files.map((entry) => [entry, followEntry(graph.inputs, entry, entries.links)]),
   )
   const linked = entries.files.filter((entry) => fileOf.get(entry) !== entry)
   const resolver = linkedResolver(
-    createResolver(options.dir, options.modes, graph.inputs, options.tsconfigPath),
+    createResolver(dir, modes, graph.inputs, { tsconfigPath, transpilePackages }),
     Map.groupBy(linked, (entry) => fileOf.get(entry)!),
   )
   graph.problems.push(...resolver.configProblems)

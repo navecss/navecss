@@ -119,6 +119,10 @@ export interface RunOptions {
    * The config's `typescript.tsconfigPath`, as `withNave()` hands it over.
    */
   readonly tsconfigPath?: string
+  /**
+   * The config's `transpilePackages`, as `withNave()` hands them over.
+   */
+  readonly transpilePackages?: readonly string[]
 }
 
 /**
@@ -133,6 +137,7 @@ function handoffFor(project: Project, run: RunOptions): Handoff {
     ...(run.phase !== undefined && { phase: run.phase }),
     ...(run.pageExtensions !== undefined && { pageExtensions: run.pageExtensions }),
     ...(run.tsconfigPath !== undefined && { tsconfigPath: run.tsconfigPath }),
+    ...(run.transpilePackages !== undefined && { transpilePackages: run.transpilePackages }),
   }
 }
 
