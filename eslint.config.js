@@ -119,6 +119,8 @@ export default defineConfig([
       ],
       // `Number.NaN`, not `NaN`: the one spelling this lint and SonarCloud's quality gate both
       // accept. The preset asks for the bare global, which that gate reports as a defect.
+      // The preset's rule also asked for `Infinity` and `-Infinity` over `Number.POSITIVE_INFINITY`
+      // and `Number.NEGATIVE_INFINITY`; nothing checks either now.
       'unicorn/prefer-global-number-constants': 'off',
       'unicorn/prefer-number-properties': ['error', { checkInfinity: false, checkNaN: true }],
 
@@ -647,7 +649,8 @@ export default defineConfig([
       // file that was never required to carry a block at all. That is intended (a block that
       // exists should say something), and it is written down here because nothing else prompts it.
       'jsdoc/require-jsdoc': 'off',
-      // A `.sort()` in a test puts both sides of an assertion in the same order, whichever it is.
+      // SonarCloud does not report a default `.sort()` in a test file, and these all sort strings,
+      // which the default puts in the same order on every machine.
       'unicorn/require-array-sort-compare': 'off',
 
       // Every reported site for these four rules is inside a `.test.mjs` fixture, never in a

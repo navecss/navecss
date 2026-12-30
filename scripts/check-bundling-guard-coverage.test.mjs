@@ -266,11 +266,10 @@ const BUNDLING_FIXTURE_CASES = [
         guarded: false,
       },
     },
-    // The not-capable clause's ORDER comes from the script's own `.sort()` in
-    // `listPackageDirs` (check-bundling-guard-coverage.mjs:89), which sorts DIRECTORY names —
-    // `readdirSync` alone is not alphabetical on every filesystem, so this is a pin on the
-    // script's sort and not on the platform. Measured: replacing that `.sort()` with
-    // `.sort().reverse()` reds exactly this case.
+    // The not-capable clause's ORDER comes from the script's own `.sort(compareCodeUnits)` in
+    // `listPackageDirs`, which sorts DIRECTORY names — `readdirSync` alone is not alphabetical on
+    // every filesystem, so this is a pin on the script's sort and not on the platform. Measured:
+    // reversing that sort reds exactly this case.
     expectedLine:
       'Bundling-guard coverage: 8 package(s) read, 5 capable of bundling, all 5 have a ' +
       'no-inlining guard; not capable (not examined): @navecss/i-plain, @navecss/j-plain, ' +
