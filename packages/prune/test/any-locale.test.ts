@@ -37,10 +37,14 @@ function runIn(locale: string, mode: 'check' | 'write', dir: string): LocaleRun 
 
 describe('a project with folders named chip and hover', () => {
   // Czech sorts "ch" as a letter after "h", so `chip` follows `hover` there and precedes it in
-  // English, unless the order is by code unit.
+  // English, unless the order is by code unit. The import of `card` has the record keep a digest
+  // of the files beside it whose names start with `card.`.
   const files = {
-    'app/chip/page.tsx': pageCalling('process.env.A'),
+    'app/chip/page.tsx': `import '../../components/card'\n${pageCalling('process.env.A')}`,
     'app/hover/page.tsx': pageCalling('process.env.A'),
+    'components/card.chip.tsx': '',
+    'components/card.hover.tsx': '',
+    'components/card.tsx': '',
   }
 
   it('leaves the same record in English and in Czech', () => {

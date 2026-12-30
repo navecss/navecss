@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { SelectorNode } from './support/selector.ts'
 
+import { compareText } from '../scripts/compare-text.ts'
 import { buildState } from './support/feedback-build.ts'
 import {
   allStatesFeedback,
@@ -27,7 +28,6 @@ import { firstOrderStatement, workspaceTokensCss } from './support/tokens.ts'
 
 const PREFIX = 'nave-base-ui-'
 
-const byText = (a: string, b: string): number => a.localeCompare(b)
 const GUARD_QUERY = '(prefers-reduced-motion: reduce)'
 const GUARD_VALUE = 'calc(0 * var(--nave-motion-duration-fast))'
 
@@ -482,8 +482,8 @@ describe('AC-base-ui-feedback-navigation-36, AC-base-ui-overlay-completion-20 an
   it('has twelve nested at-rules: the four of the first release, the five motion classes, the Navigation Menu icon and the two fades', () => {
     const nested = nestedAtRules(postcss.parse(readStylesheet()))
 
-    expect(nested.map((item) => item.owner).toSorted(byText)).toEqual(
-      GUARDED.keys().toArray().toSorted(byText),
+    expect(nested.map((item) => item.owner).toSorted(compareText)).toEqual(
+      GUARDED.keys().toArray().toSorted(compareText),
     )
   })
 
@@ -1584,10 +1584,10 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
   })
 
   it('admits the fourteen attribute names, overlay five scoped ones, this spec six scoped ones, the three mark states and the direction of the scroll arrow: the spec gives the vocabulary exactly the six names', () => {
-    const scoped = SCOPED_ATTRIBUTES.keys().toArray().toSorted(byText)
+    const scoped = SCOPED_ATTRIBUTES.keys().toArray().toSorted(compareText)
 
     expect(ATTRIBUTES.size).toBe(14)
-    expect(ADDED_ATTRIBUTES.toSorted(byText)).toEqual([
+    expect(ADDED_ATTRIBUTES.toSorted(compareText)).toEqual([
       'aria-current',
       'data-has-overflow-x',
       'data-has-overflow-y',

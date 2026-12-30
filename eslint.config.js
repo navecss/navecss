@@ -666,16 +666,23 @@ export default defineConfig([
 
   // ── No locale order in what the packages write ─────────────────────────────
   // `localeCompare` follows the locale data of the machine, so a file, a record or a digest built
-  // from a list sorted with it differs from one machine to the next. A test may use it: it puts
-  // both sides of an assertion in the same order, whichever that is.
+  // from a list sorted with it differs from one machine to the next. `Intl.Collator` does the same.
+  // Tests are left out because they ship nothing; one that sorts only one side of an assertion
+  // should still use a code-unit comparator.
   {
-    files: ['packages/**/*.ts'],
+    files: ['packages/**/*.{ts,tsx,cts,mts,js,cjs,mjs}'],
     ignores: ['packages/*/test/**'],
     rules: {
       'no-restricted-properties': [
         'error',
         {
           property: 'localeCompare',
+          message:
+            'Its order follows the locale of the machine. Sort with a code-unit comparator, such as compareText.',
+        },
+        {
+          object: 'Intl',
+          property: 'Collator',
           message:
             'Its order follows the locale of the machine. Sort with a code-unit comparator, such as compareText.',
         },
