@@ -211,22 +211,37 @@ export function projectConfig(configs: readonly ConfigFile[]): ConfigFile | unde
 }
 
 /**
+ * The project's config and every config `namedBy` leads to from it, directly or not, each once.
+ */
+function chainOf(
+  configs: readonly ConfigFile[],
+  namedBy: (config: ConfigFile) => readonly (string | undefined)[],
+): ConfigFile[] {
+  const chain = new Set<ConfigFile>()
+  const add = (config: ConfigFile | undefined): void => {
+    if (config === undefined || chain.has(config)) return
+    chain.add(config)
+    for (const file of namedBy(config)) add(configs.find((one) => one.file === file))
+  }
+  add(projectConfig(configs))
+  return [...chain]
+}
+
+/**
  * The project's config and every config it extends under `reading`, directly or not, each once. The
  * ones it only references are left out: Next.js does not read them, so a build does not fail on
  * one, and an edit to one moves no import.
  */
 export function extendsChain(configs: readonly ConfigFile[], reading: Reading): ConfigFile[] {
-  const chain = new Set<ConfigFile>()
-  const add = (config: ConfigFile | undefined): void => {
-    if (config === undefined || chain.has(config)) return
-    chain.add(config)
-    const extended = config.extended[reading]
-    for (const { file } of extended) {
-      add(configs.find((one) => one.file === file))
-    }
-  }
-  add(projectConfig(configs))
-  return [...chain]
+  return chainOf(configs, ({ extended }) => extended[reading].map(({ file }) => file))
+}
+
+/**
+ * The project's config and every config Next.js reads when it looks, a second time, for where
+ * `paths` start, directly or not, each once.
+ */
+export function startChain(configs: readonly ConfigFile[]): ConfigFile[] {
+  return chainOf(configs, ({ startConfigs }) => startConfigs)
 }
 
 /**

@@ -4,7 +4,7 @@
  * installed twice whose nearer copy keeps the config to itself, and a config Next.js looks for a
  * second time, with Node's own lookup, to find where webpack starts its `paths`.
  */
-import { rmSync } from 'node:fs'
+import { mkdirSync, rmSync, symlinkSync } from 'node:fs'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
@@ -120,6 +120,18 @@ describe('AC-nextjs-used-atoms-14: a config written with ${configDir}', () => {
         'tsconfig.json': pathsOf({ kit: ['./kit'] }, { baseUrl: `${CONFIG_DIR}/own` }),
       },
       files: ['own/kit.ts', PACKAGE],
+    },
+    {
+      // webpack takes the file under `baseUrl`, which TypeScript does write in, and not the first
+      // target, which leads nowhere once it is.
+      next: 'the next target under such a baseUrl',
+      configs: {
+        'tsconfig.json': pathsOf(
+          { kit: [`${CONFIG_DIR}/own/kit`, './other/kit'] },
+          { baseUrl: `${CONFIG_DIR}/src` },
+        ),
+      },
+      files: ['own/kit.ts', 'src/other/kit.ts', PACKAGE],
     },
   ])('gives the file it names and $next', ({ configs, files }) => {
     const project = projectWith({ ...configs, ...empty(files) })
@@ -271,6 +283,30 @@ describe('AC-nextjs-used-atoms-14: an extended config that Node looks up differe
     expect(read(project, 'kit').files).toEqual([FROM_PACKAGE, `${NEAR}/other/k.js`])
   })
 
+  // The config Node finds sets `baseUrl`, so Next.js starts the `paths` from the project.
+  it.each<{ readonly expected: readonly string[]; readonly files: Files; readonly how: string }>([
+    {
+      how: 'with paths of its own',
+      files: { [`${NEAR}/o/o.json`]: pathsOf({ kit: ['./k'] }, { baseUrl: '.' }) },
+      expected: ['k.ts', FROM_PACKAGE],
+    },
+    {
+      how: 'alone, after a config that sets paths',
+      files: {
+        'tsconfig.json': { extends: ['./base/base.json', 'cfg/next'] },
+        'base/base.json': TO_K,
+        'base/k.ts': '',
+        [`${NEAR}/next.json`]: {},
+        [`${NEAR}/o/o.json`]: { compilerOptions: { baseUrl: '.' } },
+      },
+      expected: ['base/k.ts', 'k.ts'],
+    },
+  ])('has its paths start from the project when the config Node finds sets baseUrl $how', (row) => {
+    const exports = { './next': { types: './next.json', default: './o/o.json' } }
+    const project = projectWith({ ...EXTENDING, ...installed(row.files, { exports }) })
+    expect(read(project, 'kit')).toEqual({ files: row.expected, problems: [] })
+  })
+
   it.each<{ readonly how: string; readonly manifest?: object; readonly value: string }>([
     { how: 'it is the only file of its name', value: 'cfg/next' },
     {
@@ -330,5 +366,76 @@ describe('AC-nextjs-used-atoms-14: an extended config that Node looks up differe
       ...installed({ [`${NEAR}/next.js`]: '' }),
     })
     expect(read(project, 'kit').files).toEqual(['base/k.ts'])
+  })
+})
+
+/**
+ * Links the workspace package `packages/cfg` as `name` into the `node_modules` of `from`, a
+ * directory relative to the project.
+ */
+function linkPackage(project: Project, name: string, from: string): void {
+  const at = path.join(project.dir, from, 'node_modules', name)
+  mkdirSync(path.dirname(at), { recursive: true })
+  symlinkSync(path.join(project.dir, REPOSITORY, 'packages/cfg'), at, 'dir')
+}
+
+describe('AC-nextjs-used-atoms-14: a config package of the workspace that extends another of its configs', () => {
+  const SHARED = `${REPOSITORY}/packages/cfg`
+  const workspace = (name: string, extended: string): Files => ({
+    'tsconfig.json': { extends: `${name}/next` },
+    [`${SHARED}/package.json`]: { name, exports: { './*': './*.json' } },
+    [`${SHARED}/next.json`]: { extends: extended },
+    [`${SHARED}/base.json`]: TO_K,
+    [`${SHARED}/k.js`]: '',
+    'k.ts': '',
+  })
+
+  // Node looks a package up through `node_modules` alone, so webpack does not find the second one.
+  it.each(['cfg', '@acme/cfg'])(
+    'has its paths start from the project too when %s names itself',
+    (name) => {
+      const project = projectWith(workspace(name, `${name}/base`))
+      linkPackage(project, name, '.')
+      expect(read(project, 'kit')).toEqual({ files: [`${SHARED}/k.js`, 'k.ts'], problems: [] })
+    },
+  )
+
+  it('has its paths start from it alone when a node_modules above the package holds it', () => {
+    const project = projectWith(workspace('cfg', 'cfg/base'))
+    linkPackage(project, 'cfg', '.')
+    linkPackage(project, 'cfg', REPOSITORY)
+    expect(read(project, 'kit')).toEqual({ files: [`${SHARED}/k.js`], problems: [] })
+  })
+
+  it('has its paths start from it alone when it names the other config by its path', () => {
+    const project = projectWith(workspace('cfg', './base.json'))
+    linkPackage(project, 'cfg', '.')
+    expect(read(project, 'kit')).toEqual({ files: [`${SHARED}/k.js`], problems: [] })
+  })
+})
+
+describe('AC-nextjs-used-atoms-14: an extended package whose exports name a script beside the config', () => {
+  const beside: Files = {
+    ...EXTENDING,
+    [`${NEAR}/package.json`]: { name: 'cfg', exports: { './next': './next.js' } },
+    [`${NEAR}/next.json`]: TO_K,
+    [`${NEAR}/next.js`]: 'module.exports = {}\n',
+    [`${NEAR}/k.js`]: '',
+    'k.ts': '',
+  }
+
+  it.each<{ readonly copies: string; readonly further: Files }>([
+    { copies: 'installed once', further: {} },
+    {
+      copies: 'installed again further up',
+      further: {
+        [`${FAR}/package.json`]: { name: 'cfg' },
+        [`${FAR}/next.json`]: TO_K,
+        [`${FAR}/k.js`]: '',
+      },
+    },
+  ])('is read from the config beside it, $copies', ({ further }) => {
+    const project = projectWith({ ...beside, ...further })
+    expect(read(project, 'kit')).toEqual({ files: ['k.ts', `${NEAR}/k.js`], problems: [] })
   })
 })

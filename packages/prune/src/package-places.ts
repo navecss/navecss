@@ -25,6 +25,23 @@ export function packagePlaces(
 }
 
 /**
+ * The directory whose `node_modules` holds the copy of the package `name` found at `found`, with
+ * the separator at its end.
+ */
+function holderOf(found: string, name: string): string {
+  return found.slice(0, -path.join('node_modules', name).length)
+}
+
+/**
+ * The directory whose `node_modules` holds the nearest copy of the package `name` that can be found
+ * from `from`, or `undefined` when none holds one.
+ */
+export function nearestHolder(from: string, name: string): string | undefined {
+  const { found } = packagePlaces(from, name)
+  return found === undefined ? undefined : path.resolve(holderOf(found, name))
+}
+
+/**
  * Each installed copy of the package `name` that can be found from `from`, the nearest first, with
  * the directory a lookup that gets to it starts from. When no further one is there, the last entry
  * has no `found`.
@@ -38,7 +55,7 @@ export function* packageCopies(
     const places = packagePlaces(directory, name)
     yield { ...places, from: directory }
     if (places.found === undefined) return
-    const holder = places.found.slice(0, -path.join('node_modules', name).length)
+    const holder = holderOf(places.found, name)
     directory = path.dirname(holder)
     if (directory === holder) return
   }

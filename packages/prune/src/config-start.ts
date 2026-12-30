@@ -10,6 +10,7 @@ import path from 'node:path'
 import { ResolverFactory } from 'oxc-resolver'
 
 import { isFile } from './config-extends.ts'
+import { nearestHolder } from './package-places.ts'
 import { packageNameOfSpecifier } from './packages.ts'
 
 /**
@@ -39,8 +40,9 @@ function readManifest(file: string): ConfigManifest | undefined {
 /**
  * Finds the config a package provides as the second walk does: for a package named alone, what its
  * `exports` give, else its `tsconfig` field, else its `tsconfig.json`; and then what `require` finds
- * under the value. Only a JSON file counts. What it reads is kept, so each read of a chain makes
- * its own.
+ * under the value. Only a JSON file counts. A package is found through a `node_modules` alone, and
+ * not by its own name from inside it, where the resolver would take it. What it reads is kept, so
+ * each read of a chain makes its own.
  */
 export function createStartConfigFinder(): FindStartConfig {
   const node = new ResolverFactory({
@@ -49,7 +51,9 @@ export function createStartConfigFinder(): FindStartConfig {
     mainFields: ['main'],
   })
   const find = (directory: string, value: string): string | undefined => {
-    const { path: file } = node.sync(directory, value)
+    const from = nearestHolder(directory, packageNameOfSpecifier(value))
+    if (from === undefined) return undefined
+    const { path: file } = node.sync(from, value)
     return file?.endsWith('.json') === true ? file : undefined
   }
   const findInPackage = (directory: string, name: string): string | undefined => {

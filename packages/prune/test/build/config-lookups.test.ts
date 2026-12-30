@@ -178,5 +178,28 @@ describe.skipIf(SKIP_REASON !== undefined)(
       },
       TIMEOUT,
     )
+
+    it.each(BUNDLERS)(
+      'AC-nextjs-used-atoms-14: $bundler: a config package of the workspace that names itself has its paths start from it on Turbopack and from the app on webpack',
+      async ({ bundler, flags }) => {
+        const home = '../../packages/cfg'
+        const app = appWith(['kit'], {
+          'tsconfig.json': JSON.stringify({ extends: 'cfg/next' }),
+          [`${home}/package.json`]: JSON.stringify({ name: 'cfg', exports: { './*': './*.json' } }),
+          [`${home}/next.json`]: JSON.stringify({ extends: 'cfg/base' }),
+          [`${home}/base.json`]: pathsOf({ kit: ['./own'] }),
+          [`${home}/own.js`]: classOf('grid'),
+          'own.js': classOf('flex'),
+          ...packageOf('kit', 'block'),
+        })
+        const cfg = path.join(app.top, 'packages/cfg')
+        symlinkSync(cfg, path.join(app.dir, 'node_modules/cfg'), 'dir')
+
+        const { page, css } = await built(app, flags, ['flex', 'grid'])
+        expect(page).toEqual([bundler === 'turbopack' ? 'grid' : 'flex'])
+        expect(css).toEqual(['flex', 'grid'])
+      },
+      TIMEOUT,
+    )
   },
 )

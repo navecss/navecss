@@ -39,14 +39,17 @@ export type FindPackageConfig = (from: string, value: string) => Readonly<Record
 /**
  * A resolver of the config a package provides, through `exports` when it has them, else the file
  * the `field` of its `package.json` names, else the JSON file called `name` in it.
+ * `extensionAlias` names the files looked for in place of one with the extension it lists.
  */
 function packageConfigResolver(
   conditionNames: string[],
   field: string,
   name: string,
+  extensionAlias: Record<string, string[]> = {},
 ): ResolverFactory {
   return new ResolverFactory({
     conditionNames,
+    extensionAlias,
     extensions: ['.json'],
     mainFields: [field],
     mainFiles: [name],
@@ -87,9 +90,13 @@ function listOfOne(file: string | undefined): string[] {
  * read of a chain makes its own.
  */
 export function createPackageConfigFinder(): FindPackageConfig {
-  const typescript = ['tsconfig', 'main'].map((field) =>
-    packageConfigResolver(['require', 'types', 'node'], field, 'tsconfig'),
-  )
+  const conditions = ['require', 'types', 'node']
+  // TypeScript takes the `.json` beside a script that `exports` names. The second resolver is left
+  // without that, so a `main` that names a script reads as it did.
+  const typescript = [
+    packageConfigResolver(conditions, 'tsconfig', 'tsconfig', { '.js': ['.json'] }),
+    packageConfigResolver(conditions, 'main', 'tsconfig'),
+  ]
   const turbopack = packageConfigResolver(['require', 'node'], 'main', 'index')
   return (from, value) => {
     const directory = path.dirname(from)

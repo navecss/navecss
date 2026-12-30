@@ -12,7 +12,7 @@ import type { Reading } from './config-extends.ts'
 import type { PathsStart } from './next-version.ts'
 import type { PathAlias } from './path-aliases.ts'
 
-import { projectConfig, readingsOf } from './config-chain.ts'
+import { projectConfig, readingsOf, startChain } from './config-chain.ts'
 import { placeOf } from './config-extends.ts'
 import { absoluteTarget, compilerOptionsOf, expandConfigDir, hasConfigDir } from './path-aliases.ts'
 
@@ -173,11 +173,44 @@ function startOfPaths(
 }
 
 /**
- * How a config is read: the bundler's way, and whether `${configDir}` is replaced.
+ * Where Next.js finds that the `paths` of the project's config, `config`, start, or `undefined`
+ * when it takes the project directory: it finds no config that sets them, or one it reads on the
+ * way sets `baseUrl`.
+ */
+function foundStart(config: ConfigFile, configs: readonly ConfigFile[]): string | undefined {
+  const hasBaseUrl = startChain(configs).some(
+    (one) => typeof compilerOptionsOf(one.config).baseUrl === 'string',
+  )
+  return hasBaseUrl ? undefined : startOfPaths(config, configs)
+}
+
+/**
+ * Where `${configDir}` is replaced by the project directory.
+ */
+interface Replaced {
+  readonly inBaseUrl: boolean
+  readonly inTargets: boolean
+}
+
+const EVERYWHERE: Replaced = { inBaseUrl: true, inTargets: true }
+const NOWHERE: Replaced = { inBaseUrl: false, inTargets: false }
+
+/**
+ * The ways a chain that writes `${configDir}` is read. webpack gets a `baseUrl` from TypeScript
+ * with it replaced, and a target that has it replaced leads nowhere from there, so what comes next
+ * is also looked for under the replaced `baseUrl`. In a `jsconfig.json` nothing is replaced.
+ */
+const WHEN_WRITTEN: Readonly<Record<Reading, readonly Replaced[]>> = {
+  typescript: [EVERYWHERE, { inBaseUrl: true, inTargets: false }, NOWHERE],
+  turbopack: [EVERYWHERE, NOWHERE],
+}
+
+/**
+ * How a config is read: the bundler's way, and where `${configDir}` is replaced.
  */
 interface ReadAs {
-  readonly isExpanded: boolean
   readonly reading: Reading
+  readonly replaced: Replaced
 }
 
 /**
@@ -190,22 +223,23 @@ interface ReadAs {
 function configPathsUnder(
   configs: readonly ConfigFile[],
   starts: readonly PathsStart[],
-  { isExpanded, reading }: ReadAs,
+  { reading, replaced }: ReadAs,
 ): ConfigPaths[] {
   const config = projectConfig(configs)
   if (config === undefined) return [{ baseUrl: undefined, paths: [], reading }]
   const directory = path.dirname(config.file)
-  const root = isExpanded ? directory : undefined
+  const root = replaced.inBaseUrl ? directory : undefined
+  const targetRoot = replaced.inTargets ? directory : undefined
   const context = { configs, reading, root, above: [], project: config.file }
   const { baseUrl, paths = [] } = settingsAt(config, context)
   const under = (base?: string, start?: string): ConfigPaths => {
-    return { baseUrl: base, paths: aliasesOf(paths, root, start), reading }
+    return { baseUrl: base, paths: aliasesOf(paths, targetRoot, start), reading }
   }
   if (reading === 'turbopack') return [under(baseUrl ?? undefined)]
   if (typeof baseUrl === 'string') return [under(baseUrl, baseUrl)]
   if (baseUrl === null) return [under(directory, directory), under()]
   const places = {
-    config: [...paths.map((one) => one.directory), startOfPaths(config, configs) ?? directory],
+    config: [...paths.map((one) => one.directory), foundStart(config, configs) ?? directory],
     project: [directory],
   }
   const all = new Set(starts.flatMap((start) => places[start]))
@@ -215,8 +249,9 @@ function configPathsUnder(
 /**
  * The `paths` and `baseUrl` in effect for the config chain `configs`, under each of `readings`.
  * `starts` is where webpack can start `paths` with no `baseUrl`. A chain that writes `${configDir}`
- * is read with it replaced, since `next.config` can alias the file that names, and as written, since
- * neither bundler gets to that file through `paths`: both go on to what comes next.
+ * is read with it replaced, since `next.config` can alias the file that names, and with it left in
+ * the targets, since neither bundler gets to that file through `paths`: both go on to what comes
+ * next (`WHEN_WRITTEN`).
  */
 export function configPathsOf(
   configs: readonly ConfigFile[],
@@ -225,8 +260,8 @@ export function configPathsOf(
 ): ConfigPaths[] {
   const isWritten = configs.some(({ config }) => hasConfigDir(config))
   return readings.flatMap((reading) =>
-    (isWritten ? [true, false] : [true]).flatMap((isExpanded) =>
-      configPathsUnder(configs, starts, { isExpanded, reading }),
+    (isWritten ? WHEN_WRITTEN[reading] : [EVERYWHERE]).flatMap((replaced) =>
+      configPathsUnder(configs, starts, { reading, replaced }),
     ),
   )
 }

@@ -17,8 +17,9 @@
  * that this package was upgraded, so it would keep using that cache.
  *
  * A digest of what decides where an import goes in the project's `tsconfig.json` (or the file
- * `typescript.tsconfigPath` names in its place) or `jsconfig.json` and the configs it extends,
- * added to the same version when one of them sets `paths` or `baseUrl` or cannot be parsed: those
+ * `typescript.tsconfigPath` names in its place) or `jsconfig.json`, the configs it extends and
+ * those Next.js reads when it looks for where `paths` start, added to the same version when one of
+ * them sets `paths` or `baseUrl` or cannot be parsed: those
  * two as written, which files extend which, which of them Next.js finds when it looks for where
  * `paths` start, and the text of a config that cannot be parsed. Webpack does not know that config,
  * so after an edit to `paths` or `baseUrl` a saved cache still holds the components the old aliases
@@ -36,7 +37,7 @@ import { readFileSync } from 'node:fs'
 
 import type { ConfigFile } from './config-chain.ts'
 
-import { extendsChain, resolverConfigs } from './config-chain.ts'
+import { extendsChain, resolverConfigs, startChain } from './config-chain.ts'
 import { READINGS } from './config-extends.ts'
 import { digestOf } from './digest.ts'
 import { compilerOptionsOf } from './path-aliases.ts'
@@ -202,12 +203,14 @@ function canMoveImports({ config }: ConfigFile): boolean {
 
 /**
  * A digest of the settings the project's imports are resolved from, as a list, empty when no config
- * of the `extends` chain, under either reading, can have a say. It covers inputs, as written, and
- * not the `paths` and `baseUrl` this package finds in effect: those leave out a config this package
- * cannot parse, and Next.js can read one, so an edit to it can change what webpack resolves.
+ * of the `extends` chain, under either reading or as Next.js looks for where `paths` start, can
+ * have a say. It covers inputs, as written, and not the `paths` and `baseUrl` this package finds in
+ * effect: those leave out a config this package cannot parse, and Next.js can read one, so an edit
+ * to it can change what webpack resolves.
  */
 function digestOfImportSettings(configs: readonly ConfigFile[]): string[] {
-  const chain = READINGS.flatMap((reading) => extendsChain(configs, reading))
+  const extended = READINGS.flatMap((reading) => extendsChain(configs, reading))
+  const chain = [...new Set([...extended, ...startChain(configs)])]
   if (chain.every((config) => !canMoveImports(config))) return []
   return [digestOf(JSON.stringify(chain.map((config) => importSettings(config))))]
 }
