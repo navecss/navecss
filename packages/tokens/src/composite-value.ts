@@ -15,7 +15,6 @@
  * being deviated from is the token FORMAT, not the platform, and the cost is real: a strict
  * third-party reader rejects those three.
  */
-
 import { compareText } from './compare-text.ts'
 
 /**

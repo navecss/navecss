@@ -82,12 +82,13 @@ test('formatDrift returns no lines when there is no drift', () => {
 // fourth.
 const CONTRACT_SCRIPT = 'check-core-contract-drift.mjs'
 const CONTRACT_MODULE = path.join('packages', 'tokens', 'src', 'theming', 'core-contract.ts')
+const COMPARE_MODULE = path.join('packages', 'tokens', 'src', 'compare-text.ts')
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
- * Builds a self-contained tree the real script can run against: the script itself, the one
- * module it imports (node builtins only, so nothing else follows), a `packages/core/src` whose
- * real `var(--nave-*)` usage is the DISTINCT set of `recordedTokens`, and the recorded contract
+ * Builds a self-contained tree the real script can run against: the script itself, the
+ * module it imports and the comparator that module imports, a `packages/core/src` whose real
+ * `var(--nave-*)` usage is the DISTINCT set of `recordedTokens`, and the recorded contract
  * exactly as given, duplicates included.
  *
  * `realpathSync(tmpdir())` matches the sibling fixtures' shape. It is DEFENSIVE, not
@@ -103,6 +104,7 @@ function contractFixtureDir(recordedTokens) {
   )
   mkdirSync(path.dirname(path.join(dir, CONTRACT_MODULE)), { recursive: true })
   cpSync(path.join(REPO_ROOT, CONTRACT_MODULE), path.join(dir, CONTRACT_MODULE))
+  cpSync(path.join(REPO_ROOT, COMPARE_MODULE), path.join(dir, COMPARE_MODULE))
   writeFileSync(
     path.join(dir, 'package.json'),
     `${JSON.stringify({ name: 'core-contract-fixture', private: true, type: 'module' }, undefined, 2)}\n`,
