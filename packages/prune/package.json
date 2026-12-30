@@ -61,7 +61,7 @@
   "peerDependencies": {
     "@navecss/core": "workspace:^",
     "next": ">=16.2.0",
-    "postcss": "^8"
+    "postcss": "^8.4.0"
   },
   "dependencies": {
     "oxc-parser": "0.163.0",
