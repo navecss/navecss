@@ -23,3 +23,23 @@ export function packagePlaces(
     if (path.dirname(directory) === directory) return { found: undefined, looked }
   }
 }
+
+/**
+ * Each installed copy of the package `name` that can be found from `from`, the nearest first, with
+ * the directory a lookup that gets to it starts from. When no further one is there, the last entry
+ * has no `found`.
+ * @yields {object} The copy, and where it was looked for.
+ */
+export function* packageCopies(
+  from: string,
+  name: string,
+): Generator<ReturnType<typeof packagePlaces> & { readonly from: string }> {
+  for (let directory = from; ;) {
+    const places = packagePlaces(directory, name)
+    yield { ...places, from: directory }
+    if (places.found === undefined) return
+    const holder = places.found.slice(0, -path.join('node_modules', name).length)
+    directory = path.dirname(holder)
+    if (directory === holder) return
+  }
+}

@@ -186,6 +186,28 @@ describe.skipIf(SKIP_REASON !== undefined)(
     )
 
     it(
+      'webpack, newest: a script added beside the config of a package, which moves where its paths start',
+      async () => {
+        // Next.js looks for the config with Node's lookup too. Once that finds the script, webpack
+        // starts the paths from the app and not from the package.
+        const app = await appWithTwoCards(WEBPACK_NEWEST, {
+          'tsconfig.json': JSON.stringify({ extends: 'cfg/next', include: ['app'] }),
+          'node_modules/cfg/package.json': JSON.stringify({ name: 'cfg' }),
+          'node_modules/cfg/next.json': configWith({ paths: { '@/*': ['./b/*'] } }),
+          'node_modules/cfg/b/card.js': PACKAGE_CARD.replace('grid', 'flex'),
+          'app/page.tsx': pageImporting('@/card'),
+        })
+        useTypeScript(app)
+        expect(await build(app, WEBPACK_NEWEST)).toEqual(CARD_A)
+
+        app.write({ 'node_modules/cfg/next.js': 'module.exports = {}\n' })
+        // Turbopack still starts them from the package, so the atom of its card stays.
+        expect(await build(app, WEBPACK_NEWEST)).toEqual({ page: ['grid'], css: ['flex', 'grid'] })
+      },
+      TIMEOUT,
+    )
+
+    it(
       'webpack, newest: paths moved into a jsconfig.json from the config beside it that it extends',
       async () => {
         // Webpack reads only the `jsconfig.json`, so before the move the import goes to the package
