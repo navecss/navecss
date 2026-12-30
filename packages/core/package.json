@@ -110,7 +110,7 @@
     "prepublishOnly": "node ../../scripts/check-no-orphaned-chunks.mjs && pnpm run check:pack"
   },
   "peerDependencies": {
-    "postcss": "^8"
+    "postcss": "^8.4.0"
   },
   "peerDependenciesMeta": {
     "postcss": {

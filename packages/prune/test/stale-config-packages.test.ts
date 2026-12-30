@@ -225,6 +225,24 @@ describe('a package a config extends', () => {
     expect(await stoppedWith(project)).toContain('store/one/package.json changed after')
   })
 
+  it('whose nearer copy starts to offer the config stops the build', async () => {
+    const project = projectExtending('./settings/base.json', {
+      'settings/base.json': JSON.stringify({ extends: 'cfg/strict' }),
+      'settings/node_modules/cfg/package.json': JSON.stringify({ name: 'cfg', exports: {} }),
+      'settings/node_modules/cfg/b.json': aliasTo('../../../b/*'),
+      'store/one/strict.json': TO_A,
+    })
+    await built(project)
+    expect(recordOf(project)).toMatchObject({ atoms: ['flex'], problems: [] })
+    expect(await runCheck(project)).toEqual(NOTHING)
+
+    project.write({ 'settings/node_modules/cfg/package.json': manifestNaming('./b.json') })
+
+    expect(await stoppedWith(project)).toContain('settings/node_modules/cfg/package.json changed')
+    await built(project)
+    expect(recordOf(project).atoms).toEqual(['grid'])
+  })
+
   it('that another config extends is recorded in the same way', async () => {
     const manifest = JSON.stringify({ name: 'cfg' })
     const project = projectExtending('./base.json', {

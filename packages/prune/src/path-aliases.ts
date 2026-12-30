@@ -78,18 +78,26 @@ function rootDirectoryOf(configs: readonly ConfigFile[], file: string): string {
 }
 
 /**
- * The text with each `${configDir}` in it replaced by `root`.
+ * The text with each `${configDir}` in it replaced by `root`, or as written without one.
  */
-export function expandConfigDir(text: string, root: string): string {
-  return text.replaceAll(CONFIG_DIR, () => root)
+export function expandConfigDir(text: string, root: string | undefined): string {
+  return root === undefined ? text : text.replaceAll(CONFIG_DIR, () => root)
+}
+
+/**
+ * Whether a config writes `${configDir}` in its `baseUrl` or `paths`.
+ */
+export function hasConfigDir(config: unknown): boolean {
+  const { baseUrl, paths } = compilerOptionsOf(config)
+  return JSON.stringify([baseUrl, paths]).includes('${configDir}')
 }
 
 /**
  * A `paths` target made absolute: the one `${configDir}` makes absolute, or the target relative to
  * `base`, also when it starts with a slash, as in both bundlers. The slash at the end of one is
- * kept: it names a directory.
+ * kept: it names a directory. Without a `root`, `${configDir}` is a directory of that name.
  */
-export function absoluteTarget(target: string, base: string, root: string): string {
+export function absoluteTarget(target: string, base: string, root: string | undefined): string {
   if (target.startsWith('/')) return path.join(base, target)
   const expanded = expandConfigDir(target, root)
   const resolved = path.resolve(base, expanded)

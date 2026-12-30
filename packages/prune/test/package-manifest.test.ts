@@ -132,7 +132,7 @@ describe('AC-nextjs-used-atoms-12: the export map, the peers and the version gro
     }
   })
 
-  it('has the peers next >=16.2.0, postcss ^8 and @navecss/core, and no other', () => {
+  it('has the peers next >=16.2.0, postcss ^8.4.0 and @navecss/core, and no other', () => {
     const { peerDependencies } = manifest
     expect(Object.keys(peerDependencies).toSorted((a, b) => a.localeCompare(b))).toEqual([
       '@navecss/core',
@@ -140,7 +140,7 @@ describe('AC-nextjs-used-atoms-12: the export map, the peers and the version gro
       'postcss',
     ])
     expect(peerDependencies.next).toBe('>=16.2.0')
-    expect(peerDependencies.postcss).toBe('^8')
+    expect(peerDependencies.postcss).toBe('^8.4.0')
     expect(isCorePeerFollowingCore(peerDependencies['@navecss/core'])).toBe(true)
   })
 
