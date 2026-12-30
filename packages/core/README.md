@@ -37,8 +37,8 @@ pnpm add @navecss/core
   `skipLibCheck` turns off; for every other entry point it reports the
   `require()` in your own file, whatever `skipLibCheck` says.
 - **Node 22.18 or later.**
-- **A build step that resolves `@nave`: the Vite plugin, PostCSS 8, the Lightning
-  CSS adapter or the command.** On
+- **A build step that resolves `@nave`: the Vite plugin, PostCSS (8.4 or a later
+  8.x), the Lightning CSS adapter or the command.** On
   Vite, `@navecss/core/vite` needs nothing installed beside Vite, and
   [Vite plugin setup](#vite-plugin-setup) is its whole setup. On any other
   pipeline that runs PostCSS plugins, use the PostCSS plugin: `postcss` is an

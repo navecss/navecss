@@ -164,7 +164,7 @@ describe('AC-directive-core-27 — the export map only grows, and core gains no 
   it('keeps dependencies exactly @navecss/tokens, and postcss the sole optional peer', () => {
     const pkg = manifest()
     expect(pkg.dependencies).toEqual({ '@navecss/tokens': 'workspace:^' })
-    expect(pkg.peerDependencies).toEqual({ postcss: '^8' })
+    expect(pkg.peerDependencies).toEqual({ postcss: '^8.4.0' })
     expect(pkg.peerDependenciesMeta).toEqual({ postcss: { optional: true } })
     expect(pkg.optionalDependencies).toBeUndefined()
     expect(pkg.bundledDependencies).toBeUndefined()
