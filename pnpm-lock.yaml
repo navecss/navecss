@@ -122,10 +122,10 @@ importers:
         version: 8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       vite:
         specifier: 8.4.6
-        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
   packages/base-ui:
     devDependencies:
@@ -161,10 +161,10 @@ importers:
         version: 19.3.0(@types/react@19.3.4)
       '@vitest/browser':
         specifier: 5.1.2
-        version: 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/browser-playwright':
         specifier: 5.1.2
-        version: 5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/coverage-v8':
         specifier: 5.1.2
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
@@ -239,10 +239,10 @@ importers:
         version: 6.0.3
       vite:
         specifier: 8.4.6
-        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
   packages/cli:
     devDependencies:
@@ -257,7 +257,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
   packages/core:
     dependencies:
@@ -267,16 +267,16 @@ importers:
     devDependencies:
       '@astrojs/node':
         specifier: 11.2.1
-        version: 11.2.1(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 11.2.1(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       '@astrojs/react':
         specifier: 7.1.10
-        version: 7.1.10(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 7.1.10(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       '@rmenke/css-tokenizer-tests':
         specifier: 1.4.0
         version: 1.4.0
       '@sveltejs/vite-plugin-svelte':
         specifier: 7.3.3
-        version: 7.3.3(svelte@5.63.0(@typescript-eslint/types@8.76.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 7.3.3(svelte@5.63.0(@typescript-eslint/types@8.76.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       '@tailwindcss/postcss':
         specifier: 4.3.5
         version: 4.3.5
@@ -285,19 +285,19 @@ importers:
         version: 26.6.12
       '@vitejs/plugin-vue':
         specifier: 6.1.2
-        version: 6.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vue@3.5.48(typescript@6.0.3))
+        version: 6.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vue@3.5.48(typescript@6.0.3))
       '@vitest/browser':
         specifier: 5.1.2
-        version: 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/browser-playwright':
         specifier: 5.1.2
-        version: 5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)
+        version: 5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/coverage-v8':
         specifier: 5.1.2
         version: 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       astro:
         specifier: 7.5.2
-        version: 7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+        version: 7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       lightningcss:
         specifier: 1.33.0
         version: 1.33.0
@@ -351,13 +351,13 @@ importers:
         version: 6.0.3
       vite:
         specifier: 8.4.6
-        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+        version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       vite-floor:
         specifier: npm:vite@8.2.1
-        version: vite@8.2.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+        version: vite@8.2.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       vscode-css-languageservice:
         specifier: 6.3.10
         version: 6.3.10
@@ -394,7 +394,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
   packages/prune:
     dependencies:
@@ -426,6 +426,15 @@ importers:
       postcss:
         specifier: ^8.5.32
         version: 8.5.35
+      postcss-mixins:
+        specifier: 12.1.2
+        version: 12.1.2(postcss@8.5.35)
+      postcss-nested:
+        specifier: 9.0.1
+        version: 9.0.1(postcss@8.5.35)
+      postcss-simple-vars:
+        specifier: 7.0.1
+        version: 7.0.1(postcss@8.5.35)
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -434,7 +443,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
   packages/stylelint-config:
     dependencies:
@@ -465,7 +474,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
   packages/tokens:
     devDependencies:
@@ -483,7 +492,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: 5.1.2
-        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+        version: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
 packages:
 
@@ -3825,6 +3834,10 @@ packages:
     resolution: {integrity: sha512-P8BjAsXvZS+VIDUI11hHCQEv74YT67YUi5JJFNWIqL235sBmjX4+qx9Muvls5ivyNENctx46xQLQ3aTuE7ssaQ==}
     engines: {node: '>=6'}
 
+  camelcase-css@2.0.1:
+    resolution: {integrity: sha512-QOSvevhslijgYwRx6Rv7zKdMF8lbRmx+uQGx2+vDc+KI/eBnsy9kit5aj23AgGu3pa4t9AgwbnXWqS+iOY+2aA==}
+    engines: {node: '>= 6'}
+
   caniuse-lite@1.0.30001835:
     resolution: {integrity: sha512-IG9v1v4TDMba/t3JZ1D1z1N+t2WIkFg3OnHbYwKR0tgbFbDK86BjYKUF1tPV4AzSESzvrSEDCPHvNs6oL5oyww==}
 
@@ -5851,6 +5864,12 @@ packages:
     resolution: {integrity: sha512-/+5VFTchJDoVj3bhoqi6UeymcD00DAwb1nJwamzPvHEszJ4FpF6SNNbUbOS8yI56qHzdV8eK0qEfOSiodkTdxg==}
     engines: {node: '>= 0.4'}
 
+  postcss-js@4.1.0:
+    resolution: {integrity: sha512-oIAOTqgIo7q2EOwbhb8UalYePMvYoIeRY2YKntdpFQXNosSu3vLrniGgmH9OKs/qAkfoj5oB3le/7mINW1LCfw==}
+    engines: {node: ^12 || ^14 || >= 16}
+    peerDependencies:
+      postcss: ^8.4.21
+
   postcss-load-config@6.0.1:
     resolution: {integrity: sha512-oPtTM4oerL+UXmx+93ytZVN82RrlY/wPUV8IeDxFrzIjXOLF1pN+EmKPLbubvKHT2HC20xXsCAH2Z+CKV6Oz/g==}
     engines: {node: '>= 18'}
@@ -5869,6 +5888,18 @@ packages:
       yaml:
         optional: true
 
+  postcss-mixins@12.1.2:
+    resolution: {integrity: sha512-90pSxmZVfbX9e5xCv7tI5RV1mnjdf16y89CJKbf/hD7GyOz1FCxcYMl8ZYA8Hc56dbApTKKmU9HfvgfWdCxlwg==}
+    engines: {node: ^20.0 || ^22.0 || >=24.0}
+    peerDependencies:
+      postcss: ^8.2.14
+
+  postcss-nested@9.0.1:
+    resolution: {integrity: sha512-FfeEbUMZ9nhld7AUMA32mGKstuXpQoDNj60v722j6+vH06H2kfuGhjmYdxDlkslx8H9+GrR7/cvlfS1zsuBscw==}
+    engines: {node: ^22.0.0 || ^24.0.0 || >= 26.0.0}
+    peerDependencies:
+      postcss: ^8.2.14
+
   postcss-resolve-nested-selector@0.1.7:
     resolution: {integrity: sha512-lFcugRCQXWManq7nyZ0dDtir52wc7gKYJfWpSuz4GxvnGc7dtlpXcZYX4A0asatzTuqpQ3ngDdyD+QG/szeXWw==}
 
@@ -5881,6 +5912,12 @@ packages:
   postcss-selector-parser@7.2.1:
     resolution: {integrity: sha512-GwxlMgTTXwIom+ebC7an3k6RaJDwklRQQnfiXsLPGicu8FYV/k/+1/9YY2OU2+r938H2t4X0TDxoif+HP2rjzQ==}
     engines: {node: '>=4'}
+
+  postcss-simple-vars@7.0.1:
+    resolution: {integrity: sha512-5GLLXaS8qmzHMOjVxqkk1TZPf1jMqesiI7qLhnlyERalG0sMbHIbJqrcnrpmZdKCLglHnRHoEBB61RtGTsj++A==}
+    engines: {node: '>=14.0'}
+    peerDependencies:
+      postcss: ^8.2.1
 
   postcss-sorting@11.0.0:
     resolution: {integrity: sha512-7+2QRoi+2f1h/KP0ZTHQZiwKG5DDQo504XbnY5YB9nmLdTfQ1DKCIB86Zhm3WHGAT13Q+iYBByz9Lj4eedE5cg==}
@@ -6409,6 +6446,12 @@ packages:
     resolution: {integrity: sha512-DhuTmvZWux4H1UOnWMB3sk0sbaCVOoQZjv8u1rDoTV0HTdGem9hkAZtl4JZy8P2z4Bg0nT+YMeOFyVr4zcG5Tw==}
     engines: {node: '>=16 || 14 >=14.17'}
     hasBin: true
+
+  sugarss@5.0.2:
+    resolution: {integrity: sha512-30Zt7tXECUXZbVRmmo/2+90UMl/mD8gBrNeRozE/6Gp2uEktD01m/hVFRrTsgg7Ca2ZmW68HX40aZ23byUiwdg==}
+    engines: {node: '>=18.0'}
+    peerDependencies:
+      postcss: ^8.3.3
 
   super-regex@1.1.0:
     resolution: {integrity: sha512-WHkws2ZflZe41zj6AolvvmaTrWds/VuyeYr9iPVv/oQeaIoVxMKaushfFWpOGDT+GuBrM/sVqF8KUCYQlSSTdQ==}
@@ -7311,10 +7354,10 @@ snapshots:
       github-slugger: 2.0.0
       satteri: 0.11.7
 
-  '@astrojs/node@11.2.1(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))':
+  '@astrojs/node@11.2.1(astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.14.0
-      astro: 7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+      astro: 7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       send: 1.2.1
     transitivePeerDependencies:
       - supports-color
@@ -7323,13 +7366,13 @@ snapshots:
     dependencies:
       prismjs: 1.30.0
 
-  '@astrojs/react-renderer@0.1.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))':
+  '@astrojs/react-renderer@0.1.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.14.0
       '@astrojs/runtime': 0.1.4
       '@types/react': 19.3.4
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
-      '@vitejs/plugin-react': 6.3.1(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      '@vitejs/plugin-react': 6.3.1(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       entities: 9.0.0
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
@@ -7340,13 +7383,13 @@ snapshots:
       - oxc-transform-react
       - vite
 
-  '@astrojs/react@7.1.10(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))':
+  '@astrojs/react@7.1.10(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))':
     dependencies:
       '@astrojs/internal-helpers': 0.14.0
-      '@astrojs/react-renderer': 0.1.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      '@astrojs/react-renderer': 0.1.5(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.0(react@19.3.0))(react@19.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       '@types/react': 19.3.4
       '@types/react-dom': 19.3.0(@types/react@19.3.4)
-      '@vitejs/plugin-react': 6.3.1(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      '@vitejs/plugin-react': 6.3.1(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       react: 19.3.0
       react-dom: 19.3.0(react@19.3.0)
     transitivePeerDependencies:
@@ -7366,7 +7409,7 @@ snapshots:
       is-docker: 4.0.0
       package-manager-detector: 1.10.0
 
-  '@astrojs/vite-plugin-astro@0.1.6(@typescript-eslint/types@8.76.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))':
+  '@astrojs/vite-plugin-astro@0.1.6(@typescript-eslint/types@8.76.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))':
     dependencies:
       '@astrojs/compiler-rs': 0.6.0(@typescript-eslint/types@8.76.0)
       '@astrojs/internal-helpers': 0.14.0
@@ -7376,7 +7419,7 @@ snapshots:
       magic-string: 1.5.1
       rolldown: 1.4.0
       smol-toml: 1.9.1
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       zod: 4.6.7
     transitivePeerDependencies:
       - '@typescript-eslint/types'
@@ -9285,12 +9328,12 @@ snapshots:
     dependencies:
       acorn: 8.19.2
 
-  '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.63.0(@typescript-eslint/types@8.76.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))':
+  '@sveltejs/vite-plugin-svelte@7.3.3(svelte@5.63.0(@typescript-eslint/types@8.76.0))(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))':
     dependencies:
       obug: 3.0.0
       svelte: 5.63.0(@typescript-eslint/types@8.76.0)
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
-      vitefu: 1.1.4(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
+      vitefu: 1.1.4(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
   '@swc/helpers@0.5.24': {}
 
@@ -9618,41 +9661,41 @@ snapshots:
   '@unrs/resolver-binding-win32-x64-msvc@1.13.0':
     optional: true
 
-  '@vitejs/plugin-react@6.3.1(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))':
+  '@vitejs/plugin-react@6.3.1(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
 
-  '@vitejs/plugin-vue@6.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vue@3.5.48(typescript@6.0.3))':
+  '@vitejs/plugin-vue@6.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vue@3.5.48(typescript@6.0.3))':
     dependencies:
       '@rolldown/pluginutils': 1.1.2
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       vue: 3.5.48(typescript@6.0.3)
 
-  '@vitest/browser-playwright@5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)':
+  '@vitest/browser-playwright@5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
-      '@vitest/browser': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)
-      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      '@vitest/browser': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       playwright: 1.66.1
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
     transitivePeerDependencies:
       - bufferutil
       - msw
       - utf-8-validate
       - vite
 
-  '@vitest/browser@5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)':
+  '@vitest/browser@5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)':
     dependencies:
       '@blazediff/core': 1.10.0
-      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       '@vitest/utils': 5.1.2
       magic-string: 1.5.1
       pngjs: 7.0.0
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       ws: 8.23.3
     transitivePeerDependencies:
       - bufferutil
@@ -9670,9 +9713,9 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
     optionalDependencies:
-      '@vitest/browser': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/browser': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)
 
   '@vitest/eslint-plugin@1.6.28(@typescript-eslint/eslint-plugin@8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)(vitest@5.1.2)':
     dependencies:
@@ -9682,7 +9725,7 @@ snapshots:
     optionalDependencies:
       '@typescript-eslint/eslint-plugin': 8.76.0(@typescript-eslint/parser@8.76.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       typescript: 6.0.3
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
     transitivePeerDependencies:
       - '@typescript/native'
       - supports-color
@@ -9694,14 +9737,14 @@ snapshots:
     dependencies:
       '@vitest/istanbul-lib-coverage': 2.2.0
 
-  '@vitest/mocker@5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))':
+  '@vitest/mocker@5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.1.2
       estree-walker: 3.0.3
       magic-string: 1.5.1
     optionalDependencies:
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
 
   '@vitest/pretty-format@5.1.2':
     dependencies:
@@ -9717,7 +9760,7 @@ snapshots:
       pathe: 2.0.3
       sirv: 3.0.2
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
 
   '@vitest/utils@5.1.2':
     dependencies:
@@ -9895,14 +9938,14 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1):
+  astro@7.5.2(@types/node@26.6.12)(@typescript-eslint/types@8.76.0)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1):
     dependencies:
       '@astrojs/compiler-rs': 0.6.0(@typescript-eslint/types@8.76.0)
       '@astrojs/internal-helpers': 0.14.0
       '@astrojs/markdown-satteri': 0.5.0
       '@astrojs/runtime': 0.1.4
       '@astrojs/telemetry': 3.4.2
-      '@astrojs/vite-plugin-astro': 0.1.6(@typescript-eslint/types@8.76.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      '@astrojs/vite-plugin-astro': 0.1.6(@typescript-eslint/types@8.76.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       '@capsizecss/unpack': 4.0.1
       '@clack/prompts': 1.9.0
       '@oslojs/encoding': 1.1.0
@@ -9945,8 +9988,8 @@ snapshots:
       unifont: 1.1.0
       unstorage: 1.17.6
       verkit: 0.5.0
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
-      vitefu: 1.1.4(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
+      vitefu: 1.1.4(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       xxhash-wasm: 1.1.0
       zod: 4.6.7
     optionalDependencies:
@@ -10068,6 +10111,8 @@ snapshots:
       get-intrinsic: 1.3.0
 
   callsites@3.1.0: {}
+
+  camelcase-css@2.0.1: {}
 
   caniuse-lite@1.0.30001835: {}
 
@@ -12135,6 +12180,11 @@ snapshots:
 
   possible-typed-array-names@1.1.0: {}
 
+  postcss-js@4.1.0(postcss@8.5.35):
+    dependencies:
+      camelcase-css: 2.0.1
+      postcss: 8.5.35
+
   postcss-load-config@6.0.1(jiti@2.7.0)(postcss@8.5.35)(yaml@2.9.1):
     dependencies:
       lilconfig: 3.1.3
@@ -12142,6 +12192,19 @@ snapshots:
       jiti: 2.7.0
       postcss: 8.5.35
       yaml: 2.9.1
+
+  postcss-mixins@12.1.2(postcss@8.5.35):
+    dependencies:
+      postcss: 8.5.35
+      postcss-js: 4.1.0(postcss@8.5.35)
+      postcss-simple-vars: 7.0.1(postcss@8.5.35)
+      sugarss: 5.0.2(postcss@8.5.35)
+      tinyglobby: 0.2.17
+
+  postcss-nested@9.0.1(postcss@8.5.35):
+    dependencies:
+      postcss: 8.5.35
+      postcss-selector-parser: 7.2.1
 
   postcss-resolve-nested-selector@0.1.7: {}
 
@@ -12152,6 +12215,10 @@ snapshots:
   postcss-selector-parser@7.2.1:
     dependencies:
       util-deprecate: 1.0.2
+
+  postcss-simple-vars@7.0.1(postcss@8.5.35):
+    dependencies:
+      postcss: 8.5.35
 
   postcss-sorting@11.0.0(postcss@8.5.35):
     dependencies:
@@ -12979,6 +13046,10 @@ snapshots:
       tinyglobby: 0.2.17
       ts-interface-checker: 0.1.13
 
+  sugarss@5.0.2(postcss@8.5.35):
+    dependencies:
+      postcss: 8.5.35
+
   super-regex@1.1.0:
     dependencies:
       function-timeout: 1.0.2
@@ -13407,7 +13478,7 @@ snapshots:
       '@types/unist': 3.0.3
       vfile-message: 4.0.4
 
-  vite@8.2.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1):
+  vite@8.2.1(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -13420,9 +13491,10 @@ snapshots:
       fsevents: 2.3.3
       jiti: 2.7.0
       sass: 1.108.1
+      sugarss: 5.0.2(postcss@8.5.35)
       yaml: 2.9.1
 
-  vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1):
+  vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -13436,16 +13508,17 @@ snapshots:
       jiti: 2.7.0
       napi-windows-process-start-time: 0.1.0
       sass: 1.108.1
+      sugarss: 5.0.2(postcss@8.5.35)
       yaml: 2.9.1
 
-  vitefu@1.1.4(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)):
+  vitefu@1.1.4(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)):
     optionalDependencies:
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
 
-  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)):
+  vitest@5.1.2(@opentelemetry/api@1.9.1)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))
+      '@vitest/mocker': 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -13456,12 +13529,12 @@ snapshots:
       tinybench: 6.2.5
       tinyexec: 1.5.1
       tinyglobby: 0.2.17
-      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1)
+      vite: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@opentelemetry/api': 1.9.1
       '@types/node': 26.6.12
-      '@vitest/browser-playwright': 5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(yaml@2.9.1))(vitest@5.1.2)
+      '@vitest/browser-playwright': 5.1.2(playwright@1.66.1)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.1)(sugarss@5.0.2(postcss@8.5.35))(yaml@2.9.1))(vitest@5.1.2)
       '@vitest/coverage-v8': 5.1.2(@vitest/browser@5.1.2)(vitest@5.1.2)
       '@vitest/ui': 5.1.2(vitest@5.1.2)
       jsdom: 31.3.0
