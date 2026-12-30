@@ -4,7 +4,7 @@
  */
 import path from 'node:path'
 
-import { findEntries } from './entries.ts'
+import { hasRoutedFile } from './entries.ts'
 import { appDirectoryOf } from './layer-order-manifest-lists.ts'
 
 /**
@@ -23,8 +23,5 @@ export function hasAppRouterPage(dir: string, pageExtensions?: readonly string[]
   const names = new Set(
     (pageExtensions ?? DEFAULT_PAGE_EXTENSIONS).map((extension) => `page.${extension}`),
   )
-  const app = path.join(dir, appDirectoryOf(dir), path.sep)
-  return findEntries(dir, pageExtensions).files.some(
-    (file) => file.startsWith(app) && names.has(path.basename(file)),
-  )
+  return hasRoutedFile(dir, path.join(dir, appDirectoryOf(dir)), names)
 }

@@ -10,8 +10,12 @@ import {
   declaredBy,
   declaredProject,
   FOLDERS,
+  LINKED_SRC,
+  NESTED_LINKS,
+  OTHER_FOLDERS,
   throughLinks,
 } from './helpers/linked-folders-messages.ts'
+import { linkedProject } from './helpers/linked-folders.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 
 registerIsolation()
@@ -33,4 +37,20 @@ describe('what is in a linked folder is declared by its real path only', () => {
     expect(declared.files.filter((file) => CODE.includes(file))).toEqual([])
     expect(declared.directories).toEqual(FOLDERS)
   })
+
+  it.each([
+    ['`src/` is the link', LINKED_SRC, ['real/src/app **/*', 'real/src/pages **/*']],
+    ['a linked folder is inside a linked folder', NESTED_LINKS, ['sa/a **/*', 'sb/b **/*']],
+  ])(
+    'AC-layer-order-default-44: %s: nothing is declared through either bundler by a path through a link',
+    async (_what, shape, folders) => {
+      for (const bundler of ['turbopack', 'webpack'] as const) {
+        const project = linkedProject(shape)
+        const declared = await declaredBy(project, bundler, undefined, OTHER_FOLDERS)
+
+        expect(throughLinks(declared, Object.keys(shape.links))).toEqual([])
+        expect(declared.directories).toEqual(expect.arrayContaining(folders))
+      }
+    },
+  )
 })

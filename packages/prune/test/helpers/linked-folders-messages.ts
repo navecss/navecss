@@ -1,6 +1,6 @@
 /**
- * A project with a linked folder in `app/` and one in `pages/`, and what the plugin declares of its
- * code to each bundler. Not a test file and registers no tests.
+ * Projects with linked folders, and what the plugin declares of their code to each bundler. Not a
+ * test file and registers no tests.
  */
 import type { Message } from 'postcss'
 
@@ -14,6 +14,13 @@ import { prunePlugin } from '../../src/postcss.ts'
 import { rendering } from './linked-entries.ts'
 import { linkedProject } from './linked-folders.ts'
 import { ATOMIC_SHEET } from './plugin-run.ts'
+
+const OWN_FOLDERS = /^(?:app|pages|shared|views)\b/u
+
+/**
+ * The folders of code of `LINKED_SRC` and `NESTED_LINKS`, links and targets.
+ */
+export const OTHER_FOLDERS = /^(?:app|real|sa|sb|src)\b/u
 
 const LINKS = { 'app/shop': 'shared/shop', 'app/again': 'app/real', 'pages/view': 'views/one' }
 
@@ -34,6 +41,28 @@ export function declaredProject(): Project {
     },
     links: LINKS,
   })
+}
+
+/**
+ * A project whose `src/` is a link to a folder that holds a root file and a page.
+ */
+export const LINKED_SRC = {
+  files: {
+    'real/src/app/page.js': rendering('grid'),
+    'real/src/proxy.js': 'export function proxy() {}\n',
+  },
+  links: { src: 'real/src' },
+}
+
+/**
+ * A project with a linked folder inside a linked folder, a page in each.
+ */
+export const NESTED_LINKS = {
+  files: {
+    'sa/a/page.jsx': rendering('grid'),
+    'sb/b/page.jsx': rendering('hidden'),
+  },
+  links: { 'app/a': 'sa/a', 'sa/a/b': 'sb/b' },
 }
 
 /**
@@ -72,11 +101,14 @@ export interface Declared {
 }
 
 /**
- * What was declared by a path through one of the project's links.
+ * What was declared by a path through one of `links`, those of `declaredProject()` when not given.
  */
-export function throughLinks({ directories, files }: Declared): string[] {
+export function throughLinks(
+  { directories, files }: Declared,
+  links: readonly string[] = Object.keys(LINKS),
+): string[] {
   return [...directories, ...files].filter((line) =>
-    Object.keys(LINKS).some((link) => line.startsWith(`${link}/`) || line.startsWith(`${link} `)),
+    links.some((link) => line.startsWith(`${link}/`) || line.startsWith(`${link} `)),
   )
 }
 
@@ -87,6 +119,7 @@ export async function declaredBy(
   project: Project,
   bundler: 'turbopack' | 'webpack',
   create: typeof prunePlugin = prunePlugin,
+  own: RegExp = OWN_FOLDERS,
 ): Promise<Declared> {
   const { dir } = project
   const previous = process.env[HANDOFF_VARIABLE]
@@ -100,7 +133,7 @@ export async function declaredBy(
   try {
     const from = path.join(dir, ATOMIC_SHEET.file)
     const { messages } = await postcss([create()]).process(ATOMIC_SHEET.css, { from })
-    return ownCode(dir, messages)
+    return ownCode(dir, messages, own)
   } finally {
     if (previous === undefined) delete process.env[HANDOFF_VARIABLE]
     else process.env[HANDOFF_VARIABLE] = previous
@@ -108,14 +141,14 @@ export async function declaredBy(
 }
 
 /**
- * The messages about the project's folders of code, in order.
+ * The messages about the paths under the folders `own` matches, in order.
  */
-function ownCode(dir: string, messages: readonly Message[]): Declared {
+function ownCode(dir: string, messages: readonly Message[], own: RegExp): Declared {
   const linesOf = (type: string, line: (message: Message) => string): string[] =>
     messages
       .filter((message) => message.type === type)
       .map((message) => path.relative(dir, line(message)))
-      .filter((line) => /^(?:app|pages|shared|views)\b/u.test(line))
+      .filter((line) => own.test(line))
       .toSorted((a, b) => a.localeCompare(b))
   return {
     directories: linesOf('dir-dependency', ({ dir: place, glob }) => `${place} ${glob}`),

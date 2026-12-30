@@ -17,6 +17,9 @@ import {
   declaredBy,
   declaredProject,
   FOLDERS,
+  LINKED_SRC,
+  NESTED_LINKS,
+  OTHER_FOLDERS,
   throughLinks,
 } from './helpers/linked-folders-messages.ts'
 import { IMPORT_ROWS, TWIN_ROWS } from './helpers/linked-folders-rows.ts'
@@ -38,9 +41,7 @@ const ENDLESS_MS = 10_000
 const DIRECTORY_TEST = 'isDirectory: statSync(real).isDirectory()'
 const FILES_MAPPED = 'Array.from(input.files, (file) => realPlaceIn(linkedFolders, file))'
 const FOLDER_MAPPED = 'const place = realPlaceIn(linkedFolders, directory)'
-const PAGE_SEARCH = `return findEntries(dir, pageExtensions).files.some(
-    (file) => file.startsWith(app) && names.has(path.basename(file)),
-  )`
+const PAGE_SEARCH = 'return hasRoutedFile(dir, path.join(dir, appDirectoryOf(dir)), names)'
 
 const MUTANTS = {
   'D-declared-through-link': {
@@ -72,6 +73,15 @@ const MUTANTS = {
   'D-mapped-twice': {
     messages: [['return [`${place} ${glob}`,', 'return [`${directory} ${glob}`,']],
   },
+  'D-outermost-link-mapped': {
+    folders: [
+      ['for (let folder = place;', 'let mapped = place\n  for (let folder = place;'],
+      [
+        'if (real !== undefined) return path.join(real, path.relative(folder, place))\n  }\n  return place',
+        'if (real !== undefined) mapped = path.join(real, path.relative(folder, place))\n  }\n  return mapped',
+      ],
+    ],
+  },
   'D-name-makes-file': {
     folders: [[DIRECTORY_TEST, `${DIRECTORY_TEST} && !link.name.startsWith('page.')`]],
   },
@@ -102,6 +112,9 @@ const MUTANTS = {
   'D-real-folder-only': {
     'linked-resolver': [['[importer, ...links].map(', '[importer].map(']],
   },
+  'D-root-folder-unmapped': {
+    entries: [['linkedFolders: linksOf([base]),', 'linkedFolders: new Map(),']],
+  },
   'D-root-link-unfollowed': {
     folders: [['isLinked: real !== place && real !== inProject', 'isLinked: false']],
   },
@@ -113,7 +126,7 @@ const MUTANTS = {
       ],
       [
         PAGE_SEARCH,
-        'void findEntries\n  return readdirSync(app, { recursive: true, withFileTypes: true }).some((entry) => names.has(entry.name))',
+        'void hasRoutedFile\n  return readdirSync(path.join(dir, appDirectoryOf(dir)), { recursive: true, withFileTypes: true }).some((entry) => names.has(entry.name))',
       ],
     ],
   },
@@ -126,12 +139,7 @@ const MUTANTS = {
     ],
   },
   'D-target-name-judged': {
-    entries: [
-      [
-        'isWalked(entry.name, isPrivateSkipped)',
-        'isWalked(path.basename(entry.real), isPrivateSkipped)',
-      ],
-    ],
+    entries: [['isEntered(entry.name)', 'isEntered(path.basename(entry.real))']],
   },
 } satisfies Record<string, Edits>
 
@@ -300,6 +308,25 @@ describe('what is declared of a linked folder', () => {
 
       expect(faultsOf(toTurbopack, true)).toEqual(turbopack)
       expect(faultsOf(toWebpack, false)).toEqual(webpack)
+    },
+  )
+})
+
+describe('what is declared under a linked `src/` and under a link inside a link', () => {
+  it.each([
+    ['D-root-folder-unmapped', 'a linked `src/` not mapped to its real path', LINKED_SRC],
+    ['D-outermost-link-mapped', 'the outer of two links mapped, not the nearest', NESTED_LINKS],
+  ] as const)(
+    'AC-layer-order-default-44: %s, %s, declares a path through a link to both bundlers',
+    async (name, _what, shape) => {
+      const { prunePlugin } = await variantOf(name)
+
+      for (const bundler of ['turbopack', 'webpack'] as const) {
+        const project = linkedProject(shape)
+        const declared = await declaredBy(project, bundler, prunePlugin, OTHER_FOLDERS)
+
+        expect(throughLinks(declared, Object.keys(shape.links))).not.toEqual([])
+      }
     },
   )
 })

@@ -8,8 +8,14 @@ import { describe, expect, it } from 'vitest'
 
 import type { Everything } from './helpers/linked-folders-unchanged.ts'
 
+import { nextNoManifest } from '../src/layer-order-texts.ts'
+import { nextVersion } from '../src/next-version.ts'
+import { writeBuildCss } from './helpers/build-output.ts'
+import { runCheck } from './helpers/hook-run.ts'
+import { rendering } from './helpers/linked-entries.ts'
 import { everythingOf, UNCHANGED_ROWS } from './helpers/linked-folders-unchanged.ts'
-import { registerIsolation } from './helpers/plugin-fixtures.ts'
+import { makeProject, registerIsolation } from './helpers/plugin-fixtures.ts'
+import { runAtomic } from './helpers/plugin-run.ts'
 
 registerIsolation()
 
@@ -22,6 +28,24 @@ describe('a project with no linked folder', () => {
     'AC-layer-order-default-45: row $letter: $what: the problems, atoms, record and messages are what they were',
     async (row) => {
       expect(await everythingOf(row)).toEqual(before[row.letter])
+    },
+  )
+
+  it.each([
+    ['a dot folder', 'app/.well-known/x/page.jsx'],
+    ['a `node_modules` folder', 'app/node_modules/x/page.jsx'],
+  ])(
+    'AC-layer-order-default-45: row f: the only page is in %s, and the build wrote no page manifest: it says so',
+    async (_place, page) => {
+      const project = makeProject({
+        'app/layout.jsx': rendering('flex'),
+        [page]: rendering('grid'),
+      })
+      const { css } = await runAtomic(project)
+      writeBuildCss(project, css)
+      const { warnings } = await runCheck(project)
+
+      expect(warnings).toEqual([nextNoManifest(nextVersion(project.dir))])
     },
   )
 })

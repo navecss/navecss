@@ -97,22 +97,29 @@ function isConventionFile(
 }
 
 /**
- * Whether a directory is walked: not a dot directory, `node_modules`, or a private folder.
+ * Whether a directory is walked for entries: not a dot directory or `node_modules`.
  */
-function isWalked(name: string, isPrivateSkipped: boolean): boolean {
-  if (name === 'node_modules' || name.startsWith('.')) return false
-  return !(isPrivateSkipped && name.startsWith('_'))
+function isWalked(name: string): boolean {
+  return name !== 'node_modules' && !name.startsWith('.')
 }
 
 /**
- * Selects from the tree under `root`: files `isEntry` accepts, in every directory below it. A link
- * to a folder is read as that folder. One that leads back to a folder it was reached through is
- * left out: it holds no file that folder does not, and following it would not end.
+ * Whether Next.js routes the pages in a directory of the App Router: not in a private folder.
+ */
+function isRouted(name: string): boolean {
+  return !name.startsWith('_')
+}
+
+/**
+ * Selects from the tree under `root`: files `isEntry` accepts, in it and in every directory below it
+ * whose name `isEntered` accepts. A link to a folder is read as that folder. One that leads back to
+ * a folder it was reached through is left out: it holds no file that folder does not, and following
+ * it would not end.
  */
 function walk(
   root: Folder,
   isEntry: (name: string) => boolean,
-  isPrivateSkipped: boolean,
+  isEntered: (name: string) => boolean,
 ): Entries {
   const entries: Found[] = []
   const walked: Folder[] = []
@@ -121,9 +128,7 @@ function walk(
   while (queue.length > 0) {
     const folder = queue.pop()!
     const found = listing(folder)
-    const folders = found.filter(
-      (entry) => entry.isDirectory && isWalked(entry.name, isPrivateSkipped),
-    )
+    const folders = found.filter((entry) => entry.isDirectory && isEntered(entry.name))
     const files = found.filter((entry) => !entry.isDirectory && isEntry(entry.name))
     const ahead = folders.filter(({ real }) => !folder.above.includes(real))
     // A link left out is not named, so pointing it at a folder that is read changes the list.
@@ -175,6 +180,15 @@ function rootEntries(base: Folder, pageExtensions: readonly string[]): Entries {
 }
 
 /**
+ * Whether the App Router directory `app` of the project in `dir` holds a file with one of `names`
+ * where Next.js routes it. That includes a dot directory and `node_modules`, which `findEntries`
+ * does not walk.
+ */
+export function hasRoutedFile(dir: string, app: string, names: ReadonlySet<string>): boolean {
+  return walk(folderAt(dir, app), (name) => names.has(name), isRouted).files.length > 0
+}
+
+/**
  * Every entry of the project in `dir`. `pageExtensions` are the config's, matched beside the
  * default extensions; one the package cannot read as code or Markdown is left out here, since
  * `withNave()` refuses it before a build gets this far.
@@ -188,12 +202,16 @@ export function findEntries(dir: string, pageExtensions: readonly string[] = [])
     const pages = walk(
       folderAt(dir, path.join(base, 'pages')),
       (name) => isSourceFile(name) || isMarkdownFile(name),
-      false,
+      isWalked,
     )
     pagesFiles.push(...pages.files)
     parts.push(
       rootEntries(folderAt(dir, base), extensions),
-      walk(app, (name) => isConventionFile(name, APP_CONVENTIONS, extensions), true),
+      walk(
+        app,
+        (name) => isConventionFile(name, APP_CONVENTIONS, extensions),
+        (name) => isWalked(name) && isRouted(name),
+      ),
       pages,
     )
   }

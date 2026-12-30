@@ -15,5 +15,5 @@ it.
 
 The same applies to a folder of `src/app/` or `src/pages/`, and when `app/`, `pages/`, `src/app/`,
 `src/pages/` or `src/` is itself the link: its files were already read, but their imports now
-resolve from the real folder too. Otherwise, a project with no linked folder in `app/` or `pages/`
-builds as before.
+resolve from the real folder too. Otherwise, with this change alone, a project with no linked folder
+in `app/` or `pages/` builds as before.

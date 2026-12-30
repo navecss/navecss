@@ -118,8 +118,8 @@ const MUTANTS = {
   'D-private-link-entered': {
     [ENTRIES]: [
       [
-        'isWalked(entry.name, isPrivateSkipped)',
-        'isWalked(entry.name, isPrivateSkipped && !entry.isLinked)',
+        'isEntered(entry.name)',
+        '(isEntered(entry.name) || (entry.isLinked && isWalked(entry.name)))',
       ],
     ],
   },

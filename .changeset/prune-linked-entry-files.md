@@ -14,4 +14,4 @@ nothing; under `uncheckedLayerOrder: 'error'` a warning stopped the build. A bui
 now stop, by default too, if a linked file's layers are out of order. The message names the import
 that fixes it.
 
-A project with no linked entry file builds as before.
+This change does not affect a project with no linked entry file.
