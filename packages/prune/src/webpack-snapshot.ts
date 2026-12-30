@@ -132,12 +132,11 @@ function digestOfImportSettings(configs: readonly ConfigFile[]): string[] {
 }
 
 /**
- * The project a `webpack` function is called for: its directory, the config `next.config` names in
- * place of `tsconfig.json`, if any, and the page extensions it sets.
+ * The project a `webpack` function is called for: its directory, and the config `next.config`
+ * names in place of `tsconfig.json`, if any.
  */
 interface ProjectConfig {
   readonly dir: string
-  readonly pageExtensions: readonly string[]
   readonly tsconfigPath: string | undefined
 }
 
@@ -180,8 +179,8 @@ function versionSavedCache(config: WebpackConfig, project: ProjectConfig): void 
  * returned, whichever object that is. Anything that is not a config is left for Next.js to report.
  * @param config What the `webpack` function returned.
  * @param webpack The `webpack` Next.js passed to it.
- * @param project The project directory Next.js passed to it, the config that `next.config` names in
- * place of `tsconfig.json`, if any, and the page extensions it sets.
+ * @param project The project directory Next.js passed to it, and the config that `next.config` names
+ * in place of `tsconfig.json`, if any.
  */
 export function guardAgainstStaleStylesheet(
   config: unknown,
@@ -190,6 +189,6 @@ export function guardAgainstStaleStylesheet(
 ): void {
   if (typeof config !== 'object' || config === null) return
   const target = config as WebpackConfig
-  target.plugins = [...(target.plugins ?? []), staleStylesheetPlugin(webpack, project)]
+  target.plugins = [...(target.plugins ?? []), staleStylesheetPlugin(webpack, project.dir)]
   versionSavedCache(target, project)
 }
