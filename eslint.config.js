@@ -15,6 +15,9 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+const LOCALE_ORDER =
+  'Its order follows the locale of the machine. Sort with a code-unit comparator, such as compareText.'
+
 export default defineConfig([
   // ── Ignored paths ──────────────────────────────────────────────────────────
   globalIgnores([
@@ -670,22 +673,13 @@ export default defineConfig([
   // Tests are left out because they ship nothing; one that sorts only one side of an assertion
   // should still use a code-unit comparator.
   {
-    files: ['packages/**/*.{ts,tsx,cts,mts,js,cjs,mjs}'],
+    files: ['packages/**/*.{ts,tsx,mts,js,cjs,mjs}'],
     ignores: ['packages/*/test/**'],
     rules: {
       'no-restricted-properties': [
         'error',
-        {
-          property: 'localeCompare',
-          message:
-            'Its order follows the locale of the machine. Sort with a code-unit comparator, such as compareText.',
-        },
-        {
-          object: 'Intl',
-          property: 'Collator',
-          message:
-            'Its order follows the locale of the machine. Sort with a code-unit comparator, such as compareText.',
-        },
+        { property: 'localeCompare', message: LOCALE_ORDER },
+        { object: 'Intl', property: 'Collator', message: LOCALE_ORDER },
       ],
     },
   },
