@@ -5,6 +5,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { compareText } from './compare-text.ts'
+
 const POSTCSS_CONFIG = /^(?:postcss\.config\.(?:[cm]?[jt]s|json)|\.postcssrc(?:\..+)?)$/
 const NEXT_CONFIG = /^next\.config\.(?:[cm]?[jt]s)$/
 
@@ -15,7 +17,7 @@ export function configFilesIn(dir: string): string[] {
   try {
     return readdirSync(dir)
       .filter((name) => POSTCSS_CONFIG.test(name) || NEXT_CONFIG.test(name))
-      .toSorted((a, b) => a.localeCompare(b))
+      .toSorted(compareText)
       .map((name) => path.join(dir, name))
   } catch {
     return []

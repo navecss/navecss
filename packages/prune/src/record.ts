@@ -9,6 +9,7 @@ import path from 'node:path'
 
 import type { Handoff } from './handoff.ts'
 
+import { compareText } from './compare-text.ts'
 import { digestOf } from './digest.ts'
 
 export interface DirectiveProblem {
@@ -245,7 +246,7 @@ function readSheetRecords(
  * Orders by file, then line, then column.
  */
 function byPlace(a: DirectiveProblem, b: DirectiveProblem): number {
-  return a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column
+  return compareText(a.file, b.file) || a.line - b.line || a.column - b.column
 }
 
 /**

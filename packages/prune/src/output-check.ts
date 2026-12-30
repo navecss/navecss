@@ -6,6 +6,7 @@ import { inspectAtomicLayer, unprunedAtoms } from '@navecss/core/collect'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { compareText } from './compare-text.ts'
 import { relativeTo } from './source-files.ts'
 
 export interface OutputFile {
@@ -25,7 +26,7 @@ export function builtStylesheets(dir: string, distDir: string): OutputFile[] {
   return readdirSync(root, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.css'))
     .map((entry) => path.join(entry.parentPath, entry.name))
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
     .map((file) => ({ name: relativeTo(dir, file), css: readFileSync(file, 'utf8') }))
 }
 
@@ -61,7 +62,7 @@ function strayAtoms(
     if (outside.length > 0) file ??= candidate.name
     for (const atom of outside) atoms.add(atom)
   }
-  return { atoms: [...atoms].toSorted((a, b) => a.localeCompare(b)), file }
+  return { atoms: [...atoms].toSorted(compareText), file }
 }
 
 /**
