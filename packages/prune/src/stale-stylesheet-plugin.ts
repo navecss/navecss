@@ -16,6 +16,7 @@
  * asks webpack to build it again when they are not the same.
  */
 import { findEntries } from './entries.ts'
+import { ignoringFailure } from './ignoring-failure.ts'
 
 interface Hook<Argument, Result = void> {
   readonly tap: (name: string, run: (argument: Argument) => Result) => void
@@ -69,19 +70,6 @@ const PLUGIN = 'NaveStaleStylesheet'
 interface PagesProject {
   readonly dir: string
   readonly pageExtensions: readonly string[]
-}
-
-/**
- * Runs `run`, and gives `undefined` if it throws. A compiler without the hooks asked for, or a
- * module whose record has another shape (another bundler, or a later webpack), is left as it is:
- * the build's own check still stops a stale stylesheet.
- */
-function ignoringFailure<Result>(run: () => Result): Result | undefined {
-  try {
-    return run()
-  } catch {
-    return undefined
-  }
 }
 
 /**
