@@ -26,6 +26,7 @@ import type {
 import * as atomsModule from '../src/atoms.ts'
 import * as cxModule from '../src/cx.ts'
 import * as postcssModule from '../src/postcss.ts'
+import { compareText } from '../src/vite-problems.ts'
 
 type _TypeOnly0_1_0NamesStillExist = [
   AtomNameFromCx,
@@ -134,7 +135,7 @@ describe('AC-directive-core-27 — the export map only grows, and core gains no 
   it('adds exactly ./check, ./collect, ./vite, ./lightningcss and ./standalone beyond the 0.1.0 keys', () => {
     const exports = manifest().exports as Record<string, unknown>
     const added = Object.keys(exports).filter((k) => !Object.hasOwn(PUBLISHED_0_1_0_EXPORTS, k))
-    expect(added.toSorted((a, b) => a.localeCompare(b))).toEqual([
+    expect(added.toSorted(compareText)).toEqual([
       './check',
       './collect',
       './lightningcss',
@@ -147,11 +148,7 @@ describe('AC-directive-core-27 — the export map only grows, and core gains no 
     const exports = manifest().exports as Record<string, unknown>
     const slice2 = new Set([...Object.keys(PUBLISHED_0_1_0_EXPORTS), './check', './vite'])
     const added = Object.keys(exports).filter((k) => !slice2.has(k))
-    expect(added.toSorted((a, b) => a.localeCompare(b))).toEqual([
-      './collect',
-      './lightningcss',
-      './standalone',
-    ])
+    expect(added.toSorted(compareText)).toEqual(['./collect', './lightningcss', './standalone'])
   })
 
   it('exports no host subpath without a green fixture: none of rspack, esbuild, rollup, rolldown, webpack, turbopack', () => {

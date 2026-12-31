@@ -8,6 +8,7 @@
 
 import type { FlatToken } from './reader.ts'
 
+import { compareText } from './compare-text.ts'
 import { shippedThemingPropertyNames } from './theming/emit.ts'
 
 // ---------------------------------------------------------------------------
@@ -277,7 +278,7 @@ export function formatTsDeclarations(tokens: FlatToken[]): string {
   // colour values this build computes live in the browser from the seed and the scheme,
   // which would silently opt a consumer out of that live computation with no error anywhere.
   const colorPropertyNameMembers = [...shippedThemingPropertyNames()]
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
     .map((name) => `  | '${name}'`)
     .join('\n')
 

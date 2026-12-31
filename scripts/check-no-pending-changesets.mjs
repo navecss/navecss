@@ -94,6 +94,8 @@ import { readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { compareCodeUnits } from './compare-code-units.mjs'
+
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
@@ -168,7 +170,7 @@ export function findPendingChangesets(names) {
         typeof ignored === 'string' ? ignored !== base : !ignored.test(base),
       )
     })
-    .sort()
+    .sort(compareCodeUnits)
 }
 
 /**

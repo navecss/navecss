@@ -83,7 +83,7 @@ function leastPx(value: string): number {
   const literal = /^([\d.]+)px$/.exec(text)
   if (literal) return Number(literal[1]!)
   const stepped = STEPPED.exec(text)
-  if (!stepped) return NaN
+  if (!stepped) return Number.NaN
   const step = Number(stepped[2]!)
   return Math.floor(Number(stepped[1]!) / step) * step
 }

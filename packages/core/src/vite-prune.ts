@@ -12,6 +12,7 @@
 import type { Sheet, Statement } from './vite-css-blocks.ts'
 
 import { firstSignificant, readSheet } from './vite-css-blocks.ts'
+import { compareText } from './vite-problems.ts'
 import { atomsNamedBy, blockersOf, membersOf } from './vite-selector-atoms.ts'
 
 export interface LayerReading {
@@ -214,5 +215,5 @@ export function unprunedAtoms(css: string, emitted: ReadonlySet<string>): string
       for (const atom of blockersOf(sheet, start, end, emitted)) atoms.add(atom)
     })
   }
-  return [...atoms].toSorted((a, b) => a.localeCompare(b))
+  return [...atoms].toSorted(compareText)
 }

@@ -21,6 +21,7 @@ import postcss from 'postcss'
 import type { Manifest, RegistryItem } from './registry/items.ts'
 
 import { atomsFor, focusRingAtoms } from '../styles/atoms.ts'
+import { compareText } from './compare-text.ts'
 import { generateWrappers } from './generate-wrappers.ts'
 import { RegistryBuildError } from './registry/errors.ts'
 import { buildIndex, buildItem } from './registry/items.ts'
@@ -66,15 +67,6 @@ const optionOf = (argv: readonly string[], name: string): string | undefined => 
 }
 
 /**
- * Orders by code unit, never by locale: the order of `registry.json` must not depend on the
- * machine that builds it.
- */
-const byCodeUnit = (a: string, b: string): number => {
-  if (a === b) return 0
-  return a < b ? -1 : 1
-}
-
-/**
  * The subpaths a registry has an item for: those whose generated module names a Nave class.
  */
 const styledSubpaths = (wrapped: ReadonlyMap<string, string>): string[] =>
@@ -84,7 +76,7 @@ const styledSubpaths = (wrapped: ReadonlyMap<string, string>): string[] =>
     .filter((name) => wrapped.get(name)?.includes('nave-base-ui-') === true)
     .map((name) => name.slice(0, name.indexOf('/')))
     .toArray()
-    .toSorted(byCodeUnit)
+    .toSorted(compareText)
 
 const readManifest = (root: string): Manifest =>
   JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')) as Manifest

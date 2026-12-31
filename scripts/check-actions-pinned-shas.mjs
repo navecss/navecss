@@ -65,6 +65,8 @@ import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { compareCodeUnits } from './compare-code-units.mjs'
+
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const WORKFLOWS_DIR = path.join(ROOT, '.github', 'workflows')
 const ACTIONS_DIR = path.join(ROOT, '.github', 'actions')
@@ -138,7 +140,9 @@ function listWorkflowFiles() {
         'rather than reporting a clean run.',
     )
   }
-  const files = entries.filter((name) => name.endsWith('.yml') || name.endsWith('.yaml')).sort()
+  const files = entries
+    .filter((name) => name.endsWith('.yml') || name.endsWith('.yaml'))
+    .sort(compareCodeUnits)
   if (files.length === 0) {
     throw new Error(
       '.github/workflows/ contains no `.yml` or `.yaml` file. This is not "0 workflow file(s) ' +

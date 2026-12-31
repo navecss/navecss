@@ -70,7 +70,7 @@ function packedVersion(expression: string): string {
  */
 function packedNumber(expression: string): number {
   const match = PACKED.exec(expression.trim())
-  return match === null ? NaN : (Number(match[1]) << 16) | (Number(match[2] ?? 0) << 8)
+  return match === null ? Number.NaN : (Number(match[1]) << 16) | (Number(match[2] ?? 0) << 8)
 }
 
 /**

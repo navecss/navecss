@@ -12,6 +12,7 @@ import path from 'node:path'
 
 import type { Place } from './layer-order-manifest-lists.ts'
 
+import { compareText } from './compare-text.ts'
 import { readManifests } from './layer-order-manifest-data.ts'
 import { appDirectoryOf, listedIn, sharedEntries } from './layer-order-manifest-lists.ts'
 import { urlSegments } from './layer-order-shown.ts'
@@ -65,7 +66,7 @@ function manifestFiles(directory: string): string[] {
   return readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith(MANIFEST_SUFFIX))
     .map((entry) => path.join(entry.parentPath, entry.name))
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
 }
 
 /**

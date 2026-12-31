@@ -98,7 +98,7 @@ describe('neutralRcsFormula: the alpha it writes', () => {
   const literals = generateNeutralRampLiterals()
   const alphaOf = (alpha: number): string => neutralRcsFormula(950, literals, alpha)
 
-  it.each([30, NaN, -0.5, 1.5, Infinity])(
+  it.each([30, Number.NaN, -0.5, 1.5, Infinity])(
     'refuses an alpha of %s, naming the step and the value',
     (alpha) => {
       expect(() => alphaOf(alpha)).toThrow(

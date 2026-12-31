@@ -10,19 +10,12 @@ import path from 'node:path'
 import type { NaveOptions } from './options.ts'
 import type { PruneRecord } from './record.ts'
 
+import { compareText } from './compare-text.ts'
 import { digestOf } from './digest.ts'
 import { findEntries } from './entries.ts'
 import { directoryReader, linkTarget, listingName, listingNow } from './input-records.ts'
 import { relativeTo } from './source-files.ts'
 import { staleFile, staleOptions } from './texts.ts'
-
-/**
- * Orders by code unit, so a directory (`app/`) comes before what is inside it (`app/page.tsx`).
- */
-function byPath(a: string, b: string): number {
-  if (a === b) return 0
-  return a < b ? -1 : 1
-}
 
 /**
  * The digest of a file's content, or of nothing when it cannot be read: the same stand-in the
@@ -50,10 +43,11 @@ function listingsNow(dir: string, pageExtensions: readonly string[]): Map<string
 }
 
 /**
- * The names of the entries, in path order.
+ * The names of the entries in path order, a directory (`app/`) before what is inside it
+ * (`app/page.tsx`).
  */
 function inOrder(names: readonly string[]): string[] {
-  return names.toSorted(byPath)
+  return names.toSorted(compareText)
 }
 
 /**

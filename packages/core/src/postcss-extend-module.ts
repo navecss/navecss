@@ -1,6 +1,13 @@
 /**
  * Resolving and loading a PostCSS `extend` module specifier, split out
  * of `postcss.ts` to keep that file under the project's file-length lint.
+ *
+ * The path is the one the caller named: the `extend` option of a plugin, or `--extend=<module>` on
+ * the `navecss-core expand` command line. A static scanner reads the file calls below as path
+ * traversal. The path is used as given, by design: a module shared by several projects lives
+ * outside each of them, so it is not held to the working directory. Holding it there would protect
+ * nothing either, since a JavaScript module named here is run. This is not a sandbox: a program
+ * that forwards a path it did not choose itself must check that path before passing it in.
  */
 import crypto from 'node:crypto'
 import fs from 'node:fs'

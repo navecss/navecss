@@ -27,6 +27,7 @@ import {
   FLOOR_PROSE,
   FLOOR_VITE,
 } from '../src/browser-floor.ts'
+import { compareText } from '../src/vite-problems.ts'
 import { extractFloorSpellings } from './helpers/floor-spellings.ts'
 import { bareConfig, cssTargetsOf, FLOOR_APIS } from './helpers/vite-floor.ts'
 
@@ -161,7 +162,7 @@ describe('AC-vite-css-target-15 — the floor is held once, as engine versions w
       FLOOR_ENGINES.map((engine, index) => `${engine.browserslist} ${versions[index]}`),
     )
     expect(FLOOR_BROWSERSLIST.at(-1)).toMatch(/^ios_saf /)
-    expect(Object.keys(FLOOR_LIGHTNINGCSS).toSorted((a, b) => a.localeCompare(b))).toEqual([
+    expect(Object.keys(FLOOR_LIGHTNINGCSS).toSorted(compareText)).toEqual([
       'chrome',
       'edge',
       'firefox',
@@ -226,10 +227,7 @@ describe('AC-vite-css-target-15 — the floor is held once, as engine versions w
     writeFileSync(path.join(directory, 'packed.ts'), 'export const T = { chrome: 125 << 16 }\n')
     writeFileSync(path.join(directory, FLOOR_MODULE), "export const T = ['chrome125']\n")
 
-    expect(floorCopiesIn(directory).toSorted((a, b) => a.localeCompare(b))).toEqual([
-      'copy.ts',
-      'packed.ts',
-    ])
+    expect(floorCopiesIn(directory).toSorted(compareText)).toEqual(['copy.ts', 'packed.ts'])
   })
 
   it('every file under src/ and test/helpers/ that spells a floor engine version imports browser-floor.ts', () => {
