@@ -24,22 +24,24 @@ const LONGHANDS: Readonly<Record<string, readonly string[]>> = {
   'padding-block-end': ['padding-bottom'],
   'padding-inline': INLINE.map((side) => `padding-${side}`),
   'padding-inline-end': ['padding-right'],
+  'scroll-margin-block': BLOCK.map((side) => `scroll-margin-${side}`),
   'scroll-padding': boxSides('scroll-padding'),
   'scroll-padding-block-end': ['scroll-padding-bottom'],
   'scroll-padding-block-start': ['scroll-padding-top'],
   'scroll-padding-inline-end': ['scroll-padding-right'],
 }
 
-const isGutter = ({ rule }: RoomRow): boolean => rule.startsWith('&[')
+const isGutter = ({ rule }: RoomRow): boolean => rule.startsWith('&[data-has-')
 
 const keyOf = (row: RoomRow): string =>
   `${row.name}${isGutter(row) ? row.rule.slice(2, -1).replace('data-', '-') : ''}`
 
 /**
- * A Select's popup with both of its scroll arrows showing, around the list they lie over.
+ * A Select's popup over its trigger with both of its scroll arrows showing, around the list they lie
+ * over, which holds an item.
  */
 const selectPopup = (key: string): string =>
-  `<div data-room="${key}" role="presentation" ${classed('select-popup')}>${['up', 'down'].map((direction) => `<div data-room="scroll-arrow" ${classed('scroll-arrow')} data-direction="${direction}" data-visible></div>`).join('')}<div role="listbox"></div></div>`
+  `<div data-room="${key}" role="presentation" data-side="none" ${classed('select-popup')}>${['up', 'down'].map((direction) => `<div data-room="scroll-arrow" ${classed('scroll-arrow')} data-direction="${direction}" data-visible></div>`).join('')}<div role="listbox"><div role="option">x</div></div></div>`
 
 /**
  * One element per class and state in the table. The first child is a focusable one, which is what
@@ -56,11 +58,12 @@ export const roomScene = (): string =>
     .join('')
 
 /**
-The element a row's declaration lands on: the class's own, its first child or its list.
+The element a row's declaration lands on: the class's own, its first child, its list or an item.
  */
 const targetOf = (holder: Element, { rule }: RoomRow): Element => {
   if (rule.includes(':first-child')) return holder.firstElementChild!
-  return rule.endsWith('[role="listbox"]') ? holder.querySelector('[role="listbox"]')! : holder
+  const [part] = /\[role="(?:listbox|option)"\]$/.exec(rule) ?? []
+  return part === undefined ? holder : holder.querySelector(part)!
 }
 
 /**

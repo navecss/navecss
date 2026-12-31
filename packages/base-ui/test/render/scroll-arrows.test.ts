@@ -63,8 +63,17 @@ afterEach(async () => {
   undo.length = 0
 })
 
-const select = (hasList: boolean): ReactNode => {
-  const item = h(Select.Item!, { value: 'one' }, h(Select.ItemText!, {}, 'One'))
+interface Scene {
+  readonly hasGroup?: boolean
+  readonly hasHeader?: boolean
+}
+
+const select = (
+  hasList: boolean,
+  { hasGroup = false, hasHeader = false }: Scene = {},
+): ReactNode => {
+  const one = h(Select.Item!, { value: 'one' }, h(Select.ItemText!, {}, 'One'))
+  const item = hasGroup ? h(Select.Group!, {}, h(Select.GroupLabel!, {}, 'Numbers'), one) : one
   return h(
     Select.Root!,
     { open: true, value: 'one' },
@@ -79,6 +88,7 @@ const select = (hasList: boolean): ReactNode => {
           Select.Popup!,
           // At its greatest height, so that scrolling moves the list and does not make the popup taller.
           { 'data-popup': '', style: { maxHeight: '100px' } },
+          hasHeader ? h('div', {}, 'Header') : undefined,
           h(Select.ScrollUpArrow!, { keepMounted: true }),
           hasList ? h(Select.List!, {}, item) : item,
           h(Select.ScrollDownArrow!, { keepMounted: true }),
@@ -154,6 +164,43 @@ describe('a Select open over its trigger', () => {
     expect(find('[data-popup]').getAttribute('role')).toBe('listbox')
     expect(find('[data-popup]').dataset.side).toBeDefined()
     recordRelated(find(UP), find('[data-popup]'), 'data-side')
+  })
+})
+
+/**
+ * The popup the stylesheet moves the padding of onto its list: over its trigger, with the list in
+ * it, and nothing beside the list but the two arrows.
+ */
+const LIST_ONLY =
+  '[data-side="none"]:not(:has(> :not([role="listbox"], [data-direction]))):has(> [role="listbox"])'
+
+describe('AC-base-ui-bridge-62: 8. the parts are where the padding of the list looks for them', () => {
+  it.each([false, true])(
+    'has nothing in the popup but its list and the arrows, and every item in the list, in a group: %s',
+    async (hasGroup) => {
+      await render(select(true, { hasGroup }) as never)
+      const popup = find('[data-popup]')
+      const list = find('[role="listbox"]')
+      const items = [...document.querySelectorAll('[role="option"]')]
+
+      expect([...popup.children]).toEqual([find(UP), list, find(DOWN)])
+      expect(find('[role="group"]') !== null).toBe(hasGroup)
+      expect(items).toHaveLength(1)
+      for (const item of items) {
+        expect(list.contains(item)).toBe(true)
+        recordRelated(popup, item, 'role', 'option')
+      }
+      expect(popup.matches(LIST_ONLY)).toBe(true)
+    },
+  )
+
+  it('is told from a popup that also holds a header', async () => {
+    await render(select(true, { hasHeader: true }) as never)
+    const popup = find('[data-popup]')
+
+    expect(popup.dataset.side).toBe('none')
+    expect(find('[role="listbox"]').parentElement).toBe(popup)
+    expect(popup.matches(LIST_ONLY)).toBe(false)
   })
 })
 

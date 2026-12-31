@@ -227,7 +227,7 @@ it.each(EDGES)('$name keeps its height under a padding of the app', async ({ dir
 })
 
 it('gives way to an item under the up arrow, without the clip of the list (control)', async () => {
-  await open({}, without(/clip-path: inset\([^;]*\) 0 0\);/))
+  await open({}, without(/clip-path: inset\([^;]*\);/g))
   const { bottom, left, right } = boxOf('up')
 
   expect(at((left + right) / 2, bottom - 4)).not.toBe(required('up'))
@@ -248,10 +248,7 @@ it('is the up arrow down to its lower edge', async () => {
 })
 
 it("gives way at the arrow's lower edge, without the border's width in the clip (control)", async () => {
-  const sheet = stylesheet.replace(
-    'inset(calc(1.125rem + var(--nave-border-width-sm)) 0 0)',
-    'inset(1.125rem 0 0)',
-  )
+  const sheet = stylesheet.replaceAll('1.125rem + var(--nave-border-width-sm)) 0 ', '1.125rem) 0 ')
   expect(sheet).not.toBe(stylesheet)
   await open({}, sheet)
 
@@ -521,6 +518,7 @@ describe('AC-base-ui-bridge-61: what stays as it was', () => {
     expect(required('list').parentElement).not.toBe(required('popup'))
     expect(EDGES.map(({ direction }) => required(direction).dataset.visible)).toEqual(['', ''])
     expect(list.clipPath).toBe('none')
+    expect(list.padding).toBe('0px')
     expect(list.scrollPaddingBlockStart).toBe('auto')
     expect(list.scrollPaddingBlockEnd).toBe('auto')
   })

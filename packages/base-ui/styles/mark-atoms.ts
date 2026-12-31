@@ -27,6 +27,25 @@ with room for its focus ring.
 const scrollArrowSize = `calc(${ringRoom(6, 'spacing-control-sm')} + ${scrollArrowOverlap})`
 
 /**
+The padding of a list's popup, which holds the focus ring of the items at its edges.
+ */
+const popupPadding = ringRoom(6, 'spacing-control-sm')
+
+/**
+What the up arrow covers of a list that has the popup's padding: the clip of any other list, and
+that padding.
+ */
+const underUpArrow = `calc(${popupPadding} + ${scrollArrowOverlap} + ${V('border-width-sm')})`
+
+/**
+ * A Select's popup open over its trigger with nothing in it but its list and the scroll arrows. What
+ * the app adds beside them, such as a header, stands on the popup's padding, so such a popup keeps it.
+ */
+const LIST_ONLY = '&[data-side="none"]:not(:has(> :not([role="listbox"], [data-direction])))'
+const UP_SHOWS = ':has(> [data-direction="up"][data-visible])'
+const DOWN_SHOWS = ':has(> [data-direction="down"][data-visible])'
+
+/**
  * The part of a field that comes before its input, which may sit inside another part of the field,
  * as in the Combobox's Chips. The input is an `input` that has the `combobox` role: Base UI's hidden
  * input has no role, and its triggers have the role without being inputs.
@@ -185,6 +204,27 @@ export const markAtoms: Record<string, AtomDefinition> = {
       },
       '&:has(> [data-direction="down"][data-visible]) > [role="listbox"]': {
         'scroll-padding-block-end': scrollArrowSize,
+      },
+      // Over its trigger the list scrolls, and so cuts off what is outside its box. Its items filled
+      // that box, and their focus rings are drawn outside them. So the list takes the popup's
+      // padding, which puts the ring inside the box and leaves every item where it was.
+      [`${LIST_ONLY}:has(> [role="listbox"])`]: { padding: '0' },
+      // Base UI gives the list `max-height: 100%`, which has to count the padding too.
+      [`${LIST_ONLY} > [role="listbox"]`]: { 'box-sizing': 'border-box', padding: popupPadding },
+      // The room for the ring of an item the keyboard moves to. It is a margin of the items and not a
+      // scroll padding of the list, so that it still holds under a scroll padding of the app's.
+      [`${LIST_ONLY} > [role="listbox"] [role="option"]`]: { 'scroll-margin-block': popupPadding },
+      // The padding scrolls with the items, so they reach the popup's border, where they would show
+      // past the arrows. The clips hide them there. With both arrows both clips apply at once, and
+      // one declaration has to hold the two.
+      [`${LIST_ONLY}${UP_SHOWS} > [role="listbox"]`]: {
+        'clip-path': `inset(${underUpArrow} 0 0)`,
+      },
+      [`${LIST_ONLY}${DOWN_SHOWS} > [role="listbox"]`]: {
+        'clip-path': `inset(0 0 ${popupPadding})`,
+      },
+      [`${LIST_ONLY}${UP_SHOWS}${DOWN_SHOWS} > [role="listbox"]`]: {
+        'clip-path': `inset(${underUpArrow} 0 ${popupPadding})`,
       },
     },
   },

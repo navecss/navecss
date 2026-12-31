@@ -16,7 +16,7 @@ import {
   THUMB,
   THUMB_RING,
 } from './support/focus.ts'
-import { RING_PROPERTY } from './support/ring-forms.ts'
+import { CLIP_ROWS, RING_PROPERTY } from './support/ring-forms.ts'
 import { attributeReads, selectorNodes } from './support/selector.ts'
 import { flatten, flattenRules, readStylesheet } from './support/stylesheet.ts'
 
@@ -553,6 +553,10 @@ const ADMITTED_GROUP_FORMING = [
   ]),
   // The list of a Select, where the up arrow covers it. Its scroll padding keeps a focus ring clear.
   `${PREFIX}select-popup|&:has(> [data-direction="up"][data-visible]) > [role="listbox"]|clip-path: inset(calc(1.125rem + var(--nave-border-width-sm)) 0 0)`,
+  // The same list with the popup's padding, under the arrows that show.
+  ...CLIP_ROWS.map(
+    ({ property, rule, value }) => `${PREFIX}select-popup|${rule}|${property}: ${value}`,
+  ),
 ]
 
 describe('AC-base-ui-feedback-navigation-41, AC-base-ui-overlay-completion-32 and AC-base-ui-bridge-29: B3, group-forming properties only where they are admitted', () => {

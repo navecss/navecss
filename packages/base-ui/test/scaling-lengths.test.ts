@@ -15,12 +15,12 @@ import {
   BAND,
   BAND_RULE,
   BAR_RULE,
+  HOLDING_ROWS,
   RING_LENGTH,
   RING_PROPERTY,
   RING_READ,
   RING_WIDTH,
   ROOM,
-  ROOM_ROWS,
 } from './support/ring-forms.ts'
 import {
   ADMITTED_PX,
@@ -113,8 +113,8 @@ describe('AC-scaling-lengths-04 covers: R4 (the room for the ring)', () => {
         .flatMap((css) => rowsIn(css)),
     )
 
-    expect(rowsIn(readStylesheet())).toHaveLength(ROOM_ROWS.length)
-    expect(inModules.size).toBe(ROOM_ROWS.length)
+    expect(rowsIn(readStylesheet())).toHaveLength(HOLDING_ROWS.length)
+    expect(inModules.size).toBe(HOLDING_ROWS.length)
     expect(problemsBySheet(roomProblems)).toEqual([])
   })
 
@@ -130,7 +130,7 @@ describe('AC-scaling-lengths-04 covers: R4 (the room for the ring)', () => {
     ).toEqual([])
   })
 
-  it.each(ROOM_ROWS)(
+  it.each(HOLDING_ROWS)(
     'names $name $rule $property returned to the plain token (control)',
     ({ name, property, room, rule, value }) => {
       const token = /var\(--nave-spacing-[\w-]+\)/.exec(ROOM[room])![0]
@@ -234,8 +234,8 @@ const readme = readFileSync(path.join(PACKAGE_DIR, 'README.md'), 'utf8')
  */
 const README_PARAGRAPHS = [
   {
-    bytes: 632,
-    digest: '641e1193032f9b79',
+    bytes: 1030,
+    digest: 'b8a0e54a8b6a0b32',
     opening: "Two of Nave's rules put a limit on a spacing token.",
   },
   {

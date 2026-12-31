@@ -20,7 +20,7 @@ import {
   stateKeyFeedback,
 } from './support/feedback-states.ts'
 import { focusRingClasses, isRingWidthSetter, THUMB } from './support/focus.ts'
-import { RING_PROPERTY, RING_WIDTH, THUMB_RULE } from './support/ring-forms.ts'
+import { LIST_ONLY, RING_PROPERTY, RING_WIDTH, THUMB_RULE } from './support/ring-forms.ts'
 import { splitSelectorList } from './support/selector-list.ts'
 import { attributeReads, selectorNodes } from './support/selector.ts'
 import { type FlatRule, flatten, flattenRules, readStylesheet } from './support/stylesheet.ts'
@@ -1137,6 +1137,27 @@ const SCROLL_ARROW_KEYS: ReadonlySet<string> = new Set([
   ),
 ])
 
+const UP_SHOWS = ':has(> [data-direction="up"][data-visible])'
+const DOWN_SHOWS = ':has(> [data-direction="down"][data-visible])'
+
+/**
+The keys that move the padding of a Select's popup onto its list, over its trigger and with nothing
+in the popup but the list and its arrows. Each is admitted whole and on the popup's class only.
+ */
+const LIST_PADDING_KEYS = [
+  `${LIST_ONLY}:has(> [role="listbox"])`,
+  `${LIST_ONLY} > [role="listbox"]`,
+  `${LIST_ONLY} > [role="listbox"] [role="option"]`,
+  `${LIST_ONLY}${UP_SHOWS} > [role="listbox"]`,
+  `${LIST_ONLY}${DOWN_SHOWS} > [role="listbox"]`,
+  `${LIST_ONLY}${UP_SHOWS}${DOWN_SHOWS} > [role="listbox"]`,
+]
+
+const SELECT_KEYS: ReadonlySet<string> = new Set([
+  ...SCROLL_ARROW_KEYS,
+  ...LIST_PADDING_KEYS.map((key) => key.replace('&', () => `.${PREFIX}select-popup`)),
+])
+
 /**
  * What AC-27 asserts, as the list of what is wrong.
  */
@@ -1146,7 +1167,7 @@ const vocabularyViolations = (css: string): string[] =>
       if (isCornerKey(item, selector) || isLayoutKey(item, selector)) return []
       // Admitted on its own only: a condition around it would change when the rows keep their room.
       const isConditional = item.atRules.some((rule) => /^@(?:media|supports) /.test(rule))
-      const isWholeKey = selector === MIXED_MENU_KEY || SCROLL_ARROW_KEYS.has(selector)
+      const isWholeKey = selector === MIXED_MENU_KEY || SELECT_KEYS.has(selector)
       if (isWholeKey && !isConditional) return []
       const place: Place = {
         owner: item.owner,
@@ -1227,6 +1248,30 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
     'admits the keys that place a scroll arrow whole and on their own classes only: reds on %s with %s (control)',
     (name, key) => {
       expect(vocabularyViolations(plantedKey(name, key))).not.toEqual([])
+    },
+  )
+
+  it.each([
+    ['select-popup', '& > [role="listbox"]'],
+    ['select-popup', '&[data-side="none"] > [role="listbox"]'],
+    ['select-popup', '& [role="option"]'],
+    ['select-popup', `${LIST_ONLY.replace(', [data-direction]', '')} > [role="listbox"]`],
+    ...LIST_PADDING_KEYS.map((key) => ['popover-popup', key]),
+  ])(
+    "admits the keys that move a popup's padding onto its list whole and on their own class only: reds on %s with %s (control)",
+    (name, key) => {
+      expect(vocabularyViolations(plantedKey(name, key))).not.toEqual([])
+    },
+  )
+
+  it.each(LIST_PADDING_KEYS)(
+    'admits %s planted a second time, and reds on it inside @media and @supports (the positive control)',
+    (key) => {
+      const rule = `.${PREFIX}select-popup { ${key} { color: red } }`
+      expect(vocabularyViolations(plantedInLayer(rule))).toEqual([])
+      for (const condition of ['@media (min-width: 1px)', '@supports (display: grid)']) {
+        expect(vocabularyViolations(plantedInLayer(`${condition} { ${rule} }`))).not.toEqual([])
+      }
     },
   )
 

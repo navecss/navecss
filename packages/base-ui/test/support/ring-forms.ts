@@ -88,11 +88,43 @@ const scrollArrowRow = (name: string, rule: string, property: string): RoomRow =
   value: besideScrollArrow('control-sm at 6px'),
 })
 
+/**
+ * A Select's popup over its trigger with nothing in it but its list and the two scroll arrows, whose
+ * padding is on the list.
+ */
+export const LIST_ONLY = '&[data-side="none"]:not(:has(> :not([role="listbox"], [data-direction])))'
+
+const shows = (direction: 'down' | 'up'): string =>
+  `:has(> [data-direction="${direction}"][data-visible])`
+
+const P = ROOM['control-sm at 6px']
+const UNDER_UP = `calc(${P} + 1.125rem + var(--nave-border-width-sm))`
+
+const listClip = (arrows: string, value: string): RoomRow => ({
+  ...roomRow(
+    'select-popup',
+    `${LIST_ONLY}${arrows} > [role="listbox"]`,
+    'clip-path',
+    'control-sm at 6px',
+  ),
+  value,
+})
+
+/**
+ * The three clips that hold the room in a longer value: what hides a padded list's items past the
+ * scroll arrows that show.
+ */
+export const CLIP_ROWS: readonly RoomRow[] = [
+  listClip(shows('up'), `inset(${UNDER_UP} 0 0)`),
+  listClip(shows('down'), `inset(0 0 ${P})`),
+  listClip(shows('up') + shows('down'), `inset(${UNDER_UP} 0 ${P})`),
+]
+
 const listBeside = (direction: 'down' | 'up'): string =>
   `&:has(> [data-direction="${direction}"][data-visible]) > [role="listbox"]`
 
 /**
- * Every place the stylesheet keeps room for the ring.
+ * Every padding, margin, gap and height the stylesheet keeps room for the ring in.
  */
 export const ROOM_ROWS: readonly RoomRow[] = [
   roomRow('list-popup', '', 'padding', 'control-sm at 6px'),
@@ -126,4 +158,16 @@ export const ROOM_ROWS: readonly RoomRow[] = [
   ),
   scrollArrowRow('select-popup', listBeside('up'), 'scroll-padding-block-start'),
   scrollArrowRow('select-popup', listBeside('down'), 'scroll-padding-block-end'),
+  roomRow('select-popup', `${LIST_ONLY} > [role="listbox"]`, 'padding', 'control-sm at 6px'),
+  roomRow(
+    'select-popup',
+    `${LIST_ONLY} > [role="listbox"] [role="option"]`,
+    'scroll-margin-block',
+    'control-sm at 6px',
+  ),
 ]
+
+/**
+Every declaration that holds a room, the clips too.
+ */
+export const HOLDING_ROWS: readonly RoomRow[] = [...ROOM_ROWS, ...CLIP_ROWS]

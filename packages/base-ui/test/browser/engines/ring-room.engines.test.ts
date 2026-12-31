@@ -148,11 +148,18 @@ const INVALID = classRules(stylesheet).filter(
     selector.includes('invalid') && style.getPropertyValue('border-width') !== '',
 )
 
+/**
+ * The list of a Select over its trigger, which Base UI's own inline style makes scroll, in a popup
+ * that holds nothing else.
+ */
+const SELECT_LIST = `<div data-clip="select-list" ${classed('list-popup', 'select-popup')} data-side="none"><div role="listbox"><div role="option">x</div></div></div>`
+
 const ringScene = (): string => `
   <button data-ring class="nave-focus-ring">x</button>
   ${RINGED.map((name) => `<div data-ringed="${name}" ${classed(name)} tabindex="0" aria-haspopup="dialog"><input></div>`).join('')}
   ${roomScene()}
   ${CLIPPERS.flatMap(({ name }) => statesOf(name).map((state) => `<div data-clip="${name}${state}" ${classed(name)} ${state}><button>x</button></div>`)).join('')}
+  ${SELECT_LIST}
   ${INVALID.map(({ name }) => `<div data-rest="${name}" ${classed(name)} aria-haspopup="dialog"><input></div><div data-invalid-control="${name}" ${classed(name)} aria-haspopup="dialog" data-invalid aria-invalid="true"><input aria-invalid="true"></div>`).join('')}
   ${partsScene(PACKAGE_PARTS)}`
 
@@ -178,17 +185,32 @@ const ringProblems = (page: Scene): string[] =>
       : [`${name} ring is ${style} ${String(width)} + ${String(offset)}`]
   })
 
+/**
+The radius of the curve inside an element's border, which the ring of a child at its corner meets.
+ */
+const innerRadiusOf = (element: Element): number =>
+  Math.max(0, read(element, 'border-top-left-radius') - read(element, 'border-top-width'))
+
+const selectListProblems = (page: Scene): string[] => {
+  const popup = page.find('[data-clip="select-list"]')
+  const [list, item] = ['[role="listbox"]', '[role="option"]'].map((role) => popup.querySelector(role)!)
+  const least = ringNeed(page) + 0.293 * innerRadiusOf(popup)
+  return [
+    ...SIDES.map((side) => ({ element: list!, property: `padding-${side}` })),
+    ...['top', 'bottom'].map((side) => ({ element: item!, property: `scroll-margin-${side}` })),
+  ]
+    .map(({ element, property }) => ({ property, room: read(element, property) }))
+    .filter(({ room }) => !(room >= least - 0.02))
+    .map(({ property, room }) => `select list ${property} is ${String(room)}px`)
+}
+
 const clipProblems = (page: Scene): string[] => {
   const need = ringNeed(page)
-  return CLIPPERS.flatMap(({ name, scrolls }) =>
+  const classes = CLIPPERS.flatMap(({ name, scrolls }) =>
     statesOf(name).flatMap((state) => {
       const element = page.find(`[data-clip="${name}${state}"]`)
       const child = element.firstElementChild!
-      const inner = Math.max(
-        0,
-        read(element, 'border-top-left-radius') - read(element, 'border-top-width'),
-      )
-      const least = need + 0.293 * inner
+      const least = need + 0.293 * innerRadiusOf(element)
       const strip = lengthOf('var(--nave-size-control-xs)')
       return SIDES.flatMap((side) => {
         const isCovered =
@@ -209,6 +231,7 @@ const clipProblems = (page: Scene): string[] => {
       })
     }),
   )
+  return [...classes, ...selectListProblems(page)]
 }
 
 const gapProblems = (page: Scene): string[] => {
@@ -337,6 +360,7 @@ describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () =
     const page = openScene(ringScene(), [new Map(TOKEN_SHEETS).get(name)!, atomic, plain])
 
     expect(problemsAtRoots(page, () => clipProblems(page), [root])).not.toEqual([])
+    expect(problemsAtRoots(page, () => selectListProblems(page), [root])).toHaveLength(6)
     expect(problemsAtRoots(page, () => gapProblems(page), [root])).not.toEqual([])
   })
 })

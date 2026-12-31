@@ -31,7 +31,7 @@ window it can open higher, to stay clear of the down arrow.
   `left`, `right: auto`. If your arrows are taller than Nave's, set `scroll-padding-block` to their height
   on the `Select.List`.
 - **The top of the list under your own up arrow**, for example a fade. While that arrow shows, about the
-  first 1.2rem of the list is cut off, wherever you put the arrow. Set `clip-path: none` on the
+  first 1.6rem of the list is cut off, wherever you put the arrow. Set `clip-path: none` on the
   `Select.List` to undo it. The cut fits Nave's own popup padding and arrow height: if you change either,
   items can show over the arrow's lower edge.
 - **Scroll arrows with `keepMounted`.** One is now hidden when there is nothing to scroll to, or when the
