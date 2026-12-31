@@ -8,6 +8,7 @@ import path from 'node:path'
 
 import type { ResolutionInputs, Stem } from './resolution-inputs.ts'
 
+import { compareText } from './compare-text.ts'
 import { digestOf } from './digest.ts'
 import { relativeTo } from './source-files.ts'
 
@@ -39,7 +40,7 @@ function stemListing(entries: Entries, stem: string): string {
   const names = entries
     .filter((entry) => entry.name === stem || entry.name.startsWith(`${stem}.`))
     .map((entry) => (entry.isDirectory() ? `${entry.name}/` : entry.name))
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
   return digestOf(names.join('\n'))
 }
 
@@ -103,7 +104,7 @@ export function linkedPaths(inputs: ResolutionInputs): Record<string, string> {
  * Orders entries by key.
  */
 function byKey([a]: [string, string], [b]: [string, string]): number {
-  return a.localeCompare(b)
+  return compareText(a, b)
 }
 
 /**
@@ -143,6 +144,6 @@ export function recordedInputs(
  */
 export function stemDirectories(inputs: ResolutionInputs): { glob: string; path: string }[] {
   return [...new Set(inputs.stems.values().map((stem) => stem.directory))]
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
     .map((directory) => ({ path: directory, glob: '*' }))
 }

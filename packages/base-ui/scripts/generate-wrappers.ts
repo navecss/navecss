@@ -20,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import type { MemberTypes, PartTypes, SubpathTypes } from './wrappers/read-types.ts'
 import type { StyledPart } from './wrappers/roster.ts'
 
+import { compareText } from './compare-text.ts'
 import { readLaterTypes, readSharedTypes } from './wrappers/floor.ts'
 import { styledParts } from './wrappers/roster.ts'
 import { SINGLE_COMPONENT, SUBPATHS, topName } from './wrappers/subpaths.ts'
@@ -217,7 +218,7 @@ const generateSubpath = (types: SubpathTypes, used: Set<string>): Map<string, st
 // floor are left out: an app on an older Base UI could not build a root that imports them.
 const rootModule = (): string =>
   `${SUBPATHS.map((subpath) => `export * from './${subpath}/index.ts'`)
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
     .join('\n')}\n`
 
 /**

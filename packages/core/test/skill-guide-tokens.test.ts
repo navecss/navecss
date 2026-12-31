@@ -53,6 +53,7 @@ describe('AC-consumer-constraints-33: no path into packages/tokens/src', () => {
     const specifiers = importSpecifiers(GENERATOR_SRC)
     const allowed = new Set([
       '../src/atoms.ts',
+      '../src/vite-problems.ts',
       './disabled-state-note.ts',
       './generate-atoms-doc.ts',
       './generate-skill-sources.ts',

@@ -17,6 +17,7 @@ import type { Handoff } from './handoff.ts'
 import type { DirectiveProblem, StoredRecord } from './record.ts'
 import type { Mode } from './resolve.ts'
 
+import { compareText } from './compare-text.ts'
 import { digestOf } from './digest.ts'
 import { filesRead, filesToDeclare } from './files-read.ts'
 import { emptyGraph } from './graph-parts.ts'
@@ -80,7 +81,7 @@ function entryProblemsOf(entryOptions: object): string[] {
  * Orders problems by file, then line, then column.
  */
 function byPlace(a: LocatedProblem, b: LocatedProblem): number {
-  return a.file.localeCompare(b.file) || a.line - b.line || a.column - b.column
+  return compareText(a.file, b.file) || a.line - b.line || a.column - b.column
 }
 
 /**
@@ -139,7 +140,7 @@ function recordOfRun(
     files: Object.fromEntries(
       [...files]
         .map(([file, digest]): [string, string] => [relativeTo(dir, file), digest])
-        .toSorted(([a], [b]) => a.localeCompare(b)),
+        .toSorted(([a], [b]) => compareText(a, b)),
     ),
     directories: Object.fromEntries(
       graph.directories.map((directory) => [
@@ -148,13 +149,9 @@ function recordOfRun(
       ]),
     ),
     ...recordedInputs(dir, graph.inputs),
-    markdown: [...graph.markdown]
-      .map((file) => relativeTo(dir, file))
-      .toSorted((a, b) => a.localeCompare(b)),
-    pagesDynamicPackages: [...graph.pagesDynamicPackages].toSorted((a, b) => a.localeCompare(b)),
-    stylesheets: [...graph.stylesheets]
-      .map((file) => relativeTo(dir, file))
-      .toSorted((a, b) => a.localeCompare(b)),
+    markdown: [...graph.markdown].map((file) => relativeTo(dir, file)).toSorted(compareText),
+    pagesDynamicPackages: [...graph.pagesDynamicPackages].toSorted(compareText),
+    stylesheets: [...graph.stylesheets].map((file) => relativeTo(dir, file)).toSorted(compareText),
     // A Markdown or MDX file can import a stylesheet the graph never reads, as can a stylesheet
     // that was not read as CSS: the list then may miss one that is in the build.
     isStylesheetListComplete: graph.markdown.size === 0 && graph.unreadStylesheets.size === 0,
@@ -171,7 +168,7 @@ function recordOfStoppedRun(run: LayerRun, failure: string): StoredRecord {
   const { atoms } = inspectAtomicLayer(run.root.toString())
   return {
     ...runFields(run),
-    atoms: [...atoms].toSorted((a, b) => a.localeCompare(b)),
+    atoms: [...atoms].toSorted(compareText),
     problems: [],
     files: {},
     directories: {},

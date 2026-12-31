@@ -12,6 +12,7 @@ import type { HookMetadata } from './hook.ts'
 import type { NaveOptions } from './options.ts'
 import type { Webpack } from './webpack-snapshot.ts'
 
+import { compareText } from './compare-text.ts'
 import { encodeHandoff, HANDOFF_VARIABLE } from './handoff.ts'
 import { checkBuild } from './hook.ts'
 import { assertNaveOptions, assertPageExtensions } from './options.ts'
@@ -57,7 +58,7 @@ interface WebpackContext {
  */
 function keepMapText(options: NaveOptions): string {
   const names = new Set([...(options.keep ?? []), ...Object.values(options.keepFor ?? {}).flat()])
-  const sorted = [...names].toSorted((a, b) => a.localeCompare(b))
+  const sorted = [...names].toSorted(compareText)
   const map: Record<string, string> = {}
   for (const name of sorted) map[name] = atomClassMap[name]
   return JSON.stringify(map)

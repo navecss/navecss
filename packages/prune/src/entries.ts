@@ -8,6 +8,7 @@ import path from 'node:path'
 
 import type { Folder, Found } from './folders.ts'
 
+import { compareText } from './compare-text.ts'
 import { folderAt, linksOf, listing } from './folders.ts'
 import { isMarkdownFile, isReadableExtension, isSourceFile } from './source-files.ts'
 
@@ -138,7 +139,7 @@ function walk(
     walked.push(folder)
     directories.push({
       path: folder.path,
-      names: names.toSorted((a, b) => a.localeCompare(b)),
+      names: names.toSorted(compareText),
       isRecursive: true,
       glob: '**/*',
     })
@@ -161,7 +162,7 @@ function rootEntries(base: Folder, pageExtensions: readonly string[]): Entries {
       (entry) =>
         !entry.isDirectory && isConventionFile(entry.name, ROOT_CONVENTIONS, pageExtensions),
     )
-    .toSorted((a, b) => a.name.localeCompare(b.name))
+    .toSorted((a, b) => compareText(a.name, b.name))
   const extensions = `{${[...new Set([...ROOT_EXTENSIONS, ...pageExtensions])].join(',')}}`
   return {
     pagesFiles: [],

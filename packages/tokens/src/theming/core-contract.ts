@@ -16,6 +16,8 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { compareText } from '../compare-text.ts'
+
 const NAVE_VAR_PATTERN = /var\((--nave-[a-z0-9-]+)/g
 
 /**
@@ -294,7 +296,7 @@ export function scanCoreContract(fileContents: readonly string[]): string[] {
       found.add(match[1]!)
     }
   }
-  return [...found].toSorted((a, b) => a.localeCompare(b))
+  return [...found].toSorted(compareText)
 }
 
 /**
@@ -317,7 +319,7 @@ export function discoverSourceFiles(
   return readdirSync(dir, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && extensions.some((ext) => entry.name.endsWith(ext)))
     .map((entry) => path.join(entry.parentPath, entry.name))
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
 }
 
 /**
@@ -357,7 +359,7 @@ export function buildManifest(
   return {
     formatVersion: MANIFEST_FORMAT_VERSION,
     producer,
-    tokens: [...tokens].toSorted((a, b) => a.localeCompare(b)),
+    tokens: [...tokens].toSorted(compareText),
   }
 }
 
@@ -445,7 +447,7 @@ export function assertContractPreconditions(names: readonly string[], rawSourceT
   const scanned = new Set(names)
   const unscanned = referenced.difference(scanned)
   if (unscanned.size > 0) {
-    const sorted = [...unscanned].toSorted((a, b) => a.localeCompare(b)).join(', ')
+    const sorted = [...unscanned].toSorted(compareText).join(', ')
     throw new StaleContractPreconditionError(
       `referenced in source but missing from the scanned contract, narrower than core's real ` +
         `run-time dependency: ${sorted}`,
@@ -475,8 +477,6 @@ export function diffContract(
   const recordedSet = new Set(recorded)
   return {
     missing: recorded.filter((name) => !emitted.has(name)),
-    added: [...emitted]
-      .filter((name) => !recordedSet.has(name))
-      .toSorted((a, b) => a.localeCompare(b)),
+    added: [...emitted].filter((name) => !recordedSet.has(name)).toSorted(compareText),
   }
 }

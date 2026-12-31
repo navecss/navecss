@@ -7,6 +7,7 @@
 import type { OutputFile } from './builder.ts'
 import type { FlatToken } from './reader.ts'
 
+import { compareText } from './compare-text.ts'
 import { DuplicateTokenNameRefusal, TokenCollisionRefusal } from './errors.ts'
 import { scanDeclaredCustomProperties } from './validate.ts'
 
@@ -24,9 +25,7 @@ export function detectCollidingNames(
     ? scanDeclaredCustomProperties(dtcgCssFile.content)
     : new Set<string>()
   const themingNames = scanDeclaredCustomProperties(themingCss)
-  return [...dtcgNames]
-    .filter((name) => themingNames.has(name))
-    .toSorted((a, b) => a.localeCompare(b))
+  return [...dtcgNames].filter((name) => themingNames.has(name)).toSorted(compareText)
 }
 
 /**
@@ -69,9 +68,9 @@ export function detectDuplicateEmittedNames(
   return pathsByName
     .entries()
     .filter(([, paths]) => paths.length > 1)
-    .map(([name, paths]) => ({ name, paths: paths.toSorted((a, b) => a.localeCompare(b)) }))
+    .map(([name, paths]) => ({ name, paths: paths.toSorted(compareText) }))
     .toArray()
-    .toSorted((a, b) => a.name.localeCompare(b.name))
+    .toSorted((a, b) => compareText(a.name, b.name))
 }
 
 /**
