@@ -24,7 +24,7 @@ import {
 } from './helpers/linked-folders-messages.ts'
 import { IMPORT_ROWS, TWIN_ROWS } from './helpers/linked-folders-rows.ts'
 import { SHELL_LINKS, shellFiles } from './helpers/linked-folders-shell.ts'
-import { everythingOf, UNCHANGED_ROWS } from './helpers/linked-folders-unchanged.ts'
+import { everythingOf, UNCHANGED_ROWS, withoutAllowed } from './helpers/linked-folders-unchanged.ts'
 import { folderReading, linkedProject, twinProject } from './helpers/linked-folders.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadSourceVariant, removeSourceVariants } from './helpers/source-variant.ts'
@@ -184,7 +184,7 @@ function isDifferent(actual: unknown, wanted: unknown): boolean {
 
 describe('what a linked folder is read as', () => {
   it.each([
-    ['D-target-name-judged', 'the name of the folder judged, not that of the link', 'ghij'],
+    ['D-target-name-judged', 'the name of the folder judged, not that of the link', 'ghi'],
     ['D-seen-anywhere', 'a folder read once refused', 'fg'],
     ['D-nested-not-entered', 'a link in a linked folder not entered', 'c'],
     ['D-outside-project-refused', 'a folder outside the project refused', 'b'],
@@ -340,7 +340,10 @@ describe('a project with no linked folder', () => {
 
     expect(
       await redLetters(UNCHANGED_ROWS, async (row, letter) =>
-        isDifferent(await everythingOf(row, variant, variant.prunePlugin), before[letter]),
+        isDifferent(
+          withoutAllowed(await everythingOf(row, variant, variant.prunePlugin), before[letter]!),
+          before[letter],
+        ),
       ),
     ).toBe('b')
   })

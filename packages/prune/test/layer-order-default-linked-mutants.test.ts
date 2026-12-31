@@ -116,12 +116,7 @@ const MUTANTS = {
     ],
   },
   'D-private-link-entered': {
-    [ENTRIES]: [
-      [
-        'isEntered(entry.name)',
-        '(isEntered(entry.name) || (entry.isLinked && isWalked(entry.name)))',
-      ],
-    ],
+    [ENTRIES]: [['isEntered(entry.name)', '(isEntered(entry.name) || entry.isLinked)']],
   },
 } satisfies Record<string, Mutations>
 

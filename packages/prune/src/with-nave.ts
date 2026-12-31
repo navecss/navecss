@@ -10,7 +10,7 @@ import { atomClassMap } from '@navecss/core/atoms'
 import type { Handoff } from './handoff.ts'
 import type { HookMetadata } from './hook.ts'
 import type { NaveOptions } from './options.ts'
-import type { Webpack } from './webpack-snapshot.ts'
+import type { Webpack } from './stale-stylesheet-plugin.ts'
 
 import { compareText } from './compare-text.ts'
 import { encodeHandoff, HANDOFF_VARIABLE } from './handoff.ts'
@@ -167,7 +167,10 @@ function wrapConfig(
       if (dir !== undefined) setHandoff(config, options, { dir, isBundlerDir: true }, phase)
       const result = user ? user(webpackConfig, context) : webpackConfig
       if (dir !== undefined && webpack !== undefined)
-        guardAgainstStaleStylesheet(result, webpack, { dir, tsconfigPath: tsconfigPathOf(config) })
+        guardAgainstStaleStylesheet(result, webpack, {
+          dir,
+          tsconfigPath: tsconfigPathOf(config),
+        })
       return result
     },
   }

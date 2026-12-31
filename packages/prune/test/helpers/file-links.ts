@@ -155,3 +155,17 @@ export function installPackageLeavingWebpackAlone(app: NextApp, version: string)
   if (without === text) throw new Error(`no call to remove in ${file}`)
   writeFileSync(file, without)
 }
+
+/**
+ * Installs a copy as `installPackageCopy` does, with the one `from` in its built `file` replaced by
+ * `to`.
+ */
+export function installPackageWith(
+  app: NextApp,
+  { file, from, to }: { readonly file: string; readonly from: string; readonly to: string },
+): void {
+  const at = path.join(installPackageCopy(app, '0.0.0'), 'dist', file)
+  const parts = readFileSync(at, 'utf8').split(from)
+  if (parts.length !== 2) throw new Error(`${parts.length - 1} times ${from} in ${at}`)
+  writeFileSync(at, parts.join(to))
+}

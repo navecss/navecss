@@ -111,11 +111,11 @@ describe('AC-nextjs-used-atoms-04: the plugin declares every file and directory 
   })
 
   it.each([
-    ['as Turbopack leaves it', {}],
-    ['as webpack’s callback leaves it', { isBundlerDir: true }],
+    ['as Turbopack leaves it', {}, ['.well-known']],
+    ['as webpack’s callback leaves it', { isBundlerDir: true }, []],
   ])(
-    'AC-nextjs-used-atoms-04: dir-dependency messages name the directories the files were selected from and the ones a specifier could have matched in, and no other, with the hand-off %s',
-    async (_shape, run) => {
+    'AC-nextjs-used-atoms-04: dir-dependency messages name the directories the files were selected from, the ones a specifier could have matched in and, for Turbopack, the .well-known of each folder of pages, and no other, with the hand-off %s',
+    async (_shape, run, inPages) => {
       const project = appProject()
       const { messages } = await runAtomic(project, [], run)
       const record = recordOf(project)
@@ -124,7 +124,13 @@ describe('AC-nextjs-used-atoms-04: the plugin declares every file and directory 
       const matched = Object.keys(record.listings).map((key) =>
         path.resolve(project.dir, path.posix.dirname(key.slice(0, -1))),
       )
-      const expected = [...new Set([...selected, ...matched])]
+      const ofPages = selected.filter((directory) =>
+        /^(?:src\/)?(?:app|pages)(?:\/|$)/u.test(path.relative(project.dir, directory)),
+      )
+      const byName = ofPages.flatMap((directory) =>
+        inPages.map((name) => path.join(directory, name)),
+      )
+      const expected = [...new Set([...selected, ...matched, ...byName])]
         .filter((directory) => directory === project.dir || isInside(project.dir, directory))
         .toSorted((a, b) => a.localeCompare(b))
       // The project root is both a directory files were selected from and one a specifier could have

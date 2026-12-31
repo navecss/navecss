@@ -98,10 +98,10 @@ export const TWIN_ROWS: Readonly<Record<string, TwinRow>> = {
     atoms: ['flex', 'grid'],
   },
   j: {
-    what: 'links with a name that is never read',
+    what: 'links named with a dot first and `node_modules`',
     files: { ...LAYOUT, 'one/page.jsx': rendering('grid'), 'two/page.jsx': rendering('gap') },
     links: { 'app/.d': 'one', 'app/node_modules': 'two' },
-    atoms: ['flex'],
+    atoms: ['flex', 'gap', 'grid'],
   },
   k: {
     what: 'folders of pages/, where a private name is read',

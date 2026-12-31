@@ -37,6 +37,11 @@ const ROOT_CONVENTIONS = new Set([
 ])
 
 /**
+ * The glob of a folder of `app/` or `pages/`, which no other directory is given.
+ */
+export const ENTRIES_GLOB = '**/*'
+
+/**
  * A directory the entries were selected from.
  */
 export interface SelectedDirectory {
@@ -98,14 +103,9 @@ function isConventionFile(
 }
 
 /**
- * Whether a directory is walked for entries: not a dot directory or `node_modules`.
- */
-function isWalked(name: string): boolean {
-  return name !== 'node_modules' && !name.startsWith('.')
-}
-
-/**
- * Whether Next.js routes the pages in a directory of the App Router: not in a private folder.
+ * Whether Next.js routes the pages in a directory of the App Router: not in a private folder. The
+ * Pages Router has no private folders. Both route a dot directory, such as `.well-known`, and one
+ * named `node_modules`.
  */
 function isRouted(name: string): boolean {
   return !name.startsWith('_')
@@ -141,7 +141,7 @@ function walk(
       path: folder.path,
       names: names.toSorted(compareText),
       isRecursive: true,
-      glob: '**/*',
+      glob: ENTRIES_GLOB,
     })
   }
   return {
@@ -182,8 +182,7 @@ function rootEntries(base: Folder, pageExtensions: readonly string[]): Entries {
 
 /**
  * Whether the App Router directory `app` of the project in `dir` holds a file with one of `names`
- * where Next.js routes it. That includes a dot directory and `node_modules`, which `findEntries`
- * does not walk.
+ * where Next.js routes it.
  */
 export function hasRoutedFile(dir: string, app: string, names: ReadonlySet<string>): boolean {
   return walk(folderAt(dir, app), (name) => names.has(name), isRouted).files.length > 0
@@ -203,16 +202,12 @@ export function findEntries(dir: string, pageExtensions: readonly string[] = [])
     const pages = walk(
       folderAt(dir, path.join(base, 'pages')),
       (name) => isSourceFile(name) || isMarkdownFile(name),
-      isWalked,
+      () => true,
     )
     pagesFiles.push(...pages.files)
     parts.push(
       rootEntries(folderAt(dir, base), extensions),
-      walk(
-        app,
-        (name) => isConventionFile(name, APP_CONVENTIONS, extensions),
-        (name) => isWalked(name) && isRouted(name),
-      ),
+      walk(app, (name) => isConventionFile(name, APP_CONVENTIONS, extensions), isRouted),
       pages,
     )
   }
