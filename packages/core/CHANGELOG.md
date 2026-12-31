@@ -1,5 +1,111 @@
 # @navecss/core
 
+## 0.9.0
+
+### Minor Changes
+
+- 1460863: The PostCSS plugin, `@navecss/core/postcss`, now writes Nave's layer order statement into each
+  stylesheet that declares one of Nave's layers, just before the first rule that does. Nave's order
+  then holds whichever of those stylesheets loads first. Importing `@navecss/core/layers` first was
+  not enough in one case: since Next.js 16.3.0, when a page throws or calls `notFound()` on the
+  server with no Suspense boundary above it, the browser adds the stylesheets in no fixed order.
+
+  What you may notice:
+
+  - Each such stylesheet grows by about 85 to 105 bytes before compression, so a snapshot of your
+    built CSS changes.
+  - A layer of your own keeps its place ahead of Nave's or between them in two cases: it is declared
+    above the statement, or the statement goes just before a list that names it, such as
+    `@layer reset, vendor, atomic;`. If you placed one between Nave's another way, it now comes after
+    `overrides`. So does one first named inside a rule such as `@media` that also holds the first
+    `@layer` rule for one of Nave's, in a list too: the statement goes before that outer rule, so
+    declare your layer above it. One directly inside `components` or `tokens`, such as
+    `components.card`, now comes after Nave's own there. The README says how to write the whole order
+    yourself.
+  - If you use Tailwind CSS 4, list Nave's plugin before Tailwind's, open the stylesheet that imports
+    Tailwind with the whole order, and import it first. List Nave's plugin after any other plugin that
+    writes `@layer` rules. The README's "Plugin order" shows how.
+
+  There is no option to set. The Vite plugin, the Lightning CSS adapter and `navecss-core expand` do
+  not write the statement. The README says which stylesheets are still yours to order, such as one
+  brought in with `@import './x.css' layer(overrides)`.
+
+- dc054b0: Nave's spacing, corners, border widths and focus ring now follow the page's root font size. With a 16px root, the browsers' default, and no override of these tokens, nothing changes size.
+
+  - The `gap`, `rounded`, `roundedCard` and `border` atoms, the reset's `hr`, and any CSS of yours that reads these tokens follow through `@navecss/tokens`.
+  - The `focusRing` atom's `outline-offset` is `round(down, max(2px, 0.125rem), 1px)` where it was `2px`: 2px at a 16px root, 3px at a 24px root. Its width falls back to the same value when the token is missing.
+
+  With `html { font-size: 62.5% }`, a 16px gap becomes 10px. The `@navecss/tokens` notes for this version have the overrides that restore the old sizes, and say what changes if you override these tokens or read them in JavaScript.
+
+  If you load a token file you built yourself, run `navecss-tokens build` again. Until you do, its gaps stay in pixels while the ring's offset grows, so at a 24px root the ring can reach past a 4px gap.
+
+- 1f4095c: `@nave` now works in a stylesheet that Tailwind CSS 4 compiles, when `@navecss/core/postcss` is
+  listed before `@tailwindcss/postcss`. Before, Tailwind removed every `@nave` from such a stylesheet,
+  in either order, and nothing said so.
+
+  **A build that passed can now stop.** It stops only where a `@nave` was not being expanded, or in
+  the rare case described after this list:
+
+  - Tailwind's plugin is listed first. List Nave's first.
+  - A `@nave` in a stylesheet Tailwind compiles has a problem that went unreported, such as a
+    misspelled atom name. Fix what the message names.
+  - Its rule also holds another PostCSS plugin's at-rule, such as a mixin, or the `@nave` is directly
+    inside one. Give the `@nave` a rule of its own.
+  - Another PostCSS plugin fills in its atom name, as in `@nave $name`. Write the atom's name itself.
+
+  The rare case is a stylesheet that Tailwind leaves as it is although it holds an at-rule such as
+  `@import url(...)` or `@tailwind base`. Nave now expands `@nave` earlier there: before a PostCSS
+  plugin listed after Nave's that works on the whole stylesheet at once, such as
+  `postcss-conditionals` or `postcss-px-to-viewport`. With the first, a `@nave` directly inside `@if`
+  stops the build. With the second, the build passes, but some `px` values in Nave's atoms are now
+  converted. To get the old result, list that plugin before Nave's.
+
+  `onUnknown` decides, as for any other problem: `'error'`, the default, stops the build, and `'warn'`
+  prints it. With `'warn'` on webpack, delete the `.next` folder after you correct the order.
+
+  One case is still not reported: a `@nave` in a file that Tailwind's stylesheet `@import`s. Import
+  that file from your code. The README's new section, "Tailwind CSS 4", has the whole setup. Without
+  Tailwind CSS 4 in your PostCSS config, nothing changes.
+
+- 986707a: The optional `postcss` peer is now `^8.4.0`. It was `^8`. If your project has an older PostCSS,
+  update `postcss` to 8.4.0 or later.
+
+  - On PostCSS 8.0.x, an unknown atom in `@nave` was dropped from the CSS with no error.
+  - PostCSS 8.1 to 8.3 worked with 0.8.0, except on Next.js with Turbopack: there, a warning from the
+    plugin stopped `next build` with `node.rangeBy is not a function`. They are no longer accepted,
+    because the plugin now calls `rangeBy`, a PostCSS method added in 8.4.0, to find the line and
+    column of every problem it reports.
+
+### Patch Changes
+
+- 9e19c26: The README's "Layer order on Next.js" no longer says that its recipe holds wherever Next.js puts a
+  stylesheet. It holds on every page whose stylesheets Next.js links. On Next.js 16.5.1, a page that
+  throws or calls `notFound()` on the server with no Suspense boundary above it has no such links, and
+  there a plain stylesheet that declares a layer needs the order statement itself, which the PostCSS
+  plugin now writes for you; a CSS Module can keep the `@import`. The README also says that a file
+  above the root layout, such as `app/template` where the root layout is `app/(shop)/layout`, can
+  bring a stylesheet ahead of the root layout's first import. No code changed.
+- a1d3912: `navecss-core expand` now names the file to link when your CSS imports `@navecss/tokens/no-colors`, the new stylesheet with every Nave token except the colours. The header of `@navecss/core/no-tokens` now shows where that stylesheet goes in the import order, and "Your own colours" in the `@navecss/tokens` README has the whole setup.
+- 79588a2: The PostCSS plugin now names the right place for a problem in these cases, where it named a wrong one or failed.
+
+  - On Turbopack, a problem in a file another tool inlined, such as one `postcss-import` reads, is printed with that file's name instead of the entry file's. The entry file keeps the path Turbopack gives it.
+  - When an earlier tool's source map lists a problem's source as `null`, the message no longer points at a file named `null`. It names the CSS file as Nave received it, with the line and column there, followed by a line that says the source map names no file for it.
+  - When the source map points past the end of its own list of sources, the same is printed. Before, the whole message was replaced by `No element indexed by 1`.
+  - Both of those also hold for an order warning and for the error about an `extend` atom registered without declarations.
+  - A source the map names but PostCSS cannot turn into a path is named as the map writes it, at its mapped line and column. Before, the whole message was replaced by PostCSS's own error.
+  - Under `onUnknown: 'error'`, the report starts at the first problem in the stylesheet and lists the others in stylesheet order. Before, it sorted them by line number, even across files, so an imported file's problem on a low line could come first.
+  - The order warnings of one rule follow the stylesheet too.
+
+  A problem in a stylesheet read from one file, with no source map or with one that names every source, prints as before, unless a plugin added, moved or removed a directive.
+
+- 8bf104e: The README's Astro section now names the versions its fixture measures: Astro 7.5.2, with Vite
+  8.4.6 underneath, where it named Vite 8.4.4.
+- Updated dependencies [d53ebef]
+- Updated dependencies [dc054b0]
+- Updated dependencies [a1d3912]
+- Updated dependencies [4232eff]
+  - @navecss/tokens@0.9.0
+
 ## 0.8.0
 
 ### Minor Changes
