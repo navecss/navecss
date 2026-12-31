@@ -15,7 +15,9 @@
  * Next.js routes both. The plugin keeps the dot-named pages and folders with the stylesheet, and
  * asks webpack to build it again when they are not the same.
  */
+import { compareText } from './compare-text.ts'
 import { findEntries } from './entries.ts'
+import { ignoringFailure } from './ignoring-failure.ts'
 
 interface Hook<Argument, Result = void> {
   readonly tap: (name: string, run: (argument: Argument) => Result) => void
@@ -64,19 +66,6 @@ export interface WebpackPlugin {
 const PLUGIN = 'NaveStaleStylesheet'
 
 /**
- * Runs `run`, and gives `undefined` if it throws. A compiler without the hooks asked for, or a
- * module whose record has another shape (another bundler, or a later webpack), is left as it is:
- * the build's own check still stops a stale stylesheet.
- */
-function ignoringFailure<Result>(run: () => Result): Result | undefined {
-  try {
-    return run()
-  } catch {
-    return undefined
-  }
-}
-
-/**
  * The pages, and the folders pages are looked for in, whose name starts with a dot, as one text.
  * The config's `pageExtensions` are not passed: no config changes which dot-named files count.
  */
@@ -86,7 +75,7 @@ function dotNamesOf(dir: string): string {
     .flatMap(({ path: folder, names }) =>
       names.filter((name) => name.startsWith('.')).map((name) => `${folder}/${name}`),
     )
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
     .join('\n')
 }
 
