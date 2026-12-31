@@ -269,9 +269,9 @@ const clipOf = (): string => getComputedStyle(required('list')).clipPath
 Which arrows show at each place in a long list, by the key that goes there.
  */
 const SHOWN = [
-  { arrows: ['down'], key: 'Home' },
-  { arrows: ['up'], key: 'End' },
-  { arrows: ['up', 'down'], key: undefined },
+  { arrows: ['down'], clip: 'inset(0px 0px 6px)', key: 'Home' },
+  { arrows: ['up'], clip: 'inset(25px 0px 0px)', key: 'End' },
+  { arrows: ['up', 'down'], clip: 'inset(25px 0px 6px)', key: undefined },
 ] as const
 
 const LONG = { chosen: 30, count: 60 } satisfies SelectScene
@@ -315,14 +315,14 @@ describe("AC-base-ui-bridge-62: 7. the app's own padding, clip and arrows", () =
     'lets clip-path: none on the list undo the clip under the arrows that show: $arrows',
     async (at) => {
       for (const [app, clip] of [
-        ['', /^inset\(/],
-        [inConsumer(`[data-testid='list'] { clip-path: none }`), /^none$/],
+        ['', at.clip],
+        [inConsumer(`[data-testid='list'] { clip-path: none }`), 'none'],
       ] as const) {
         await openSelect({ ...LONG, app })
         if (at.key !== undefined) await press(at.key)
 
         expect(showing()).toEqual(at.arrows)
-        expect(clipOf()).toMatch(clip)
+        expect(clipOf()).toBe(clip)
       }
     },
   )

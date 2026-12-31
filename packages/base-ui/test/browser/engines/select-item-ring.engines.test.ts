@@ -122,16 +122,11 @@ const pointsOf = (arrow: HTMLElement): string => {
     .join(' ')
 }
 
-/**
-An item this near the popup's edge can be under an arrow, or outside what its list shows.
- */
-const NEAR_EDGE = 30
-
 const itemsOnShow = (): HTMLElement[] => {
   const popup = boxOf('popup')
   return [...document.querySelectorAll<HTMLElement>('[role="option"]')].filter((item) => {
     const { bottom, top } = item.getBoundingClientRect()
-    return bottom > popup.top + NEAR_EDGE && top < popup.bottom - NEAR_EDGE
+    return bottom > popup.top && top < popup.bottom
   })
 }
 

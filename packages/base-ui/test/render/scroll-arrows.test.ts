@@ -11,6 +11,7 @@ import { overflowingLayout } from '../support/feedback-render.ts'
 import { cleanup, render } from '../support/react.ts'
 import { recordCarried, recordRelated, unrecordedPairs } from '../support/row-pairs.ts'
 import { loadNave } from '../support/sources.ts'
+import { flattenRules, readStylesheet } from '../support/stylesheet.ts'
 import { SCROLL_ARROW_PAIRS } from '../support/vocabulary-pairs.ts'
 import { FLOOR_MINOR, runMinor } from '../support/w6-minors.ts'
 
@@ -169,10 +170,29 @@ describe('a Select open over its trigger', () => {
 
 /**
  * The popup the stylesheet moves the padding of onto its list: over its trigger, with the list in
- * it, and nothing beside the list but the two arrows.
+ * it, and nothing beside the list but the two arrows. It is read from the built stylesheet, as the
+ * selector of the rule that takes the popup's padding away.
  */
-const LIST_ONLY =
-  '[data-side="none"]:not(:has(> :not([role="listbox"], [data-direction]))):has(> [role="listbox"])'
+const listOnlySelector = (): string => {
+  const found = flattenRules(readStylesheet())
+    .filter(
+      ({ owner, rule }) =>
+        owner === 'nave-base-ui-select-popup' &&
+        rule.nodes.some(
+          (node) => node.type === 'decl' && node.prop === 'padding' && node.value === '0',
+        ),
+    )
+    .flatMap(({ selectors }) => selectors)
+  const [selector] = found
+  if (selector === undefined || found.length > 1) {
+    throw new Error(
+      `expected one selector of the select popup to set "padding: 0", found ${String(found.length)}: ${found.join(' | ')}`,
+    )
+  }
+  return selector
+}
+
+const LIST_ONLY = listOnlySelector()
 
 describe('AC-base-ui-bridge-62: 8. the parts are where the padding of the list looks for them', () => {
   it.each([false, true])(

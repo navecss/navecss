@@ -714,7 +714,10 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
   // the list has none: the ring of an item is cut at the sides of such a list.
   it('AC-base-ui-bridge-62: gives a list no padding in a popup that holds a header', () => {
     const padded = flatten(readStylesheet())
-      .filter(({ owner, property }) => owner === `${PREFIX}select-popup` && property === 'padding')
+      .filter(
+        ({ owner, property }) =>
+          owner === `${PREFIX}select-popup` && property.startsWith('padding'),
+      )
       .map(({ selectors, value }) => [selectors.slice(1).join(','), value])
 
     expect(padded).toEqual([
