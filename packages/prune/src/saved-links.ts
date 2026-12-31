@@ -26,8 +26,8 @@ import path from 'node:path'
 import { ignoringFailure } from './ignoring-failure.ts'
 
 /**
- * What each link held, by the link's path. It is `false` for a link that changed while webpack ran:
- * what webpack saved can then come from either place.
+ * What each link held, by the link's path. It is `false` for a link found to lead elsewhere when a
+ * compilation ends: what webpack saved can then come from either place.
  */
 type Links = Record<string, string | false>
 
@@ -95,8 +95,10 @@ const INSTALLED = ''
 /**
  * What is kept of the link at `file`, or `undefined` when there is none, or none to keep. In
  * `node_modules` only a package's own link is kept. While it leads to another folder of
- * `node_modules`, webpack goes by the package's name and version, which an install changes with the
- * link, so only that it does is kept, not where to.
+ * `node_modules`, only that it does is kept, not where to, so an upgrade does not drop the cache.
+ * Webpack notices most such moves itself: by the package's name and version, or, for a link below
+ * `node_modules/.pnpm`, by the dates of the files. It misses one where those are the same, as when a
+ * package is patched, while the old folder is still there.
  */
 function linkText(file: string): string | undefined {
   return ignoringFailure((): string | undefined => {
@@ -105,6 +107,16 @@ function linkText(file: string): string | undefined {
     if (!PACKAGE_FOLDER.test(file)) return undefined
     return IN_NODE_MODULES.test(realpathSync(file)) ? INSTALLED : readlinkSync(file)
   })
+}
+
+/**
+ * Whether the link at `file` is as the list has it. A package's link that led to a folder of
+ * `node_modules` may also be gone, or lead nowhere, as when pnpm removes the folder of a version no
+ * longer used, with the links in it. Webpack sees by itself that nothing is there. The link stays on
+ * the list, so one that comes back and leads out of `node_modules` still counts as moved.
+ */
+function isAsListed(file: string, text: string | false): boolean {
+  return linkText(file) === text || (text === INSTALLED && !existsSync(file))
 }
 
 /**
@@ -129,13 +141,13 @@ function save(file: string, saved: Saved): void {
 }
 
 /**
- * The list to start from: the one in `file` while every link in it leads where it did, and else an
- * empty one with a new id. With no list and no cache at `location`, nothing can be out of date.
+ * The list to start from: the one in `file` while every link in it is as listed, and else an empty
+ * one with a new id. With no list and no cache at `location`, nothing can be out of date.
  */
 function startingFrom(file: string, location: string): Saved {
   const saved = savedIn(file)
   const isAsSaved =
-    saved !== undefined && Object.entries(saved.links).every(([at, text]) => linkText(at) === text)
+    saved !== undefined && Object.entries(saved.links).every(([at, text]) => isAsListed(at, text))
   if (isAsSaved) return saved
   const isFirst = saved === undefined && !existsSync(location)
   const start = { id: isFirst ? '' : randomUUID(), links: {} }
@@ -164,7 +176,7 @@ function newLinks(links: Links, seen: Set<string>, files: Iterable<string>): [st
  */
 function movedLinks(links: Links): string[] {
   return Object.entries(links)
-    .filter(([at, text]) => text !== false && linkText(at) !== text)
+    .filter(([at, text]) => text !== false && !isAsListed(at, text))
     .map(([at]) => at)
 }
 

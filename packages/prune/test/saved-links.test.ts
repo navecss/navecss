@@ -112,7 +112,11 @@ function start(
     cache = { cacheDirectory: cacheDirectoryOf(dir), name: SERVER },
     missing = [],
   }: {
-    readonly cache?: { readonly cacheDirectory?: string; readonly name?: string }
+    readonly cache?: {
+      readonly cacheDirectory?: string
+      readonly cacheLocation?: string
+      readonly name?: string
+    }
     readonly missing?: readonly string[]
   } = {},
 ): Start {
@@ -303,6 +307,44 @@ describe('AC-nextjs-used-atoms-50: the version of the cache webpack saves, for a
     expect(addedTo(start(dir).version)).not.toBe('')
   })
 
+  it('stays when an upgrade removes a package’s folder, with the link to its dependency in it', () => {
+    const dir = projectWithPackages()
+    const folder = 'node_modules/.pnpm/list@1'
+    const dependency = `${folder}/node_modules/ui`
+    mkdirSync(path.join(dir, folder, 'node_modules'), { recursive: true })
+    link(dir, dependency, INSTALLED[0]!)
+    start(dir).done([dependency])
+    rmSync(path.join(dir, folder), { recursive: true })
+    const second = start(dir)
+    second.done()
+
+    expect(second.version).toBe(UNCHANGED)
+    expect(start(dir).version).toBe(UNCHANGED)
+  })
+
+  it.each<[string, (dir: string) => void]>([
+    ['comes back as a workspace package', (dir) => link(dir, PACKAGE, WORKSPACE[0]!)],
+    ['comes back as a plain folder', (dir) => mkdirSync(path.join(dir, PACKAGE))],
+  ])('gets a new part when an installed package’s link that was gone %s', (_what, comeBack) => {
+    const dir = projectWithPackages()
+    link(dir, PACKAGE, INSTALLED[0]!)
+    start(dir).done([PACKAGE])
+    rmSync(path.join(dir, PACKAGE))
+    start(dir).done()
+    comeBack(dir)
+
+    expect(addedTo(start(dir).version)).not.toBe('')
+  })
+
+  it('gets a new part when a workspace package’s link is gone', () => {
+    const dir = projectWithPackages()
+    link(dir, PACKAGE, WORKSPACE[0]!)
+    start(dir).done([PACKAGE])
+    rmSync(path.join(dir, PACKAGE))
+
+    expect(addedTo(start(dir).version)).not.toBe('')
+  })
+
   it('stays when a link inside a package of node_modules moves', () => {
     const dir = projectWithPackages()
     const inside = `${INSTALLED[0]!}/index.js`
@@ -400,5 +442,86 @@ describe('AC-nextjs-used-atoms-50: the version of the cache webpack saves, for a
       hooks.done.call({})
       hooks.failed.call(undefined)
     }).not.toThrow()
+  })
+
+  it('keeps the list beside `cacheLocation` when the cache says one', () => {
+    const dir = linkedProject()
+    const location = path.join(dir, 'elsewhere/the-cache')
+    const cache = { cacheDirectory: cacheDirectoryOf(dir), cacheLocation: location, name: SERVER }
+    start(dir, { cache }).done(['page.jsx'])
+
+    expect(existsSync(`${location}-nave-links.json`)).toBe(true)
+    link(dir, 'page.jsx', 'b.jsx')
+    expect(addedTo(start(dir, { cache }).version)).not.toBe('')
+  })
+
+  it('gets a new part when the link of a scoped package moves to another workspace package', () => {
+    const dir = projectWithPackages()
+    const [from = '', to = ''] = WORKSPACE
+    link(dir, 'node_modules/@acme/ui', from)
+    start(dir).done(['node_modules/@acme/ui'])
+    link(dir, 'node_modules/@acme/ui', to)
+
+    expect(addedTo(start(dir).version)).not.toBe('')
+  })
+
+  it('gets a new part for a listed link moved during a later run, before that run went through it', () => {
+    const { dir } = builtOnce()
+    const second = start(dir)
+    link(dir, 'page.jsx', 'b.jsx')
+    second.done(['page.jsx'])
+
+    expect(addedTo(start(dir).version)).not.toBe('')
+  })
+
+  it('keeps the links of earlier runs in the list when a later run adds one', () => {
+    const { dir } = builtOnce()
+    link(dir, 'other.jsx', 'a.jsx')
+    start(dir).done(['other.jsx'])
+    link(dir, 'page.jsx', 'b.jsx')
+
+    expect(addedTo(start(dir).version)).not.toBe('')
+  })
+
+  it('does not write the list again when a compilation adds nothing to it', () => {
+    const dir = linkedProject()
+    const run = start(dir)
+    run.done(['page.jsx'])
+    writeFileSync(listOf(dir), 'as left')
+    run.done(['page.jsx'])
+
+    expect(readFileSync(listOf(dir), 'utf8')).toBe('as left')
+  })
+
+  it('keeps the plugins the config had', () => {
+    const dir = linkedProject()
+    const own = { apply: () => {} }
+    const config = {
+      cache: { type: 'filesystem', cacheDirectory: cacheDirectoryOf(dir), name: SERVER },
+      plugins: [own],
+    }
+    const resolved = asConfig(withNave({})).webpack?.(config, { dir, dev: false, webpack: {} }) as {
+      readonly plugins: readonly unknown[]
+    }
+
+    expect(resolved.plugins[0]).toBe(own)
+    expect(resolved.plugins).toHaveLength(3)
+  })
+
+  it('does not throw when a resolved import hands over no files', () => {
+    const dir = linkedProject()
+    const config = {
+      cache: { type: 'filesystem', cacheDirectory: cacheDirectoryOf(dir), name: SERVER },
+      plugins: [],
+    }
+    const resolved = asConfig(withNave({})).webpack?.(config, { dir, dev: false, webpack: {} }) as {
+      readonly plugins: readonly { readonly apply: (compiler: unknown) => void }[]
+    }
+    const afterResolve = hook()
+    const hooks = { done: hook(), failed: hook(), normalModuleFactory: hook() }
+    for (const plugin of resolved.plugins) plugin.apply({ hooks })
+    hooks.normalModuleFactory.call({ hooks: { afterResolve } })
+
+    expect(() => afterResolve.call({})).not.toThrow()
   })
 })

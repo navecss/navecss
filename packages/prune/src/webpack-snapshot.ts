@@ -25,8 +25,9 @@
  * `next dev` resolves after an edit is saved under the digest from before it, and can come back when
  * the edit is undone.
  *
- * A random part, added last to the same version when a symbolic link webpack went through leads
- * elsewhere now, and the plugin that keeps the list of those links (`saved-links.ts`).
+ * A random part, added last to the same version once a symbolic link webpack went through has led
+ * elsewhere, or when that cannot be known (`saved-links.ts`, which also gives the plugin that keeps
+ * the list of those links).
  *
  * All of this can only make webpack do more work: none of it makes webpack skip any, or changes
  * what another module or loader reads.
