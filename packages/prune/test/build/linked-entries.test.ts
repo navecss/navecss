@@ -4,12 +4,15 @@
  * and an edit to the file, to a module beside it or to the link itself reaches the next build and a
  * running `next dev`.
  */
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import type { NextApp, Run } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 
 import { rendering, unreadable } from '../helpers/linked-entries.ts'
+import { dateFiles, dateTargets } from '../helpers/moved-links.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
 import { noteNextCrash, RETRY_ON_NEXT_CRASH } from '../helpers/next-crash.ts'
@@ -90,6 +93,12 @@ function shipped(app: NextApp): string[] {
 }
 
 /**
+ * The HTML the build wrote for the page at `/linked`.
+ */
+const builtPage = (app: NextApp): string =>
+  readFileSync(path.join(app.dir, '.next/server/app/linked.html'), 'utf8')
+
+/**
  * A module that renders one atom and shows the part beside it.
  */
 function showingPart(atom: string, ...imports: readonly string[]): string {
@@ -110,6 +119,7 @@ const DEP = {
 
 const PAGE = 'app/linked/page.jsx'
 const TARGET = 'shared/linked.jsx'
+const OTHER_TARGET = 'shared/other.jsx'
 
 /**
  * Waits until the running server's page at `/linked` holds the atom's class and links its rule.
@@ -159,7 +169,7 @@ const EDITS: readonly {
   },
   {
     atom: 'relative',
-    edit: (app) => link(app.dir, PAGE, 'shared/other.jsx'),
+    edit: (app) => link(app.dir, PAGE, OTHER_TARGET),
     isMove: true,
     what: 'the link, moved to another file',
   },
@@ -171,16 +181,35 @@ const EDITS: readonly {
   },
 ]
 
-const editable = (cell: Cell): Promise<NextApp> =>
-  linkedApp(
+/**
+ * An app with a linked page to edit. On webpack its files have one modification date: a link moved
+ * to a file with another date is noticed by webpack itself.
+ */
+async function editable(cell: Cell): Promise<NextApp> {
+  const app = await linkedApp(
     cell,
     {
-      'shared/other.jsx': rendering('relative'),
+      [OTHER_TARGET]: rendering('relative'),
       'shared/part.jsx': rendering('gap'),
       [TARGET]: showingPart('grid'),
     },
     { [PAGE]: TARGET },
   )
+  if (cell.bundler === 'webpack') dateFiles(app)
+  return app
+}
+
+/**
+ * Makes one of `EDITS`. On webpack, before a move, both files get the one date again.
+ */
+function makeEdit(
+  app: NextApp,
+  cell: Cell,
+  { edit, isMove = false }: (typeof EDITS)[number],
+): void {
+  if (isMove && cell.bundler === 'webpack') dateTargets(app, [TARGET, OTHER_TARGET])
+  edit(app)
+}
 
 describe.skipIf(SKIP_REASON !== undefined)(
   `an entry file that is a symbolic link to a file${SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`}`,
@@ -295,12 +324,14 @@ describe.skipIf(SKIP_REASON !== undefined)(
           expect(cold.code, cold.output).toBe(0)
           expect(shipped(app)).toEqual(['gap', 'grid'])
 
-          for (const { atom, edit, what } of EDITS) {
-            edit(app)
+          for (const step of EDITS) {
+            const { atom, what } = step
+            makeEdit(app, cell, step)
             const warm = await build(app, cell)
 
             expect(warm.code, `${what}\n${warm.output}`).toBe(0)
             expect(shipped(app), what).toContain(atom)
+            expect(builtPage(app), what).toContain(`nave-${atom}`)
           }
         },
         TIMEOUT,
@@ -314,8 +345,9 @@ describe.skipIf(SKIP_REASON !== undefined)(
           let server = await app.dev(cell.flags)
           await untilServed(server, 'grid')
 
-          for (const { atom, edit, isMove = false } of EDITS) {
-            edit(app)
+          for (const step of EDITS) {
+            const { atom, edit, isMove = false } = step
+            makeEdit(app, cell, step)
             if (isMove && cell.bundler === 'webpack') {
               await server.stop()
               server = await app.dev(cell.flags)

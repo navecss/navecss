@@ -1,7 +1,7 @@
 /**
- * What `withNave()` does to webpack's config, for four ways webpack keeps something it should
- * build again: a stylesheet, in the first three, and in the fourth a module whose imports lead
- * elsewhere now.
+ * What `withNave()` does to webpack's config, for five ways webpack keeps something it should
+ * build again: a stylesheet, in the first three, in the fourth a module whose imports lead elsewhere
+ * now, and in the fifth a module reached through a symbolic link that does.
  *
  * The plugin it adds, for the first two (`stale-stylesheet-plugin.ts`): a stylesheet webpack lost
  * the record of, and one built before a dot-named page or folder came or went.
@@ -25,18 +25,25 @@
  * `next dev` resolves after an edit is saved under the digest from before it, and can come back when
  * the edit is undone.
  *
+ * A random part, added last to the same version once a symbolic link webpack went through has led
+ * elsewhere, or when that cannot be known (`saved-links.ts`, which also gives the plugin that keeps
+ * the list of those links).
+ *
  * All of this can only make webpack do more work: none of it makes webpack skip any, or changes
  * what another module or loader reads.
  */
 import { readFileSync } from 'node:fs'
 
 import type { ConfigFile } from './config-chain.ts'
+import type { CachePlace } from './saved-links.ts'
 import type { Webpack } from './stale-stylesheet-plugin.ts'
 
 import { extendsChain, resolverConfigs, startChain } from './config-chain.ts'
 import { READINGS } from './config-extends.ts'
 import { digestOf } from './digest.ts'
+import { ignoringFailure } from './ignoring-failure.ts'
 import { compilerOptionsOf } from './path-aliases.ts'
+import { savedLinks } from './saved-links.ts'
 import { staleStylesheetPlugin } from './stale-stylesheet-plugin.ts'
 
 /**
@@ -47,7 +54,7 @@ interface WebpackConfig {
   plugins?: unknown[]
 }
 
-interface FilesystemCache {
+interface FilesystemCache extends CachePlace {
   readonly type: 'filesystem'
   readonly version?: string
 }
@@ -148,16 +155,23 @@ function importPathsDigest({ dir, tsconfigPath }: ProjectConfig): string[] {
 }
 
 /**
- * Adds this package's name and version, and the digest of the project's import settings, to the
- * version of a cache webpack saves to disk, so webpack drops the cache an earlier release saved
- * and the one saved before an edit to those settings. The `cache` object is replaced, not written
- * into, so a frozen one is no problem. Any other `cache` is left as it is.
+ * Adds this package's name and version, the digest of the project's import settings, and what
+ * stands for a link that moved, to the version of a cache webpack saves to disk, so webpack drops
+ * the cache an earlier release saved, the one saved before an edit to those settings, and the one
+ * saved before the move. Adds the plugin that keeps the list of links. The `cache` object is
+ * replaced, not written into, so a frozen one is no problem. Any other `cache` is left as it is.
  */
 function versionSavedCache(config: WebpackConfig, project: ProjectConfig): void {
   const { cache } = config
   if (!isFilesystemCache(cache)) return
-  const version = [cache.version ?? '', packageId(), ...importPathsDigest(project)].join('|')
-  config.cache = { ...cache, version }
+  const parts = [cache.version ?? '', packageId(), ...importPathsDigest(project)]
+  ignoringFailure(() => {
+    const links = savedLinks(cache)
+    if (links === undefined) return
+    if (links.id !== '') parts.push(links.id)
+    config.plugins = [...(config.plugins ?? []), links.plugin]
+  })
+  config.cache = { ...cache, version: parts.join('|') }
 }
 
 /**
