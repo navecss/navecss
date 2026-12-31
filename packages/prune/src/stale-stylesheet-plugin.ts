@@ -15,6 +15,7 @@
  * Next.js routes both. The plugin keeps the dot-named pages and folders with the stylesheet, and
  * asks webpack to build it again when they are not the same.
  */
+import { compareText } from './compare-text.ts'
 import { findEntries } from './entries.ts'
 import { ignoringFailure } from './ignoring-failure.ts'
 
@@ -74,7 +75,7 @@ function dotNamesOf(dir: string): string {
     .flatMap(({ path: folder, names }) =>
       names.filter((name) => name.startsWith('.')).map((name) => `${folder}/${name}`),
     )
-    .toSorted((a, b) => a.localeCompare(b))
+    .toSorted(compareText)
     .join('\n')
 }
 
