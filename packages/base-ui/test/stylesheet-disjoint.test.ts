@@ -222,7 +222,7 @@ const ADMITTED_AGAIN: ReadonlySet<string> = new Set([
   `max-height: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup[data-side="none"]:is([style^="height: 100%"], [style*=" height: 100%"]) (0,3,0, unequal)`,
   ...SIDES.map(
     (side) =>
-      `padding-${side}: .${PREFIX}list-popup (0,1,0) against ${LIST_ONLY.replace('&', () => `.${PREFIX}select-popup`)}:has(> [role="listbox"]) (0,4,0, unequal)`,
+      `padding-${side}: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup${LIST_ONLY.slice(1)}:has(> [role="listbox"]) (0,4,0, unequal)`,
   ),
 ])
 

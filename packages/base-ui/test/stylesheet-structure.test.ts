@@ -1155,7 +1155,7 @@ const LIST_PADDING_KEYS = [
 
 const SELECT_KEYS: ReadonlySet<string> = new Set([
   ...SCROLL_ARROW_KEYS,
-  ...LIST_PADDING_KEYS.map((key) => key.replace('&', () => `.${PREFIX}select-popup`)),
+  ...LIST_PADDING_KEYS.map((key) => `.${PREFIX}select-popup${key.slice(1)}`),
 ])
 
 /**

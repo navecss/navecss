@@ -193,7 +193,9 @@ const innerRadiusOf = (element: Element): number =>
 
 const selectListProblems = (page: Scene): string[] => {
   const popup = page.find('[data-clip="select-list"]')
-  const [list, item] = ['[role="listbox"]', '[role="option"]'].map((role) => popup.querySelector(role)!)
+  const [list, item] = ['[role="listbox"]', '[role="option"]'].map((role) =>
+    popup.querySelector(role)!,
+  )
   const least = ringNeed(page) + 0.293 * innerRadiusOf(popup)
   return [
     ...SIDES.map((side) => ({ element: list!, property: `padding-${side}` })),
