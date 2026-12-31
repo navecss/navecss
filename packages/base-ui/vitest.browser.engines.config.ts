@@ -10,18 +10,31 @@ const SETTING_FILE = 'test/browser/engines/font-size-setting.engines.test.ts'
 const INVALID_FILE = 'test/browser/engines/invalid-state.engines.test.ts'
 const PAINT_FILE = 'test/browser/engines/painted-corners.engines.test.ts'
 
+const bundled = (...subpaths: readonly string[]): string[] => [
+  'react',
+  'react-dom',
+  'react-dom/client',
+  ...subpaths.map((subpath) => `@base-ui/react/${subpath}`),
+]
+
 /**
  * What the painted corners file imports through the wrappers. Vite bundles it on first use, and
  * naming it here keeps the page from reloading in the middle of the run.
  */
-const PAINT_IMPORTS = [
-  'react',
-  'react-dom',
-  'react-dom/client',
-  ...['autocomplete', 'combobox', 'field', 'number-field', 'password-field'].map(
-    (subpath) => `@base-ui/react/${subpath}`,
-  ),
-]
+const PAINT_IMPORTS = bundled('autocomplete', 'combobox', 'field', 'number-field', 'password-field')
+
+/**
+What the Select's focus ring file imports, itself and through the lists it shares helpers with.
+ */
+const RING_IMPORTS = bundled(
+  'autocomplete',
+  'combobox',
+  'context-menu',
+  'direction-provider',
+  'menu',
+  'menubar',
+  'select',
+)
 
 const browser = (
   engines: readonly (typeof ENGINES)[number][],
@@ -57,6 +70,7 @@ export default defineConfig({
     projects: [
       {
         extends: true,
+        optimizeDeps: { include: RING_IMPORTS },
         test: {
           name: 'ratio-1',
           include: ['test/browser/engines/**/*.engines.test.ts'],

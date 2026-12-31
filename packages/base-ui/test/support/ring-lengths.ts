@@ -16,6 +16,7 @@ import {
   BAR_RULE,
   DIALOG,
   DIALOG_INSET,
+  HOLDING_ROWS,
   PREFIX,
   RING_INSET,
   RING_LENGTH,
@@ -23,7 +24,6 @@ import {
   RING_READ,
   RING_WIDTH,
   ROOM,
-  ROOM_ROWS,
   THUMB,
   THUMB_RULE,
   VERTICAL_BAR_RULE,
@@ -145,7 +145,7 @@ const isRowOf = (item: SheetDeclaration, row: RoomRow): boolean =>
  */
 export const roomProblems = (css: string): string[] =>
   declarationsOf(css).flatMap((item) => {
-    const row = ROOM_ROWS.find((candidate) => isRowOf(item, candidate))
+    const row = HOLDING_ROWS.find((candidate) => isRowOf(item, candidate))
     if (row !== undefined) return item.value === row.value ? [] : [said(item)]
     return Object.values(ROOM).some((form) => item.value.includes(form))
       ? [`${said(item)} is outside the table`]
@@ -157,7 +157,7 @@ export const roomProblems = (css: string): string[] =>
  */
 export const rowsIn = (css: string): RoomRow[] => {
   const items = declarationsOf(css)
-  return ROOM_ROWS.filter((row) => items.some((item) => isRowOf(item, row)))
+  return HOLDING_ROWS.filter((row) => items.some((item) => isRowOf(item, row)))
 }
 
 interface AdmittedPx {
@@ -197,7 +197,7 @@ export const ADMITTED_PX: readonly AdmittedPx[] = [
     reason: 'The width those two are measured from, when the token is missing.',
   },
   {
-    isAt: (item) => ROOM_ROWS.some((row) => isRowOf(item, row) && item.value === row.value),
+    isAt: (item) => HOLDING_ROWS.some((row) => isRowOf(item, row) && item.value === row.value),
     reason: 'The room a ring needs does not shrink with the text: the ring stops at 2px.',
   },
   {

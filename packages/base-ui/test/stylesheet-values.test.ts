@@ -11,7 +11,7 @@ import {
   isThumbBarInset,
   isThumbRingDeclaration,
 } from './support/focus.ts'
-import { RING_LENGTH, RING_WIDTH, ROOM } from './support/ring-forms.ts'
+import { CLIP_ROWS, RING_LENGTH, RING_WIDTH, ROOM } from './support/ring-forms.ts'
 import { splitSelectorList } from './support/selector-list.ts'
 import { requiresInvalid, requiresInvalidGroup } from './support/selector.ts'
 import { flatten, flattenRules, readStylesheet, resolveAgainst } from './support/stylesheet.ts'
@@ -78,6 +78,8 @@ const MARK_PARTS: ReadonlySet<string> = new Set([
   `${PREFIX}scroll-arrow translate: 0.125rem`,
   // What the up arrow covers of the list, and nothing off its other three sides.
   `${PREFIX}select-popup clip-path: inset(calc(1.125rem + var(--nave-border-width-sm)) 0 0)`,
+  // The same with the popup's padding on the list, and that padding under a down arrow.
+  ...CLIP_ROWS.map(({ value }) => `${PREFIX}select-popup clip-path: ${value}`),
   `${PREFIX}select-popup scroll-padding-block-end: 1.125rem`,
   `${PREFIX}select-popup scroll-padding-block-start: 1.125rem`,
 ])
@@ -272,6 +274,13 @@ describe('AC-base-ui-feedback-navigation-40, AC-base-ui-overlay-completion-30 an
 
   it.each(PLANTED_VALUES)('reds on a planted %s (control)', (value) => {
     expect(unacceptedValues(planted(`.${PREFIX}title { color: ${value} }`))).not.toEqual([])
+  })
+
+  it.each([
+    ['select-popup', 'inset(0 0 1px)'],
+    ['list-popup', `inset(0 0 ${ROOM['control-sm at 6px']})`],
+  ])('reds on a planted clip of %s, %s, that no list of a Select has (control)', (name, clip) => {
+    expect(unacceptedValues(planted(`.${PREFIX}${name} { clip-path: ${clip} }`))).toHaveLength(1)
   })
 
   it('reds on a named-colour border (control)', () => {

@@ -30,10 +30,11 @@ window it can open higher, to stay clear of the down arrow.
   arrow, `top: auto`; with `top` on the down arrow, `bottom: auto`; and in a right-to-left page, with
   `left`, `right: auto`. If your arrows are taller than Nave's, set `scroll-padding-block` to their height
   on the `Select.List`.
-- **The top of the list under your own up arrow**, for example a fade. While that arrow shows, about the
-  first 1.2rem of the list is cut off, wherever you put the arrow. Set `clip-path: none` on the
-  `Select.List` to undo it. The cut fits Nave's own popup padding and arrow height: if you change either,
-  items can show over the arrow's lower edge.
+- **The top of the list under your own up arrow**, for example a fade. While that arrow shows, the
+  top of the list is cut off, wherever you put the arrow: about the first 1.6rem in a popup over its trigger
+  with only the list and the arrows in it, and about 1.2rem in a popup beside its trigger or with something
+  else in it. Set `clip-path: none` on the `Select.List` to undo it. The cut fits Nave's own padding and
+  arrow height: if you change either, items can show over the arrow's lower edge.
 - **Scroll arrows with `keepMounted`.** One is now hidden when there is nothing to scroll to, or when the
   Select is opened by touch.
 - **A height you count on for a long Select.** It can now be as tall as the window. To limit it, set

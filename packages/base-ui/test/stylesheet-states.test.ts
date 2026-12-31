@@ -6,7 +6,7 @@ import type { FlatDeclaration } from './support/stylesheet.ts'
 import { expectedSheet, NEW_CLASSES_FEEDBACK } from './support/feedback-states.ts'
 import { ringBlock } from './support/focus.ts'
 import { readLength } from './support/length-px.ts'
-import { ROOM } from './support/ring-forms.ts'
+import { CLIP_ROWS, LIST_ONLY, ROOM } from './support/ring-forms.ts'
 import { isForGeneratedBoxes } from './support/selector-list.ts'
 import {
   requiresDisabled,
@@ -372,6 +372,14 @@ const px = (value: string): number | undefined => {
 }
 
 interface Side {
+  /**
+  The class whose rounded corner the side meets, where it is not the row's own.
+   */
+  readonly corner?: string
+  /**
+  A second length that keeps the same edge clear, added to the first.
+   */
+  readonly plus?: Pick<Side, 'property' | 'selector'>
   readonly property: string
   readonly selector?: string
   /**
@@ -409,20 +417,36 @@ const VIEWPORT: readonly Side[] = [
 const COVERED = 'calc(1.125rem + var(--nave-border-width-sm))'
 const listUnder = (direction: string): string =>
   `&:has(> [data-direction="${direction}"][data-visible]) > [role="listbox"]`
-const LIST_CLIP = {
-  owner: `${PREFIX}select-popup`,
-  property: 'clip-path',
-  selector: listUnder('up'),
-  value: `inset(${COVERED} 0 0)`,
-}
-const SELECT_LIST: readonly Side[] = [
+const LIST_CLIPS = [
+  { selector: listUnder('up'), value: `inset(${COVERED} 0 0)` },
+  ...CLIP_ROWS.map(({ rule, value }) => ({ selector: rule, value })),
+]
+const ARROW_EDGES = [
   ['up', 'start'],
   ['down', 'end'],
-].map(([direction = '', edge = '']) => ({
-  property: `scroll-padding-block-${edge}`,
-  selector: listUnder(direction),
-  strip: px(COVERED) ?? Number.NaN,
-}))
+] as const
+const PADDED_LIST = `${LIST_ONLY} > [role="listbox"]`
+
+/**
+ * The popup of a Select over its trigger. With only its list and the arrows in it, the list has the
+ * padding, and an arrow covers that much more of it, which the scroll margin of its items makes up
+ * for. With anything else in it the list has no padding, and the arrow covers what the first clip
+ * takes off.
+ */
+const SELECT_LIST: readonly Side[] = [
+  ...ARROW_EDGES.map(([direction, edge]) => ({
+    property: `scroll-padding-block-${edge}`,
+    selector: listUnder(direction),
+    strip: px(COVERED) ?? Number.NaN,
+  })),
+  { corner: `${PREFIX}list-popup`, property: 'padding', selector: PADDED_LIST },
+  ...ARROW_EDGES.map(([direction, edge]) => ({
+    plus: { property: 'scroll-margin-block', selector: `${PADDED_LIST} [role="option"]` },
+    property: `scroll-padding-block-${edge}`,
+    selector: listUnder(direction),
+    strip: px(`calc(${ROOM['control-sm at 6px']} + ${COVERED.slice(5, -1)})`) ?? Number.NaN,
+  })),
+]
 
 const T3: ReadonlyMap<string, readonly Side[]> = new Map([
   [`${PREFIX}accordion-panel`, PANEL],
@@ -472,25 +496,32 @@ const innerRadius = (found: FlatDeclaration[], owner: string): number | undefine
   return radius === undefined || width === undefined ? undefined : Math.max(0, radius - width)
 }
 
+/**
+ * What a side keeps clear, in px: its length, and the one added to it.
+ */
+const insetOf = (found: FlatDeclaration[], owner: string, side: Side): number | undefined => {
+  const lengths = [side, ...(side.plus === undefined ? [] : [side.plus])].map((part) =>
+    px(declared(found, owner, part) ?? ''),
+  )
+  return lengths.reduce(
+    (sum, length) => (sum === undefined || length === undefined ? undefined : sum + length),
+    0,
+  )
+}
+
 const rowProblem = (found: FlatDeclaration[], owner: string, sides: readonly Side[]): string[] => {
   const width = px(ringBlock['outline-width'] ?? '')
   const offset = px(ringBlock['outline-offset'] ?? '')
-  const radius = innerRadius(found, owner)
-  const insets = sides.map((side) => px(declared(found, owner, side) ?? ''))
-  if (
-    width === undefined ||
-    offset === undefined ||
-    radius === undefined ||
-    insets.includes(undefined)
-  ) {
-    return [`${owner} has a side that does not resolve to px`]
-  }
-  const needed = width + offset + CORNER_SAGITTA * radius
-  return sides.flatMap((side, index) => {
-    const inset = insets[index] ?? 0
-    const required = needed + (side.strip ?? 0)
+  const unresolved = [`${owner} has a side that does not resolve to px`]
+  if (width === undefined || offset === undefined) return unresolved
+  const problems = sides.map((side) => {
+    const radius = innerRadius(found, side.corner ?? owner)
+    const inset = insetOf(found, owner, side)
+    if (radius === undefined || inset === undefined) return
+    const required = width + offset + CORNER_SAGITTA * radius + (side.strip ?? 0)
     return inset >= required ? [] : [`${owner}: ${inset} < ${required}`]
   })
+  return problems.includes(undefined) ? unresolved : problems.flatMap((problem) => problem ?? [])
 }
 
 const OVERFLOW_PROPERTIES = new Set([
@@ -536,13 +567,12 @@ const isUncomputableClip = (item: FlatDeclaration): boolean => {
 }
 
 /**
-The one clip whose geometry a row of Table T3 computes.
+The clips whose geometry a row of Table T3 computes, each compared whole.
  */
 const isListClip = ({ owner, property, selectors, value }: FlatDeclaration): boolean =>
-  owner === LIST_CLIP.owner &&
-  property === LIST_CLIP.property &&
-  selectors.slice(1).join(',') === LIST_CLIP.selector &&
-  value === LIST_CLIP.value
+  owner === `${PREFIX}select-popup` &&
+  property === 'clip-path' &&
+  LIST_CLIPS.some((clip) => selectors.slice(1).join(',') === clip.selector && value === clip.value)
 
 /**
  * P >= W + O + CORNER_SAGITTA x R for each row of Table T3, every class that clips a row, and
@@ -639,15 +669,61 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
   it('reds on a declared radius that does not resolve to px instead of reading it as square (control)', () => {
     const css = withDeclaration('list-popup', 'border-radius', 'var(--nave-no-such-token)')
 
-    expect(clipViolations(css)).toEqual([expect.stringContaining('does not resolve to px')])
+    // The list of a Select fits the corners of the same popup.
+    expect(clipViolations(css)).toEqual([
+      expect.stringMatching(/list-popup .* does not resolve to px/),
+      expect.stringMatching(/select-popup .* does not resolve to px/),
+    ])
   })
 
   it('reds on a scroll padding that leaves an item no room beside a scroll arrow for its ring, and on a wider clip (control)', () => {
     const tight = withDeclaration('select-popup', 'scroll-padding-block-start', COVERED)
     const wide = withDeclaration('select-popup', 'clip-path', `inset(${COVERED})`)
 
-    expect(clipViolations(tight)).toEqual([`${PREFIX}select-popup: 19 < 23`])
-    expect(clipViolations(wide)).toEqual([expect.stringContaining('checking by hand')])
+    expect(clipViolations(tight)).toEqual([
+      `${PREFIX}select-popup: 19 < 23`,
+      `${PREFIX}select-popup: 25 < 29`,
+    ])
+    expect(clipViolations(wide)).toEqual(
+      LIST_CLIPS.map((): unknown => expect.stringContaining('checking by hand')),
+    )
+  })
+
+  it.each([
+    ['a list padding of 3px', 'padding', '3px', ['3 < 5.465']],
+    ["no scroll margin on the list's items", 'scroll-margin-block', '0', ['24 < 29', '24 < 29']],
+  ])(
+    'AC-base-ui-bridge-62: reds on %s in the popup of a Select over its trigger (control)',
+    (_name, property, value, problems) => {
+      const css = withDeclaration('select-popup', property, value)
+
+      expect(clipViolations(css)).toEqual(
+        problems.map((problem) => `${PREFIX}select-popup: ${problem}`),
+      )
+    },
+  )
+
+  it('AC-base-ui-bridge-62: reds on a clip that takes 27px off the top of a padded list (control)', () => {
+    const [clip] = CLIP_ROWS
+    const css = readStylesheet().replace(clip!.value, 'inset(27px 0 0)')
+
+    expect(clipViolations(css)).toEqual([expect.stringContaining('checking by hand')])
+  })
+
+  // What the app adds beside the list stands on the popup's padding, so there the popup keeps it and
+  // the list has none: the ring of an item is cut at the sides of such a list.
+  it('AC-base-ui-bridge-62: gives a list no padding in a popup that holds a header', () => {
+    const padded = flatten(readStylesheet())
+      .filter(
+        ({ owner, property }) =>
+          owner === `${PREFIX}select-popup` && property.startsWith('padding'),
+      )
+      .map(({ selectors, value }) => [selectors.slice(1).join(','), value])
+
+    expect(padded).toEqual([
+      [`${LIST_ONLY}:has(> [role="listbox"])`, '0'],
+      [PADDED_LIST, ROOM['control-sm at 6px']],
+    ])
   })
 
   it('reds on a clipping class that is not a row (control)', () => {
