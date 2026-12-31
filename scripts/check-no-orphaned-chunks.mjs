@@ -161,6 +161,8 @@ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'n
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { compareCodeUnits } from './compare-code-units.mjs'
+
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 // tsup's default content-hash chunk naming: `chunk-` followed by a run of upper-case
@@ -503,7 +505,7 @@ function listPackageDirs(packagesDir) {
         return false
       }
     })
-    .sort()
+    .sort(compareCodeUnits)
 }
 
 /**

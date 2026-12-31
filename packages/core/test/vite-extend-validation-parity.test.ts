@@ -212,7 +212,7 @@ describe('an atom that is not a plain object is refused by both validators, used
   it.each([
     ['0', 0],
     ['an empty string', ''],
-    ['NaN', NaN],
+    ['NaN', Number.NaN],
     ['-0', -0],
   ])(
     '%s is read as an unknown atom where a directive uses it, not refused up front',

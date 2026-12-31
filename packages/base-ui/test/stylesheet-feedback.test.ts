@@ -961,7 +961,8 @@ const STATES = [
   },
 ]
 
-const px = (value: string | undefined): number => (value === undefined ? NaN : lengthPx(value))
+const px = (value: string | undefined): number =>
+  value === undefined ? Number.NaN : lengthPx(value)
 
 const isClipLike = ([property, value]: Entry): boolean =>
   property.startsWith('overflow') ||

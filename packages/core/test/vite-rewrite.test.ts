@@ -203,7 +203,18 @@ describe('AC-used-atoms-21 — a call becomes the string cx() returns', () => {
       { pre: "const $ = props.on ? 'justifyCenter' : null", arg: "$ ?? 'justifyEnd'" },
       { pre: "const $ = props.on ? 'justifyBetween' : ''", arg: "$ || 'flexGrow'" },
     ]
-    const CONDITIONS: readonly unknown[] = [true, false, 0, 1, '', 'x', null, undefined, NaN, {}]
+    const CONDITIONS: readonly unknown[] = [
+      true,
+      false,
+      0,
+      1,
+      '',
+      'x',
+      null,
+      undefined,
+      Number.NaN,
+      {},
+    ]
 
     // Every call of one or two arguments, and every fifth of three.
     const calls: Argument[][] = [
@@ -267,7 +278,7 @@ describe('AC-used-atoms-21 — a call becomes the string cx() returns', () => {
   })
 
   describe('each argument is evaluated once, in its original order', () => {
-    const DOMAIN: readonly unknown[] = [true, false, 0, 1, '', 'x', null, undefined, NaN, {}]
+    const DOMAIN: readonly unknown[] = [true, false, 0, 1, '', 'x', null, undefined, Number.NaN, {}]
     const source = `${IMPORT}export default (a, b, c) => cx(a() && 'flex', b() ? 'grid' : c() && 'block')\n`
     const expected = runsOf(evaluate<Conditions>(source, runtimeCx), DOMAIN)
 

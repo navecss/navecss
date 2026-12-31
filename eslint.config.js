@@ -120,6 +120,12 @@ export default defineConfig([
           ],
         },
       ],
+      // `Number.NaN`, not `NaN`: the one spelling this lint and SonarCloud's quality gate both
+      // accept. The preset asks for the bare global, which that gate reports as a defect.
+      // The preset's rule also asked for `Infinity` and `-Infinity` over `Number.POSITIVE_INFINITY`
+      // and `Number.NEGATIVE_INFINITY`; nothing checks either now.
+      'unicorn/prefer-global-number-constants': 'off',
+      'unicorn/prefer-number-properties': ['error', { checkInfinity: false, checkNaN: true }],
 
       // Import — order handled by perfectionist
       'import-x/order': 'off',
@@ -522,16 +528,11 @@ export default defineConfig([
       'unicorn/consistent-boolean-name': 'off',
 
       // ── 3. Deterministic output ────────────────────────────────────────────
-      // Every `.sort()` here is on a string array being put in a stable order for printing.
-      // Default sort is UTF-16 code-unit order: deterministic and locale-independent, which
-      // is exactly the property a gate's output needs. The comparator the rule asks for would
-      // in practice be `localeCompare`, whose result moves with the host's ICU version — a
-      // strictly worse gate. 20 of 693, and the reason is correctness, not effort.
-      'unicorn/require-array-sort-compare': 'off',
-
-      // Same call sites: each sorts a freshly-built local array (a `readdirSync(...).filter()`
+      // Each `.sort()` here sorts a freshly-built local array (a `readdirSync(...).filter()`
       // result, a `[...set]` spread) that nothing else holds a reference to, so there is no
-      // observable mutation for `toSorted()` to prevent.
+      // observable mutation for `toSorted()` to prevent. The compare function to pass is
+      // `compareCodeUnits` (compare-code-units.mjs): the order `localeCompare` gives moves with
+      // the host's locale data, and a gate's output should not.
       'unicorn/no-array-sort': 'off',
 
       // ── 4. Idioms of CLI gates and of `node:test` fixtures ─────────────────
@@ -651,6 +652,9 @@ export default defineConfig([
       // file that was never required to carry a block at all. That is intended (a block that
       // exists should say something), and it is written down here because nothing else prompts it.
       'jsdoc/require-jsdoc': 'off',
+      // SonarCloud does not report a default `.sort()` in a test file, and these all sort strings,
+      // which the default puts in the same order on every machine.
+      'unicorn/require-array-sort-compare': 'off',
 
       // Every reported site for these four rules is inside a `.test.mjs` fixture, never in a
       // gate itself, which is why they are scoped to test files only rather than off

@@ -194,6 +194,10 @@ function buildFixture(packages) {
   mkdirSync(path.join(dir, 'scripts'))
   mkdirSync(path.join(dir, 'packages'))
   cpSync(SCRIPT_PATH, path.join(dir, 'scripts', SCRIPT_NAME))
+  cpSync(
+    path.join(path.dirname(SCRIPT_PATH), 'compare-code-units.mjs'),
+    path.join(dir, 'scripts', 'compare-code-units.mjs'),
+  )
   writeFileSync(path.join(dir, 'LICENSE'), ROOT_LICENSE)
   writeFileSync(path.join(dir, 'pnpm-workspace.yaml'), VALID_WORKSPACE_YAML)
   for (const [dirName, manifest] of Object.entries(packages)) {

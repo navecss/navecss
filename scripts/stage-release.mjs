@@ -51,6 +51,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { isPublishable } from './check-publishable-set.mjs'
+import { compareCodeUnits } from './compare-code-units.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -144,7 +145,7 @@ Every workspace manifest under `packages/`, with the directory it was read from.
 function readWorkspaceManifests() {
   const packagesDir = path.join(ROOT, 'packages')
   return readdirSync(packagesDir)
-    .sort()
+    .sort(compareCodeUnits)
     .map((entry) => path.join(packagesDir, entry))
     .filter((dir) => statSync(dir).isDirectory() && existsSync(path.join(dir, 'package.json')))
     .map((dir) => ({ ...JSON.parse(readFileSync(path.join(dir, 'package.json'), 'utf8')), dir }))

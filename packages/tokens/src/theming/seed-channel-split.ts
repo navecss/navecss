@@ -90,16 +90,11 @@ const CSS_NUMBER = /^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[eE][+-]?\d+)?$/
  * Shared with `seed-form-parsers-css-color-4.ts` so the six channel-list forms (`rgb()`, `hsl()`,
  * `oklch()`, `lab()`, `lch()`, `color()`) refuse the same way -- hex is the seventh accepted form
  * and has no channel list to tokenise (see the header comment).
- *
- * Returns bare `NaN`, not `Number.NaN`: this repository's own ESLint config
- * (`unicorn/prefer-global-number-constants`) requires the bare global here, the opposite of a
- * scanner rule recommending `Number.NaN`. Kept as `NaN` — the project's own lint gate, not a
- * dashboard heuristic, is the applicable convention.
  */
 export function readNumericToken(text: string): number {
-  if (text.trim() === '') return NaN
-  if (/\s/u.test(text)) return NaN
-  if (!CSS_NUMBER.test(text)) return NaN
+  if (text.trim() === '') return Number.NaN
+  if (/\s/u.test(text)) return Number.NaN
+  if (!CSS_NUMBER.test(text)) return Number.NaN
   return Number(text)
 }
 

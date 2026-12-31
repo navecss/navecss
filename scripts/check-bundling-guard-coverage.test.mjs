@@ -190,6 +190,10 @@ function bundlingFixtureDir(packages) {
   const dir = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'nave-bundling-coverage-'))
   mkdirSync(path.join(dir, 'scripts'))
   cpSync(SCRIPT_PATH, path.join(dir, 'scripts', SCRIPT_NAME))
+  cpSync(
+    path.join(path.dirname(SCRIPT_PATH), 'compare-code-units.mjs'),
+    path.join(dir, 'scripts', 'compare-code-units.mjs'),
+  )
   for (const [name, { manifest, guarded }] of Object.entries(packages)) {
     const pkgDir = path.join(dir, 'packages', name)
     mkdirSync(pkgDir, { recursive: true })
@@ -262,11 +266,10 @@ const BUNDLING_FIXTURE_CASES = [
         guarded: false,
       },
     },
-    // The not-capable clause's ORDER comes from the script's own `.sort()` in
-    // `listPackageDirs` (check-bundling-guard-coverage.mjs:89), which sorts DIRECTORY names —
-    // `readdirSync` alone is not alphabetical on every filesystem, so this is a pin on the
-    // script's sort and not on the platform. Measured: replacing that `.sort()` with
-    // `.sort().reverse()` reds exactly this case.
+    // The not-capable clause's ORDER comes from the script's own `.sort(compareCodeUnits)` in
+    // `listPackageDirs`, which sorts DIRECTORY names — `readdirSync` alone is not alphabetical on
+    // every filesystem, so this is a pin on the script's sort and not on the platform. Measured:
+    // reversing that sort reds exactly this case.
     expectedLine:
       'Bundling-guard coverage: 8 package(s) read, 5 capable of bundling, all 5 have a ' +
       'no-inlining guard; not capable (not examined): @navecss/i-plain, @navecss/j-plain, ' +

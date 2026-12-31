@@ -421,7 +421,7 @@ const SELECT_LIST: readonly Side[] = [
 ].map(([direction = '', edge = '']) => ({
   property: `scroll-padding-block-${edge}`,
   selector: listUnder(direction),
-  strip: px(COVERED) ?? NaN,
+  strip: px(COVERED) ?? Number.NaN,
 }))
 
 const T3: ReadonlyMap<string, readonly Side[]> = new Map([

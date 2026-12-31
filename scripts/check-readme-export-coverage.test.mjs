@@ -88,7 +88,7 @@ const SUCCESS_LINE_SHAPE =
 function buildFixture(packages) {
   const dir = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'nave-readme-export-'))
   mkdirSync(path.join(dir, 'scripts'))
-  for (const name of [SCRIPT_NAME, SIBLING_NAME]) {
+  for (const name of [SCRIPT_NAME, SIBLING_NAME, 'compare-code-units.mjs']) {
     cpSync(path.join(ROOT, 'scripts', name), path.join(dir, 'scripts', name))
   }
   for (const [packageDir, entry] of Object.entries(packages)) {

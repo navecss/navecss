@@ -184,6 +184,10 @@ function buildFixture(workflows, { actions = {}, omitWorkflowsDir = false } = {}
   const dir = mkdtempSync(path.join(realpathSync(os.tmpdir()), 'nave-actions-pinned-'))
   mkdirSync(path.join(dir, 'scripts'))
   cpSync(path.join(ROOT, 'scripts', SCRIPT_NAME), path.join(dir, 'scripts', SCRIPT_NAME))
+  cpSync(
+    path.join(ROOT, 'scripts', 'compare-code-units.mjs'),
+    path.join(dir, 'scripts', 'compare-code-units.mjs'),
+  )
   if (!omitWorkflowsDir) {
     const workflowsDir = path.join(dir, '.github', 'workflows')
     mkdirSync(workflowsDir, { recursive: true })
