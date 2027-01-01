@@ -299,6 +299,21 @@ describe('AC-base-ui-overlay-completion-41, as AC-base-ui-feedback-navigation-51
   })
 })
 
+describe('AC-base-ui-bridge-77: the README says when a Select needs a Select.List', () => {
+  const advice =
+    'If items can be added or removed while the Select is open, put them in a `Select.List`. Without one, the popup can grow past the window and stop scrolling, and the item the keyboard moves to can be out of view.'
+  const section = /^### Select\n\n([\s\S]*?)\n\n### Selected items$/m.exec(readme)?.[1]
+
+  it('opens the section on the Select with it', () => {
+    expect(section?.split('\n\n', 1)[0]).toBe(advice)
+  })
+
+  it('says neither that the popup stays in place nor that Nave fixes it', () => {
+    expect(section).toBeDefined()
+    expect(section).not.toMatch(/\bin place\b|\bNave (?:fixes|keeps|limits|prevents)\b/i)
+  })
+})
+
 describe('AC-base-ui-bridge-05: the README names no class, attribute or atom', () => {
   it('names no nave-base-ui- class, no data-nave- attribute and no baseUi atom', () => {
     expect(readme).not.toMatch(/nave-base-ui-/)

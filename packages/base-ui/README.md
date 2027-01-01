@@ -290,6 +290,10 @@ The types under a part, such as `Menu.Item.Props`, take their names and type par
 
 Two more things Base UI added after 1.3 to the components styled here are not exported, because this package supports Base UI from 1.3. The filtering parts of the Menu (`Menu.FilterProvider`, `Menu.Input`, `Menu.List`, `Menu.Empty`, `Menu.Clear` and `Menu.useFilter`, from 1.9.0) and of the Select (`Select.FilterProvider`, `Select.Input`, `Select.Clear`, `Select.Empty` and `Select.useFilter`, from 1.10.0), which Base UI marks as a preview, are left out, and Nave does not style them; import them from `@base-ui/react/menu` and `@base-ui/react/select` if you use them. With them, keyboard focus does not move to the items, so Nave draws no ring on the item that Enter will choose, only a faint background that disappears in forced colours. Give that item an outline or border of your own, on `[data-highlighted]`. The parts' flat type names, such as `MenuInputProps` and `SelectFilter`, still come through. The objects that name each part's data attributes and CSS variables, such as `DialogPopupDataAttributes`, which Base UI started adding in 1.9.0, come through as types only: to read their values, import them from Base UI's subpath.
 
+### Select
+
+If items can be added or removed while the Select is open, put them in a `Select.List`. Without one, the popup can grow past the window and stop scrolling, and the item the keyboard moves to can be out of view.
+
 ### Selected items
 
 Nave gives a selected or checked item no look of its own: the item's indicator shows it. Write `Select.ItemIndicator`, `Combobox.ItemIndicator`, `Menu.CheckboxItemIndicator` or `Menu.RadioItemIndicator` in every item, before or after the text. Nave puts it in a column before the text and keeps room for it in every item, so the text lines up whether or not an item is selected. In a menu that has checkbox or radio items, the other items keep that room too. A Context Menu does the same.
