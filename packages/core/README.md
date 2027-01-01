@@ -1570,6 +1570,8 @@ Consumers of `@navecss/tokens` alone get no guide: it ships only in this package
 | `@navecss/core/check`        | The survival check as a function — `check({ source })`                                                            |
 | `@navecss/core/collect`      | Reads atom uses and the layer order of a page and trims the atom layer, for build tools; not for application code |
 
+`@navecss/core/no-tokens` sets no `color-scheme`. A layer written by `navecss-tokens build` sets it for you. If you write the layer yourself, set it on the root element in that layer, to the schemes your values support: `light dark` if they carry light and dark values, `light` if they are light only, and `dark` if they are dark only. Until something on the page sets it, `light-dark()` resolves to its light value whatever the browser prefers. [The header of the file](https://github.com/navecss/navecss/blob/main/packages/core/src/no-tokens.css) says what else your layer has to supply.
+
 ## Trademark
 
 This package is not affiliated with, endorsed by or sponsored by Vercel or the Next.js project.
