@@ -141,10 +141,22 @@ const PRUNE_FACTS: readonly Fact[] = [
       'That import does not reach an entry above the root layout, as `app/template` is above `app/(shop)/layout`: open its stylesheet with that `@import` too.',
   },
   {
-    subject: 'the Pages-Router-only app stops, with its fix',
+    subject: 'the Pages-Router-only app passes where the build can show it',
     where: pruneLayerOrder,
     words:
-      'An app whose Nave CSS only the Pages Router loads, with App Router pages that load none of it, stops too',
+      "An app whose Nave CSS only the Pages Router loads passes too, if this package read every stylesheet your App Router loads and none of them registers one of Nave's layers.",
+  },
+  {
+    subject: 'and stops where it cannot',
+    where: pruneLayerOrder,
+    words:
+      "If it did not read them all, or if your App Router loads Nave's CSS only through `next/dynamic`, the build stops.",
+  },
+  {
+    subject: 'what the build does not read',
+    where: pruneLayerOrder,
+    words:
+      'It has not read them all when your App Router brings in a Sass file, an `@import` it cannot follow (a font from another site, say), CSS that does not parse, or Markdown or another file that can bring in CSS and that this package does not read.',
   },
   {
     subject: 'the fix for the Pages-Router-only app',

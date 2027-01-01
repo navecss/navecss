@@ -162,8 +162,8 @@ const MUTANTS: Readonly<Record<string, Mutations>> = {
   'S-coupled': {
     [HOOK]: [
       [
-        'const order = layerOrderOf(dir, distDir, config)',
-        "const order = layerOrderOf(dir, distDir, options.onUnknown === 'error' ? config : {})",
+        'const order = layerOrderOf(dir, distDir, config, record.isAppRouterWithoutNave)',
+        "const order = layerOrderOf(dir, distDir, options.onUnknown === 'error' ? config : {}, record.isAppRouterWithoutNave)",
       ],
     ],
   },

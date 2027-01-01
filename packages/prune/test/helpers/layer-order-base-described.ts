@@ -10,9 +10,11 @@
  * Router with no manifest of a page. `no route`: a page's manifest that names no page of the
  * project. `list shape`: a manifest whose stylesheet lists are in a shape the check does not read.
  * `linked entry`: a page, layout or other entry file that is a symbolic link to a file, or is in a
- * folder that is a symbolic link.
+ * folder that is a symbolic link. `no CSS of Nave`: an app whose Pages Router loads Nave's CSS, and
+ * whose record can say that the App Router loads none of it.
  */
-export type Rule = 'fix' | 'judged' | 'linked entry' | 'list shape' | 'no route' | 'page manifest'
+export type Rule =
+  'fix' | 'judged' | 'linked entry' | 'list shape' | 'no CSS of Nave' | 'no route' | 'page manifest'
 
 export interface Described {
   readonly by?: readonly Rule[]
@@ -75,7 +77,9 @@ const MAKERS: Readonly<Record<string, Described>> = {
   'helper withoutRecord': { like: ['no record, with atoms', 'no record and no atom, inverted'] },
   'helper writeGenerated': { by: ['judged'] },
   'helper writeHandlerApp': { by: ['page manifest'] },
-  'helper writeMixed': { like: ['the Pages Router loads Nave’s CSS and the App Router none'] },
+  'helper writeMixed': { by: ['no CSS of Nave'] },
+  'helper mixedApp': { by: ['no CSS of Nave'] },
+  'helper mixedBuild': { by: ['no CSS of Nave'] },
   'helper writeMixedFixed': { like: ['good'] },
   'helper writePagesOnly': { like: ['the Pages Router alone'] },
   'helper writeSomeLayers': { like: ['a route that registers some layers', 'good'] },
@@ -88,6 +92,8 @@ const MAKERS: Readonly<Record<string, Described>> = {
  */
 const FILES: Readonly<Record<string, Described>> = {
   'build/layer-order-default-folders.test.ts: 1 build': { by: ['linked entry'], like: ['good'] },
+  'build/layer-order-default-pages-only-emptied.test.ts: 1 build': { by: ['no CSS of Nave'] },
+  'build/layer-order-default-pages-only.test.ts: 1 build': { by: ['no CSS of Nave'] },
   'build/layer-order-default-signs.test.ts: 2 builds': {
     by: ['page manifest'],
     like: ['good', 'group', 'no record and no CSS of Nave'],
@@ -103,9 +109,7 @@ const FILES: Readonly<Record<string, Described>> = {
   'build/layer-order-next-output.test.ts: 1 build': {
     like: ['good', 'jsfirst', 'tokensfirst', 'coreonly', 'pagecss', 'nested', 'other'],
   },
-  'build/layer-order-next-pages.test.ts: 1 build': {
-    like: ['the Pages Router loads Nave’s CSS and the App Router none'],
-  },
+  'build/layer-order-next-pages.test.ts: 2 builds': { by: ['no CSS of Nave'] },
   'build/layer-order-strict-modes.test.ts: 3 builds': {
     like: [
       'good',
@@ -116,22 +120,16 @@ const FILES: Readonly<Record<string, Described>> = {
     ],
   },
   'build/layer-order-strict-options.test.ts: 4 builds': {
-    by: ['judged'],
+    by: ['judged', 'no CSS of Nave'],
     like: [
       'good',
       'a route that registers some layers',
       'an external stylesheet ahead of the layers',
-      'the Pages Router loads Nave’s CSS and the App Router none',
     ],
   },
   'build/layer-order-strict-pages.test.ts: 2 builds': {
-    by: ['page manifest'],
-    like: [
-      'good',
-      'the Pages Router alone',
-      'the Pages Router loads Nave’s CSS and the App Router none',
-      'a route that registers some layers',
-    ],
+    by: ['page manifest', 'no CSS of Nave'],
+    like: ['good', 'the Pages Router alone', 'a route that registers some layers'],
   },
   'build/layer-order-default-shared.test.ts: 1 build': { by: ['linked entry'] },
   'build/layer-order-default-shown.test.ts: 1 build': { by: ['linked entry'] },
@@ -167,6 +165,9 @@ const FILES: Readonly<Record<string, Described>> = {
     by: ['judged', 'fix'],
     like: ['a route that registers some layers', 'an external stylesheet ahead of the layers'],
   },
+  'layer-order-default-pages-only-mutants.test.ts: 2 builds': { by: ['no CSS of Nave'] },
+  'layer-order-default-pages-only-record.test.ts: 3 builds': { by: ['no CSS of Nave'] },
+  'layer-order-default-pages-only.test.ts: 4 builds': { by: ['no CSS of Nave'] },
   'layer-order-default-parity.test.ts: 8 builds': {
     by: ['judged', 'no route', 'page manifest'],
     like: ['an inverted route under experimental.inlineCss', 'no record and no atom, inverted'],

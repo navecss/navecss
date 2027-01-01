@@ -1,6 +1,7 @@
 /**
  * The Pages Router apps of the real-build rows of `uncheckedLayerOrder`: an app of the Pages Router
- * alone, and the mixed app whose Pages Router loads Nave's CSS and whose App Router uses none.
+ * alone, and the mixed app whose Pages Router loads Nave's CSS and whose App Router loads a Sass
+ * file of its own, which prune does not read.
  * Not a test file and registers no tests.
  */
 import type { NextApp } from './next-app.ts'
@@ -75,11 +76,16 @@ export function writeHandlerApp(app: NextApp): void {
   })
 }
 
+const OWN_SASS = '$ink: red;\n.own {\n  color: $ink;\n}\n'
+const SASS_IMPORT = "import './own.scss'"
+
 /**
  * An app whose Pages Router loads Nave's CSS (`_app` imports it, one page calls `cx('flex')`) and
- * whose App Router has a root layout, a page and `/about`, none of them with CSS.
+ * whose App Router has a root layout that imports a Sass file of its own, a page and `/about`.
+ * Nothing then shows that the App Router loads none of Nave's CSS.
  */
 export function writeMixed(app: NextApp): void {
+  app.linkBesideNext('sass')
   app.delete('app/globals.css')
   app.write({
     'pages/_app.jsx': [
@@ -92,24 +98,26 @@ export function writeMixed(app: NextApp): void {
     ].join('\n'),
     'pages/legacy.jsx': ABOUT_ONLY_PAGE,
     'styles/nave.css': SETUP_CSS,
-    'app/layout.jsx':
-      'export default function RootLayout({ children }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  )\n}\n',
+    'app/own.scss': OWN_SASS,
+    'app/layout.jsx': bareLayout(`${SASS_IMPORT}\n\n`),
     'app/page.jsx': PAGE,
     'app/about/page.jsx': PAGE,
   })
 }
 
+const FIX = "import '@navecss/core/layers'"
+
 /**
- * The mixed app with the fix its stop text names: `@navecss/core/layers` is the only CSS import of
+ * The mixed app with the fix its stop text names: `@navecss/core/layers` is the first CSS import of
  * the root layout.
  */
 export function writeMixedFixed(app: NextApp): void {
   writeMixed(app)
-  app.write({ 'app/layout.jsx': bareLayout("import '@navecss/core/layers'\n\n") })
+  app.write({ 'app/layout.jsx': bareLayout(`${FIX}\n${SASS_IMPORT}\n\n`) })
 }
 
 /**
- * A root layout with no CSS of its own, after `head` (an import line, or nothing).
+ * A root layout after `head`, its import lines.
  */
 function bareLayout(head: string): string {
   return [
@@ -125,17 +133,19 @@ function bareLayout(head: string): string {
 }
 
 /**
- * The mixed app with two App Router root layouts, `(a)` and `(b)`, each with a page and no CSS,
- * and the fix in `(a)` only.
+ * The mixed app with two App Router root layouts, `(a)` and `(b)`, each with a page and the
+ * Sass file, and the fix in `(a)` only.
  */
 export function writeTwoRoots(app: NextApp): void {
   writeMixed(app)
   withoutRootFiles(app)
   app.delete('app/about')
   app.write({
-    'app/(a)/layout.jsx': bareLayout("import '@navecss/core/layers'\n\n"),
+    'app/(a)/own.scss': OWN_SASS,
+    'app/(a)/layout.jsx': bareLayout(`${FIX}\n${SASS_IMPORT}\n\n`),
     'app/(a)/page.jsx': PAGE,
-    'app/(b)/layout.jsx': bareLayout(''),
+    'app/(b)/own.scss': OWN_SASS,
+    'app/(b)/layout.jsx': bareLayout(`${SASS_IMPORT}\n\n`),
     'app/(b)/b/page.jsx': PAGE,
   })
 }

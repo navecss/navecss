@@ -65,6 +65,20 @@ export interface Graph {
    */
   readonly unreadStylesheets: Set<string>
   /**
+   * For each stylesheet read as CSS, the URLs it names in an `@import` or a `composes ... from`, and
+   * the stylesheets each was found at, absolute: none when it leads nowhere or out of the project.
+   */
+  readonly stylesheetImports: Map<string, ReadonlyMap<string, readonly string[]>>
+  /**
+   * The entries that are not the Pages Router's, absolute.
+   */
+  readonly appEntries: Set<string>
+  /**
+   * The source files that import a stylesheet of core's, and the files of a kind that may bring in
+   * CSS and that the graph does not read, absolute.
+   */
+  readonly mayLoadNave: Set<string>
+  /**
    * What the resolution of the files' imports depended on besides the files themselves.
    */
   readonly inputs: ResolutionInputs

@@ -128,7 +128,7 @@ function createStylesheetResolver(
 const SASS_EXTENSIONS = new Set(['.sass', '.scss'])
 
 /**
- * The stylesheets one stylesheet reaches, read from its text, or `undefined` when it cannot be
+ * The stylesheets one stylesheet reaches by each URL it names, or `undefined` when it cannot be
  * read as CSS: a Sass file, whose own imports Sass resolves and inlines, or a file the CSS parser
  * refuses.
  */
@@ -136,7 +136,7 @@ function reachedFrom(
   file: string,
   css: string,
   resolve: (importer: string, url: string) => string[],
-): string[] | undefined {
+): Map<string, string[]> | undefined {
   if (SASS_EXTENSIONS.has(path.extname(file))) return undefined
   let root: Root
   try {
@@ -144,13 +144,13 @@ function reachedFrom(
   } catch {
     return undefined
   }
-  return urlsOf(root).flatMap((url) => resolve(file, url))
+  return new Map(urlsOf(root).map((url) => [url, resolve(file, url)]))
 }
 
 /**
  * The text of a stylesheet, or `undefined` when it cannot be read.
  */
-function textOf(file: string): string | undefined {
+export function textOf(file: string): string | undefined {
   try {
     return readFileSync(file, 'utf8')
   } catch {
@@ -182,7 +182,12 @@ export function readStylesheets(
       graph.unreadStylesheets.add(file)
       continue
     }
-    const unmet = reached.filter((sheet) => !graph.stylesheets.has(sheet))
+    graph.stylesheetImports.set(file, reached)
+    const unmet = reached
+      .values()
+      .toArray()
+      .flat()
+      .filter((sheet) => !graph.stylesheets.has(sheet))
     for (const sheet of unmet) graph.stylesheets.add(sheet)
     queue.push(...unmet)
   }

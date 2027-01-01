@@ -45,12 +45,17 @@ import {
   writePagesOnly,
   writeTwoRoots,
 } from '../helpers/layer-order-strict-pages-apps.ts'
-import { SKIP_REASON } from '../helpers/next-app.ts'
+import { isBesideNext, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { skipReason } from '../helpers/preconditions.ts'
 import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
 const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
+// The mixed app imports a Sass file, and sass is an optional peer of Next.js.
+const SASS_SKIP =
+  SKIP_REASON ?? skipReason(isBesideNext('sass') ? undefined : 'sass is not installed beside next')
+const sassSuffix = SASS_SKIP === undefined ? '' : ` (skipped: ${SASS_SKIP})`
 
 /**
  * Builds an app the `write` function describes, under `shape`, on the cell, and hands the run and
@@ -139,8 +144,8 @@ describe.skipIf(SKIP_REASON !== undefined)(
   },
 )
 
-describe.skipIf(SKIP_REASON !== undefined)(
-  `AC-layer-order-strict-11: the mixed app stops under the opt-in, and the fix its text names clears it${suffix}`,
+describe.skipIf(SASS_SKIP !== undefined)(
+  `AC-layer-order-strict-11: the mixed app stops under the opt-in, and the fix its text names clears it${sassSuffix}`,
   () => {
     for (const cell of cells()) {
       it(
@@ -166,7 +171,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       )
 
       it(
-        `AC-layer-order-strict-11: ${cell.name}: with @navecss/core/layers the only CSS import of the root layout the build exits 0 in silence, and the route lists one stylesheet that registers all seven`,
+        `AC-layer-order-strict-11: ${cell.name}: with @navecss/core/layers the first CSS import of the root layout the build exits 0 in silence, and the route lists, under the root layout, a stylesheet that registers all seven`,
         async () => {
           await built(cell, 'opt-in', writeMixedFixed, (run, app) => {
             expect(run.code, both(run)).toBe(0)
@@ -174,9 +179,11 @@ describe.skipIf(SKIP_REASON !== undefined)(
             expect(orderLines(run.stderr), both(run)).toEqual([])
             const route = routeManifests(app.dir, '.next').find((item) => item.route === '/about')
             const layout = route?.chain.find((entry) => entry.entry === 'app/layout')
-            expect(layout?.files, 'the manifest of /about under app/layout').toHaveLength(1)
-            const sheets = textsOf(app, layout!.files)
-            expect(readerVerdict(sheets).registered).toHaveLength(7)
+            const sheets = textsOf(app, layout?.files ?? [])
+            expect(
+              sheets.map((sheet) => readerVerdict([sheet]).registered.length),
+              'the manifest of /about under app/layout',
+            ).toContain(7)
           })
         },
         TIMEOUT,
