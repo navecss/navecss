@@ -30,6 +30,7 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
       'in the store, of a scope',
       'kept',
       'whole package, through a second link',
+      'declared through a link',
       'package skipped first',
       'link read elsewhere',
       'in the store, twice',
@@ -61,6 +62,7 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
       'in the store',
       'in the store, of a scope',
       'whole package, through a second link',
+      'declared through a link',
       'package skipped first',
       'link read elsewhere',
       'in the store, twice',
@@ -86,6 +88,7 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
     edits: { 'stale-stylesheet-plugin': [[MARK, 'buildInfo.cacheable = false']] },
     reds: [
       'whole package',
+      'declared through a link',
       'in the store, with a link',
       'link above, past a dot name',
       'no loop',
@@ -132,7 +135,7 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
         ['isSkipped: (folder) => packageFolderOf(folder) !== undefined', 'isSkipped: () => false'],
       ],
     },
-    reds: ['whole package'],
+    reds: ['whole package', 'declared through a link'],
   },
   {
     name: 'D-nothing-remembered',
@@ -150,7 +153,11 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
     name: 'D-real-path-asked',
     what: 'the package test asked of the real path',
     edits: { 'link-loops': [['reader.isSkipped(readAt)', 'reader.isSkipped(real)']] },
-    reds: ['whole package, through a second link', 'package skipped first'],
+    reds: [
+      'whole package, through a second link',
+      'declared through a link',
+      'package skipped first',
+    ],
   },
   {
     name: 'D-real-path-kept',
@@ -167,7 +174,12 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
     name: 'D-followed-to-the-end',
     what: 'webpack follows a link to its real folder',
     edits: { 'link-loops': [['follow: toWrittenPath', 'follow: toRealFolder']] },
-    reds: ['whole package, through a second link', 'package skipped first', 'link read elsewhere'],
+    reds: [
+      'whole package, through a second link',
+      'declared through a link',
+      'package skipped first',
+      'link read elsewhere',
+    ],
   },
   {
     name: 'D-read-beside-the-link',
@@ -218,5 +230,18 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
       ],
     },
     reds: ['kept, elsewhere'],
+  },
+  {
+    name: 'D-declared-by-real-path',
+    what: 'a declared directory read at its real path',
+    edits: {
+      'link-loops': [
+        [
+          'readAt: directory, real: realPathOf',
+          'readAt: realPathOf(directory) ?? directory, real: realPathOf',
+        ],
+      ],
+    },
+    reds: ['declared through a link'],
   },
 ]

@@ -156,6 +156,15 @@ export const WEBPACK_ROWS = {
       return buildIn(dir)(withNave)
     },
   },
+  'declared through a link': {
+    what: 'a directory declared by a link to a package with a loop: webpack reads in the package there, so it is marked',
+    expected: [UNTOUCHED, MARKED],
+    run: (withNave) => {
+      const { dir } = packageBehindLink()
+      const webpack = standInWebpack(dir, using(withNave))
+      return [webpack.build([dir]), webpack.build([dir, path.join(dir, 'tools/pkg')])]
+    },
+  },
   'package skipped first': {
     what: 'node_modules/ read by its own path, where its packages are skipped, and then by another, where they are not: it is marked',
     expected: MARKED,
