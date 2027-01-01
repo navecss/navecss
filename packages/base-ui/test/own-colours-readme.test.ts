@@ -189,7 +189,10 @@ describe('AC-non-color-tokens-12: the README’s setup works as printed', () => 
     expect(left.length).toBeLessThan(contractColours().length)
 
     const first = validate()
-    const named = first.stdout.split('\n').filter((line) => line.startsWith('  --'))
+    const named = first.stdout
+      .split('\nNote: ', 1)[0]!
+      .split('\n')
+      .filter((line) => line.startsWith('  --'))
 
     expect(first.status, first.output).toBe(1)
     expect(named.map((line) => line.trim())).toEqual(left)

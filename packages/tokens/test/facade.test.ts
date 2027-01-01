@@ -183,6 +183,7 @@ describe('AC-token-build-02 covers: R2', () => {
     expect(Object.keys(facadeModule).toSorted((a, b) => a.localeCompare(b))).toEqual([
       'build',
       'DuplicateTokenNameRefusal',
+      'formatUndeclaredAtomTokens',
       'formatVersionSkewFact',
       'MissingContractTokensError',
       'SeedIngestRefusal',

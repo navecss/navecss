@@ -61,6 +61,11 @@
       "outputs": ["coverage/**", "test/browser/fixtures/**"],
       "inputs": ["$TURBO_DEFAULT$", "../prune/src/**"]
     },
+    "@navecss/tokens#build": {
+      "dependsOn": ["^build"],
+      "outputs": ["dist/**"],
+      "inputs": ["$TURBO_DEFAULT$", "../core/src/**", "../core/package.json"]
+    },
     "@navecss/tokens#test": {
       "dependsOn": ["build"],
       "outputs": ["coverage/**"],

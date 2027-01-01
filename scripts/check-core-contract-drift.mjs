@@ -15,9 +15,11 @@
  * `validateAgainstManifest` (R28's deliberately one-directional
  * consumer-facing check — see that function's own doc).
  *
- * The scanned FILE SET is discovered by `discoverSourceFiles`, not a hardcoded
+ * The scanned FILE SET is discovered by `requiredSourceFiles`, not a hardcoded
  * two-file array (per that ruling's rule 2: a list is a census and goes stale the first
- * time `@navecss/core` grows a file).
+ * time `@navecss/core` grows a file). It leaves out one file by name, `token-atoms.ts`: a
+ * project needs what those atoms read only if it uses them, so they are recorded apart, atom
+ * by atom, in `tokenAtoms`, and compared the same way.
  *
  * `packages/tokens/core-contract.recorded.json` is the recorded contract:
  * checked in deliberately, regenerated ONLY with `--write` when a change to
@@ -32,9 +34,13 @@ import { fileURLToPath } from 'node:url'
 
 import {
   diffContract,
-  discoverSourceFiles,
+  diffTokenAtoms,
   scanCoreContractFromDisk,
 } from '../packages/tokens/src/theming/core-contract.ts'
+import {
+  readTokenAtomContract,
+  requiredSourceFiles,
+} from '../packages/tokens/src/theming/core-source.ts'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const RECORDED_PATH = path.join(ROOT, 'packages/tokens/core-contract.recorded.json')
@@ -64,9 +70,9 @@ export function formatDrift(drift) {
 
 /**
  * The real, run-time scan `main()` performs, extracted and parameterised so a test can assert
- * this SEAM rather than only the underlying `discoverSourceFiles` walk in isolation
+ * this SEAM rather than only the underlying file walk in isolation
  * (`core-contract.test.ts` already covers that half). Before this existed, `main()`'s call
- * site — `scanCoreContractFromDisk(discoverSourceFiles(CORE_SRC_DIR))` — was reachable by no
+ * site — `scanCoreContractFromDisk(requiredSourceFiles(CORE_SRC_DIR))` — was reachable by no
  * test at all: reverting it to the exact old hardcoded two-file census
  * (`[reset.css, atoms.ts]`) left the whole suite, the drift check itself, and the shipped
  * manifest all unchanged, measured directly — today's tree happens to have no third file
@@ -80,7 +86,7 @@ export function formatDrift(drift) {
  * takes unverified.
  */
 export function scanSources(dir = CORE_SRC_DIR) {
-  return new Set(scanCoreContractFromDisk(discoverSourceFiles(dir)))
+  return new Set(scanCoreContractFromDisk(requiredSourceFiles(dir)))
 }
 
 /**
@@ -91,6 +97,7 @@ export function scanSources(dir = CORE_SRC_DIR) {
 function main() {
   const write = process.argv.includes('--write')
   const emitted = scanSources()
+  const tokenAtoms = readTokenAtomContract()
 
   if (write) {
     const sorted = [...emitted].toSorted((a, b) => a.localeCompare(b))
@@ -100,6 +107,7 @@ function main() {
         {
           $comment: JSON.parse(readFileSync(RECORDED_PATH, 'utf8')).$comment,
           tokens: sorted,
+          tokenAtoms,
         },
         undefined,
         2,
@@ -111,12 +119,17 @@ function main() {
 
   const recorded = readRecordedContract(RECORDED_PATH)
   const drift = diffContract(recorded, emitted)
+  const atomDrift = diffTokenAtoms(
+    JSON.parse(readFileSync(RECORDED_PATH, 'utf8')).tokenAtoms ?? {},
+    tokenAtoms,
+  )
 
-  if (drift.added.length > 0 || drift.missing.length > 0) {
+  if (drift.added.length > 0 || drift.missing.length > 0 || atomDrift.length > 0) {
     console.error(
       "core's real --nave-* usage disagrees with packages/tokens/core-contract.recorded.json:\n",
     )
     for (const line of formatDrift(drift)) console.error(line)
+    for (const line of atomDrift) console.error(`  ~ ${line}`)
     console.error(
       '\nIf this is intended, regenerate the recorded contract: ' +
         'node scripts/check-core-contract-drift.mjs --write',

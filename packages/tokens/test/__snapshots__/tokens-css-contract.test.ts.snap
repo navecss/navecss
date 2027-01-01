@@ -221,6 +221,9 @@ exports[`dist/tokens.css contract > matches the checked-in snapshot 1`] = `
     --nave-size-avatar-sm: 1.5rem;
     --nave-size-avatar-md: 2rem;
     --nave-size-avatar-lg: 3rem;
+    --nave-size-page-prose: 36rem;
+    --nave-size-page-wide: 72rem;
+    --nave-size-column-card: 16rem;
     --nave-border-width-none: 0px;
     --nave-border-width-sm: round(down, max(1px, 0.0625rem), 1px);
     --nave-border-width-focus: round(down, max(2px, 0.125rem), 1px);

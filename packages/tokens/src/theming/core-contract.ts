@@ -342,7 +342,50 @@ export interface ManifestProducer {
 export interface CoreContractManifest {
   formatVersion: number
   producer: ManifestProducer
+  /**
+   * For each built-in atom that sets a property to a token, the `--nave-*` properties it reads.
+   * A project that supplies its own tokens needs one of these only if it uses the atom, so a
+   * missing one is a note and never a failure. A property can be here and in `tokens` too.
+   */
+  tokenAtoms?: TokenAtomContract
+  /**
+  The properties every project has to declare: what the reset and the other atoms read.
+   */
   tokens: readonly string[]
+}
+
+/**
+Atom name to the sorted names of the properties it reads; an empty list for one that reads none.
+ */
+export type TokenAtomContract = Readonly<Record<string, readonly string[]>>
+
+/**
+ * The properties each atom reads, from the atoms' own definitions, in the order given.
+ */
+export function scanTokenAtoms(atoms: Readonly<Record<string, unknown>>): TokenAtomContract {
+  return Object.fromEntries(
+    Object.entries(atoms).map(([name, atom]) => [name, scanCoreContract([JSON.stringify(atom)])]),
+  )
+}
+
+/**
+ * The properties that only token atoms read and that `declared` does not hold, each with the atoms
+ * that read it. A missing property that is also required is left out: it is reported as missing.
+ */
+export function findUndeclaredAtomTokens(
+  manifest: CoreContractManifest,
+  declared: ReadonlySet<string>,
+): Record<string, string[]> {
+  const required = new Set(manifest.tokens)
+  const atoms = Object.entries(manifest.tokenAtoms ?? {})
+  const read = new Set(atoms.flatMap(([, properties]) => properties))
+  const undeclared = [...read].filter((name) => !required.has(name) && !declared.has(name))
+  return Object.fromEntries(
+    undeclared.map((property) => [
+      property,
+      atoms.filter(([, properties]) => properties.includes(property)).map(([atom]) => atom),
+    ]),
+  )
 }
 
 /**
@@ -355,11 +398,13 @@ export interface CoreContractManifest {
 export function buildManifest(
   tokens: readonly string[],
   producer: ManifestProducer,
+  tokenAtoms: TokenAtomContract = {},
 ): CoreContractManifest {
   return {
     formatVersion: MANIFEST_FORMAT_VERSION,
     producer,
     tokens: [...tokens].toSorted(compareText),
+    tokenAtoms,
   }
 }
 
@@ -479,4 +524,23 @@ export function diffContract(
     missing: recorded.filter((name) => !emitted.has(name)),
     added: [...emitted].filter((name) => !recordedSet.has(name)).toSorted(compareText),
   }
+}
+
+const describeReads = (reads: readonly string[] | undefined): string =>
+  reads === undefined ? 'no such atom' : reads.join(', ') || 'no property'
+
+/**
+ * The same comparison for the token atoms, as one line for each atom that differs, naming it. The
+ * order is the stylesheet's and is compared too, once nothing else differs.
+ */
+export function diffTokenAtoms(recorded: TokenAtomContract, scanned: TokenAtomContract): string[] {
+  const names = new Set([...Object.keys(recorded), ...Object.keys(scanned)])
+  const changed = [...names].flatMap((name) => {
+    const [before, after] = [describeReads(recorded[name]), describeReads(scanned[name])]
+    return before === after ? [] : [`${name}: recorded ${before}; in core's source ${after}`]
+  })
+  const isReordered = Object.keys(recorded).join(' ') !== Object.keys(scanned).join(' ')
+  return isReordered && changed.length === 0
+    ? ["the token atoms are in another order than in core's source"]
+    : changed
 }
