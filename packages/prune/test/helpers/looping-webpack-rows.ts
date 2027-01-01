@@ -1,0 +1,212 @@
+/**
+ * What webpack does with a stylesheet of a project whose links loop, and of one whose links do not,
+ * once the wrapper's plugin is there: each row's run, for the wrapper of the package or of a copy of
+ * it, and what it gives. Not a test file and registers no tests.
+ */
+import fs, { rmSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
+import path from 'node:path'
+
+import type * as Index from '../../src/index.ts'
+import type { LoopingProject } from './looping-links.ts'
+import type { Project } from './project.ts'
+
+import { linkToFolder } from './folder-links.ts'
+import { keptWith, standInWebpack } from './looping-links-webpack.ts'
+import { LOOPING_PROJECTS, withoutLoops } from './looping-links.ts'
+import { loopingProject } from './looping-messages.ts'
+import { makeProject } from './plugin-fixtures.ts'
+
+type WithNave = typeof Index.withNave
+
+export const MARKED = { beforeRecord: false, afterwards: false }
+export const UNTOUCHED = { beforeRecord: true, afterwards: true }
+
+export interface WebpackRow {
+  readonly expected: unknown
+  readonly run: (withNave?: WithNave) => unknown
+  readonly what: string
+}
+
+/**
+ * The options that give a compiler the wrapper, or this package's own where there is none.
+ */
+const using = (withNave: WithNave | undefined): { readonly withNave?: WithNave } =>
+  withNave === undefined ? {} : { withNave }
+
+/**
+ * Builds a stylesheet that declares the project in `dir`, and the directories of `others`.
+ */
+const buildIn =
+  (dir: string, others: readonly string[] = []) =>
+  (withNave?: WithNave): unknown =>
+    standInWebpack(dir, using(withNave)).build([dir, ...others])
+
+/**
+ * A row that builds a stylesheet of `project`.
+ */
+const built = (project: LoopingProject, what: string, expected: unknown): WebpackRow => ({
+  what,
+  expected,
+  run: (withNave) => buildIn(loopingProject(project).dir)(withNave),
+})
+
+/**
+ * Lays out a package below `node_modules/.pnpm/` with a link that loops, and a link to it.
+ */
+function loopInStore(name: string): string {
+  const kept = `node_modules/.pnpm/${name.replace('/', '+')}@1.0.0/node_modules/${name}`
+  const { dir } = makeProject({ [`${kept}/lib/index.js`]: '' })
+  linkToFolder(dir, `node_modules/${name}`, kept)
+  linkToFolder(dir, `${kept}/lib/back`, kept)
+  return dir
+}
+
+/**
+ * Lays out packages in `node_modules`, real folders, that each hold a link to itself.
+ */
+function loopsInPackages(): string {
+  const packages = ['x', '@s/y', 'x/node_modules/z']
+  const { dir } = makeProject(
+    Object.fromEntries(packages.map((name) => [`node_modules/${name}/index.js`, ''])),
+  )
+  for (const name of packages) {
+    linkToFolder(dir, `node_modules/${name}/back`, `node_modules/${name}`)
+  }
+  return dir
+}
+
+/**
+ * Counts how many times each folder is read while `task` runs, by its path relative to `dir`.
+ */
+function readsDuring({ dir }: Project, task: () => void): ReadonlyMap<string, number> {
+  const reads = new Map<string, number>()
+  const real = fs.readdirSync
+  const counted = (place: fs.PathLike, ...rest: readonly unknown[]): unknown => {
+    const name = path.relative(dir, String(place)) || '.'
+    reads.set(name, (reads.get(name) ?? 0) + 1)
+    return (real as (...args: readonly unknown[]) => unknown)(place, ...rest)
+  }
+  fs.readdirSync = counted as typeof real
+  syncBuiltinESMExports()
+  try {
+    task()
+  } finally {
+    fs.readdirSync = real
+    syncBuiltinESMExports()
+  }
+  return reads
+}
+
+const isInStore = (folder: string): boolean => folder.startsWith('node_modules/.pnpm/')
+
+/**
+ * The folders that were read in the package below `node_modules/.pnpm/`, and those of the project
+ * itself. Core is linked into it from the workspace, and the folders of that are neither.
+ */
+function readIn(reads: ReadonlyMap<string, number>): {
+  readonly own: string[]
+  readonly store: string[]
+} {
+  const folders = reads
+    .keys()
+    .filter((folder) => !folder.startsWith('..'))
+    .toArray()
+    .toSorted((one, other) => one.localeCompare(other))
+  return {
+    own: folders.filter((folder) => !isInStore(folder)),
+    store: folders.filter((folder) => isInStore(folder)),
+  }
+}
+
+const { a, b, d, e, f, n, p } = LOOPING_PROJECTS
+
+/**
+ * The folders of project n without its loop that webpack reads, outside the store.
+ */
+const OWN_FOLDERS = ['.', 'app', 'app/shop', 'node_modules', 'node_modules/@navecss']
+const IN_STORE = ['node_modules/.pnpm/x@1.0.0/node_modules/x']
+
+/**
+ * The rows, by the name each has in the criterion.
+ */
+export const WEBPACK_ROWS = {
+  built: built(a, 'a loop below the project: it is marked before webpack records it', MARKED),
+  'built, project b': built(b, 'the same', MARKED),
+  'built, project d': built(d, 'the same', MARKED),
+  'built, project e': built(e, 'the same', MARKED),
+  'built, project f': built(f, 'the same', MARKED),
+  'in the store': {
+    what: 'a loop in a package below node_modules/.pnpm/, which a link leads to: it is marked',
+    expected: MARKED,
+    run: (withNave) => buildIn(loopInStore('x'))(withNave),
+  },
+  'in the store, of a scope': {
+    what: 'the same',
+    expected: MARKED,
+    run: (withNave) => buildIn(loopInStore('@s/x'))(withNave),
+  },
+  kept: {
+    what: 'its record is from before the loop: it is marked as it leaves the cache, and webpack is called back once',
+    expected: { calls: 1, cacheable: false },
+    run: (withNave) => {
+      const { dir } = loopingProject(a)
+      const kept = keptWith([dir])
+      const calls = standInWebpack(dir, using(withNave)).take(kept)
+      return { calls, cacheable: kept.buildInfo?.cacheable }
+    },
+  },
+  'whole package': {
+    what: 'a loop in packages in node_modules, real folders, one of them declared too: it is not touched',
+    expected: UNTOUCHED,
+    run: (withNave) => {
+      const dir = loopsInPackages()
+      return buildIn(dir, [path.join(dir, 'node_modules/x')])(withNave)
+    },
+  },
+  'no loop': built(p, 'it is not touched', UNTOUCHED),
+  'next compilation': {
+    what: 'a loop made, and one removed, between two compilations is seen in the next',
+    expected: [UNTOUCHED, MARKED, UNTOUCHED],
+    run: (withNave) => {
+      const { dir } = loopingProject(withoutLoops(a))
+      const webpack = standInWebpack(dir, using(withNave))
+      const before = webpack.build([dir])
+      linkToFolder(dir, 'components/back', 'components')
+      webpack.compile()
+      const between = webpack.build([dir])
+      rmSync(path.join(dir, 'components/back'))
+      webpack.compile()
+      return [before, between, webpack.build([dir])]
+    },
+  },
+  'one search': {
+    what: 'for two stylesheets in one compilation, each folder is read once at most',
+    expected: { most: 1, own: OWN_FOLDERS },
+    run: (withNave) => {
+      const project = loopingProject(withoutLoops(n))
+      const webpack = standInWebpack(project.dir, using(withNave))
+      const reads = readsDuring(project, () => {
+        webpack.build([project.dir, path.join(project.dir, 'app')])
+        webpack.build([project.dir])
+      })
+      return { most: Math.max(...reads.values()), own: readIn(reads).own }
+    },
+  },
+  remembered: {
+    what: 'a package below node_modules/.pnpm/ with no link is not read in the next compilation, and the folders of the project are',
+    expected: [
+      { own: OWN_FOLDERS, store: IN_STORE },
+      { own: OWN_FOLDERS, store: [] },
+    ],
+    run: (withNave) => {
+      const project = loopingProject(withoutLoops(n))
+      const webpack = standInWebpack(project.dir, using(withNave))
+      const readOnce = (): ReturnType<typeof readIn> =>
+        readIn(readsDuring(project, () => void webpack.build([project.dir])))
+      const first = readOnce()
+      webpack.compile()
+      return [first, readOnce()]
+    },
+  },
+} as const satisfies Record<string, WebpackRow>

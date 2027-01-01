@@ -33,7 +33,7 @@ export interface Found extends Place {
 /**
  * The real path of `place`, or `undefined` when nothing is there or a link in it leads nowhere.
  */
-function realPathOf(place: string): string | undefined {
+export function realPathOf(place: string): string | undefined {
   try {
     return realpathSync(place)
   } catch {
