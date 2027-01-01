@@ -6,13 +6,10 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import type { KeyShape } from './layer-order-next.ts'
 import type { SignRow } from './layer-order-signs.ts'
 import type { Project } from './project.ts'
 
 import { BASE_BUILDS } from './layer-order-base-builds.ts'
-import { nextBuild } from './layer-order-next.ts'
-import { everyPlacedFixture } from './layer-order-placed-rows-named.ts'
 import { compactRows } from './layer-order-signs-compact.ts'
 import { noPageManifestRows } from './layer-order-signs-copies.ts'
 import { FOLDER_ROWS } from './layer-order-signs-folders.ts'
@@ -78,29 +75,12 @@ function signRows(): SignRow[] {
 }
 
 /**
- * The fixtures that are manifests and stylesheets alone, each beside a record and atoms in the CSS.
- */
-function placedBuilds(): Build[] {
-  return everyPlacedFixture().map(({ name, prepare, routes, sheets = {} }) => ({
-    name,
-    make: async (shape: KeyShape) => {
-      const project = await nextBuild({ routes, shape, sheets })
-      prepare?.(project)
-      return project
-    },
-  }))
-}
-
-export const PLACED_GROUP = 'the stylesheets outside the layouts and page'
-
-/**
- * Every build, by the group it is of.
+ * The builds, by the group each is of.
  */
 export const BUILD_GROUPS: Readonly<Record<string, () => Build[]>> = {
   'the recorded builds': () =>
     Object.entries(BASE_BUILDS).map(([name, build]) => ({ ...build, name })),
   'the whole-reading table': () =>
     rows().map((row) => ({ name: `row ${row.id}`, make: (shape) => buildRow(row, shape) })),
-  [PLACED_GROUP]: placedBuilds,
   'the builds that read nothing from a page': signRows,
 }

@@ -9,27 +9,27 @@ import { afterAll, describe, expect, it } from 'vitest'
 import type { UncheckedLayerOrder } from '../src/layer-order.ts'
 import type { KeyShape } from './helpers/layer-order-next.ts'
 import type { Build } from './helpers/layer-order-pages-only-builds.ts'
+import type { Fixture } from './helpers/layer-order-placed.ts'
 import type { Recorded } from './helpers/layer-order-record.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
 import { NEXT_INLINE_CSS_STOP, nextUnreadableVersionStop } from '../src/layer-order-stops.ts'
 import { nextUnreadableVersion } from '../src/layer-order-texts.ts'
+import { checkLayerOrder } from '../src/layer-order.ts'
 import { nextVersion } from '../src/next-version.ts'
 import { NO_RECORD } from '../src/texts.ts'
-import { hookMetadata } from './helpers/build-output.ts'
+import { hookMetadata, writeBuildCss } from './helpers/build-output.ts'
 import { OPTIONS, SHAPES } from './helpers/layer-order-next.ts'
-import {
-  BUILD_GROUPS,
-  hasRecord,
-  PLACED_GROUP,
-  setSays,
-} from './helpers/layer-order-pages-only-builds.ts'
+import { BUILD_GROUPS, hasRecord, setSays } from './helpers/layer-order-pages-only-builds.ts'
 import { bothOf, mixedBuild, PRINTS, SILENT_UNDER_BOTH } from './helpers/layer-order-pages-only.ts'
 import { LAYER_ORDER, registerParity } from './helpers/layer-order-parity.ts'
+import { everyPlacedFixture } from './helpers/layer-order-placed-rows-named.ts'
+import { buildFixture } from './helpers/layer-order-placed.ts'
 import { saidIn } from './helpers/layer-order-reasons.ts'
 import { recording } from './helpers/layer-order-record.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
+import { ATOMIC_CSS } from './helpers/project.ts'
 import { loadStrictVariant, removeStrictVariants } from './layer-order-strict-synth-variant.ts'
 
 registerIsolation()
@@ -110,6 +110,30 @@ async function comparedOf(
   return { differing, seen: [...seen] }
 }
 
+/**
+ * What the check returns for a fixture beside Nave's atoms, told that the App Router loads none of
+ * Nave's CSS and not told: whether the message printed, and whether all the rest is the same.
+ */
+function checkedBothWays(
+  fixture: Fixture,
+  shape: KeyShape,
+  value: UncheckedLayerOrder,
+): { readonly isOfTheMessage: boolean; readonly isSame: boolean } {
+  const project = buildFixture(fixture, shape)
+  writeBuildCss(project, ATOMIC_CSS)
+  const told = checkLayerOrder(project.dir, '.next', value, { isAppRouterWithoutNave: true })
+  const { stops, warnings } = checkLayerOrder(project.dir, '.next', value)
+  const version = nextVersion(project.dir)
+  project.remove()
+  const message = new Set([nextUnreadableVersion(version), nextUnreadableVersionStop(version)])
+  const others = {
+    stops: stops.filter((text) => !message.has(text)),
+    warnings: warnings.filter((text) => !message.has(text)),
+  }
+  const isOfTheMessage = !isDeepStrictEqual(others, { stops, warnings })
+  return { isOfTheMessage, isSame: isDeepStrictEqual(told, others) }
+}
+
 describe('AC-layer-order-default-51: a record that does not say it silences nothing', () => {
   it('AC-layer-order-default-51: the record the plugin wrote is silent, and the same record without the field, or with false, prints the message once, or stops', async () => {
     const project = await mixedBuild()
@@ -148,18 +172,12 @@ const SEEN: Readonly<Record<string, readonly string[]>> = {
     'unreadable',
   ],
   'the whole-reading table': ['external', 'inversion', 'missing', 'other', 'some'],
-  'the stylesheets outside the layouts and page': ['the message', 'inversion', 'other'],
   'the builds that read nothing from a page': ['the message', 'no manifest', 'unreadable'],
 }
 
 describe('AC-layer-order-default-51: a record that says it silences the one message', () => {
   describe.each(SHAPES)('%s keys', (shape) => {
-    // The fixtures outside the layouts and page are some hundreds, and the record is the same under
-    // either bundler's keys, so they run under one.
-    const groups = Object.entries(BUILD_GROUPS).filter(
-      ([group]) => shape === 'turbopack' || group !== PLACED_GROUP,
-    )
-    it.each(groups)(
+    it.each(Object.entries(BUILD_GROUPS))(
       'AC-layer-order-default-51: over %s, no other text, channel or order differs from the same record without the field',
       async (group, builds) => {
         const { differing, seen } = await comparedOf(builds(), shape)
@@ -168,6 +186,18 @@ describe('AC-layer-order-default-51: a record that says it silences the one mess
         expect(seen).toEqual(expect.arrayContaining([...SEEN[group]!]))
       },
     )
+
+    // These are some hundreds, so the check itself is given what the hook reads from the record.
+    it('AC-layer-order-default-51: over the stylesheets outside the layouts and page, nothing else of what the check returns differs', () => {
+      const fixtures = everyPlacedFixture()
+      const compared = fixtures.flatMap((fixture) =>
+        VALUES.map((value) => ({ ...checkedBothWays(fixture, shape, value), name: fixture.name })),
+      )
+
+      expect(fixtures.length).toBeGreaterThan(300)
+      expect(compared.filter(({ isSame }) => !isSame).map(({ name }) => name)).toEqual([])
+      expect(compared.some(({ isOfTheMessage }) => isOfTheMessage)).toBe(true)
+    })
   })
 })
 

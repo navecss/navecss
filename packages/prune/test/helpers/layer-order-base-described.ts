@@ -166,7 +166,7 @@ const FILES: Readonly<Record<string, Described>> = {
     like: ['a route that registers some layers', 'an external stylesheet ahead of the layers'],
   },
   'layer-order-default-pages-only-mutants.test.ts: 2 builds': { by: ['no CSS of Nave'] },
-  'layer-order-default-pages-only-record.test.ts: 3 builds': { by: ['no CSS of Nave'] },
+  'layer-order-default-pages-only-record.test.ts: 4 builds': { by: ['no CSS of Nave'] },
   'layer-order-default-pages-only.test.ts: 4 builds': { by: ['no CSS of Nave'] },
   'layer-order-default-parity.test.ts: 8 builds': {
     by: ['judged', 'no route', 'page manifest'],
