@@ -65,6 +65,22 @@ describe('what Turbopack is given', () => {
     },
   )
 
+  it('AC-nextjs-used-atoms-48: row h: with a file beside the card imported too, no directory is declared twice', () => {
+    const { h } = LOOPING_PROJECTS
+    const project = loopingProject({
+      ...h,
+      files: {
+        ...h.files,
+        'app/page.jsx': withCard('flex', './side'),
+        'app/side.jsx': rendering('gap'),
+      },
+    })
+    const { directories } = declaredIn(project, { bundler: 'turbopack' })
+
+    expect(directories).toContain('app *')
+    expect(directories).toEqual([...new Set(directories)])
+  })
+
   it('AC-nextjs-used-atoms-48: row o: a folder has a name the import could resolve to', () => {
     const { dir } = loopingProject(LOOPING_PROJECTS.o)
 

@@ -188,6 +188,8 @@ function givenToTurbopack(
 ): Given {
   const isUnfinished = unfinishedReadings(TURBOPACK)
   const unlisted = new Set(directories.filter((directory) => hasLinkBack(directory.path)))
+  // A directory that loses its depth can be one that is declared without it already.
+  const alone = new Set(directories.filter(({ glob }) => glob === '*').map(({ path: p }) => p))
   return {
     files: [
       ...files.union(
@@ -197,10 +199,12 @@ function givenToTurbopack(
     directories: [
       ...directories
         .filter((directory) => !unlisted.has(directory))
-        .map(({ glob, path: directory }) => ({
-          path: directory,
-          glob: glob === ENTRIES_GLOB && isUnfinished(directory) ? '*' : glob,
-        })),
+        .flatMap(({ glob, path: directory }) => {
+          if (glob !== ENTRIES_GLOB || !isUnfinished(directory)) {
+            return [{ path: directory, glob }]
+          }
+          return alone.has(directory) ? [] : [{ path: directory, glob: '*' }]
+        }),
       ...missingWellKnown(root, directories),
     ],
   }

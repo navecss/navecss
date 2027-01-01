@@ -43,7 +43,12 @@ export const TURBOPACK_MUTANTS: readonly Mutant[] = [
     name: 'D-depth-kept',
     what: '`**/*` stays above the loop',
     edits: {
-      messages: [["glob === ENTRIES_GLOB && isUnfinished(directory) ? '*' : glob", 'glob']],
+      messages: [
+        [
+          "return alone.has(directory) ? [] : [{ path: directory, glob: '*' }]",
+          'return [{ path: directory, glob }]',
+        ],
+      ],
     },
     reds: [
       'h',
@@ -60,7 +65,7 @@ export const TURBOPACK_MUTANTS: readonly Mutant[] = [
   {
     name: 'D-always-star',
     what: 'no directory is declared at every depth',
-    edits: { messages: [[' && isUnfinished(directory)', '']] },
+    edits: { messages: [[' || !isUnfinished(directory)', '']] },
     reds: TURBOPACK_ROWS.map(({ row }) => row),
   },
   {
