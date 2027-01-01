@@ -24,15 +24,15 @@ name: code-quality
 # minutes instead of holding a runner for GitHub's six-hour default. `test` gets 60: its longest
 # recent run was about 27 minutes (the Node 22.18 leg), before prune's real builds moved to their
 # own job, so 60 is about twice that with room for a cold cache, and a row's own budget (up to
-# 900 s) can still end inside the job. `test:build` gets 150: its builds run one
-# after another, and its longest recent runs took about 118 minutes on the Node 22.18 leg and 76
-# on the other, so 150 leaves about half an hour above the slower leg. `test:browser` gets 120: it runs core's browser files (about 17 minutes)
-# and prune's real Next.js builds read in Chromium, four cells of builds on top of them. It took 34
-# to 54 of the 60 minutes it had before the rows of a stylesheet outside a route's layouts and page.
-# Those add about 240 builds: the job then takes about 50 minutes on a fast runner and about 75 on
-# the slowest seen, so 120 leaves room for them on a cold cache; one hung browser
-# row's own budget (up to twenty minutes for one Astro row) still ends inside the job, so that it
-# fails naming the row, and several hung rows can still outlast it.
+# 900 s) can still end inside the job. `test:build` gets 150: its builds run one after another, and
+# its longest recent runs took about 118 minutes on the Node 22.18 leg and 76 on the other, so 150
+# leaves about half an hour above the slower leg. `test:browser` gets 120: it runs core's browser
+# files (about 17 minutes) and prune's real Next.js builds read in Chromium, four cells of builds on
+# top of them. It took 34 to 54 of the 60 minutes it had before the rows of a stylesheet outside a
+# route's layouts and page. Those add about 240 builds: the job then takes about 50 minutes on a
+# fast runner and about 75 on the slowest seen, so 120 leaves room for them on a cold cache; one
+# hung browser row's own budget (up to twenty minutes for one Astro row) still ends inside the job,
+# so that it fails naming the row, and several hung rows can still outlast it.
 # `scripts-test` gets 20 so that a slowed-down pattern fails on its own scaling assertion rather
 # than on the timeout. Every other job gets 10.
 
