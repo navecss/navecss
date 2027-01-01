@@ -231,6 +231,30 @@ describe('AC-consumer-constraints-15 covers: R11b, R14 (each is reported)', () =
   })
 })
 
+describe('AC-base-ui-bridge-79 covers: R11b (z-index: -1 is admitted, and nothing wider)', () => {
+  it.each(['z-index: -1', 'z-index: auto', 'z-index: 0', 'z-index: inherit', 'margin: -1px'])(
+    '%s is not reported',
+    async (declaration) => {
+      const [warnings] = await warningsFor([declaration])
+      expect(warnings).toEqual([])
+    },
+  )
+
+  it.each([
+    'z-index: -2',
+    'z-index: -10',
+    'z-index: 1',
+    'z-index: -1px',
+    'z-index: calc(-1)',
+    'z-index: -1 1',
+    'z-index: 999',
+    'margin-top: -1',
+  ])('%s is reported', async (declaration) => {
+    const [warnings] = await warningsFor([declaration])
+    expect(warnings!.length).toBeGreaterThan(0)
+  })
+})
+
 describe('AC-consumer-constraints-16 covers: R11b', () => {
   const properties = (
     config.rules!['scale-unlimited/declaration-strict-value'] as unknown[]
