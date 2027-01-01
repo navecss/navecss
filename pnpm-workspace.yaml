@@ -38,3 +38,12 @@ overrides:
   # ESM-only, which Node from 22.12 loads through `require()` too. Remove this entry once svgo's own
   # range admits a fixed css-what.
   css-what: ^8.1.0
+  # css-select 6 depends on `domutils: ^3`, and domutils before 4.1.0 carries six advisories
+  # (quadratic time or a stack overflow on deeply nested documents, and multiplied media objects in
+  # `getFeed()`). It arrives through the same svgo release, which still declares `css-select: ^6`, so
+  # no ordinary update can lift it. The override is on css-select and not on domutils because
+  # domutils 4 no longer exports `isTag`, which css-select 6 calls in its default adapter; css-select 7
+  # is built for domutils 4. svgo uses only `is`, `selectAll` and `selectOne`, which 7 keeps, and 7 is
+  # ESM-only, which Node from 22.12 loads through `require()` too. Remove this entry once svgo's own
+  # range admits css-select 7.
+  css-select: ^7.0.0
