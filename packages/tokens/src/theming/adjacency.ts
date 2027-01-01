@@ -53,9 +53,9 @@ const MINIMUM_COVERAGE_CATEGORIES = [
 const ACTION_SECONDARY_STATE_FILLS = ['action.secondary.hover', 'action.secondary.active']
 
 /**
- * The hover and the active fill of `feedback.danger`, and the surfaces each must
- * be declared on as non-text, beside the label it must be declared under as text. All of them, so
- * dropping any one is the narrowing the floor refuses.
+ * The hover and the active fill of `feedback.danger`, and the surfaces each must be declared on
+ * as non-text, beside the label it must be declared under as text. All of them, so dropping any
+ * one is the narrowing the floor refuses.
  */
 const FEEDBACK_DANGER_STATE_FILLS = ['feedback.danger.hover', 'feedback.danger.active']
 const FEEDBACK_DANGER_STATE_SURFACES = ['surface.base', 'surface.raised', 'surface.overlay']
@@ -114,12 +114,13 @@ export function coverageCategories(
  * words does not.
  */
 const COVERAGE_FLOOR_VIOLATION_REASON =
-  'missing from the declared adjacency set. This set has a required minimum: every ' +
-  'category in it keeps at least one declared pair, so that dropping coverage is a ' +
-  'visible decision rather than a quiet one. Restore the declaration. If you believe ' +
-  'the category should no longer be required, that is a decision for the maintainers ' +
-  'and not a change to make here: open an issue naming the category and why, and ' +
-  'leave the removal out of the pull request until that issue is answered.'
+  'not covered by the declared adjacency set. This set has a required minimum: some ' +
+  'categories need at least one declared pair and others need every pair in a fixed ' +
+  'list, so that dropping coverage is a visible decision rather than a quiet one. ' +
+  'Restore the declaration. If you believe a category or a pair should no longer be ' +
+  'required, that is a decision for the maintainers and not a change to make here: ' +
+  'open an issue naming it and why, and leave the removal out of the pull request ' +
+  'until that issue is answered.'
 
 /**
  * `AC-theming-53` (R22, C5): fails naming the category the moment a proposed adjacency set

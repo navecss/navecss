@@ -74,6 +74,24 @@ describe("AC-secondary-action-states-23: the three consumer sentences are where 
     ])
   })
 
+  it('AC-base-ui-bridge-78: has the example fills darken in light and lighten in dark, from rest to active', () => {
+    const example = /```css\n([\s\S]*?)```/.exec(
+      rootReadme.slice(rootReadme.indexOf('### Rung 2')),
+    )?.[1]
+    const pairs = (example ?? '')
+      .matchAll(/light-dark\(oklch\(([\d.]+)[^)]*\),\s*oklch\(([\d.]+)/g)
+      .toArray()
+    const light = pairs.map((pair) => Number(pair[1]))
+    const dark = pairs.map((pair) => Number(pair[2]))
+
+    // Rest, hover and active, in the order the row above pins.
+    expect(pairs).toHaveLength(3)
+    expect(light[1]).toBeLessThan(light[0]!)
+    expect(light[2]).toBeLessThan(light[1]!)
+    expect(dark[1]).toBeGreaterThan(dark[0]!)
+    expect(dark[2]).toBeGreaterThan(dark[1]!)
+  })
+
   it.each(['### Rung 1b', '### Rung 3'])(
     'has %s tell a consumer to re-run the build and commit what it writes',
     (heading) => {

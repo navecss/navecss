@@ -45,8 +45,9 @@ const seeds = (primary = TEAL, danger = DANGER): SeedSet => ({
 })
 
 /**
- * The seeds an app can build with, generated: the danger seed around the hue circle at a muted
- * and a saturated chroma, each with a chromatic and an achromatic primary.
+ * Generated seed sets, wider than the published build takes (it always uses the shipped danger
+ * seed): the danger seed around the hue circle at a muted and a saturated chroma, each with a
+ * chromatic and an achromatic primary.
  */
 const GENERATED_SEEDS: readonly SeedSet[] = Array.from({ length: 24 }, (_, at) => at * 15).flatMap(
   (h) =>
@@ -189,6 +190,7 @@ describe('AC-theming-53: the pairs of the two danger fills are part of the requi
         class: pair.class === 'text' ? 'non-text' : 'text',
       }
       expect(() => assertCoverageFloor(others)).toThrow('"dangerFillStates"')
+      expect(() => assertCoverageFloor(others)).toThrow('not covered by the declared adjacency set')
       expect(() => assertCoverageFloor([...others, reclassified])).toThrow('"dangerFillStates"')
     },
   )
