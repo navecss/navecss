@@ -837,7 +837,7 @@ describe("AC-base-ui-bridge-76 and 78: the README says where a Select's list has
   it('names the two lists that need a class, and gives it', () => {
     expect(section.match(/^- .+$/gm)).toEqual([
       '- the `Select.List` is inside an element of your own, such as a `div`',
-      '- the popup opens beside its trigger, has something else in it too, such as a header or a footer, and you make the `Select.List` scroll',
+      '- the popup opens beside its trigger, has something else in it too, such as a header, a footer or a `Select.Arrow`, and you make the `Select.List` scroll',
     ])
     expect(fencesOf(section).map(({ language }) => language)).toEqual(['css'])
   })

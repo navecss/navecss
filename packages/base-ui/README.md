@@ -292,10 +292,10 @@ Two more things Base UI added after 1.3 to the components styled here are not ex
 
 ### Select
 
-Beside the `Select.List`, a `Select.Popup` can hold a header or a footer, as long as you leave out the scroll arrows. Keep the `Select.List` directly inside the `Select.Popup`. Nave does not make the room that an item's focus ring needs, and part of the ring can be cut off, if:
+Beside the `Select.List`, a `Select.Popup` can hold a header or a footer, as long as you leave out the scroll arrows. Keep the `Select.List` directly inside the `Select.Popup`. Put any text beside the list in an element, such as a `div`: Nave does not see bare text, and the popup can then have no padding around it. If you give the `Select.List` a padding of your own, make it `max(6px, 0.375rem)` or more. Nave does not make the room that an item's focus ring needs, and part of the ring can be cut off, if:
 
 - the `Select.List` is inside an element of your own, such as a `div`
-- the popup opens beside its trigger, has something else in it too, such as a header or a footer, and you make the `Select.List` scroll
+- the popup opens beside its trigger, has something else in it too, such as a header, a footer or a `Select.Arrow`, and you make the `Select.List` scroll
 
 There, give the `Select.List` this class:
 
