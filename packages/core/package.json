@@ -121,10 +121,10 @@
     "@navecss/tokens": "workspace:^"
   },
   "devDependencies": {
-    "@astrojs/node": "11.2.1",
-    "@astrojs/react": "7.1.10",
+    "@astrojs/node": "11.2.2",
+    "@astrojs/react": "7.1.11",
     "@rmenke/css-tokenizer-tests": "1.4.0",
-    "@sveltejs/vite-plugin-svelte": "7.3.3",
+    "@sveltejs/vite-plugin-svelte": "7.4.0",
     "@tailwindcss/postcss": "4.3.5",
     "@types/node": "^26.6.12",
     "@vitejs/plugin-vue": "6.1.2",
