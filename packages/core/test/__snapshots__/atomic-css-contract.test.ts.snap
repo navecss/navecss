@@ -2,7 +2,7 @@
 
 exports[`dist/atomic.css contract > matches the checked-in snapshot 1`] = `
 "/*
- * Nave atomic utilities — generated from src/atoms.ts
+ * Nave atomic utilities — generated from src/atoms.ts and src/token-atoms.ts
  * Do not edit directly. Run \`pnpm build\` in packages/core to regenerate.
  *
  * In CSS, recommended:  .root { @nave interactive focusRing; }  (resolved at build time)

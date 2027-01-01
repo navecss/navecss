@@ -412,7 +412,8 @@ create one: [ATOMS.md](./ATOMS.md) lists every atom.
   `@navecss/base-ui`'s included. It sits in the `atomic` layer, below both. To change a styled
   component, write a CSS rule.
 - When two atoms set the same property, the order of Nave's stylesheet decides in `cx()`, not the
-  order you write them. In `@nave`, the order you write decides.
+  order you write them. In `@nave`, the order you write decides. In both, what an atom sets for a
+  state such as `:disabled` wins in that state, whatever the order.
 
 The `Layout` steps do not shrink on a narrow screen. Where a large padding has to, write a CSS rule with `@nave` and a media query.
 

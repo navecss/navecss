@@ -3,6 +3,8 @@
  * CSS rule, and the two accessibility sentences. Also the header passages that ship in the
  * stylesheets.
  */
+import { readdirSync } from 'node:fs'
+import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -12,7 +14,7 @@ import {
   NO_TOKENS_HEADER,
   PROMISES_ITEM_6,
 } from './fixtures/token-atoms-texts.ts'
-import { readText } from './helpers/token-atoms.ts'
+import { readText, REPO_ROOT } from './helpers/token-atoms.ts'
 
 const CORE_README = readText('packages/core/README.md')
 const ROOT_README = readText('README.md')
@@ -24,6 +26,15 @@ const READMES = {
   'packages/prune/README.md': readText('packages/prune/README.md'),
   'packages/tokens/README.md': readText('packages/tokens/README.md'),
 }
+
+/**
+ * The release notes waiting to be published. There are none right after a release.
+ */
+const CHANGESETS = Object.fromEntries(
+  readdirSync(path.join(REPO_ROOT, '.changeset'))
+    .filter((file) => file.endsWith('.md') && file !== 'README.md')
+    .map((file) => [`.changeset/${file}`, readText(`.changeset/${file}`)]),
+)
 
 /**
  * The text under a heading, up to the next heading, without what is folded away in a `<details>`.
@@ -56,7 +67,10 @@ const linkColorProblems = (markdown: string): string[] =>
   (markdown.match(/^```[\s\S]*?^```$/gm) ?? [])
     .filter((fence) => fence.includes('colorContentLink'))
     .filter(
-      (fence) => !/<a\s[^>]*colorContentLink/.test(fence) || /text-decoration[^;]*none/.test(fence),
+      (fence) =>
+        fence.split('colorContentLink').length - 1 !==
+          (fence.match(/<a\s[^>]*colorContentLink/g) ?? []).length ||
+        /text-?decoration[^;}]*none/i.test(fence),
     )
 
 describe('AC-token-atoms-15: what the READMEs say of atoms in markup', () => {
@@ -93,7 +107,7 @@ describe('AC-token-atoms-15: what the READMEs say of atoms in markup', () => {
   )
 
   it('AC-token-atoms-15: the link color is only ever on a link, with its underline', () => {
-    const texts = { ...READMES, 'packages/core/skills/navecss/SKILL.md': SKILL }
+    const texts = { ...READMES, ...CHANGESETS, 'packages/core/skills/navecss/SKILL.md': SKILL }
 
     expect(
       Object.entries(texts).flatMap(([file, text]) =>
@@ -112,6 +126,37 @@ describe('AC-token-atoms-15: what the READMEs say of atoms in markup', () => {
     expect(wrapped).toBeDefined()
     expect(missingFrom(moved)).toEqual([ATOMS_ARE_VISUAL])
     expect(linkColorProblems(span)).toHaveLength(1)
+  })
+
+  it('AC-token-atoms-15: the link color on a span beside a correct link is found', () => {
+    const both = [
+      '```tsx',
+      '<a className={cx(\'colorContentLink\')} href="/docs">Docs</a>',
+      "<span className={cx('colorContentLink')} />",
+      '```',
+      '',
+    ].join('\n')
+
+    expect(linkColorProblems(both)).toHaveLength(1)
+  })
+
+  it('AC-token-atoms-15: a link that loses its underline through a style object is found', () => {
+    const bare = [
+      '```tsx',
+      "<a className={cx('colorContentLink')} style={{ textDecoration: 'none' }} href=\"/docs\">",
+      '  Docs',
+      '</a>',
+      '```',
+      '',
+    ].join('\n')
+
+    expect(linkColorProblems(bare)).toHaveLength(1)
+  })
+
+  it('AC-token-atoms-15: the link color on a link with its underline is accepted', () => {
+    const link = '```tsx\n<a className={cx(\'colorContentLink\')} href="/docs">Docs</a>\n```\n'
+
+    expect(linkColorProblems(link)).toEqual([])
   })
 })
 

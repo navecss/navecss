@@ -66,10 +66,10 @@ function colorsOf(
       declarationsOf(atom).map(([property, value]) => ({ color: colorIn(value), name, property })),
     )
     .filter(({ color }) => color !== undefined)
-  const setting = (property: string): string[] =>
-    read.filter((entry) => entry.property === property).map(({ color }) => color!)
+  const setting = (...properties: string[]): string[] =>
+    read.filter((entry) => properties.includes(entry.property)).map(({ color }) => color!)
   const pairs = setting('color').flatMap((text) =>
-    setting('background-color').map((surface) => key(text, surface)),
+    setting('background', 'background-color').map((surface) => key(text, surface)),
   )
   const outsideRing = read.filter(({ name }) => name !== 'focusRing')
   const problems = [
@@ -115,6 +115,19 @@ describe('AC-token-atoms-12: every text color and background two atoms can combi
 
     expect(problems).toContain('fill reads action-primary')
     expect(problems).toContain('edge draws a border in border-strong')
+  })
+
+  it('AC-token-atoms-12: an undeclared pair is found when the background is the shorthand', () => {
+    const note = {
+      declarations: {
+        background: 'var(--nave-color-surface-sunken)',
+        color: 'var(--nave-color-content-secondary)',
+      },
+    }
+
+    expect(colorsOf({ ...ALL_ATOMS, note }, textPairs(ADJACENCY)).problems).toContain(
+      'content-secondary + surface-sunken is not declared for text',
+    )
   })
 
   it('AC-token-atoms-12: a run that compares nothing fails', () => {
