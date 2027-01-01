@@ -10,9 +10,7 @@ import { fileURLToPath } from 'node:url'
 import postcss from 'postcss'
 import { describe, expect, it } from 'vitest'
 
-import type { AtomDefinition } from '../../src/atoms.ts'
-
-import { atoms } from '../../src/atoms.ts'
+import { type AtomDefinition, type AtomName, atoms, toClassName } from '../../src/atoms.ts'
 import { isEquivalent } from '../helpers/css-equivalence.ts'
 import { childrenOf, kindsOf, viaPostcss, viaText } from '../helpers/native-order.ts'
 
@@ -35,10 +33,8 @@ const ATOMIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..
 /**
  * `dist/atomic.css`'s rule for `name`, as the kinds of its children.
  */
-function atomicKinds(name: string): string[] {
-  const className = `.nave-${name.replaceAll(/([A-Z])/g, '-$1').toLowerCase()}`
-  const css = readFileSync(ATOMIC, 'utf8')
-  return kindsOf(css, className)
+function atomicKinds(name: AtomName): string[] {
+  return kindsOf(readFileSync(ATOMIC, 'utf8'), `.${toClassName(name)}`)
 }
 
 describe.each(HOSTS)(
@@ -80,7 +76,7 @@ describe.each(HOSTS)(
     })
 
     it('emits, for every built-in atom, the parts its .nave- class rule holds, in that order', async () => {
-      for (const name of Object.keys(atoms)) {
+      for (const name of Object.keys(atoms) as AtomName[]) {
         const output = await run(`.x { @nave ${name}; }`)
         expect(kindsOf(output), name).toEqual(atomicKinds(name))
       }

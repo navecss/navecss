@@ -12,6 +12,15 @@ export interface FormatOptions {
 }
 
 /**
+ * The line that closes the report of an unknown atom with no near candidate. It names the installed
+ * file and not a URL, which could describe another version. `own` is the project's `extend` names.
+ */
+export function availableLine(own: readonly string[] = []): string {
+  const ending = own.length === 0 ? '' : ` Your own: ${own.join(', ')}.`
+  return `Available: every atom in node_modules/@navecss/core/ATOMS.md. An atom that sets a token is usually named after the CSS property, then the token: paddingContentMd, fontSizeSm.${ending}`
+}
+
+/**
 Every currently-valid atom name, built-ins first (in definition order), then `extend`'s own (AC-14).
  */
 function vocabulary(extend: ExtendMap): string[] {
@@ -140,8 +149,8 @@ function formatUnknownAtom(name: string, extend: ExtendMap): string {
       : ''
     return `${first} Did you mean ${quoteList(hint.candidates)}?${camelCase}`
   }
-  const available = vocabulary(extend).join(', ')
-  return `${first} If it is an atom of your own, pass it in the extend option.\nAvailable: ${available}`
+  const own = Object.keys(extend).filter((key) => extend[key])
+  return `${first} If it is an atom of your own, pass it in the extend option.\n${availableLine(own)}`
 }
 
 /**

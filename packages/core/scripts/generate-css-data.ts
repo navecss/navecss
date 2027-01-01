@@ -4,9 +4,8 @@
  * shows this file's `description` on hover over `@nave`; it completes no atom name, since
  * argument completion needs an editor extension this file does not provide.
  *
- * The atom-name list inside the description is read from `src/atoms.ts` through the same section
- * walk `generate-atoms-doc.ts` performs for `ATOMS.md` (`readSections`), so the two documents
- * cannot list a different atom set and neither has to re-type it.
+ * The description lists no atom name: it says how atoms are named and points at `ATOMS.md` in the
+ * installed package, so it does not grow with the set.
  *
  * Run: node scripts/generate-css-data.ts  (writes nave.css-data.json)
  * Checked for drift by test/css-data-drift.test.ts, which imports `generate` and diffs it
@@ -17,8 +16,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { format, resolveConfig } from 'prettier'
 
-import { readSections } from './generate-atoms-doc.ts'
-
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 export const OUTPUT_PATH = path.resolve(HERE, '../nave.css-data.json')
 
@@ -27,26 +24,19 @@ const NAVE_DESCRIPTION_INTRO =
   'rule it appears in. Loading this file stops an editor from reporting `@nave` as an unknown ' +
   'at-rule and shows this description on hover; it does not complete atom names.'
 
-const EXTEND_LINE = 'Atoms registered through `extend` are valid and are not listed here.'
+const NAMES_LINE =
+  'An atom that sets a token is usually named after the CSS property, then the token: ' +
+  '`paddingContentMd` is `padding` with `--nave-spacing-content-md`. Every built-in atom is ' +
+  'listed in `node_modules/@navecss/core/ATOMS.md`.'
+
+const EXTEND_LINE = 'Atoms registered through `extend` are valid and are not listed there.'
 
 /**
-One `- **Section:** \`name\`, \`name\`, ...` markdown list item per section, in `readSections()`'s
-order. Atom names are code spans: they are literal, case-sensitive identifiers, `ATOMS.md`
-already renders them the same way, and a code span stops the markdown renderer from
-interpreting a name containing `_` as emphasis.
- */
-function renderAtomSections(): string {
-  return [...readSections()]
-    .map(([section, names]) => `- **${section}:** ${names.map((name) => `\`${name}\``).join(', ')}`)
-    .join('\n')
-}
-
-/**
-The full `@nave` entry description: what it does, the atom-name sections as a markdown list, then
+The full `@nave` entry description: what it does, how atoms are named and where they are listed, then
 the `extend` line, as three blocks separated by a blank line.
  */
 function renderDescription(): string {
-  return [NAVE_DESCRIPTION_INTRO, renderAtomSections(), EXTEND_LINE].join('\n\n')
+  return [NAVE_DESCRIPTION_INTRO, NAMES_LINE, EXTEND_LINE].join('\n\n')
 }
 
 /**

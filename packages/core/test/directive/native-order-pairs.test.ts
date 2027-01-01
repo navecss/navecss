@@ -1,6 +1,6 @@
 /**
  * Which pairs of built-in atoms the order check reports: the 22 whose later declaration wins a
- * cascade the earlier atom's `@media` block used to win, and none of the 10 pseudo-keyed or 6
+ * cascade the earlier atom's `@media` block used to win, and none of the 16 pseudo-keyed or 6
  * same-value pairs, in the three shapes a pair is written (one directive, two directives, an atom
  * and the rule's own declaration).
  */
@@ -40,7 +40,15 @@ const PSEUDO_KEYED: readonly (readonly [string, string])[] = [
   ),
   ['srOnlyFocusable', 'overflowHidden'],
   ['srOnlyFocusable', 'overflowAuto'],
-  ['disabledState', 'border'],
+  ['srOnlyFocusable', 'marginInlineAuto'],
+  ...[
+    'border',
+    'colorContentPrimary',
+    'colorContentSecondary',
+    'colorContentLink',
+    'borderBlockStart',
+    'borderBlockEnd',
+  ].map((b) => ['disabledState', b] as const),
 ]
 
 const SAME_VALUE: readonly (readonly [string, string])[] = [
@@ -123,14 +131,14 @@ describe('AC-native-apply-order-12 — over every ordered pair of built-ins', ()
     )
   })
 
-  it('relates a block of a to a declaration of b for exactly the 38 pairs of the other rows', () => {
+  it('relates a block of a to a declaration of b for exactly the 44 pairs of the other rows', () => {
     const related = ORDERED_PAIRS.filter(([a, b]) =>
       blockPropertiesOf(a).some((p) => ownPropertiesOf(b).some((q) => propertiesRelate(p, q))),
     ).map(([a, b]) => `${a} ${b}`)
 
     const expected = [...WARNING_ROWS, ...SAME_VALUE, ...PSEUDO_KEYED].map(([a, b]) => `${a} ${b}`)
     expect(related.toSorted(byText)).toEqual(expected.toSorted(byText))
-    expect(related).toHaveLength(38)
+    expect(related).toHaveLength(44)
     expect(longhandsOf('overflow')).not.toContain('overflow-wrap')
   })
 

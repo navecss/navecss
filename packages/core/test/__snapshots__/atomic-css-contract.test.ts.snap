@@ -5,8 +5,8 @@ exports[`dist/atomic.css contract > matches the checked-in snapshot 1`] = `
  * Nave atomic utilities — generated from src/atoms.ts
  * Do not edit directly. Run \`pnpm build\` in packages/core to regenerate.
  *
- * Primary path:  .root { @nave interactive focusRing; }  (postcss plugin)
- * Escape hatch:  \`\${cx('interactive', 'focusRing')} \${styles.root}\`
+ * In CSS, recommended:  .root { @nave interactive focusRing; }  (resolved at build time)
+ * In markup, for a small touch:  cx('fontSizeSm', 'colorContentSecondary')
  *
  * Classes are global, namespaced with nave- prefix.
  * Consumer atoms (navePlugin extend) are NOT included —
@@ -289,6 +289,246 @@ exports[`dist/atomic.css contract > matches the checked-in snapshot 1`] = `
         width: 100%;
       }
     }
+  }
+
+  .nave-gap-content-xs {
+    gap: var(--nave-spacing-content-xs);
+  }
+
+  .nave-gap-content-sm {
+    gap: var(--nave-spacing-content-sm);
+  }
+
+  .nave-gap-content-md {
+    gap: var(--nave-spacing-content-md);
+  }
+
+  .nave-gap-content-lg {
+    gap: var(--nave-spacing-content-lg);
+  }
+
+  .nave-gap-content-xl {
+    gap: var(--nave-spacing-content-xl);
+  }
+
+  .nave-gap-layout-xs {
+    gap: var(--nave-spacing-layout-xs);
+  }
+
+  .nave-gap-layout-sm {
+    gap: var(--nave-spacing-layout-sm);
+  }
+
+  .nave-gap-layout-md {
+    gap: var(--nave-spacing-layout-md);
+  }
+
+  .nave-gap-layout-lg {
+    gap: var(--nave-spacing-layout-lg);
+  }
+
+  .nave-padding-content-xs {
+    padding: var(--nave-spacing-content-xs);
+  }
+
+  .nave-padding-content-sm {
+    padding: var(--nave-spacing-content-sm);
+  }
+
+  .nave-padding-content-md {
+    padding: var(--nave-spacing-content-md);
+  }
+
+  .nave-padding-content-lg {
+    padding: var(--nave-spacing-content-lg);
+  }
+
+  .nave-padding-content-xl {
+    padding: var(--nave-spacing-content-xl);
+  }
+
+  .nave-padding-layout-xs {
+    padding: var(--nave-spacing-layout-xs);
+  }
+
+  .nave-padding-layout-sm {
+    padding: var(--nave-spacing-layout-sm);
+  }
+
+  .nave-padding-layout-md {
+    padding: var(--nave-spacing-layout-md);
+  }
+
+  .nave-padding-layout-lg {
+    padding: var(--nave-spacing-layout-lg);
+  }
+
+  .nave-padding-inline-content-xs {
+    padding-inline: var(--nave-spacing-content-xs);
+  }
+
+  .nave-padding-inline-content-sm {
+    padding-inline: var(--nave-spacing-content-sm);
+  }
+
+  .nave-padding-inline-content-md {
+    padding-inline: var(--nave-spacing-content-md);
+  }
+
+  .nave-padding-inline-content-lg {
+    padding-inline: var(--nave-spacing-content-lg);
+  }
+
+  .nave-padding-inline-content-xl {
+    padding-inline: var(--nave-spacing-content-xl);
+  }
+
+  .nave-padding-inline-layout-xs {
+    padding-inline: var(--nave-spacing-layout-xs);
+  }
+
+  .nave-padding-inline-layout-sm {
+    padding-inline: var(--nave-spacing-layout-sm);
+  }
+
+  .nave-padding-inline-layout-md {
+    padding-inline: var(--nave-spacing-layout-md);
+  }
+
+  .nave-padding-inline-layout-lg {
+    padding-inline: var(--nave-spacing-layout-lg);
+  }
+
+  .nave-padding-block-content-xs {
+    padding-block: var(--nave-spacing-content-xs);
+  }
+
+  .nave-padding-block-content-sm {
+    padding-block: var(--nave-spacing-content-sm);
+  }
+
+  .nave-padding-block-content-md {
+    padding-block: var(--nave-spacing-content-md);
+  }
+
+  .nave-padding-block-content-lg {
+    padding-block: var(--nave-spacing-content-lg);
+  }
+
+  .nave-padding-block-content-xl {
+    padding-block: var(--nave-spacing-content-xl);
+  }
+
+  .nave-padding-block-layout-xs {
+    padding-block: var(--nave-spacing-layout-xs);
+  }
+
+  .nave-padding-block-layout-sm {
+    padding-block: var(--nave-spacing-layout-sm);
+  }
+
+  .nave-padding-block-layout-md {
+    padding-block: var(--nave-spacing-layout-md);
+  }
+
+  .nave-padding-block-layout-lg {
+    padding-block: var(--nave-spacing-layout-lg);
+  }
+
+  .nave-background-color-surface-base {
+    background-color: var(--nave-color-surface-base);
+  }
+
+  .nave-background-color-surface-raised {
+    background-color: var(--nave-color-surface-raised);
+  }
+
+  .nave-color-content-primary {
+    color: var(--nave-color-content-primary);
+  }
+
+  .nave-color-content-secondary {
+    color: var(--nave-color-content-secondary);
+  }
+
+  .nave-color-content-link {
+    color: var(--nave-color-content-link);
+  }
+
+  .nave-font-size-xs {
+    font-size: var(--nave-font-size-xs);
+  }
+
+  .nave-font-size-sm {
+    font-size: var(--nave-font-size-sm);
+  }
+
+  .nave-font-size-md {
+    font-size: var(--nave-font-size-md);
+  }
+
+  .nave-font-size-lg {
+    font-size: var(--nave-font-size-lg);
+  }
+
+  .nave-font-size-xl {
+    font-size: var(--nave-font-size-xl);
+  }
+
+  .nave-font-size-2xl {
+    font-size: var(--nave-font-size-2xl);
+  }
+
+  .nave-font-size-3xl {
+    font-size: var(--nave-font-size-3xl);
+  }
+
+  .nave-font-size-4xl {
+    font-size: var(--nave-font-size-4xl);
+  }
+
+  .nave-font-weight-regular {
+    font-weight: var(--nave-font-weight-regular);
+  }
+
+  .nave-font-weight-medium {
+    font-weight: var(--nave-font-weight-medium);
+  }
+
+  .nave-font-weight-semibold {
+    font-weight: var(--nave-font-weight-semibold);
+  }
+
+  .nave-font-weight-bold {
+    font-weight: var(--nave-font-weight-bold);
+  }
+
+  .nave-box-shadow-raised {
+    box-shadow: var(--nave-shadow-raised);
+  }
+
+  .nave-border-block-start {
+    border-block-start: var(--nave-border-width-sm) solid var(--nave-color-border-default);
+  }
+
+  .nave-border-block-end {
+    border-block-end: var(--nave-border-width-sm) solid var(--nave-color-border-default);
+  }
+
+  .nave-margin-inline-auto {
+    margin-inline: auto;
+  }
+
+  .nave-max-width-page-prose {
+    max-width: var(--nave-size-page-prose);
+  }
+
+  .nave-max-width-page-wide {
+    max-width: var(--nave-size-page-wide);
+  }
+
+  .nave-grid-auto-fill {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--nave-size-column-card)), 1fr));
   }
 }
 "

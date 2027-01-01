@@ -1,7 +1,7 @@
 /**
  * `nave.css-data.json` is generated (`scripts/generate-css-data.ts`) and committed. This test
- * regenerates it in memory and diffs against the committed file, so an `atoms.ts` edit that is
- * not accompanied by regenerating the file reds here rather than shipping a stale editor
+ * regenerates it in memory and diffs against the committed file, so an edit of the description that
+ * is not accompanied by regenerating the file reds here rather than shipping a stale editor
  * description (`atoms-doc-drift.test.ts`'s sibling check for `ATOMS.md`).
  */
 import { readFileSync } from 'node:fs'
@@ -9,7 +9,6 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-import { readSections } from '../scripts/generate-atoms-doc.ts'
 import { generate, OUTPUT_PATH } from '../scripts/generate-css-data.ts'
 import { atoms } from '../src/atoms.ts'
 
@@ -19,29 +18,20 @@ interface CommittedCssData {
   atDirectives: { description: { value: string } }[]
 }
 
-describe('AC-consumer-constraints-07: nave.css-data.json stays in sync with src/atoms.ts', () => {
+describe('AC-consumer-constraints-07: nave.css-data.json stays in sync with its generator', () => {
   it('the committed file matches what the generator produces', async () => {
     const committed = readFileSync(OUTPUT_PATH, 'utf8')
     expect(committed).toBe(await generate())
   })
 
-  it('the atom names and section order the rendered description lists equal the live atoms, read at test time', () => {
-    // Parses the RENDERED description text back into a section → names map, rather than calling
-    // the generator's own internal section walk a second time: the earlier version of this test
-    // called the same `readSections()` the renderer itself consumes, so a renderer bug (a
-    // dropped section, a broken join) could pass here while the shipped description was wrong.
+  it('the description names no atom but its example, which exists', () => {
     const committed = JSON.parse(readFileSync(OUTPUT_PATH, 'utf8')) as CommittedCssData
-    const value = committed.atDirectives[0]!.description.value
-    const listItems = value.matchAll(/^- \*\*(.+):\*\* (.+)$/gm).toArray()
-    const sections = listItems.map((match) => match[1]!)
-    const names = listItems.flatMap((match) =>
-      match[2]!
-        .matchAll(/`([^`]+)`/g)
-        .map((codeSpan) => codeSpan[1]!)
-        .toArray(),
+    const spans = committed.atDirectives[0]!.description.value.matchAll(/`([^`]+)`/g)
+    const named = Array.from(spans, ([, span]) => span!).filter((span) =>
+      Object.hasOwn(atoms, span),
     )
-    expect(new Set(names)).toEqual(new Set(Object.keys(atoms)))
-    expect(sections).toEqual(readSections().keys().toArray())
+
+    expect(named).toEqual(['paddingContentMd'])
   })
 })
 
@@ -74,11 +64,9 @@ describe('AC-consumer-constraints-01: immune to a package-version change', () =>
   const atomsDocSrc = readFileSync(path.resolve(HERE, '../scripts/generate-atoms-doc.ts'), 'utf8')
 
   // Structural rather than a scratch-copy dual run: `generate()` never reads either package.json,
-  // only `src/atoms.ts` (via `readSections`, itself defined in `generate-atoms-doc.ts`), so its
-  // output cannot vary with a package version by construction. Scanning BOTH generators' own
-  // sources is what makes that claim checkable rather than asserted — scanning only
-  // `generate-css-data.ts` proves it for one file, not for the transitive graph the claim is
-  // actually about.
+  // and `generate-atoms-doc.ts`, the other generator, reads only the atoms and the tokens, so
+  // neither output can vary with a package version by construction. Scanning BOTH generators' own
+  // sources is what makes that claim checkable rather than asserted.
   it('neither generator imports from package.json to build its output', () => {
     expect(
       sourcesMentioningPackageJson([

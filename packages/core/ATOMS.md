@@ -1,6 +1,6 @@
 # ATOMS.md
 
-Generated from `src/atoms.ts`; do not edit by hand.
+Generated from `src/atoms.ts` and `src/token-atoms.ts`; do not edit by hand.
 
 Every built-in atom Nave ships: the name as written in `@nave` and `cx()`, the global class
 it emits, the declarations it applies, and its pseudo-class, `@media` or `@container`
@@ -103,6 +103,128 @@ variants, if any.
 | `hideDesktopUp`         | `nave-hide-desktop-up`          | —            | `@media (width >= 75em)` — `display: none;`           |
 | `stackPhoneOnly`        | `nave-stack-phone-only`         | —            | `@media (width < 37.5em)` — `flex-direction: column;` |
 | `wFullPhoneOnly`        | `nave-w-full-phone-only`        | —            | `@media (width < 37.5em)` — `width: 100%;`            |
+
+## Gap
+
+| Atom           | Class                 | Declarations                           | Variants |
+| -------------- | --------------------- | -------------------------------------- | -------- |
+| `gapContentXs` | `nave-gap-content-xs` | `gap: var(--nave-spacing-content-xs);` | —        |
+| `gapContentSm` | `nave-gap-content-sm` | `gap: var(--nave-spacing-content-sm);` | —        |
+| `gapContentMd` | `nave-gap-content-md` | `gap: var(--nave-spacing-content-md);` | —        |
+| `gapContentLg` | `nave-gap-content-lg` | `gap: var(--nave-spacing-content-lg);` | —        |
+| `gapContentXl` | `nave-gap-content-xl` | `gap: var(--nave-spacing-content-xl);` | —        |
+| `gapLayoutXs`  | `nave-gap-layout-xs`  | `gap: var(--nave-spacing-layout-xs);`  | —        |
+| `gapLayoutSm`  | `nave-gap-layout-sm`  | `gap: var(--nave-spacing-layout-sm);`  | —        |
+| `gapLayoutMd`  | `nave-gap-layout-md`  | `gap: var(--nave-spacing-layout-md);`  | —        |
+| `gapLayoutLg`  | `nave-gap-layout-lg`  | `gap: var(--nave-spacing-layout-lg);`  | —        |
+
+## Padding
+
+| Atom                     | Class                            | Declarations                                      | Variants |
+| ------------------------ | -------------------------------- | ------------------------------------------------- | -------- |
+| `paddingContentXs`       | `nave-padding-content-xs`        | `padding: var(--nave-spacing-content-xs);`        | —        |
+| `paddingContentSm`       | `nave-padding-content-sm`        | `padding: var(--nave-spacing-content-sm);`        | —        |
+| `paddingContentMd`       | `nave-padding-content-md`        | `padding: var(--nave-spacing-content-md);`        | —        |
+| `paddingContentLg`       | `nave-padding-content-lg`        | `padding: var(--nave-spacing-content-lg);`        | —        |
+| `paddingContentXl`       | `nave-padding-content-xl`        | `padding: var(--nave-spacing-content-xl);`        | —        |
+| `paddingLayoutXs`        | `nave-padding-layout-xs`         | `padding: var(--nave-spacing-layout-xs);`         | —        |
+| `paddingLayoutSm`        | `nave-padding-layout-sm`         | `padding: var(--nave-spacing-layout-sm);`         | —        |
+| `paddingLayoutMd`        | `nave-padding-layout-md`         | `padding: var(--nave-spacing-layout-md);`         | —        |
+| `paddingLayoutLg`        | `nave-padding-layout-lg`         | `padding: var(--nave-spacing-layout-lg);`         | —        |
+| `paddingInlineContentXs` | `nave-padding-inline-content-xs` | `padding-inline: var(--nave-spacing-content-xs);` | —        |
+| `paddingInlineContentSm` | `nave-padding-inline-content-sm` | `padding-inline: var(--nave-spacing-content-sm);` | —        |
+| `paddingInlineContentMd` | `nave-padding-inline-content-md` | `padding-inline: var(--nave-spacing-content-md);` | —        |
+| `paddingInlineContentLg` | `nave-padding-inline-content-lg` | `padding-inline: var(--nave-spacing-content-lg);` | —        |
+| `paddingInlineContentXl` | `nave-padding-inline-content-xl` | `padding-inline: var(--nave-spacing-content-xl);` | —        |
+| `paddingInlineLayoutXs`  | `nave-padding-inline-layout-xs`  | `padding-inline: var(--nave-spacing-layout-xs);`  | —        |
+| `paddingInlineLayoutSm`  | `nave-padding-inline-layout-sm`  | `padding-inline: var(--nave-spacing-layout-sm);`  | —        |
+| `paddingInlineLayoutMd`  | `nave-padding-inline-layout-md`  | `padding-inline: var(--nave-spacing-layout-md);`  | —        |
+| `paddingInlineLayoutLg`  | `nave-padding-inline-layout-lg`  | `padding-inline: var(--nave-spacing-layout-lg);`  | —        |
+| `paddingBlockContentXs`  | `nave-padding-block-content-xs`  | `padding-block: var(--nave-spacing-content-xs);`  | —        |
+| `paddingBlockContentSm`  | `nave-padding-block-content-sm`  | `padding-block: var(--nave-spacing-content-sm);`  | —        |
+| `paddingBlockContentMd`  | `nave-padding-block-content-md`  | `padding-block: var(--nave-spacing-content-md);`  | —        |
+| `paddingBlockContentLg`  | `nave-padding-block-content-lg`  | `padding-block: var(--nave-spacing-content-lg);`  | —        |
+| `paddingBlockContentXl`  | `nave-padding-block-content-xl`  | `padding-block: var(--nave-spacing-content-xl);`  | —        |
+| `paddingBlockLayoutXs`   | `nave-padding-block-layout-xs`   | `padding-block: var(--nave-spacing-layout-xs);`   | —        |
+| `paddingBlockLayoutSm`   | `nave-padding-block-layout-sm`   | `padding-block: var(--nave-spacing-layout-sm);`   | —        |
+| `paddingBlockLayoutMd`   | `nave-padding-block-layout-md`   | `padding-block: var(--nave-spacing-layout-md);`   | —        |
+| `paddingBlockLayoutLg`   | `nave-padding-block-layout-lg`   | `padding-block: var(--nave-spacing-layout-lg);`   | —        |
+
+## Background color
+
+| Atom                           | Class                                  | Declarations                                          | Variants |
+| ------------------------------ | -------------------------------------- | ----------------------------------------------------- | -------- |
+| `backgroundColorSurfaceBase`   | `nave-background-color-surface-base`   | `background-color: var(--nave-color-surface-base);`   | —        |
+| `backgroundColorSurfaceRaised` | `nave-background-color-surface-raised` | `background-color: var(--nave-color-surface-raised);` | —        |
+
+## Text color
+
+| Atom                    | Class                          | Declarations                                  | Variants |
+| ----------------------- | ------------------------------ | --------------------------------------------- | -------- |
+| `colorContentPrimary`   | `nave-color-content-primary`   | `color: var(--nave-color-content-primary);`   | —        |
+| `colorContentSecondary` | `nave-color-content-secondary` | `color: var(--nave-color-content-secondary);` | —        |
+| `colorContentLink`      | `nave-color-content-link`      | `color: var(--nave-color-content-link);`      | —        |
+
+## Font size
+
+| Atom          | Class                | Declarations                            | Variants |
+| ------------- | -------------------- | --------------------------------------- | -------- |
+| `fontSizeXs`  | `nave-font-size-xs`  | `font-size: var(--nave-font-size-xs);`  | —        |
+| `fontSizeSm`  | `nave-font-size-sm`  | `font-size: var(--nave-font-size-sm);`  | —        |
+| `fontSizeMd`  | `nave-font-size-md`  | `font-size: var(--nave-font-size-md);`  | —        |
+| `fontSizeLg`  | `nave-font-size-lg`  | `font-size: var(--nave-font-size-lg);`  | —        |
+| `fontSizeXl`  | `nave-font-size-xl`  | `font-size: var(--nave-font-size-xl);`  | —        |
+| `fontSize2xl` | `nave-font-size-2xl` | `font-size: var(--nave-font-size-2xl);` | —        |
+| `fontSize3xl` | `nave-font-size-3xl` | `font-size: var(--nave-font-size-3xl);` | —        |
+| `fontSize4xl` | `nave-font-size-4xl` | `font-size: var(--nave-font-size-4xl);` | —        |
+
+## Font weight
+
+| Atom                 | Class                       | Declarations                                     | Variants |
+| -------------------- | --------------------------- | ------------------------------------------------ | -------- |
+| `fontWeightRegular`  | `nave-font-weight-regular`  | `font-weight: var(--nave-font-weight-regular);`  | —        |
+| `fontWeightMedium`   | `nave-font-weight-medium`   | `font-weight: var(--nave-font-weight-medium);`   | —        |
+| `fontWeightSemibold` | `nave-font-weight-semibold` | `font-weight: var(--nave-font-weight-semibold);` | —        |
+| `fontWeightBold`     | `nave-font-weight-bold`     | `font-weight: var(--nave-font-weight-bold);`     | —        |
+
+## Shadow
+
+| Atom              | Class                    | Declarations                             | Variants |
+| ----------------- | ------------------------ | ---------------------------------------- | -------- |
+| `boxShadowRaised` | `nave-box-shadow-raised` | `box-shadow: var(--nave-shadow-raised);` | —        |
+
+## Border side
+
+| Atom               | Class                     | Declarations                                                                              | Variants |
+| ------------------ | ------------------------- | ----------------------------------------------------------------------------------------- | -------- |
+| `borderBlockStart` | `nave-border-block-start` | `border-block-start: var(--nave-border-width-sm) solid var(--nave-color-border-default);` | —        |
+| `borderBlockEnd`   | `nave-border-block-end`   | `border-block-end: var(--nave-border-width-sm) solid var(--nave-color-border-default);`   | —        |
+
+## Page layout
+
+| Atom                | Class                       | Declarations                                                                                      | Variants |
+| ------------------- | --------------------------- | ------------------------------------------------------------------------------------------------- | -------- |
+| `marginInlineAuto`  | `nave-margin-inline-auto`   | `margin-inline: auto;`                                                                            | —        |
+| `maxWidthPageProse` | `nave-max-width-page-prose` | `max-width: var(--nave-size-page-prose);`                                                         | —        |
+| `maxWidthPageWide`  | `nave-max-width-page-wide`  | `max-width: var(--nave-size-page-wide);`                                                          | —        |
+| `gridAutoFill`      | `nave-grid-auto-fill`       | `grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--nave-size-column-card)), 1fr));` | —        |
+
+## What each color is for
+
+"Declared with" lists the color pairs `@navecss/tokens` declares for text. Nave's build measures the declared pairs on the values Nave ships, and stops if one falls below Nave's own floor. A combination that is not declared is not measured. If you change a token's value or the seed, the contrast of the result is yours to check.
+
+No text atom is declared on `surface.inverse`, the background of a `@navecss/base-ui` tooltip.
+
+| Atom                           | What the color is for                                                                                                      | Declared with                                                                                            |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `border`                       | Decorative dividers and card edges. Not a control boundary: use `--nave-color-border-control` for that.                    | —                                                                                                        |
+| `backgroundColorSurfaceBase`   | Page background.                                                                                                           | `content.primary`, `content.secondary`, `content.tertiary`, `content.link`, `feedback.danger.foreground` |
+| `backgroundColorSurfaceRaised` | Background of cards and panels that sit above the page.                                                                    | `content.primary`, `content.secondary`, `content.tertiary`, `content.link`, `feedback.danger.foreground` |
+| `colorContentPrimary`          | Default text color.                                                                                                        | `surface.base`, `surface.raised`, `surface.sunken`, `surface.overlay`, `action.highlight`                |
+| `colorContentSecondary`        | Supporting text, such as captions and notes.                                                                               | `surface.base`, `surface.raised`, `surface.overlay`, `action.highlight`                                  |
+| `colorContentLink`             | Do not distinguish a link by colour alone. Nave's own examples keep a non-colour distinction wherever this token is shown. | `surface.base`, `surface.raised`, `surface.overlay`                                                      |
+| `borderBlockStart`             | Decorative dividers and card edges. Not a control boundary: use `--nave-color-border-control` for that.                    | —                                                                                                        |
+| `borderBlockEnd`               | Decorative dividers and card edges. Not a control boundary: use `--nave-color-border-control` for that.                    | —                                                                                                        |
 
 ## Pairing notes
 
