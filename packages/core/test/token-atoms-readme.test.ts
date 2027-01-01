@@ -70,7 +70,7 @@ const linkColorProblems = (markdown: string): string[] =>
       (fence) =>
         fence.split('colorContentLink').length - 1 !==
           (fence.match(/<a\s[^>]*colorContentLink/g) ?? []).length ||
-        /text-?decoration[^;}]*none/i.test(fence),
+        /text-?decoration[^;,}\n]*none/i.test(fence),
     )
 
 describe('AC-token-atoms-15: what the READMEs say of atoms in markup', () => {
@@ -155,6 +155,19 @@ describe('AC-token-atoms-15: what the READMEs say of atoms in markup', () => {
 
   it('AC-token-atoms-15: the link color on a link with its underline is accepted', () => {
     const link = '```tsx\n<a className={cx(\'colorContentLink\')} href="/docs">Docs</a>\n```\n'
+
+    expect(linkColorProblems(link)).toEqual([])
+  })
+
+  it('AC-token-atoms-15: a link that keeps its underline and sets another property to none is accepted', () => {
+    const link = [
+      '```tsx',
+      "<a className={cx('colorContentLink')} style={{ textDecoration: 'underline', outline: 'none' }}>",
+      '  Docs',
+      '</a>',
+      '```',
+      '',
+    ].join('\n')
 
     expect(linkColorProblems(link)).toEqual([])
   })
