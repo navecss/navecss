@@ -49,6 +49,10 @@ Nave takes a different path:
 Markup stays semantic. CSS stays in CSS files.
 Design tokens are the single source of truth from Figma to production.
 
+That is how Nave recommends you work. For a small touch that does not deserve a
+rule of its own, [`cx()`](#small-touches-with-cx) puts the same atoms on the
+element, and it is an easier way in if you are used to Tailwind.
+
 Tokens are authored to the Design Tokens Format Module 2025.10, a Final
 Community Group Report published on 28 October 2025. It is a community
 specification rather than a standards-track one, and Nave implements it
@@ -102,8 +106,9 @@ and a project with no build tool at all uses
 [`navecss-core expand`](#without-a-bundler). Either way `@nave` is resolved at
 build time and nothing of it is left at run time. Without one, `@nave` is an unknown at-rule, nothing errors, and
 the rule renders with none of the declarations its atoms were going to give it.
-The other tier needs no build step at all: `cx()` composes the same built-in
-atoms from JavaScript. The Vite plugin fails the build on any `@nave` that
+[`cx()`](#small-touches-with-cx) is the exception: it returns the classes of the
+same built-in atoms, and Nave's stylesheet already holds their rules, so it works
+with no build step. The Vite plugin fails the build on any `@nave` that
 reaches the CSS it writes; for any other pipeline, add
 [`navecss-core check`](packages/core/README.md#navecss-core-check) to your build
 script, and a build whose `@nave` directives were never resolved fails instead
@@ -216,11 +221,50 @@ any layer, your CSS would beat all of them, `overrides` included. Do not write
 into a bare `@layer components` or `@layer tokens`: a rule written directly into a
 layer outranks everything in that layer's sublayers.
 
-`@nave` takes Nave's atoms, which are mostly layout and behaviour: display, flex
-and grid, position, overflow, text wrapping, focus and interaction, and a few
-shapes. Colour, spacing and type come from the tokens, written as ordinary
-declarations beside the directive, as above. Both are listed in full:
+`@nave` takes Nave's atoms. They cover layout and behavior, and spacing,
+color and type from Nave's tokens. In a CSS rule, set a value with `var()`, as above; use an
+atom for it only to move a `cx()` list there as it is. Both are listed in full:
 [the atoms](packages/core/ATOMS.md) and [the tokens](packages/tokens/TOKENS.md).
+
+### Small touches with `cx()`
+
+Some elements need a style or two, and no rule of their own. `cx()` puts atoms on
+them by name:
+
+```tsx
+import { cx } from '@navecss/core/cx'
+
+;<article
+  className={cx(
+    'paddingContentLg',
+    'backgroundColorSurfaceRaised',
+    'roundedCard',
+    'boxShadowRaised',
+  )}
+/>
+```
+
+When the list gets long, as here, or the element needs a hover state or a
+breakpoint, move it to a CSS rule. The names stay the same, and your markup is
+clean again:
+
+```css
+/* card.module.css */
+@layer components.consumer {
+  .card {
+    @nave paddingContentLg backgroundColorSurfaceRaised roundedCard boxShadowRaised;
+  }
+}
+```
+
+```tsx
+import styles from './card.module.css'
+
+;<article className={styles.card} />
+```
+
+[The `cx()` section](packages/core/README.md#in-markup-cx) of the core README says
+how atoms are named and what `cx()` cannot do.
 
 ### Without a bundler
 
