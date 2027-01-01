@@ -48,7 +48,7 @@
   "devDependencies": {
     "@navecss/core": "workspace:*",
     "@types/node": "^26.6.12",
-    "@typescript-eslint/types": "8.76.0",
+    "@typescript-eslint/types": "8.77.0",
     "@vitest/coverage-v8": "5.1.2",
     "astro-eslint-parser": "3.2.0",
     "eslint": "10.17.0",
