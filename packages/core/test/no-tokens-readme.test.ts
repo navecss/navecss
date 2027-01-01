@@ -49,7 +49,7 @@ describe('AC-non-color-tokens-15: core’s README says who sets color-scheme bes
         digest: createHash('sha256').update(paragraph).digest('hex').slice(0, 16),
       },
       `Text found between the table and "## Trademark":\n\n${between}`,
-    ).toEqual({ bytes: 542, digest: '6d5f60e1e50020d4' })
+    ).toEqual({ bytes: 590, digest: '8ed3c72066b0e33d' })
     expect(between).toBe(`\n${paragraph}\n`)
     expect(README.split(paragraph)).toHaveLength(2)
   })
