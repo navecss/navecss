@@ -41,6 +41,6 @@
     "line-height": "/^(?:inherit|initial|unset|revert|revert-layer|normal)$|(?<![\\w\\u0080-\\uffff\\\\-])var\\(\\s*(?:\\/\\*[^*]{0,64}\\*\\/\\s*){0,16}--/i",
     "opacity": "/^(?:inherit|initial|unset|revert|revert-layer|0|1)$|(?<![\\w\\u0080-\\uffff\\\\-])var\\(\\s*(?:\\/\\*[^*]{0,64}\\*\\/\\s*){0,16}--/i",
     "stroke": "/^(?:inherit|initial|unset|revert|revert-layer|transparent|currentcolor|none|AccentColor|AccentColorText|ActiveText|ButtonBorder|ButtonFace|ButtonText|Canvas|CanvasText|Field|FieldText|GrayText|Highlight|HighlightText|LinkText|Mark|MarkText|SelectedItem|SelectedItemText|VisitedText)$|(?<![\\w\\u0080-\\uffff\\\\-])var\\(\\s*(?:\\/\\*[^*]{0,64}\\*\\/\\s*){0,16}--/i",
-    "z-index": "/^(?:inherit|initial|unset|revert|revert-layer|auto|0)$|(?<![\\w\\u0080-\\uffff\\\\-])var\\(\\s*(?:\\/\\*[^*]{0,64}\\*\\/\\s*){0,16}--/i"
+    "z-index": "/^(?:inherit|initial|unset|revert|revert-layer|auto|0|-1)$|(?<![\\w\\u0080-\\uffff\\\\-])var\\(\\s*(?:\\/\\*[^*]{0,64}\\*\\/\\s*){0,16}--/i"
   }
 }
