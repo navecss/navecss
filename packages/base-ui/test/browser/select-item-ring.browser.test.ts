@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { byTestId, el as h, stylesheet } from './support/page.ts'
 import { cutSides, cutsOf, type PaintedRing, paintedRing } from './support/ring-photo.ts'
+import { inConsumer } from './support/select-popups.ts'
 import {
   boxOf,
   closeSelect,
@@ -26,8 +27,6 @@ afterEach(async () => {
   closeSelect()
   await emulateForcedColors('none')
 })
-
-const inConsumer = (css: string): string => `@layer components.consumer { ${css} }`
 
 /**
 The rings of the item in focus when the Select opens, and of its first and last item.
@@ -207,51 +206,41 @@ const everythingOf = async (scene: SelectScene, sheet?: string): Promise<string[
   })
 }
 
-/**
-The height the README gives a list beside its trigger.
- */
-const RECIPE = inConsumer(
-  `[data-testid='list'] { overflow-y: auto; max-height: min(12rem, calc(var(--available-height) - 1rem)) }`,
-)
-
 const APP = { 'data-testid': 'app', key: 'app' }
 
 const BESIDE = /^(?:bottom|top)$/
 const OVER = /^none$/
 
 const UNCHANGED = [
-  ...PLAIN.flatMap(({ count, hasArrows }) => {
-    const scene = { count, hasArrows, isBeside: true }
-    return [
-      { name: 'beside its trigger', scene, side: BESIDE },
+  ...[false, true].flatMap((hasArrows) =>
+    [
+      { isBeside: false, place: 'over', side: OVER },
+      { isBeside: true, place: 'beside', side: BESIDE },
+    ].flatMap(({ isBeside, place, side }) => [
       {
-        name: 'beside its trigger, with a height',
-        scene: { ...scene, app: RECIPE },
-        side: BESIDE,
+        name: `with the list in an element of the app, ${place} the trigger`,
+        scene: { hasArrows, isBeside, isListWrapped: true },
+        side,
       },
-    ]
-  }),
-  ...[false, true].flatMap((hasArrows) => [
-    { name: 'with a header', scene: { before: h('div', APP, 'Header'), hasArrows }, side: OVER },
-    {
-      name: 'with a button after the list',
-      scene: { after: h('button', APP, 'Clear'), hasArrows },
-      side: OVER,
-    },
-    {
-      name: 'with the list in an element of the app',
-      scene: { hasArrows, isListWrapped: true },
-      side: OVER,
-    },
-    { name: 'with no Select.List', scene: { hasArrows, hasList: false }, side: OVER },
-  ]),
+      {
+        name: `with no Select.List, ${place} the trigger`,
+        scene: { hasArrows, hasList: false, isBeside },
+        side,
+      },
+    ]),
+  ),
+  ...[false, true].map((hasArrows) => ({
+    name: 'with a header, beside the trigger',
+    scene: { before: h('div', APP, 'Header'), hasArrows, isBeside: true },
+    side: BESIDE,
+  })),
 ].map(({ name, scene, side }: { name: string; scene: SelectScene; side: RegExp }) => ({
   name: `${name}, ${sizeOf(scene)}`,
   scene,
   side,
 }))
 
-describe('AC-base-ui-bridge-62: 5. a popup beside its trigger, or one that holds something else', () => {
+describe('AC-base-ui-bridge-62: 5. a popup whose list is in an element of the app, one with no Select.List, and one beside its trigger with a header', () => {
   it.each(UNCHANGED)('is as it was $name', async ({ scene, side }) => {
     const before = await everythingOf(scene, withoutOwnPadding())
     const after = await everythingOf(scene)

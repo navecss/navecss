@@ -74,10 +74,10 @@ const DEFAULTS = {
 } satisfies Required<SelectScene>
 
 const OWN_PADDING_RULE =
-  /\n\n {4}&\[data-side="none"\]:not\(:has\(> :not\(\[role="listbox"\], \[data-direction\]\)\)\)[^{]*\{[^}]*\}/g
+  /\n\n {4}&(?:\[data-side="none"\] > \[role="listbox"\](?: \[role="option"\])?, &)?:not\(:has\(> :not\(\[role="listbox"\], \[data-direction\]\)\)\)[^{]*\{[^}]*\}/g
 
 /**
- * The built stylesheet without the six rules that move the popup's padding onto its list. A build
+ * The built stylesheet without the six rules that give a Select's list its padding. A build
  * that does not hold exactly six is an error, so that no comparison is made with the sheet itself.
  */
 export const withoutOwnPadding = (): string => {
@@ -101,7 +101,8 @@ const grouped = (items: readonly ReactNode[]): ReactNode[] =>
     h(
       Select.Group,
       { key: `group-${String(group)}` },
-      h(Select.GroupLabel, {}, `Group ${String(group)}`),
+      // No letter here goes below the line, where the ring of the item under it would be read over it.
+      h(Select.GroupLabel, {}, `Set ${String(group)}`),
       ...items.slice(group * GROUP, (group + 1) * GROUP),
     ),
     h(Select.Separator, { key: `separator-${String(group)}` }),
@@ -111,7 +112,7 @@ const contentOf = (scene: Required<SelectScene>, count: number): ReactNode[] => 
   const items = Array.from({ length: count }, (_, index) => itemOf(index))
   const content = scene.hasGroups ? grouped(items) : items
   if (!scene.hasList) return content
-  const list = h(Select.List, { 'data-testid': 'list' }, ...content)
+  const list = h(Select.List, { className: 'list', 'data-testid': 'list' }, ...content)
   return [scene.isListWrapped ? h('div', { 'data-testid': 'app' }, list) : list]
 }
 

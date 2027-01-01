@@ -6,7 +6,7 @@ import type { FlatDeclaration } from './support/stylesheet.ts'
 import { expectedSheet, NEW_CLASSES_FEEDBACK } from './support/feedback-states.ts'
 import { ringBlock } from './support/focus.ts'
 import { readLength } from './support/length-px.ts'
-import { CLIP_ROWS, LIST_ONLY, ROOM } from './support/ring-forms.ts'
+import { CLIP_ROWS, LIST_ONLY, PADDED_ITEM, PADDED_LIST, ROOM } from './support/ring-forms.ts'
 import { isForGeneratedBoxes } from './support/selector-list.ts'
 import {
   requiresDisabled,
@@ -425,13 +425,13 @@ const ARROW_EDGES = [
   ['up', 'start'],
   ['down', 'end'],
 ] as const
-const PADDED_LIST = `${LIST_ONLY} > [role="listbox"]`
 
 /**
- * The popup of a Select over its trigger. With only its list and the arrows in it, the list has the
- * padding, and an arrow covers that much more of it, which the scroll margin of its items makes up
- * for. With anything else in it the list has no padding, and the arrow covers what the first clip
- * takes off.
+ * The popup of a Select. With only its list and the arrows in it, the list has the padding, and an
+ * arrow covers that much more of it, which the scroll margin of its items makes up for. Over its
+ * trigger the list has the same padding and margin beside a header too, where the arrow covers only
+ * what the first clip takes off. Beside its trigger with a header, which is the named exception, the
+ * list has none, and the scroll padding alone clears the arrow.
  */
 const SELECT_LIST: readonly Side[] = [
   ...ARROW_EDGES.map(([direction, edge]) => ({
@@ -441,7 +441,7 @@ const SELECT_LIST: readonly Side[] = [
   })),
   { corner: `${PREFIX}list-popup`, property: 'padding', selector: PADDED_LIST },
   ...ARROW_EDGES.map(([direction, edge]) => ({
-    plus: { property: 'scroll-margin-block', selector: `${PADDED_LIST} [role="option"]` },
+    plus: { property: 'scroll-margin-block', selector: PADDED_ITEM },
     property: `scroll-padding-block-${edge}`,
     selector: listUnder(direction),
     strip: px(`calc(${ROOM['control-sm at 6px']} + ${COVERED.slice(5, -1)})`) ?? Number.NaN,
@@ -693,7 +693,7 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
     ['a list padding of 3px', 'padding', '3px', ['3 < 5.465']],
     ["no scroll margin on the list's items", 'scroll-margin-block', '0', ['24 < 29', '24 < 29']],
   ])(
-    'AC-base-ui-bridge-62: reds on %s in the popup of a Select over its trigger (control)',
+    'AC-base-ui-bridge-62: reds on %s in the popup of a Select (control)',
     (_name, property, value, problems) => {
       const css = withDeclaration('select-popup', property, value)
 
@@ -710,19 +710,21 @@ describe('AC-base-ui-bridge-31: clip insets and scroll-padding, computed from th
     expect(clipViolations(css)).toEqual([expect.stringContaining('checking by hand')])
   })
 
-  // What the app adds beside the list stands on the popup's padding, so there the popup keeps it and
-  // the list has none: the ring of an item is cut at the sides of such a list.
-  it('AC-base-ui-bridge-62: gives a list no padding in a popup that holds a header', () => {
+  // What the app adds beside the list stands on the popup's padding, so there the popup keeps it. Over
+  // the trigger the list has its own inside that. Beside the trigger it has none, and where such a
+  // list scrolls, the ring of an item is cut at its sides: Table T3 names that exception.
+  it('AC-base-ui-bridge-62: takes the padding off no popup that holds a header, and gives its list one over the trigger only', () => {
     const padded = flatten(readStylesheet())
       .filter(
         ({ owner, property }) =>
-          owner === `${PREFIX}select-popup` && property.startsWith('padding'),
+          owner === `${PREFIX}select-popup` && ['padding', 'scroll-padding'].includes(property),
       )
-      .map(({ selectors, value }) => [selectors.slice(1).join(','), value])
+      .map(({ property, selectors, value }) => [selectors.slice(1).join(','), property, value])
 
     expect(padded).toEqual([
-      [`${LIST_ONLY}:has(> [role="listbox"])`, '0'],
-      [PADDED_LIST, ROOM['control-sm at 6px']],
+      [`${LIST_ONLY}:has(> [role="listbox"])`, 'padding', '0'],
+      [`${LIST_ONLY}:has(> [role="listbox"])`, 'scroll-padding', '0'],
+      [PADDED_LIST, 'padding', ROOM['control-sm at 6px']],
     ])
   })
 

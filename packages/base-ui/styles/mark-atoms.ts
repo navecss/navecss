@@ -38,10 +38,10 @@ that padding.
 const underUpArrow = `calc(${popupPadding} + ${scrollArrowOverlap} + ${V('border-width-sm')})`
 
 /**
- * A Select's popup open over its trigger with nothing in it but its list and the scroll arrows. What
- * the app adds beside them, such as a header, stands on the popup's padding, so such a popup keeps it.
+ * A popup with nothing in it but a Select's list and the scroll arrows. What the app adds beside
+ * them, such as a header, stands on the popup's padding, so such a popup keeps it.
  */
-const LIST_ONLY = '&[data-side="none"]:not(:has(> :not([role="listbox"], [data-direction])))'
+const LIST_ONLY = '&:not(:has(> :not([role="listbox"], [data-direction])))'
 const UP_SHOWS = ':has(> [data-direction="up"][data-visible])'
 const DOWN_SHOWS = ':has(> [data-direction="down"][data-visible])'
 
@@ -205,15 +205,22 @@ export const markAtoms: Record<string, AtomDefinition> = {
       '&:has(> [data-direction="down"][data-visible]) > [role="listbox"]': {
         'scroll-padding-block-end': scrollArrowSize,
       },
-      // Over its trigger the list scrolls, and so cuts off what is outside its box. Its items filled
-      // that box, and their focus rings are drawn outside them. So the list takes the popup's
-      // padding, which puts the ring inside the box and leaves every item where it was.
-      [`${LIST_ONLY}:has(> [role="listbox"])`]: { padding: '0' },
-      // Base UI gives the list `max-height: 100%`, which has to count the padding too.
-      [`${LIST_ONLY} > [role="listbox"]`]: { 'box-sizing': 'border-box', padding: popupPadding },
+      // A list that scrolls cuts off what is outside its box. Its items filled that box, and their
+      // focus rings are drawn outside them. So the list takes the popup's padding, which puts the
+      // ring inside the box and leaves every item where it was. The popup's scroll padding goes too,
+      // or beside its trigger, where the popup is what scrolls, the room would count twice.
+      [`${LIST_ONLY}:has(> [role="listbox"])`]: { padding: '0', 'scroll-padding': '0' },
+      // Over its trigger the list is always what scrolls, so there it has the padding beside a header
+      // too, inside the popup's own. Base UI gives the list `max-height: 100%`, which has to count
+      // the padding.
+      [`&[data-side="none"] > [role="listbox"], ${LIST_ONLY} > [role="listbox"]`]: {
+        'box-sizing': 'border-box',
+        padding: popupPadding,
+      },
       // The room for the ring of an item the keyboard moves to. It is a margin of the items and not a
       // scroll padding of the list, so that it still holds under a scroll padding of the app's.
-      [`${LIST_ONLY} > [role="listbox"] [role="option"]`]: { 'scroll-margin-block': popupPadding },
+      [`&[data-side="none"] > [role="listbox"] [role="option"], ${LIST_ONLY} > [role="listbox"] [role="option"]`]:
+        { 'scroll-margin-block': popupPadding },
       // The padding scrolls with the items, so they reach the popup's border, where they would show
       // past the arrows. The clips hide them there. With both arrows both clips apply at once, and
       // one declaration has to hold the two.
