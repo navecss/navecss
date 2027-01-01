@@ -68,7 +68,10 @@ describe('AC-non-color-tokens-15: core’s README says who sets color-scheme bes
   })
 
   it('AC-non-color-tokens-15: the built files do what it says', () => {
-    expect(colorSchemesIn('packages/core/dist/no-tokens.css')).toEqual([])
+    // The entry declares no property of its own, so what it sets is what the two files it imports set.
+    for (const file of ['no-tokens.css', 'reset.css', 'atomic.css']) {
+      expect(colorSchemesIn(`packages/core/dist/${file}`), file).toEqual([])
+    }
     expect(colorSchemesIn('packages/tokens/dist/tokens.css')).toEqual([':root light dark'])
   })
 })
