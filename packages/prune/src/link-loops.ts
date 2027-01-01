@@ -47,7 +47,7 @@ const toWrittenPath: Follow = ({ readAt }, link) => {
     return real !== undefined && statSync(real).isDirectory() ? { readAt: next, real } : undefined
   } catch {
     // The link was removed while the folder was being read.
-    return undefined
+    return
   }
 }
 
@@ -112,6 +112,17 @@ function isKeptInStore(real: string): boolean {
 }
 
 /**
+ * Remembers the folder at `real`, whose folders are `inside`, when it is in a package kept in a
+ * store and holds no link at any depth.
+ */
+function remember(real: string, entries: readonly Found[], inside: readonly Met[]): void {
+  const isLinkless = entries.every(({ isSymlink }) => !isSymlink)
+  if (isLinkless && isKeptInStore(real) && inside.every((folder) => linkless.has(folder.real))) {
+    linkless.add(real)
+  }
+}
+
+/**
  * How a bundler reads a directory at every depth: the folders it does not read, how it follows a
  * link, and whether it stops at a link to a folder above. Turbopack does, even at one that it would
  * not come back from, since the way down again is through a name that starts with a dot.
@@ -164,10 +175,7 @@ export function unfinishedReadings(reader: Reader): (directory: string) => boole
       [...inside, ...linked].some((folder) => isUnfinished(folder))
     reading.delete(real)
     known.set(readAt, isStopped)
-    const isLinkless = entries.every(({ isSymlink }) => !isSymlink)
-    if (isLinkless && isKeptInStore(real) && inside.every((folder) => linkless.has(folder.real))) {
-      linkless.add(real)
-    }
+    remember(real, entries, inside)
     return isStopped
   }
   return (directory) =>
