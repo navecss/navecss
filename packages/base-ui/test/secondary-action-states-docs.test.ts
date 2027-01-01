@@ -79,7 +79,7 @@ describe("AC-secondary-action-states-23: the three consumer sentences are where 
       rootReadme.slice(rootReadme.indexOf('### Rung 2')),
     )?.[1]
     const pairs = (example ?? '')
-      .matchAll(/light-dark\(oklch\(([\d.]+)[^)]*\),\s*oklch\(([\d.]+)/g)
+      .matchAll(/light-dark\(\s*oklch\(([\d.]+)[^)]*\),\s*oklch\(([\d.]+)/g)
       .toArray()
     const light = pairs.map((pair) => Number(pair[1]))
     const dark = pairs.map((pair) => Number(pair[2]))
