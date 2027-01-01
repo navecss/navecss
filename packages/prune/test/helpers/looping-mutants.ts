@@ -163,6 +163,9 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
       'whole package, through a second link',
       'package skipped first',
       'link read elsewhere',
+      'in the store, twice',
+      'in the store, with a link',
+      'kept, elsewhere',
       'next compilation',
       'one search',
       'remembered',
@@ -191,6 +194,8 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
       'whole package, through a second link',
       'package skipped first',
       'link read elsewhere',
+      'in the store, twice',
+      'in the store, with a link',
       'next compilation',
       'one search',
       'remembered',
@@ -204,13 +209,21 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
         ['ignoringFailure(() => watchCache(compiler, dir, isUnfinished))', 'void watchCache'],
       ],
     },
-    reds: ['kept'],
+    reds: ['kept', 'kept, elsewhere'],
   },
   {
     name: 'D-never-cacheable',
     what: 'every stylesheet marked',
     edits: { 'stale-stylesheet-plugin': [[MARK, 'buildInfo.cacheable = false']] },
-    reds: ['whole package', 'no loop', 'next compilation', 'one search', 'remembered'],
+    reds: [
+      'whole package',
+      'in the store, with a link',
+      'link above, past a dot name',
+      'no loop',
+      'next compilation',
+      'one search',
+      'remembered',
+    ],
   },
   {
     name: 'D-one-search',
@@ -218,7 +231,7 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
     edits: {
       'stale-stylesheet-plugin': [['() => {\n          search = loopSearch()', '() => {']],
     },
-    reds: ['next compilation', 'remembered'],
+    reds: ['in the store, with a link', 'next compilation', 'remembered'],
   },
   {
     name: 'D-search-each-time',
@@ -234,7 +247,13 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
     edits: {
       'package-folders': [['segments.indexOf(MODULES) + 1', 'segments.lastIndexOf(MODULES) + 1']],
     },
-    reds: ['in the store', 'in the store, of a scope', 'remembered'],
+    reds: [
+      'in the store',
+      'in the store, of a scope',
+      'in the store, twice',
+      'in the store, with a link',
+      'remembered',
+    ],
   },
   {
     name: 'D-package-read',
@@ -256,7 +275,7 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
     name: 'D-project-remembered',
     what: "the project's folders are remembered too",
     edits: { 'link-loops': [[REMEMBERED, '']] },
-    reds: ['next compilation', 'remembered'],
+    reds: ['in the store, with a link', 'next compilation', 'remembered'],
   },
   {
     name: 'D-real-path-asked',
@@ -299,5 +318,36 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
       ],
     },
     reds: ['link read elsewhere'],
+  },
+  {
+    name: 'D-linked-remembered',
+    what: 'a folder in the store that holds a link is remembered',
+    edits: { 'link-loops': [['entries.every(({ isSymlink }) => !isSymlink)', 'true']] },
+    reds: ['in the store, twice', 'in the store, with a link'],
+  },
+  {
+    name: 'D-remembered-unread',
+    what: 'a folder in the store is remembered whatever the folders in it hold',
+    edits: { 'link-loops': [[' && inside.every((folder) => linkless.has(folder.real))', '']] },
+    reds: ['in the store, twice', 'in the store, with a link'],
+  },
+  {
+    name: 'D-stops-above',
+    what: 'webpack stops at a link to a folder above',
+    edits: { 'link-loops': [['isStoppedByLinkBack: false', 'isStoppedByLinkBack: true']] },
+    reds: ['link above, past a dot name'],
+  },
+  {
+    name: 'D-kept-project-only',
+    what: 'a kept stylesheet is checked for the project directory only',
+    edits: {
+      'stale-stylesheet-plugin': [
+        [
+          'directories.has(dir) && isUnfinished(directories)',
+          'directories.has(dir) && isUnfinished([dir])',
+        ],
+      ],
+    },
+    reds: ['kept, elsewhere'],
   },
 ]

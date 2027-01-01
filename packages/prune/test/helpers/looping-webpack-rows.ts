@@ -124,6 +124,18 @@ function linkReadElsewhere(): string {
   return dir
 }
 
+const KEPT = 'node_modules/.pnpm/x@1.0.0/node_modules/x'
+
+/**
+ * Lays out a package below `node_modules/.pnpm/` with a folder `lib/`, a link to the package in
+ * `node_modules/`, and an empty `vendor/`.
+ */
+function packageInStore(): string {
+  const { dir } = makeProject({ [`${KEPT}/lib/index.js`]: '', 'vendor/note.txt': '' })
+  linkToFolder(dir, 'node_modules/x', KEPT)
+  return dir
+}
+
 /**
  * Counts how many times each folder is read while `task` runs, by its path relative to `dir`.
  */
@@ -167,7 +179,7 @@ function readIn(reads: ReadonlyMap<string, number>): {
   }
 }
 
-const { a, b, d, e, f, n, p } = LOOPING_PROJECTS
+const { a, b, d, e, f, k, m, n, p } = LOOPING_PROJECTS
 
 /**
  * The folders of project n without its loop that webpack reads, outside the store.
@@ -230,6 +242,46 @@ export const WEBPACK_ROWS = {
     what: 'a link that leads to a loop only from the path webpack reads its folder at: it is marked',
     expected: MARKED,
     run: (withNave) => buildIn(linkReadElsewhere())(withNave),
+  },
+  'in the store, twice': {
+    what: 'a loop below a folder of a package in the store is found in the next compilation too',
+    expected: [MARKED, MARKED],
+    run: (withNave) => {
+      const dir = packageInStore()
+      linkToFolder(dir, `${KEPT}/lib/back`, KEPT)
+      const webpack = standInWebpack(dir, using(withNave))
+      const first = webpack.build([dir])
+      webpack.compile()
+      return [first, webpack.build([dir])]
+    },
+  },
+  'in the store, with a link': {
+    what: 'a package in the store that holds a link is not remembered: a loop made later where it leads is found',
+    expected: [UNTOUCHED, MARKED],
+    run: (withNave) => {
+      const dir = packageInStore()
+      linkToFolder(dir, `${KEPT}/lib/vendor`, 'vendor')
+      const webpack = standInWebpack(dir, using(withNave))
+      const first = webpack.build([dir])
+      linkToFolder(dir, 'vendor/x', KEPT)
+      webpack.compile()
+      return [first, webpack.build([dir])]
+    },
+  },
+  'link above, past a dot name': built(
+    k,
+    'a link to a folder above that webpack does not come back from: it is not touched',
+    UNTOUCHED,
+  ),
+  'kept, elsewhere': {
+    what: 'a loop below another directory in its record only: it is marked as it leaves the cache',
+    expected: { calls: 1, cacheable: false },
+    run: (withNave) => {
+      const { dir } = loopingProject(m)
+      const kept = keptWith([dir, path.join(dir, '../../shared')])
+      const calls = standInWebpack(dir, using(withNave)).take(kept)
+      return { calls, cacheable: kept.buildInfo?.cacheable }
+    },
   },
   'no loop': built(p, 'it is not touched', UNTOUCHED),
   'next compilation': {
