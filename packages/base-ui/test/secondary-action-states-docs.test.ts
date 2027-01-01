@@ -34,7 +34,7 @@ const rootReadme = readFileSync(path.join(ROOT, 'README.md'), 'utf8')
 const baseUiReadme = readFileSync(path.join(PACKAGE_DIR, 'README.md'), 'utf8')
 
 const RUNG_2_SENTENCE =
-  "Override a fill together with its state slots: `--nave-color-action-primary` with `--nave-color-action-primary-hover` and `--nave-color-action-primary-active`, and `--nave-color-action-secondary` with `--nave-color-action-secondary-hover` and `--nave-color-action-secondary-active`. Overriding a fill alone keeps the states Nave generates, so under the pointer and while pressed the control takes Nave's colour, not yours."
+  "Override a fill together with its state slots: `--nave-color-action-primary` with `--nave-color-action-primary-hover` and `--nave-color-action-primary-active`, `--nave-color-action-secondary` with `--nave-color-action-secondary-hover` and `--nave-color-action-secondary-active`, and `--nave-color-feedback-danger` with `--nave-color-feedback-danger-hover` and `--nave-color-feedback-danger-active`. Overriding a fill alone keeps the states Nave generates, so under the pointer and while pressed the control takes Nave's colour, not yours."
 const RERUN = /after upgrading\b[^.]*re-run `navecss-tokens build`[^.]*commit what it writes/i
 const CONSEQUENCE =
   'renders the secondary button with a transparent fill under the pointer and while pressed'
@@ -60,6 +60,18 @@ describe("AC-secondary-action-states-18: the base-ui README says what a consumer
 describe("AC-secondary-action-states-23: the three consumer sentences are where each rung's reader looks", () => {
   it('has the rung 2 section carry the override-with-its-states sentence byte for byte', () => {
     expect(sectionOf(rootReadme, '### Rung 2')).toContain(RUNG_2_SENTENCE)
+  })
+
+  it('AC-base-ui-bridge-78: has the rung 2 example override the danger fill with both of its states', () => {
+    const example = /```css\n([\s\S]*?)```/.exec(
+      rootReadme.slice(rootReadme.indexOf('### Rung 2')),
+    )?.[1]
+
+    expect(example?.match(/--nave-[\w-]+(?=:)/g)).toEqual([
+      '--nave-color-feedback-danger',
+      '--nave-color-feedback-danger-hover',
+      '--nave-color-feedback-danger-active',
+    ])
   })
 
   it.each(['### Rung 1b', '### Rung 3'])(

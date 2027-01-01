@@ -114,6 +114,9 @@ export const CHROMATIC_MAPPING: Record<string, SlotMapping> = {
 
   // R18c: split foreground/solid-background roles, danger family (seed-derived).
   'feedback.danger': { light: ref('danger', 600), dark: ref('danger', 300) },
+  // Its hover and active fills, at the steps action.primary takes its own.
+  'feedback.danger.hover': { light: ref('danger', 700), dark: ref('danger', 200) },
+  'feedback.danger.active': { light: ref('danger', 800), dark: ref('danger', 150) },
   'feedback.danger.foreground': { light: ref('danger', 600), dark: ref('danger', 300) },
   'on-feedback.danger': { light: ref('neutral', 0), dark: ref('neutral', 900) },
 

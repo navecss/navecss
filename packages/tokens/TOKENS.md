@@ -171,6 +171,8 @@ non-colour value is exactly what its name says.
 | `--nave-color-action-secondary-active`     | yes                         |
 | `--nave-color-action-highlight`            | yes                         |
 | `--nave-color-feedback-danger`             | no                          |
+| `--nave-color-feedback-danger-hover`       | no                          |
+| `--nave-color-feedback-danger-active`      | no                          |
 | `--nave-color-feedback-danger-foreground`  | no                          |
 | `--nave-color-on-feedback-danger`          | yes                         |
 | `--nave-color-feedback-warning`            | yes                         |

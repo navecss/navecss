@@ -642,31 +642,31 @@ describe('AC-secondary-action-states-07 covers: R4 (the build fails closed witho
 })
 
 describe('AC-secondary-action-states-08 covers: R4', () => {
-  const PREVIOUS_NINE = [
-    'contentOnSurface',
-    'inversePair',
-    'onActionOnAction',
-    'textOnFeedback',
-    'sunken',
+  const PREVIOUS_NINE = new Set([
     'borderControl',
     'borderFocus',
+    'contentOnSurface',
     'filledAction',
     'filledFeedback',
-  ]
+    'inversePair',
+    'onActionOnAction',
+    'sunken',
+    'textOnFeedback',
+  ])
 
-  it('the shipped set passes the floor, whose categories are the previous nine plus the one for the secondary foreground on its states', () => {
+  it('the shipped set passes the floor, whose categories open with the previous nine and the one for the secondary foreground on its states', () => {
     expect(() => assertCoverageFloor()).not.toThrow()
     const categories = Object.keys(coverageCategories())
-    expect(categories.slice(0, PREVIOUS_NINE.length)).toEqual(PREVIOUS_NINE)
-    expect(categories).toHaveLength(PREVIOUS_NINE.length + 1)
+    expect(categories.slice(0, PREVIOUS_NINE.size + 1)).toEqual([
+      ...PREVIOUS_NINE,
+      'secondaryForegroundOnStates',
+    ])
   })
 
   it.each(STATES)(
     'a copy without the %s pair fails the floor, naming the new category',
     (state) => {
-      const category = Object.keys(coverageCategories()).find(
-        (name) => !PREVIOUS_NINE.includes(name),
-      )
+      const category = Object.keys(coverageCategories()).find((name) => !PREVIOUS_NINE.has(name))
       const narrowed = ADJACENCY.filter(
         (pair) => !(pair.subject === FOREGROUND && pair.against === state),
       )

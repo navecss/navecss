@@ -547,6 +547,8 @@ later re-seed with a colour brings the accent back with no cleanup on your side.
 @layer overrides {
   :root {
     --nave-color-feedback-danger: light-dark(oklch(0.47 0.15 15), oklch(0.84 0.07 15));
+    --nave-color-feedback-danger-hover: light-dark(oklch(0.39 0.13 15), oklch(0.9 0.04 15));
+    --nave-color-feedback-danger-active: light-dark(oklch(0.31 0.1 15), oklch(0.94 0.02 15));
   }
 }
 ```
@@ -568,10 +570,11 @@ resulting palette follows from what you set, and checking it is yours.
 
 Override a fill together with its state slots: `--nave-color-action-primary`
 with `--nave-color-action-primary-hover` and `--nave-color-action-primary-active`,
-and `--nave-color-action-secondary` with `--nave-color-action-secondary-hover`
-and `--nave-color-action-secondary-active`. Overriding a fill alone keeps the
-states Nave generates, so under the pointer and while pressed the control takes
-Nave's colour, not yours.
+`--nave-color-action-secondary` with `--nave-color-action-secondary-hover` and
+`--nave-color-action-secondary-active`, and `--nave-color-feedback-danger` with
+`--nave-color-feedback-danger-hover` and `--nave-color-feedback-danger-active`.
+Overriding a fill alone keeps the states Nave generates, so under the pointer
+and while pressed the control takes Nave's colour, not yours.
 
 A fill also has a label on it, and the label does not follow your fill.
 `--nave-color-on-action-primary` and `--nave-color-on-feedback-danger` are white

@@ -27,7 +27,7 @@ export {
 
 /**
  * C5 (signed ruling, N1 + C5 + N3): R22's coverage
- * list is the referenced MINIMUM declaration set; the ten names below are its categories.
+ * list is the referenced MINIMUM declaration set; the eleven names below are its categories.
  * `AC-theming-25`/`AC-theming-53`: a present category going missing is narrowing (gated);
  * adding beyond the minimum is ordinary (ungated).
  */
@@ -42,6 +42,7 @@ const MINIMUM_COVERAGE_CATEGORIES = [
   'filledAction',
   'filledFeedback',
   'secondaryForegroundOnStates',
+  'dangerFillStates',
 ] as const
 
 /**
@@ -51,10 +52,18 @@ const MINIMUM_COVERAGE_CATEGORIES = [
  */
 const ACTION_SECONDARY_STATE_FILLS = ['action.secondary.hover', 'action.secondary.active']
 
+/**
+ * The hover and the active fill of `feedback.danger`, and the surfaces each must
+ * be declared on as non-text, beside the label it must be declared under as text. All of them, so
+ * dropping any one is the narrowing the floor refuses.
+ */
+const FEEDBACK_DANGER_STATE_FILLS = ['feedback.danger.hover', 'feedback.danger.active']
+const FEEDBACK_DANGER_STATE_SURFACES = ['surface.base', 'surface.raised', 'surface.overlay']
+
 export type CoverageCategory = (typeof MINIMUM_COVERAGE_CATEGORIES)[number]
 
 /**
- * Which of the ten minimum categories the given adjacency set covers. Shared by
+ * Which of the eleven minimum categories the given adjacency set covers. Shared by
  * `AC-theming-25` (does today's shipped set cover the floor) and `AC-theming-53` (does a
  * proposed set still cover it, C5's narrowing check).
  */
@@ -83,6 +92,17 @@ export function coverageCategories(
           a.subject === 'action.secondary.foreground' && a.against === fill && a.class === 'text',
       ),
     ),
+    dangerFillStates: FEEDBACK_DANGER_STATE_FILLS.every(
+      (fill) =>
+        adjacency.some(
+          (a) => a.subject === 'on-feedback.danger' && a.against === fill && a.class === 'text',
+        ) &&
+        FEEDBACK_DANGER_STATE_SURFACES.every((surface) =>
+          adjacency.some(
+            (a) => a.subject === fill && a.against === surface && a.class === 'non-text',
+          ),
+        ),
+    ),
   }
 }
 
@@ -103,7 +123,7 @@ const COVERAGE_FLOOR_VIOLATION_REASON =
 
 /**
  * `AC-theming-53` (R22, C5): fails naming the category the moment a proposed adjacency set
- * REMOVES one of the ten minimum categories. Never fails on an ADDITION beyond the minimum:
+ * REMOVES one of the eleven minimum categories. Never fails on an ADDITION beyond the minimum:
  * C5 binds narrowing alone, and widening is an ordinary spec edit.
  */
 export function assertCoverageFloor(adjacency: readonly Adjacency[] = ADJACENCY): void {
