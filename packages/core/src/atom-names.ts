@@ -128,7 +128,10 @@ export type AtomName = (typeof atomNames)[number]
  * focusRing → nave-focus-ring, fontSize2xl → nave-font-size-2xl
  */
 export const toClassName = (name: AtomName): string =>
-  `nave-${name.replaceAll(/([A-Z]|\d+(?=[a-z]))/g, '-$1').toLowerCase()}`
+  `nave-${name
+    .replaceAll(/[A-Z]/g, '-$&')
+    .replaceAll(/\D(?=\d+[a-z])/g, '$&-')
+    .toLowerCase()}`
 
 /**
  * Map of atom name → global CSS class name.
