@@ -14,6 +14,7 @@ import * as shared from '../styles/shared.ts'
 import {
   BAND,
   BAND_RULE,
+  BAR_ROWS,
   BAR_RULE,
   HOLDING_ROWS,
   RING_LENGTH,
@@ -21,6 +22,7 @@ import {
   RING_READ,
   RING_WIDTH,
   ROOM,
+  THUMB,
 } from './support/ring-forms.ts'
 import {
   ADMITTED_PX,
@@ -218,6 +220,19 @@ describe('AC-scaling-lengths-15 covers: R10 (a px length in the stylesheet fails
     const css = planted(`.${owner} { ${property}: ${value} }`)
 
     expect(pxProblems(css)).toEqual([`${owner} ${property}: ${value}`])
+  })
+
+  it('names a thicker bar behind the thumb, and the bar on another part (control)', () => {
+    const [{ property, rule, value }] = BAR_ROWS
+    const thicker = value.replace('0.5px', '0.6px')
+    const css = planted(
+      `.${THUMB} { ${rule} { ${property}: ${thicker} } } .nave-base-ui-switch-thumb { ${rule} { ${property}: ${value} } }`,
+    )
+
+    expect(pxProblems(css)).toEqual([
+      `${THUMB} ${rule} ${property}: ${thicker}`,
+      `nave-base-ui-switch-thumb ${rule} ${property}: ${value}`,
+    ])
   })
 
   it('names another registration (control)', () => {

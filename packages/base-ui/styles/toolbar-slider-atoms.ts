@@ -13,6 +13,13 @@ import {
   V,
 } from './shared.ts'
 
+/**
+ * Half the bar that hides the track between a focused thumb and its ring: one border more than the
+ * track on each side, for an app that draws the filled part thicker, and half a pixel more, because
+ * a thumb an odd number of pixels wide has its centre on half a pixel.
+ */
+const sliderBarHalf = `calc(${V('border-width-lg')} / 2 + ${V('border-width-sm')} + 0.5px)`
+
 const sliderBar = (thickness: string): string =>
   `calc(${V('border-width-lg')} / 2) solid ${thickness}`
 
@@ -116,15 +123,18 @@ export const toolbarSliderAtoms: Record<string, AtomDefinition> = {
         ...ringWidthSetter,
         content: '""',
         position: 'absolute',
+        // Under the thumb's ring and still over the track: Base UI gives the thumb a `z-index` of its
+        // own, so this one counts inside the thumb only.
+        'z-index': '-1',
         'inset-inline': ringInset,
-        'inset-block-start': `calc(50% - ${V('border-width-lg')} / 2)`,
-        'block-size': V('border-width-lg'),
+        'inset-block-start': `calc(50% - ${sliderBarHalf})`,
+        'block-size': `calc(2 * ${sliderBarHalf})`,
         'background-color': V('color-surface-base'),
       },
       '&[data-orientation="vertical"]:has(:focus-visible)::before': {
         'inset-inline': 'auto',
-        'inset-inline-start': `calc(50% - ${V('border-width-lg')} / 2)`,
-        'inline-size': V('border-width-lg'),
+        'inset-inline-start': `calc(50% - ${sliderBarHalf})`,
+        'inline-size': `calc(2 * ${sliderBarHalf})`,
         'inset-block': ringInset,
         'block-size': 'auto',
       },

@@ -95,6 +95,12 @@ declares no custom property and sets no `z-index`.
   statement, that layer is registered first and the new stylesheet's values win over it
   (measured in Chromium, Firefox and WebKit).
 
+- **Correction (2027-01-01):** the stylesheet sets a second `z-index`, `z-index: -1`, on the bar
+  behind a focused Slider thumb (`nave-base-ui-slider-thumb`, `&:has(:focus-visible)::before`).
+  Its criterion is its own: it lies under the outline of its own element, inside a stacking context
+  Base UI already makes there, so nothing outside the thumb is reordered. No layer moves, and nothing
+  else in the stylesheet may set a `z-index`.
+
 The top-level order is `tokens`, `reset`, `atomic`, `components`, `overrides`;
 the sublayers order within their parent as listed. Renaming, reordering,
 removing or inserting a layer is a breaking change to a published contract.

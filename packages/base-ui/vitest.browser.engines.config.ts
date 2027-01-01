@@ -9,6 +9,7 @@ const ENGINES = ['chromium', 'firefox', 'webkit'] as const
 const SETTING_FILE = 'test/browser/engines/font-size-setting.engines.test.ts'
 const INVALID_FILE = 'test/browser/engines/invalid-state.engines.test.ts'
 const PAINT_FILE = 'test/browser/engines/painted-corners.engines.test.ts'
+const THUMB_FILE = 'test/browser/engines/slider-thumb-ring.engines.test.ts'
 
 const bundled = (...subpaths: readonly string[]): string[] => [
   'react',
@@ -22,6 +23,11 @@ const bundled = (...subpaths: readonly string[]): string[] => [
  * naming it here keeps the page from reloading in the middle of the run.
  */
 const PAINT_IMPORTS = bundled('autocomplete', 'combobox', 'field', 'number-field', 'password-field')
+
+/**
+What the Slider's focus ring file imports.
+ */
+const THUMB_IMPORTS = bundled('slider')
 
 /**
 What the Select's focus ring file imports, itself and through the lists it shares helpers with.
@@ -56,7 +62,7 @@ const browser = (
  * - `ratio-1` runs every file at one device pixel per CSS pixel, except the two that only the
  *   projects below run: the painted corners and the user's font size.
  * - `ratio-2` runs the invalid state again at two, where a border can fall on half a CSS pixel, and
- *   the painted corners, which are read off a photograph.
+ *   the painted corners, which are read off a photograph. The Slider's focus ring runs at both.
  * - The last two read a page that sets no root size of its own, in a browser whose user asked for
  *   24px text. Firefox takes that as a preference at launch; Chromium takes it from the test, over
  *   the DevTools protocol. WebKit offers Playwright neither.
@@ -70,7 +76,7 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        optimizeDeps: { include: RING_IMPORTS },
+        optimizeDeps: { include: [...RING_IMPORTS, ...THUMB_IMPORTS] },
         test: {
           name: 'ratio-1',
           include: ['test/browser/engines/**/*.engines.test.ts'],
@@ -81,10 +87,10 @@ export default defineConfig({
       },
       {
         extends: true,
-        optimizeDeps: { include: PAINT_IMPORTS },
+        optimizeDeps: { include: [...PAINT_IMPORTS, ...THUMB_IMPORTS] },
         test: {
           name: 'ratio-2',
-          include: [INVALID_FILE, PAINT_FILE],
+          include: [INVALID_FILE, PAINT_FILE, THUMB_FILE],
           provide: { pixelRatio: 2 },
           browser: browser(ENGINES, { contextOptions: { deviceScaleFactor: 2 } }),
         },

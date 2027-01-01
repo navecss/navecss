@@ -96,7 +96,41 @@ const correctionProblems = ({ date, text }: { date: string; text: string }): str
 ]
 
 /**
-What is wrong with one ADR decision about the stylesheet's `z-index`. A decision that still says the
+The first date the correction about the second `z-index` may carry: the day its spec was approved.
+ */
+export const EARLIEST_SECOND_CORRECTION = '2027-01-01'
+
+/**
+Whether a correction is the one about the second `z-index`, the one of the bar behind a Slider thumb.
+ */
+const isAboutTheSecond = ({ text }: { text: string }): boolean => text.includes('second `z-index`')
+
+/**
+What is wrong with what an ADR decision says about the second `z-index`: it must carry one dated
+correction that names the declaration and where it is, gives its criterion and says no layer moves.
+ */
+export const secondZIndexProblems = (decision: string): string[] => {
+  const [correction, ...others] = correctionsOf(decision).filter((item) => isAboutTheSecond(item))
+  if (correction === undefined) return ['no dated correction about the second z-index']
+  const { date, text } = correction
+  const clauses: readonly (readonly [isSaid: boolean, problem: string])[] = [
+    [others.length === 0, 'two corrections about the second z-index'],
+    [date >= EARLIEST_SECOND_CORRECTION, `the second correction is dated ${date}`],
+    [text.includes('`z-index: -1`'), 'the second correction does not name z-index: -1'],
+    [text.includes('nave-base-ui-slider-thumb'), 'the second correction does not name the thumb'],
+    [
+      text.includes(
+        'under the outline of its own element, inside a stacking context Base UI already makes',
+      ),
+      'the second correction does not give its criterion',
+    ],
+    [NO_LAYER_MOVES.test(text), 'the second correction does not say that no layer moves'],
+  ]
+  return clauses.filter(([isSaid]) => !isSaid).map(([, problem]) => problem)
+}
+
+/**
+What is wrong with one ADR decision about the stylesheet's first `z-index`. A decision that still says the
 stylesheet sets none must carry a dated correction that names the one admitted declaration and says
 no layer moves. A decision with no such correction must itself name the declaration.
  */
@@ -104,7 +138,9 @@ export const zIndexProblems = (
   decision: string,
   { needsCorrection }: { needsCorrection: boolean },
 ): string[] => {
-  const corrections = correctionsOf(decision).filter(({ text }) => text.includes('z-index'))
+  const corrections = correctionsOf(decision).filter(
+    (item) => item.text.includes('z-index') && !isAboutTheSecond(item),
+  )
   const isClaimed = needsCorrection || decision.includes('sets no `z-index`')
   return [
     ...(isClaimed && corrections.length === 0 ? ['no dated correction about the z-index'] : []),

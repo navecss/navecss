@@ -20,7 +20,7 @@ import {
   stateKeyFeedback,
 } from './support/feedback-states.ts'
 import { focusRingClasses, isRingWidthSetter, THUMB } from './support/focus.ts'
-import { LIST_ONLY, RING_PROPERTY, RING_WIDTH, THUMB_RULE } from './support/ring-forms.ts'
+import { BAR_RULE, LIST_ONLY, RING_PROPERTY, RING_WIDTH, THUMB_RULE } from './support/ring-forms.ts'
 import { splitSelectorList } from './support/selector-list.ts'
 import { attributeReads, selectorNodes } from './support/selector.ts'
 import { type FlatRule, flatten, flattenRules, readStylesheet } from './support/stylesheet.ts'
@@ -62,14 +62,15 @@ const orderViolations = (first: ChildNode | undefined): string[] => {
   return first.params === expected ? [] : [`the order statement is not the tokens package's`]
 }
 
-// The one `z-index` the stylesheet may hold (AC-17), as the tuple that admits it: the owner class,
-// the property, the value, and the nesting depth. Depth 0 is a direct declaration of the top-level
-// class rule, which sits in the `components.nave` layer and nowhere else.
-const ADMITTED_Z_INDEX = {
-  owner: `${PREFIX}toast-placement`,
-  property: 'z-index',
-  value: 'var(--nave-layer-toast)',
-}
+// The two `z-index` the stylesheet may hold (AC-17), each as the value and the rule that admit it:
+// the top-level class rule, which sits in the `components.nave` layer and nowhere else, then the
+// nested rule, if it is in one. The toast area is a portalled container that exists before the
+// overlays it must sit above. The Slider's bar lies under the outline of its own element, inside a
+// stacking context Base UI already makes there.
+const ADMITTED_Z_INDEXES = [
+  { rule: [`.${PREFIX}toast-placement`], value: 'var(--nave-layer-toast)' },
+  { rule: [`.${THUMB}`, BAR_RULE], value: '-1' },
+]
 
 const isComponentsLayer = (node: Rule['parent']): boolean =>
   node?.type === 'atrule' &&
@@ -77,13 +78,20 @@ const isComponentsLayer = (node: Rule['parent']): boolean =>
   node.params === 'components.nave' &&
   node.parent?.type === 'root'
 
-const isTopLevelClassRule = (node: Declaration['parent'], owner: string): boolean =>
-  node?.type === 'rule' && node.selector === `.${owner}` && isComponentsLayer(node.parent)
+/**
+ * Whether a node is the rule the selectors name, the outermost first, with nothing between two of
+ * them and the layer around the first.
+ */
+const isRuleAt = (node: Declaration['parent'], selectors: readonly string[]): boolean => {
+  const own = selectors.at(-1)
+  if (own === undefined) return isComponentsLayer(node)
+  return (
+    node?.type === 'rule' && node.selector === own && isRuleAt(node.parent, selectors.slice(0, -1))
+  )
+}
 
 const isAdmittedZIndex = (decl: Declaration): boolean =>
-  decl.prop.toLowerCase() === ADMITTED_Z_INDEX.property &&
-  decl.value === ADMITTED_Z_INDEX.value &&
-  isTopLevelClassRule(decl.parent, ADMITTED_Z_INDEX.owner)
+  ADMITTED_Z_INDEXES.some(({ rule, value }) => decl.value === value && isRuleAt(decl.parent, rule))
 
 const whereIs = (decl: Declaration): string =>
   decl.parent?.type === 'rule' ? decl.parent.selector : 'a rule-less place'
@@ -133,7 +141,7 @@ const componentsOnlyViolations = (css: string): string[] => {
   return [...orderViolations(first), ...stray, ...forbiddenViolations(root)]
 }
 
-describe('AC-base-ui-feedback-navigation-17, AC-base-ui-overlay-completion-20 and AC-base-ui-bridge-18: the stylesheet is components-only, its order statement is live and first, and it holds one z-index', () => {
+describe('AC-base-ui-feedback-navigation-17, AC-base-ui-overlay-completion-20 and AC-base-ui-bridge-18: the stylesheet is components-only, its order statement is live and first, and it holds two z-index', () => {
   it("has nothing in it but the order statement, components.nave blocks and the ring's registration, and no forbidden construct", () => {
     expect(componentsOnlyViolations(readStylesheet())).toEqual([])
   })
@@ -224,34 +232,66 @@ const plantedFeedback = (edit: (root: Root) => void): string => mutate(edit, exp
 
 const placement = (root: Root): Rule => classRule(root, 'toast-placement')
 
-describe('AC-base-ui-feedback-navigation-17: exactly one z-index, on one criterion', () => {
-  it('has, with placement signed, the one z-index of toast-placement as a direct declaration of its rule, and no isolation', () => {
+const THUMB_Z_INDEX = `${THUMB} 2 -1`
+const TOAST_Z_INDEX = `${PREFIX}toast-placement 1 var(--nave-layer-toast)`
+
+/**
+The rule of the bar behind a focused thumb, in a part that has one.
+ */
+const barOf = (root: Root, name: string): Rule => {
+  const rule = classRule(root, name)
+  const found = rule.nodes.find((node) => node.type === 'rule' && node.selector === BAR_RULE)
+  if (found?.type !== 'rule') throw new Error(`no ${BAR_RULE} in ${name}`)
+  return found
+}
+
+describe('AC-base-ui-feedback-navigation-17: exactly two z-index, each on its own criterion', () => {
+  it("has, with placement signed, the z-index of toast-placement as a direct declaration of its rule and the one of the Slider's bar, and no isolation", () => {
     const css = readStylesheet()
 
-    expect(zIndexes(css)).toEqual([`${PREFIX}toast-placement 1 var(--nave-layer-toast)`])
+    expect(zIndexes(css)).toEqual([THUMB_Z_INDEX, TOAST_Z_INDEX])
     expect(isolations(css)).toEqual([])
     expect(componentsOnlyViolations(css)).toEqual([])
   })
 
-  it('has, with placement unsigned, no z-index and no isolation at all', async () => {
+  it("has, with placement unsigned, the z-index of the Slider's bar alone, and no isolation at all", async () => {
     const css = await buildState(['toast-placement'])
 
-    expect(zIndexes(css)).toEqual([])
+    expect(zIndexes(css)).toEqual([THUMB_Z_INDEX])
     expect(isolations(css)).toEqual([])
     expect(componentsOnlyViolations(css)).toEqual([])
     expect(css).not.toContain('toast-placement')
   })
 
-  it('admits the tuple (owner toast-placement, z-index, var(--nave-layer-toast), depth 0) in the expected sheet, and reports nothing there (positive control)', () => {
+  it('admits the two in the expected sheet, and reports nothing there (positive control)', () => {
     const oracle = expectedSheet()
 
-    expect(zIndexes(oracle)).toEqual([`${PREFIX}toast-placement 1 var(--nave-layer-toast)`])
+    expect(zIndexes(oracle)).toEqual([THUMB_Z_INDEX, TOAST_Z_INDEX])
     expect(componentsOnlyViolations(oracle)).toEqual([])
     expect(componentsOnlyViolations(expectedSheet([], [...DRAFTS_FEEDBACK]))).toEqual([])
-    expect(zIndexes(expectedSheet([], ['toast-placement']))).toEqual([])
+    expect(zIndexes(expectedSheet([], ['toast-placement']))).toEqual([THUMB_Z_INDEX])
   })
 
   it.each([
+    [
+      "the bar's declaration directly in slider-thumb",
+      (root: Root) => classRule(root, 'slider-thumb').append({ prop: 'z-index', value: '-1' }),
+      [`property z-index in .${THUMB}`],
+    ],
+    [
+      "z-index: 0 in the bar's rule",
+      (root: Root) => barOf(root, 'slider-thumb').append({ prop: 'z-index', value: '0' }),
+      [`property z-index in ${BAR_RULE}`],
+    ],
+    [
+      "the bar's rule in switch-thumb",
+      (root: Root) =>
+        classRule(root, 'switch-thumb').append({
+          selector: BAR_RULE,
+          nodes: [{ prop: 'z-index', value: '-1' }],
+        }),
+      [`property z-index in ${BAR_RULE}`],
+    ],
     [
       'the same declaration in toast-root',
       (root: Root) =>
@@ -323,18 +363,16 @@ describe('AC-base-ui-feedback-navigation-17: exactly one z-index, on one criteri
     })
 
     expect(componentsOnlyViolations(css)).toEqual(['property z-index in a rule-less place'])
-    expect(zIndexes(css)).toHaveLength(2)
+    expect(zIndexes(css)).toHaveLength(3)
   })
 
   it.each(allStatesFeedback().map((unsigned) => [stateKeyFeedback(unsigned), unsigned] as const))(
-    'holds the one z-index in the state with %s unsigned exactly when placement is signed (the positive control for the unsigned reading)',
+    'holds the z-index of toast-placement in the state with %s unsigned exactly when placement is signed (the positive control for the unsigned reading)',
     (_key, unsigned) => {
       const found = zIndexes(expectedSheet([], unsigned))
 
       expect(found).toEqual(
-        unsigned.includes('toast-placement')
-          ? []
-          : [`${PREFIX}toast-placement 1 var(--nave-layer-toast)`],
+        unsigned.includes('toast-placement') ? [THUMB_Z_INDEX] : [THUMB_Z_INDEX, TOAST_Z_INDEX],
       )
     },
   )
