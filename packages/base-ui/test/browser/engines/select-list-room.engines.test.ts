@@ -5,6 +5,7 @@
  * own are in `select-list-room.browser.test.ts`.
  */
 import { afterEach, describe, expect, it } from 'vitest'
+import { server } from 'vitest/browser'
 
 import { LIST_ONLY } from '../../support/ring-forms.ts'
 import { byTestId, stylesheet } from '../support/page.ts'
@@ -204,6 +205,17 @@ const openedAndWalked = async (scene: SelectScene, sheet: string): Promise<[Size
   return [opened, sizesOf()]
 }
 
+/**
+How far down the popup the header starts.
+ */
+const headerTops = ({ parts, popup }: Sizes): string[] =>
+  parts.filter(({ id }) => id === 'header').map(({ box }) => (box.top - popup.top).toFixed(1))
+
+/**
+What a popup may grow by over its padding. Firefox makes one up to 0.8px taller at a 32px root.
+ */
+const HEIGHT_SLACK = server.browser === 'firefox' ? 1 : 0.5
+
 describe('AC-base-ui-bridge-75: what the room for the ring takes', () => {
   it.each(onEveryPage(OVER))(
     'leaves what is beside the list where it was, clear of the list, with $name',
@@ -224,10 +236,11 @@ describe('AC-base-ui-bridge-75: what the room for the ring takes', () => {
         }
         expect(popup.width - base.popup.width).toBeCloseTo(2 * room, 1)
         // Base UI makes a popup taller as it scrolls, and only then by whole pixels.
-        expect(popup.height - base.popup.height).toBeLessThan(2 * room + 1)
+        expect(popup.height - base.popup.height).toBeLessThan(2 * room + HEIGHT_SLACK)
         expect(popup.height - base.popup.height).toBeGreaterThanOrEqual(-0.1)
       }
       expect(after[0].room).toBe(scene.root === 32 ? 12 : 6)
+      expect(headerTops(after[0])).toEqual(headerTops(before[0]))
       // At its greatest height the popup scrolls its header away with the items, so this is as it opens.
       const seen = after[0].parts.map((part) => part.seen)
       expect(seen).toEqual(before[0].parts.map((part) => part.seen))
@@ -287,6 +300,15 @@ const STILL_CUT: readonly Row[] = [
   },
 ]
 
+/**
+The boxes of the list and of what the app has around it, which a reading of the items does not hold.
+ */
+const boxesOn = async (scene: SelectScene, sheet: string): Promise<string> => {
+  await openSelect(scene, sheet)
+  const parts = ['header', 'footer', 'app', 'list'].flatMap((id) => byTestId(id) ?? [])
+  return JSON.stringify(parts.map((part) => part.getBoundingClientRect()))
+}
+
 describe('AC-base-ui-bridge-76: where the ring is still cut', () => {
   it.each(STILL_CUT)('is as it was, and cut, with $name', async ({ scene }) => {
     const before = await readingOf(scene, withoutOwnPadding())
@@ -294,7 +316,8 @@ describe('AC-base-ui-bridge-76: where the ring is still cut', () => {
     expect(differences(after, before)).toEqual([])
     expect(after.get('side') === 'none').toBe(scene.isBeside !== true)
 
-    await openSelect(scene)
+    const unpadded = await boxesOn(scene, withoutOwnPadding())
+    expect(await boxesOn(scene, stylesheet)).toBe(unpadded)
     const rings = ringsOf(await walk([ALL[0], ALL[1]]))
     expect(rings.filter((ring) => cutSides(ring).length > 0)).toHaveLength(2)
   })
