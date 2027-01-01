@@ -80,3 +80,17 @@ export async function expectServed(
   if (status !== 200) throw new Error(`${route} answers ${status}\n${text.slice(0, 2000)}`)
   for (const className of classNames) await expectShown(server, route, className)
 }
+
+/**
+ * Expects what is sent with the page at `route` to hold no rule for the class, before anything uses
+ * it. A rule that is there from the start would pass `expectShown` without the change.
+ */
+export async function expectNoRule(
+  server: DevServer,
+  route: string,
+  className: string,
+): Promise<void> {
+  if (hasRule(await sentFor(server, route), className)) {
+    throw new Error(`${route} has the rule of ${className} before anything uses it`)
+  }
+}

@@ -12,7 +12,7 @@ import type { Cell } from '../helpers/next-cells.ts'
 
 import { rendering } from '../helpers/linked-entries.ts'
 import { createLoopingApp } from '../helpers/looping-apps.ts'
-import { expectServed, expectShown, RETRY_ON_VOID } from '../helpers/looping-dev.ts'
+import { expectNoRule, expectServed, expectShown, RETRY_ON_VOID } from '../helpers/looping-dev.ts'
 import { LOOPING_PROJECTS, withCard } from '../helpers/looping-links.ts'
 import { SKIP_REASON } from '../helpers/next-app.ts'
 import { cells } from '../helpers/next-cells.ts'
@@ -44,6 +44,7 @@ describe.skipIf(SKIP_REASON !== undefined)(
       apps.push(app)
       const server = await app.dev(TURBOPACK.flags)
       await expectServed(server, '/shop', ['nave-grid', 'nave-gap'])
+      await expectNoRule(server, '/shop', 'nave-hidden')
 
       app.write({ 'components/Button.tsx': rendering('hidden') })
 
