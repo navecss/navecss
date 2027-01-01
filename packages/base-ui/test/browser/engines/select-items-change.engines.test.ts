@@ -5,7 +5,8 @@
  *
  * Over its trigger the popup leaves the window for one of two reasons. With no list, Base UI limits
  * the popup to the height of the box around it, and takes that height away when the items change.
- * With a list, the limit is the room above the trigger, while the popup grows downwards.
+ * With a list and a trigger low in the window, the limit can be the room above the trigger, while
+ * the popup grows downwards.
  *
  * When the controls fail on a newer Base UI, the advice stays, and the README names the versions
  * that have the fault, because this package supports Base UI from 1.3. Take the advice out, with
@@ -145,7 +146,8 @@ describe('AC-base-ui-bridge-77: items that change while a Select is open', () =>
       expect(canScroll('list')).toBe(true)
       expect(canScroll('popup')).toBe(false)
       expect(isPopupInWindow()).toBe(true)
-      // Base UI shows an arrow only once the list has scrolled, so it is read after each key.
+      // Base UI does not update the arrows when the items change, only once the list scrolls, so
+      // they are read after each key.
       for (const key of ['End', 'Home']) {
         await press(key)
         expect(isArrowShown(), key).toBe(true)
@@ -173,6 +175,8 @@ describe('AC-base-ui-bridge-77: items that change while a Select is open', () =>
     async (row) => {
       await changeItems({ ...row, top: 560 })
 
+      const limit = Number(getComputedStyle(required('popup')).maxHeight.replace('px', ''))
+      expect(limit).toBeGreaterThan(window.innerHeight - boxOf('popup').top)
       expect(boxOf('popup').bottom).toBeGreaterThan(window.innerHeight)
       await press('End')
       expect(isFocusInView()).toBe(false)
