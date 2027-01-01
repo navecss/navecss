@@ -11,12 +11,20 @@ import { isStylesheetFile } from './source-files.ts'
 import { textOf } from './stylesheets.ts'
 
 /**
+ * The text of a stylesheet without a byte order mark, which the browser does not count as part of it
+ * and the layer order reader would.
+ */
+function cssOf(file: string): string | undefined {
+  return textOf(file)?.replace(/^\u{FEFF}/u, '')
+}
+
+/**
  * Whether a stylesheet was read as CSS with every stylesheet it names, and registers none of Nave's
  * seven layers under any condition. The layer an `@import` puts a stylesheet into counts, so each
  * one is replayed where it is imported.
  */
 function isWithoutNave(file: string, imports: Graph['stylesheetImports']): boolean {
-  const css = textOf(file)
+  const css = cssOf(file)
   const named = imports.get(file)
   if (css === undefined || named === undefined) return false
   if (named.values().some((files) => files.length === 0)) return false
@@ -26,7 +34,7 @@ function isWithoutNave(file: string, imports: Graph['stylesheetImports']): boole
     importer: string,
   ): { readonly css: string; readonly stylesheet: string } | undefined => {
     const [stylesheet, ...others] = imports.get(importer)?.get(url) ?? []
-    const text = stylesheet === undefined || others.length > 0 ? undefined : textOf(stylesheet)
+    const text = stylesheet === undefined || others.length > 0 ? undefined : cssOf(stylesheet)
     if (text !== undefined) return { css: text, stylesheet: stylesheet! }
     isWhole = false
     return undefined

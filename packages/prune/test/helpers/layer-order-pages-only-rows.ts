@@ -53,7 +53,26 @@ function importRow(name: string, says: InputRow['says'], file: string, text = ''
   return { name, says, files: { [`shared/${file}`]: text }, line: `import '@/shared/${file}'` }
 }
 
+/**
+ * A row whose input is a CSS Module, `own.module.css`, with the files it names.
+ */
+function moduleRow(
+  name: string,
+  says: InputRow['says'],
+  sheets: Readonly<Record<string, string>>,
+): InputRow {
+  const files = Object.fromEntries(
+    Object.entries(sheets).map(([file, css]) => [`shared/${file}`, css]),
+  )
+  return { name, says, files, line: "import '@/shared/own.module.css'" }
+}
+
 const QUIET = '.quiet {\n  color: red;\n}\n'
+
+/**
+ * A CSS Module that gives a value, and registers a layer of Nave's.
+ */
+const VALUES = '@value ink: red;\n@layer atomic {\n  .base {\n    color: ink;\n  }\n}\n'
 
 const SEVEN = [
   'tokens.defaults',
@@ -108,6 +127,19 @@ const REGISTERING: readonly InputRow[] = [
       'shared/in.css': '@layer presets {}\n',
     },
   ),
+  sheetRow('a byte order mark ahead of a layer', 'prints', '\u{FEFF}@layer atomic {}\n'),
+  sheetRow(
+    'a byte order mark ahead of an @import into a layer of Nave',
+    'prints',
+    "\u{FEFF}@import './quiet.css' layer(overrides);\n",
+    { 'shared/quiet.css': QUIET },
+  ),
+  sheetRow(
+    'a byte order mark in a stylesheet imported into a parent',
+    'prints',
+    "@import './in.css' layer(tokens);\n",
+    { 'shared/in.css': '\u{FEFF}@layer presets {}\n' },
+  ),
 ]
 
 /**
@@ -159,9 +191,65 @@ const UNREAD: readonly InputRow[] = [
     'prints',
     ".a {\n  composes: b from './gone.css';\n}\n",
   ),
+  moduleRow('a composes with two sources', 'prints', {
+    'own.module.css': ".own {\n  composes: a from './a.module.css', b from './b.module.css';\n}\n",
+    'a.module.css': '.a {\n  color: red;\n}\n',
+    'b.module.css': '@layer overrides {\n  .b {\n    color: red;\n  }\n}\n',
+  }),
+  moduleRow('u, an @value from another file', 'prints', {
+    'own.module.css': "@value ink from './values.module.css';\n.own {\n  color: ink;\n}\n",
+    'values.module.css': VALUES,
+  }),
+  moduleRow('v, @value from a file another @value names', 'prints', {
+    'own.module.css':
+      "@value file: './values.module.css';\n@value (ink as dark,\n  paper) from file;\n.own {\n  color: dark;\n}\n",
+    'values.module.css': VALUES,
+  }),
+  moduleRow('an :import() of another file', 'prints', {
+    'own.module.css':
+      ":import('./values.module.css') {\n  dark: ink;\n}\n.own {\n  color: dark;\n}\n",
+    'values.module.css': VALUES,
+  }),
+  moduleRow('an @icss-import of another file', 'prints', {
+    'own.module.css':
+      "@icss-import './values.module.css' {\n  dark: ink;\n}\n.own {\n  color: dark;\n}\n",
+    'values.module.css': VALUES,
+  }),
+  {
+    ...sheetRow(
+      'an @import with two candidates into a parent',
+      'prints',
+      "@import 'pick' layer(tokens);\n",
+    ),
+    packages: {
+      pick: {
+        'package.json':
+          '{"name":"pick","version":"1.0.0","exports":{".":{"browser":"./layer.css","style":"./quiet.css"}}}',
+        'quiet.css': QUIET,
+        'layer.css': '@layer presets {}\n',
+      },
+    },
+  },
 ]
 
-const ASSETS = ['types.d.ts', 'icon.svg', 'icon.png', 'data.json', 'code.wasm', 'addon.node']
+/**
+ * Files of the kinds that bring in no CSS, one of them with its extension in capitals.
+ */
+export const ASSETS = [
+  'types.d.ts',
+  'icon.svg',
+  'icon.png',
+  'data.json',
+  'code.wasm',
+  'addon.node',
+  'icon.gif',
+  'icon.ico',
+  'photo.jpg',
+  'photo.webp',
+  'photo.avif',
+  'photo.bmp',
+  'icon.PNG',
+]
 
 /**
  * What registers none of the seven names.
@@ -180,6 +268,23 @@ const QUIET_ROWS: readonly InputRow[] = [
   sheetRow('r, the same into a parent', 'silent', "@import './quiet.css' layer(components);\n", {
     'shared/quiet.css': QUIET,
   }),
+  moduleRow('w, values of its own', 'silent', {
+    'own.module.css':
+      '@value ink: red;\n@value sweep: conic-gradient(in oklch from 90deg, red, blue);\n.own {\n  color: ink;\n}\n',
+  }),
+  moduleRow('each composes with one source, and an :export', 'silent', {
+    'own.module.css':
+      ":export {\n  ink: red;\n}\n.own {\n  composes: a b from './a.module.css';\n  composes: quiet from './quiet.module.css';\n}\n",
+    'a.module.css': '.a {\n  color: red;\n}\n.b {\n  top: 0;\n}\n',
+    'quiet.module.css': QUIET,
+  }),
+  {
+    name: 'cx and no stylesheet of core',
+    says: 'silent',
+    files: {},
+    into: 'app/page.tsx',
+    line: "import { cx } from '@navecss/core/cx'\nexport const c = cx('flex')",
+  },
 ]
 
 /**

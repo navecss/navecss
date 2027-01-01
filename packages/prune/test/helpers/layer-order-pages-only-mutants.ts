@@ -5,6 +5,8 @@
  */
 import type { Edits } from './source-variant.ts'
 
+import { ASSETS } from './layer-order-pages-only-rows.ts'
+
 export interface Mutant {
   readonly edits: Edits
   readonly name: string
@@ -23,7 +25,14 @@ const NAMED = 'if (named.values().some((files) => files.length === 0)) return fa
  */
 const SEVEN: readonly (readonly [layer: string, reds: readonly string[]])[] = [
   ['tokens.defaults', ['a1, registers tokens.defaults', 'b, the nested block form']],
-  ['tokens.presets', ['a2, registers tokens.presets', 'an @import that nests a layer of Nave']],
+  [
+    'tokens.presets',
+    [
+      'a2, registers tokens.presets',
+      'an @import that nests a layer of Nave',
+      'a byte order mark in a stylesheet imported into a parent',
+    ],
+  ],
   ['reset', ['a3, registers reset', 'd, two @import away']],
   [
     'atomic',
@@ -32,6 +41,7 @@ const SEVEN: readonly (readonly [layer: string, reds: readonly string[]])[] = [
       'c, under @media',
       'c, under @supports',
       'f, from a file at the project root',
+      'a byte order mark ahead of a layer',
     ],
   ],
   ['components.nave', ['a5, registers components.nave', 'j, a stylesheet of a package']],
@@ -42,6 +52,7 @@ const SEVEN: readonly (readonly [layer: string, reds: readonly string[]])[] = [
       'a7, registers overrides',
       'e, through composes in a CSS Module',
       'an @import into a layer of Nave',
+      'a byte order mark ahead of an @import into a layer of Nave',
     ],
   ],
 ]
@@ -125,11 +136,13 @@ export const MUTANTS: readonly Mutant[] = [
     reds: [
       'd, two @import away',
       'an @import that nests a layer of Nave',
+      'a byte order mark in a stylesheet imported into a parent',
       'h, core by @import',
       'm, an @import that leads nowhere',
       'n, another site',
       'n, another site, no scheme',
       'n, an absolute path',
+      'an @import with two candidates into a parent',
     ],
   },
   {
@@ -177,6 +190,12 @@ export const MUTANTS: readonly Mutant[] = [
       'n, another site, no scheme',
       'n, an absolute path',
       'a composes that leads nowhere',
+      'a composes with two sources',
+      'u, an @value from another file',
+      'v, @value from a file another @value names',
+      'an :import() of another file',
+      'an @icss-import of another file',
+      'an @import with two candidates into a parent',
     ],
   },
   {
@@ -201,14 +220,68 @@ export const MUTANTS: readonly Mutant[] = [
   {
     name: 'an asset read as unknown',
     edits: ASSETS_UNKNOWN,
+    reds: ASSETS.map((file) => `q, ${file}`),
+  },
+  {
+    name: 'a byte order mark kept',
+    edits: { 'app-router-css': [[String.raw`?.replace(/^\u{FEFF}/u, '')`, '']] },
     reds: [
-      'q, types.d.ts',
-      'q, icon.svg',
-      'q, icon.png',
-      'q, data.json',
-      'q, code.wasm',
-      'q, addon.node',
+      'a byte order mark ahead of a layer',
+      'a byte order mark ahead of an @import into a layer of Nave',
+      'a byte order mark in a stylesheet imported into a parent',
     ],
+  },
+  {
+    name: 'a byte order mark kept in an imported stylesheet only',
+    edits: {
+      'app-router-css': [['undefined : cssOf(stylesheet)', 'undefined : textOf(stylesheet)']],
+    },
+    reds: ['a byte order mark in a stylesheet imported into a parent'],
+  },
+  {
+    name: 'an @value from another file passed over',
+    edits: { stylesheets: [['VALUE_FROM.test(params)', 'params === String()']] },
+    reds: ['u, an @value from another file', 'v, @value from a file another @value names'],
+  },
+  {
+    name: 'an @value from another file seen only when it is quoted',
+    edits: { stylesheets: [[String.raw`|[\w-]+$)/`, ')/']] },
+    reds: ['v, @value from a file another @value names'],
+  },
+  {
+    name: 'every @value taken for one from another file',
+    edits: { stylesheets: [['VALUE_FROM.test(params)', 'params !== String()']] },
+    reds: ['w, values of its own'],
+  },
+  {
+    name: 'a from inside a value taken for one that names a file',
+    edits: { stylesheets: [[String.raw`[\w-]+$)/`, String.raw`[\w-]+)/`]] },
+    reds: ['w, values of its own'],
+  },
+  {
+    name: 'the second source of a composes passed over',
+    edits: { stylesheets: [['.length > 2', '.length > 99']] },
+    reds: ['a composes with two sources'],
+  },
+  {
+    name: 'a composes with one source taken for one with two',
+    edits: { stylesheets: [['.length > 2', '.length > 1']] },
+    reds: ['each composes with one source, and an :export'],
+  },
+  {
+    name: 'an :import() passed over',
+    edits: { stylesheets: [[String.raw`/^:import\(/`, String.raw`/^:not-import\(/`]] },
+    reds: ['an :import() of another file'],
+  },
+  {
+    name: 'an :export taken for an :import()',
+    edits: { stylesheets: [[String.raw`/^:import\(/`, '/^:(?:im|ex)port/']] },
+    reds: ['each composes with one source, and an :export'],
+  },
+  {
+    name: 'an @icss-import passed over',
+    edits: { stylesheets: [["walkAtRules('icss-import'", "walkAtRules('not-icss-import'"]] },
+    reds: ['an @icss-import of another file'],
   },
 ]
 

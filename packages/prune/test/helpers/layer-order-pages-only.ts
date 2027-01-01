@@ -7,6 +7,7 @@ import type { checkBuild } from '../../src/hook.ts'
 import type { UncheckedLayerOrder } from '../../src/layer-order.ts'
 import type { prunePlugin } from '../../src/postcss.ts'
 import type { InputRow } from './layer-order-pages-only-rows.ts'
+import type { Sheet } from './plugin-run.ts'
 import type { Project } from './project.ts'
 
 import { nextUnreadableVersionStop } from '../../src/layer-order-stops.ts'
@@ -22,6 +23,7 @@ import {
 import { LAYER_ORDER } from './layer-order-parity.ts'
 import { makeProject } from './plugin-fixtures.ts'
 import { ATOMIC_SHEET, runSheets } from './plugin-run.ts'
+import { link } from './symlinks.ts'
 
 export const LAYOUT =
   'export default function RootLayout({ children }: { children: unknown }) {\n  return (\n    <html lang="en">\n      <body>{children}</body>\n    </html>\n  )\n}\n'
@@ -76,12 +78,40 @@ export async function mixedBuild(
   const project = makeProject(filesWith(row, loader))
   const packages = Object.entries(row?.packages ?? {})
   for (const [name, files] of packages) project.install(name, files)
-  const [result] = await runSheets(project, [row?.sheet ?? ATOMIC_SHEET], {
+  await buildOver(project, row?.sheet ?? ATOMIC_SHEET, plugin)
+  return project
+}
+
+/**
+ * Runs the plugin over the project and writes it as a build where no App Router route lists a
+ * stylesheet.
+ */
+async function buildOver(
+  project: Project,
+  sheet: Sheet,
+  plugin: typeof prunePlugin | undefined,
+): Promise<void> {
+  const [result] = await runSheets(project, [sheet], {
     options: OPTIONS,
     ...(plugin !== undefined && { plugin }),
   })
   writeBuildCss(project, result!.css)
   writeBuilt(project, { routes: [routeListing('', [])], shape: 'turbopack' })
+}
+
+/**
+ * The mixed app whose root layout is a symbolic link to `shared/layout.tsx`, which imports a
+ * stylesheet beside it that registers a layer of Nave's.
+ */
+export async function linkedLayoutBuild(plugin?: typeof prunePlugin): Promise<Project> {
+  const { 'app/layout.tsx': layout, ...files } = MIXED_FILES
+  const project = makeProject({
+    ...files,
+    'shared/layout.tsx': `import './own.css'\n${layout}`,
+    'shared/own.css': '@layer atomic {}\n',
+  })
+  link(project.dir, 'app/layout.tsx', 'shared/layout.tsx')
+  await buildOver(project, ATOMIC_SHEET, plugin)
   return project
 }
 

@@ -9,7 +9,13 @@ import { describe, expect, it } from 'vitest'
 import type { InputRow } from './helpers/layer-order-pages-only-rows.ts'
 
 import { INPUT_ROWS } from './helpers/layer-order-pages-only-rows.ts'
-import { bothOf, mixedBuild, PRINTS, SILENT_UNDER_BOTH } from './helpers/layer-order-pages-only.ts'
+import {
+  bothOf,
+  linkedLayoutBuild,
+  mixedBuild,
+  PRINTS,
+  SILENT_UNDER_BOTH,
+} from './helpers/layer-order-pages-only.ts'
 import { registerParity } from './helpers/layer-order-parity.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 
@@ -26,6 +32,10 @@ describe('AC-layer-order-default-50: what the record can say of the App Routerâ€
       expect(await bothOf(await mixedBuild(row))).toEqual(expectedOf(row))
     },
   )
+
+  it('AC-layer-order-default-50: the App Routerâ€™s root layout is a symbolic link to a file that imports a layer of Nave: prints under both values', async () => {
+    expect(await bothOf(await linkedLayoutBuild())).toEqual(PRINTS)
+  })
 
   it('AC-layer-order-default-50: row s, the App Router loads no CSS: silent under both values', async () => {
     expect(await bothOf(await mixedBuild())).toEqual(SILENT_UNDER_BOTH)

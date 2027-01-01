@@ -67,6 +67,7 @@ export interface Graph {
   /**
    * For each stylesheet read as CSS, the URLs it names in an `@import` or a `composes ... from`, and
    * the stylesheets each was found at, absolute: none when it leads nowhere or out of the project.
+   * What it names in a form that is not followed is there as written, in place of a URL, with none.
    */
   readonly stylesheetImports: Map<string, ReadonlyMap<string, readonly string[]>>
   /**

@@ -41,6 +41,12 @@ const IMPORT_URL = /^\s*(?:url\(\s*(?:(['"])(.*?)\1|([^'")\s]+))\s*\)|(['"])(.*?
 const COMPOSES_FROM = /\bfrom\s+(['"])(.+?)\1/
 
 /**
+ * The end of a CSS Module's `@value ... from`: the file it takes values from, quoted, or the name of
+ * another `@value` that holds it.
+ */
+const VALUE_FROM = /\sfrom\s+(?:["']|[\w-]+$)/
+
+/**
  * Whether a URL names something other than a file to bundle: another origin, a data URL, or a
  * path from the site's root.
  */
@@ -63,6 +69,28 @@ function urlsOf(root: Root): string[] {
     if (url !== undefined) urls.push(url)
   })
   return urls
+}
+
+/**
+ * What a stylesheet names in a form that is not followed, each as it is written: an `@value ... from`,
+ * a `composes` with more than one `from`, and an `:import()` or `@icss-import`. In a CSS Module,
+ * webpack can load the file each names.
+ */
+function unfollowedIn(root: Root): string[] {
+  const texts: string[] = []
+  root.walkAtRules(/^value$/i, ({ params }) => {
+    if (VALUE_FROM.test(params)) texts.push(params)
+  })
+  root.walkDecls(/^composes$/, ({ value }) => {
+    if (value.split(/\sfrom\s/).length > 2) texts.push(value)
+  })
+  root.walkRules(/^:import\(/, ({ selector }) => {
+    texts.push(selector)
+  })
+  root.walkAtRules('icss-import', ({ params }) => {
+    texts.push(params)
+  })
+  return texts
 }
 
 /**
@@ -128,9 +156,9 @@ function createStylesheetResolver(
 const SASS_EXTENSIONS = new Set(['.sass', '.scss'])
 
 /**
- * The stylesheets one stylesheet reaches by each URL it names, or `undefined` when it cannot be
- * read as CSS: a Sass file, whose own imports Sass resolves and inlines, or a file the CSS parser
- * refuses.
+ * The stylesheets one stylesheet reaches by each URL it names, and none by what it names in a form
+ * that is not followed, or `undefined` when it cannot be read as CSS: a Sass file, whose own imports
+ * Sass resolves and inlines, or a file the CSS parser refuses.
  */
 function reachedFrom(
   file: string,
@@ -144,7 +172,10 @@ function reachedFrom(
   } catch {
     return undefined
   }
-  return new Map(urlsOf(root).map((url) => [url, resolve(file, url)]))
+  return new Map([
+    ...unfollowedIn(root).map((text): [string, string[]] => [text, []]),
+    ...urlsOf(root).map((url): [string, string[]] => [url, resolve(file, url)]),
+  ])
 }
 
 /**

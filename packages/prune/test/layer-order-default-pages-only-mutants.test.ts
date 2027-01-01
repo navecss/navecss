@@ -6,9 +6,10 @@ import { afterAll, describe, expect, it } from 'vitest'
 
 import type { prunePlugin } from '../src/postcss.ts'
 
+import { INPUT_MUTANTS } from './helpers/layer-order-pages-only-input-mutants.ts'
 import { MUTANTS, PAGES_COUNTED } from './helpers/layer-order-pages-only-mutants.ts'
 import { INPUT_ROWS } from './helpers/layer-order-pages-only-rows.ts'
-import { mixedBuild, saidOf } from './helpers/layer-order-pages-only.ts'
+import { linkedLayoutBuild, mixedBuild, saidOf } from './helpers/layer-order-pages-only.ts'
 import { registerParity } from './helpers/layer-order-parity.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
 import { loadSourceVariant, removeSourceVariants } from './helpers/source-variant.ts'
@@ -37,10 +38,21 @@ describe('AC-layer-order-default-50: each mistake is caught by an input', () => 
     expect(await redsOf()).toEqual([])
   })
 
-  it.each(MUTANTS)('AC-layer-order-default-50: $name', async ({ edits, reds }) => {
-    const { prunePlugin: plugin } = await loadSourceVariant(edits)
+  it.each([...MUTANTS, ...INPUT_MUTANTS])(
+    'AC-layer-order-default-50: $name',
+    async ({ edits, reds }) => {
+      const { prunePlugin: plugin } = await loadSourceVariant(edits)
 
-    expect(await redsOf(plugin)).toEqual(reds)
+      expect(await redsOf(plugin)).toEqual(reds)
+    },
+  )
+
+  it('AC-layer-order-default-50: a linked entry kept under the name of its link: the linked root layout is silent', async () => {
+    const { prunePlugin: plugin } = await loadSourceVariant({
+      graph: [['graph.appEntries.add(file)', 'graph.appEntries.add(entry)']],
+    })
+
+    expect(await saidOf(await linkedLayoutBuild(plugin), 'warn')).toEqual([])
   })
 
   it('AC-layer-order-default-50: the Pages Router’s entries taken for the App Router’s: the mixed app itself prints', async () => {
