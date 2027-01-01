@@ -122,7 +122,7 @@ export const TURBOPACK_MUTANTS: readonly Mutant[] = [
   {
     name: 'D-dot-counted',
     what: 'a link whose name starts with a dot counts',
-    edits: { 'link-loops': [["isDirectory && !name.startsWith('.')", 'isDirectory']] },
+    edits: { 'link-loops': [["entries.filter(({ name }) => !name.startsWith('.'))", 'entries']] },
     reds: ['q', 't'],
   },
   {
@@ -160,6 +160,9 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
       'in the store',
       'in the store, of a scope',
       'kept',
+      'whole package, through a second link',
+      'package skipped first',
+      'link read elsewhere',
       'next compilation',
       'one search',
       'remembered',
@@ -185,6 +188,9 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
       'built, project f',
       'in the store',
       'in the store, of a scope',
+      'whole package, through a second link',
+      'package skipped first',
+      'link read elsewhere',
       'next compilation',
       'one search',
       'remembered',
@@ -251,5 +257,47 @@ export const WEBPACK_MUTANTS: readonly Mutant[] = [
     what: "the project's folders are remembered too",
     edits: { 'link-loops': [[REMEMBERED, '']] },
     reds: ['next compilation', 'remembered'],
+  },
+  {
+    name: 'D-real-path-asked',
+    what: 'the package test asked of the real path',
+    edits: { 'link-loops': [['reader.isSkipped(readAt)', 'reader.isSkipped(real)']] },
+    reds: ['whole package, through a second link', 'package skipped first'],
+  },
+  {
+    name: 'D-real-path-kept',
+    what: 'finished answers kept by real path',
+    edits: {
+      'link-loops': [
+        ['known.get(readAt)', 'known.get(real)'],
+        ['known.set(readAt, isStopped)', 'known.set(real, isStopped)'],
+      ],
+    },
+    reds: ['package skipped first', 'link read elsewhere'],
+  },
+  {
+    name: 'D-followed-to-the-end',
+    what: 'webpack follows a link to its real folder',
+    edits: { 'link-loops': [['follow: toWrittenPath', 'follow: toRealFolder']] },
+    reds: ['whole package, through a second link', 'package skipped first', 'link read elsewhere'],
+  },
+  {
+    name: 'D-read-beside-the-link',
+    what: 'a link is read where it leads from its own folder',
+    edits: { 'link-loops': [['{ readAt: next, real }', '{ readAt: next, real: link.real }']] },
+    reds: ['link read elsewhere'],
+  },
+  {
+    name: 'D-dead-link-left-out',
+    what: 'a link that leads nowhere from its own folder is not followed',
+    edits: {
+      'link-loops': [
+        [
+          'const real = realPathOf(next)',
+          'const real = link.isDirectory ? realPathOf(next) : undefined',
+        ],
+      ],
+    },
+    reds: ['link read elsewhere'],
   },
 ]

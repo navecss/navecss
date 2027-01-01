@@ -3,7 +3,7 @@
  * once the wrapper's plugin is there: each row's run, for the wrapper of the package or of a copy of
  * it, and what it gives. Not a test file and registers no tests.
  */
-import fs, { rmSync } from 'node:fs'
+import fs, { rmSync, symlinkSync } from 'node:fs'
 import { syncBuiltinESMExports } from 'node:module'
 import path from 'node:path'
 
@@ -73,6 +73,54 @@ function loopsInPackages(): string {
   for (const name of packages) {
     linkToFolder(dir, `node_modules/${name}/back`, `node_modules/${name}`)
   }
+  return dir
+}
+
+/**
+ * Lays out `node_modules/x`, a real folder that holds a link to itself, and `tools/pkg`, a link
+ * to it.
+ */
+function packageBehindLink(): Project {
+  const project = makeProject({
+    'node_modules/x/package.json': '{"name":"x","version":"1.0.0"}',
+    'tools/note.txt': '',
+  })
+  linkToFolder(project.dir, 'tools/pkg', 'node_modules/x')
+  linkToFolder(project.dir, 'node_modules/x/back', 'node_modules/x')
+  return project
+}
+
+/**
+ * Lays out `node_modules/x` with a link that loops, and `vendor`, a link to a link to
+ * `node_modules/`. The search meets `node_modules/` by its own path first.
+ */
+function packagesBehindLink(): string {
+  const { dir } = makeProject({ 'node_modules/x/index.js': '', 'tools/note.txt': '' })
+  linkToFolder(dir, 'node_modules/x/back', 'node_modules/x')
+  linkToFolder(dir, 'tools/modules', 'node_modules')
+  symlinkSync('tools/modules', path.join(dir, 'vendor'))
+  return dir
+}
+
+/**
+ * Lays out a folder that is reached through a link to a link, and holds a link whose text leads
+ * elsewhere from the path webpack reads the folder at than from the folder itself: to a loop above
+ * the project from the first, and nowhere from the second.
+ */
+function linkReadElsewhere(): string {
+  // Below the scratch directory, so that the folder beside the project is in it too.
+  const { dir } = makeProject(
+    {
+      'deep/er/pkg/note.txt': '',
+      'tools/note.txt': '',
+      '../beside/note.txt': '',
+    },
+    'apps/web',
+  )
+  linkToFolder(dir, '../beside/back', '../beside')
+  linkToFolder(dir, 'tools/hop', 'deep/er/pkg')
+  symlinkSync('tools/hop', path.join(dir, 'vendor'))
+  symlinkSync('../../../beside', path.join(dir, 'deep/er/pkg/next'))
   return dir
 }
 
@@ -163,6 +211,25 @@ export const WEBPACK_ROWS = {
       const dir = loopsInPackages()
       return buildIn(dir, [path.join(dir, 'node_modules/x')])(withNave)
     },
+  },
+  'whole package, through a second link': {
+    what: 'a link to a link to a package with a loop: webpack reads in the package there, so it is marked',
+    expected: MARKED,
+    run: (withNave) => {
+      const { dir } = packageBehindLink()
+      symlinkSync('tools/pkg', path.join(dir, 'vendor'))
+      return buildIn(dir)(withNave)
+    },
+  },
+  'package skipped first': {
+    what: 'node_modules/ read by its own path, where its packages are skipped, and then by another, where they are not: it is marked',
+    expected: MARKED,
+    run: (withNave) => buildIn(packagesBehindLink())(withNave),
+  },
+  'link read elsewhere': {
+    what: 'a link that leads to a loop only from the path webpack reads its folder at: it is marked',
+    expected: MARKED,
+    run: (withNave) => buildIn(linkReadElsewhere())(withNave),
   },
   'no loop': built(p, 'it is not touched', UNTOUCHED),
   'next compilation': {
