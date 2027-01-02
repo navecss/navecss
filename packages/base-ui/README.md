@@ -292,6 +292,8 @@ Two more things Base UI added after 1.3 to the components styled here are not ex
 
 ### Select
 
+If items can be added or removed while the Select is open, set `alignItemWithTrigger={false}` on the `Select.Positioner`, so that the popup opens beside its trigger. A popup that opens over its trigger can go past the edge of the window when its items change, even with a `Select.List`. Some items can then be out of view with no way to scroll to them, including the one the keyboard moves to.
+
 Beside the `Select.List`, a `Select.Popup` can hold a header or a footer, as long as you leave out the scroll arrows. Keep the `Select.List` directly inside the `Select.Popup`. Put any text beside the list in an element, such as a `div`: Nave does not see bare text, and the popup can then have no padding around it. If you give the `Select.List` a padding of your own, make it `max(6px, 0.375rem)` or more. Nave does not make the room that an item's focus ring needs, and part of the ring can be cut off, if:
 
 - the `Select.List` is inside an element of your own, such as a `div`
