@@ -6,11 +6,8 @@
  * RENDERS the result; this module never formats a line of output.
  */
 
-import type { CoreContractManifest } from './theming/core-contract.ts'
-
 import { UsageError } from './errors.ts'
 import { readTokens } from './reader.ts'
-import { validateAgainstManifest } from './theming/core-contract.ts'
 import { shippedThemingPropertyNames } from './theming/emit.ts'
 
 // ---------------------------------------------------------------------------
@@ -186,21 +183,7 @@ function describeRoot(root: unknown): string {
 }
 
 /**
- * R12: the validator's pass/fail set always equals the manifest's FULL token list, whatever
- * it currently is — this is `validateAgainstManifest` (R28) called through the source-kind
- * dispatch, so a validate consumer never re-derives the one-directional membership check.
- */
-export function computeMissing(
-  manifest: CoreContractManifest,
-  kind: ValidateSourceKind,
-  content: string,
-  source?: ValidateSourceLabel,
-): string[] {
-  return validateAgainstManifest(manifest, namesFromSource(kind, content, source))
-}
-
-/**
- * `computeMissing`'s not-declared set has two opposite fates that used to
+ * The names a source does not declare have two opposite fates that used to
  * be presented identically. Splits it into names the consumer must supply themselves (no half
  * of a `navecss-tokens build` run emits them) versus names the theming half emits
  * UNCONDITIONALLY from the seed alone, so `validate` stops instructing a consumer to declare

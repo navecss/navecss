@@ -66,20 +66,23 @@ non-colour value is exactly what its name says.
 
 ## Size
 
-| Custom property          |
-| ------------------------ |
-| `--nave-size-control-xs` |
-| `--nave-size-control-sm` |
-| `--nave-size-control-md` |
-| `--nave-size-control-lg` |
-| `--nave-size-icon-xs`    |
-| `--nave-size-icon-sm`    |
-| `--nave-size-icon-md`    |
-| `--nave-size-icon-lg`    |
-| `--nave-size-icon-xl`    |
-| `--nave-size-avatar-sm`  |
-| `--nave-size-avatar-md`  |
-| `--nave-size-avatar-lg`  |
+| Custom property           |
+| ------------------------- |
+| `--nave-size-control-xs`  |
+| `--nave-size-control-sm`  |
+| `--nave-size-control-md`  |
+| `--nave-size-control-lg`  |
+| `--nave-size-icon-xs`     |
+| `--nave-size-icon-sm`     |
+| `--nave-size-icon-md`     |
+| `--nave-size-icon-lg`     |
+| `--nave-size-icon-xl`     |
+| `--nave-size-avatar-sm`   |
+| `--nave-size-avatar-md`   |
+| `--nave-size-avatar-lg`   |
+| `--nave-size-page-prose`  |
+| `--nave-size-page-wide`   |
+| `--nave-size-column-card` |
 
 ## Border width
 
@@ -171,6 +174,8 @@ non-colour value is exactly what its name says.
 | `--nave-color-action-secondary-active`     | yes                         |
 | `--nave-color-action-highlight`            | yes                         |
 | `--nave-color-feedback-danger`             | no                          |
+| `--nave-color-feedback-danger-hover`       | no                          |
+| `--nave-color-feedback-danger-active`      | no                          |
 | `--nave-color-feedback-danger-foreground`  | no                          |
 | `--nave-color-on-feedback-danger`          | yes                         |
 | `--nave-color-feedback-warning`            | yes                         |

@@ -14,7 +14,7 @@ import {
   ringOf,
   thumbOf,
 } from './support/ring-parts.ts'
-import { floorOf, GAP_ROWS, roomScene, roomsOf } from './support/ring-room.ts'
+import { floorOf, GAP_ROWS, roomScene, roomsOf, SELECT_POPUPS } from './support/ring-room.ts'
 import {
   atomic,
   classed,
@@ -149,17 +149,20 @@ const INVALID = classRules(stylesheet).filter(
 )
 
 /**
- * The list of a Select over its trigger, which Base UI's own inline style makes scroll, in a popup
- * that holds nothing else.
+ * The list of a Select in each popup that gives it a padding. Over the trigger Base UI's own inline
+ * style makes the list scroll, and beside it the app's.
  */
-const SELECT_LIST = `<div data-clip="select-list" ${classed('list-popup', 'select-popup')} data-side="none"><div role="listbox"><div role="option">x</div></div></div>`
+const SELECT_LISTS = SELECT_POPUPS.map(
+  ({ header, key, side }) =>
+    `<div data-clip="select-list${key}" ${classed('list-popup', 'select-popup')} data-side="${side}">${header}<div role="listbox"><div role="option">x</div></div></div>`,
+).join('')
 
 const ringScene = (): string => `
   <button data-ring class="nave-focus-ring">x</button>
   ${RINGED.map((name) => `<div data-ringed="${name}" ${classed(name)} tabindex="0" aria-haspopup="dialog"><input></div>`).join('')}
   ${roomScene()}
   ${CLIPPERS.flatMap(({ name }) => statesOf(name).map((state) => `<div data-clip="${name}${state}" ${classed(name)} ${state}><button>x</button></div>`)).join('')}
-  ${SELECT_LIST}
+  ${SELECT_LISTS}
   ${INVALID.map(({ name }) => `<div data-rest="${name}" ${classed(name)} aria-haspopup="dialog"><input></div><div data-invalid-control="${name}" ${classed(name)} aria-haspopup="dialog" data-invalid aria-invalid="true"><input aria-invalid="true"></div>`).join('')}
   ${partsScene(PACKAGE_PARTS)}`
 
@@ -191,8 +194,8 @@ The radius of the curve inside an element's border, which the ring of a child at
 const innerRadiusOf = (element: Element): number =>
   Math.max(0, read(element, 'border-top-left-radius') - read(element, 'border-top-width'))
 
-const selectListProblems = (page: Scene): string[] => {
-  const popup = page.find('[data-clip="select-list"]')
+const selectListProblemsIn = (page: Scene, key: string): string[] => {
+  const popup = page.find(`[data-clip="select-list${key}"]`)
   const [list, item] = ['[role="listbox"]', '[role="option"]'].map((role) =>
     popup.querySelector(role)!,
   )
@@ -203,8 +206,11 @@ const selectListProblems = (page: Scene): string[] => {
   ]
     .map(({ element, property }) => ({ property, room: read(element, property) }))
     .filter(({ room }) => !(room >= least - 0.02))
-    .map(({ property, room }) => `select list ${property} is ${String(room)}px`)
+    .map(({ property, room }) => `select list${key} ${property} is ${String(room)}px`)
 }
+
+const selectListProblems = (page: Scene): string[] =>
+  SELECT_POPUPS.flatMap(({ key }) => selectListProblemsIn(page, key))
 
 const clipProblems = (page: Scene): string[] => {
   const need = ringNeed(page)
@@ -362,7 +368,9 @@ describe('AC-scaling-lengths-20 covers: R13 (the ring at every root size)', () =
     const page = openScene(ringScene(), [new Map(TOKEN_SHEETS).get(name)!, atomic, plain])
 
     expect(problemsAtRoots(page, () => clipProblems(page), [root])).not.toEqual([])
-    expect(problemsAtRoots(page, () => selectListProblems(page), [root])).toHaveLength(6)
+    expect(problemsAtRoots(page, () => selectListProblems(page), [root])).toHaveLength(
+      6 * SELECT_POPUPS.length,
+    )
     expect(problemsAtRoots(page, () => gapProblems(page), [root])).not.toEqual([])
   })
 })

@@ -123,10 +123,17 @@ const scrollArrowRow = (name: string, rule: string, property: string): RoomRow =
 })
 
 /**
- * A Select's popup over its trigger with nothing in it but its list and the two scroll arrows, whose
- * padding is on the list.
+ * A Select's popup with nothing in it but its list and the two scroll arrows, whose padding is on
+ * the list.
  */
-export const LIST_ONLY = '&[data-side="none"]:not(:has(> :not([role="listbox"], [data-direction])))'
+export const LIST_ONLY = '&:not(:has(> :not([role="listbox"], [data-direction])))'
+
+/**
+ * The lists that have a padding, and their items: in such a popup, and over the trigger in every
+ * other one too, inside the popup's own padding.
+ */
+export const PADDED_LIST = `&[data-side="none"] > [role="listbox"], ${LIST_ONLY} > [role="listbox"]`
+export const PADDED_ITEM = `&[data-side="none"] > [role="listbox"] [role="option"], ${LIST_ONLY} > [role="listbox"] [role="option"]`
 
 const shows = (direction: 'down' | 'up'): string =>
   `:has(> [data-direction="${direction}"][data-visible])`
@@ -192,13 +199,8 @@ export const ROOM_ROWS: readonly RoomRow[] = [
   ),
   scrollArrowRow('select-popup', listBeside('up'), 'scroll-padding-block-start'),
   scrollArrowRow('select-popup', listBeside('down'), 'scroll-padding-block-end'),
-  roomRow('select-popup', `${LIST_ONLY} > [role="listbox"]`, 'padding', 'control-sm at 6px'),
-  roomRow(
-    'select-popup',
-    `${LIST_ONLY} > [role="listbox"] [role="option"]`,
-    'scroll-margin-block',
-    'control-sm at 6px',
-  ),
+  roomRow('select-popup', PADDED_LIST, 'padding', 'control-sm at 6px'),
+  roomRow('select-popup', PADDED_ITEM, 'scroll-margin-block', 'control-sm at 6px'),
 ]
 
 /**

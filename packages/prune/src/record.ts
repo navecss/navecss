@@ -104,6 +104,12 @@ export interface PruneRecord {
    */
   readonly isStylesheetListComplete?: boolean
   /**
+   * Whether every stylesheet the App Router's entries reach was read as CSS and registers none of
+   * Nave's layers. Absent when the run stopped before reading the code, and in a record an earlier
+   * version wrote: nothing is then known.
+   */
+  readonly isAppRouterWithoutNave?: boolean
+  /**
    * Whether core's PostCSS plugin ran in the same pipeline.
    */
   readonly hasCorePlugin: boolean

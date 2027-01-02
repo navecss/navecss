@@ -57,11 +57,13 @@ import { findPackageRoot } from './package-root.ts'
 import { readManifest } from './read-manifest.ts'
 import { formatOklchExact } from './theming/color-math.ts'
 import { composeConsumerBuild } from './theming/consumer-build.ts'
-import { validateAgainstManifest } from './theming/core-contract.ts'
+import { findUndeclaredAtomTokens, validateAgainstManifest } from './theming/core-contract.ts'
 import { shippedThemingPropertyNames } from './theming/emit.ts'
 import { parseSeed } from './theming/seed-ingest.ts'
 import { SHIPPED_SEEDS } from './theming/shipped-seeds.ts'
 import { namesFromSource } from './validate.ts'
+
+export { formatUndeclaredAtomTokens } from './atom-tokens-note.ts'
 
 /**
  * R4's usage/config-error class: a malformed or missing required argument (an unparsable
@@ -145,6 +147,11 @@ export interface TokensBuildResult {
    * deliberately separate, out-of-scope decision.
    */
   versionSkew?: (ManifestVersionSkew & { producerName: string }) | undefined
+  /**
+   * The properties the written stylesheet does not declare and that only built-in token atoms
+   * read, each with the atoms that read it; empty when there is none. Not an error.
+   */
+  undeclaredAtomTokens: Record<string, string[]>
 }
 
 /**
@@ -229,6 +236,7 @@ export async function build(options: TokensBuildOptions): Promise<TokensBuildRes
       .map((file) => path.relative(options.outDir, file.destination))
       .toSorted(compareText),
     collidingNames,
+    undeclaredAtomTokens: findUndeclaredAtomTokens(manifest, emittedNames),
     versionSkew: skew === undefined ? undefined : { ...skew, producerName: manifest.producer.name },
   }
 }

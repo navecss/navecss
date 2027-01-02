@@ -8,9 +8,8 @@
  * are out of Nave's order before anything unread stops the build; a route the check cannot vouch
  * for is named in a warning, one warning per reason listing the routes. A build whose CSS holds
  * Nave's atoms and where no App Router route registers all seven of Nave's layers gets one warning,
- * which says this is expected when only the Pages Router loads Nave's CSS, and otherwise that the
- * lists could not be read. Under `uncheckedLayerOrder: 'error'`, every warning stops the build
- * instead.
+ * unless the record says that the App Router's stylesheets were all read and register none of them.
+ * Under `uncheckedLayerOrder: 'error'`, every warning stops the build instead.
  */
 import type { LayerOrder } from '@navecss/core/collect'
 
@@ -162,19 +161,34 @@ function warningsOf(listed: Listed, distDir: string): string[] {
 }
 
 /**
+ * What is known of the app beside its build.
+ */
+export interface AppFacts {
+  /**
+   * Whether the record says that the App Router loads none of Nave's CSS.
+   */
+  readonly isAppRouterWithoutNave?: boolean
+  /**
+   * The config's `pageExtensions`, absent when it sets none.
+   */
+  readonly pageExtensions?: readonly string[] | undefined
+}
+
+/**
  * Checks the layer order of every App Router route the build wrote.
  * @param dir The project directory.
  * @param distDir The build directory, relative to the project.
  * @param uncheckedLayerOrder `'error'` stops the build on every route or file the check prints a
  * warning for, instead of warning.
- * @param pageExtensions The config's `pageExtensions`, absent when it sets none.
+ * @param facts What is known of the app beside its build.
  */
 export function checkLayerOrder(
   dir: string,
   distDir: string,
   uncheckedLayerOrder: UncheckedLayerOrder = 'warn',
-  pageExtensions?: readonly string[],
+  facts: AppFacts = {},
 ): LayerOrderCheck {
+  const { isAppRouterWithoutNave = false, pageExtensions } = facts
   const reading = readManifestFiles(dir, distDir, pageExtensions)
   const { unread } = reading
   const routes = judgedRoutes(reading.routes)
@@ -203,6 +217,7 @@ export function checkLayerOrder(
   // or one of route handlers alone, gives no sign that the lists changed. One that gave no route
   // still counts, since that is a sign they did.
   const isUnread =
+    !isAppRouterWithoutNave &&
     hasPageManifest(dir, distDir) &&
     routes.every((route) => !isRegisteringAll(route, sheets)) &&
     hasAtomRules(builtStylesheets(dir, distDir))

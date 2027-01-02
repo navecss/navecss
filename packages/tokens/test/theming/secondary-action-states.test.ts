@@ -654,11 +654,11 @@ describe('AC-secondary-action-states-08 covers: R4', () => {
     'filledFeedback',
   ]
 
-  it('the shipped set passes the floor, whose categories are the previous nine plus the one for the secondary foreground on its states', () => {
+  it('the shipped set passes the floor, whose categories open with the previous nine and the one for the secondary foreground on its states', () => {
     expect(() => assertCoverageFloor()).not.toThrow()
     const categories = Object.keys(coverageCategories())
     expect(categories.slice(0, PREVIOUS_NINE.length)).toEqual(PREVIOUS_NINE)
-    expect(categories).toHaveLength(PREVIOUS_NINE.length + 1)
+    expect(categories[PREVIOUS_NINE.length]).toBe('secondaryForegroundOnStates')
   })
 
   it.each(STATES)(

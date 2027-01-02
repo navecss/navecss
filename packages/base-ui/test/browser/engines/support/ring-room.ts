@@ -4,7 +4,7 @@
  */
 import type { RoomRow } from '../../../support/ring-forms.ts'
 
-import { ROOM_ROWS, roomParts } from '../../../support/ring-forms.ts'
+import { PADDED_ITEM, PADDED_LIST, ROOM_ROWS, roomParts } from '../../../support/ring-forms.ts'
 import { classed, lengthOf, read, type Scene } from './scene.ts'
 
 const BLOCK = ['top', 'bottom'] as const
@@ -37,11 +37,23 @@ const keyOf = (row: RoomRow): string =>
   `${row.name}${isGutter(row) ? row.rule.slice(2, -1).replace('data-', '-') : ''}`
 
 /**
- * A Select's popup over its trigger with both of its scroll arrows showing, around the list they lie
- * over, which holds an item.
+ * The popups of a Select whose list has a padding: over its trigger and beside it with nothing else
+ * in them, and over it with a header. The key of each adds to the class's own.
  */
-const selectPopup = (key: string): string =>
-  `<div data-room="${key}" role="presentation" data-side="none" ${classed('select-popup')}>${['up', 'down'].map((direction) => `<div data-room="scroll-arrow" ${classed('scroll-arrow')} data-direction="${direction}" data-visible></div>`).join('')}<div role="listbox"><div role="option">x</div></div></div>`
+export const SELECT_POPUPS = [
+  { header: '', key: '', side: 'none' },
+  { header: '', key: ' beside', side: 'bottom' },
+  { header: '<div>x</div>', key: ' with a header', side: 'none' },
+] as const
+
+/**
+ * Those popups with both scroll arrows showing, around the list they lie over, which holds an item.
+ */
+const selectPopups = (): string =>
+  SELECT_POPUPS.map(
+    ({ header, key, side }) =>
+      `<div data-room="select-popup${key}" role="presentation" data-side="${side}" ${classed('select-popup')}>${header}${['up', 'down'].map((direction) => `<div data-room="scroll-arrow" ${classed('scroll-arrow')} data-direction="${direction}" data-visible></div>`).join('')}<div role="listbox"><div role="option">x</div></div></div>`,
+  ).join('')
 
 /**
  * One element per class and state in the table. The first child is a focusable one, which is what
@@ -52,7 +64,7 @@ export const roomScene = (): string =>
     .filter(([, { name }]) => name !== 'scroll-arrow')
     .map(([key, row]) =>
       row.name === 'select-popup'
-        ? selectPopup(key)
+        ? selectPopups()
         : `<div data-room="${key}" ${classed(row.name)} ${isGutter(row) ? row.rule.slice(2, -1) : ''}><button>x</button></div>`,
     )
     .join('')
@@ -67,19 +79,28 @@ const targetOf = (holder: Element, { rule }: RoomRow): Element => {
 }
 
 /**
+The elements a row is read on, by their keys: one, or each popup whose list has the padding.
+ */
+const keysOf = (row: RoomRow): string[] =>
+  [PADDED_ITEM, PADDED_LIST].includes(row.rule)
+    ? SELECT_POPUPS.map(({ key }) => `${row.name}${key}`)
+    : [keyOf(row)]
+
+/**
  * The room each longhand of a row leaves, the strip of the scrollbar or the scroll arrow taken off.
  */
 export const roomsOf = (
   scene: Scene,
   row: RoomRow,
 ): { readonly at: string; readonly room: number }[] => {
-  const holder = scene.find(`[data-room="${keyOf(row)}"]`)
-  const element = targetOf(holder, row)
   const strip = row.strip === undefined ? 0 : lengthOf(row.strip)
-  return LONGHANDS[row.property]!.map((property) => ({
-    at: `${row.name} ${row.rule} ${property}`.replaceAll(/\s+/g, ' '),
-    room: read(element, property) - strip,
-  }))
+  return keysOf(row).flatMap((key) => {
+    const element = targetOf(scene.find(`[data-room="${key}"]`), row)
+    return LONGHANDS[row.property]!.map((property) => ({
+      at: `${key} ${row.rule} ${property}`.replaceAll(/\s+/g, ' '),
+      room: read(element, property) - strip,
+    }))
+  })
 }
 
 /**

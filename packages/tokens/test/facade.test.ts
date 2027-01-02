@@ -114,6 +114,18 @@ function completeSource(extra: object): unknown {
 }
 
 /**
+ * Writes, into `directory`, a copy of the shipped `tokens.json` with one more colour,
+ * `color.feedback.<leaf>`, and returns its path.
+ */
+function shippedSourceWith(directory: string, leaf: string): string {
+  const shipped: unknown = JSON.parse(readFileSync(path.join(PACKAGE_ROOT, 'tokens.json'), 'utf8'))
+  const source = path.join(directory, 'source.json')
+  const added = { color: { feedback: { [leaf]: { $type: 'color', $value: '#aa0033' } } } }
+  writeFileSync(source, JSON.stringify(deepMerge(shipped, added)))
+  return source
+}
+
+/**
  * The property names `name` declares in the COMPILED `facade.d.ts`, sorted — the whitelist
  * half of R2/R3's "exactly the members R3 enumerates". Reads the emitted declarations rather
  * than the source interface, so it measures what a consumer's TypeScript actually sees.
@@ -183,6 +195,7 @@ describe('AC-token-build-02 covers: R2', () => {
     expect(Object.keys(facadeModule).toSorted((a, b) => a.localeCompare(b))).toEqual([
       'build',
       'DuplicateTokenNameRefusal',
+      'formatUndeclaredAtomTokens',
       'formatVersionSkewFact',
       'MissingContractTokensError',
       'SeedIngestRefusal',
@@ -672,6 +685,37 @@ describe('build() refuses when a name is declared by both the consumer source an
       await expect(build({ seed: 'oklch(0.55 0.18 250)', outDir, source })).rejects.toThrow(
         /@layer overrides/,
       )
+    },
+  )
+
+  it(
+    'the shipped source plus color.feedback.danger-hover is refused by that name, and writes nothing',
+    { timeout: buildBudget(1) },
+    async () => {
+      const scratch = scratchDir()
+      const source = shippedSourceWith(scratch, 'danger-hover')
+      const outDir = path.join(scratch, 'out')
+
+      const refused = build({ seed: 'oklch(0.55 0.18 250)', outDir, source })
+
+      await expect(refused).rejects.toThrow(TokenCollisionRefusal)
+      await expect(refused).rejects.toThrow('--nave-color-feedback-danger-hover')
+      expect(existsSync(outDir)).toBe(false)
+    },
+  )
+
+  it(
+    'the shipped source plus a danger colour under a name Nave does not generate is accepted',
+    { timeout: buildBudget(1) },
+    async () => {
+      const scratch = scratchDir()
+      const source = shippedSourceWith(scratch, 'danger-pressed')
+      const outDir = path.join(scratch, 'out')
+
+      const result = await build({ seed: 'oklch(0.55 0.18 250)', outDir, source })
+
+      expect(result.collidingNames).toEqual([])
+      expect(existsSync(outDir)).toBe(true)
     },
   )
 

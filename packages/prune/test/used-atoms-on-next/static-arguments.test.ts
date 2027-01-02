@@ -4,9 +4,9 @@
  * `atomic.css`. A failing row is a problem in the record, and the build's check turns the record
  * into the report `next build` prints; the report is built here from the record.
  */
-import { atoms as builtInAtoms } from '@navecss/core/atoms'
 import { describe, expect, it } from 'vitest'
 
+import { AVAILABLE } from '../../../core/test/fixtures/token-atoms-texts.ts'
 import { registerIsolation } from '../helpers/plugin-fixtures.ts'
 import { fileOf, useUsedAtoms } from '../helpers/used-atoms-fixture.ts'
 import {
@@ -163,7 +163,7 @@ describe('AC-nextjs-used-atoms-17: AC-used-atoms-11, a literal that is no atom n
     expect(naveFlex.problems[0]).toContain('Did you mean "flex"?')
   })
 
-  it('with all rows together the Available line appears once, last, in definition order, with no extend atom', async () => {
+  it('with all rows together the Available line appears once, last, with no extend atom', async () => {
     const modules = Object.fromEntries(
       LITERAL_ROWS.map(([literal], index) => [`components/r${index}.js`, callModule(literal)]),
     )
@@ -172,7 +172,7 @@ describe('AC-nextjs-used-atoms-17: AC-used-atoms-11, a literal that is no atom n
 
     expect(outcome.first).toMatch(/^6 problems in 6 files: /u)
     expect(lines.filter((line) => line.startsWith('Available: '))).toHaveLength(1)
-    expect(lines.at(-1)).toBe(`Available: ${Object.keys(builtInAtoms).join(', ')}`)
+    expect(lines.at(-1)).toBe(AVAILABLE)
     expect(outcome.text).not.toContain('brandBox,')
     expect(lines.at(-1)).not.toContain('brandBox')
   })

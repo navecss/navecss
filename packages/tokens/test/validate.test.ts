@@ -7,17 +7,28 @@ import { describe, expect, it } from 'vitest'
 import type { CoreContractManifest } from '../src/theming/core-contract.ts'
 
 import { UsageError } from '../src/errors.ts'
-import { MANIFEST_FORMAT_VERSION } from '../src/theming/core-contract.ts'
+import { MANIFEST_FORMAT_VERSION, validateAgainstManifest } from '../src/theming/core-contract.ts'
 import { SEMANTIC_SLOTS } from '../src/theming/semantics.ts'
 import { checkManifestFormatSupport, formatValidateReport } from '../src/validate-report.ts'
 import {
-  computeMissing,
   detectSourceKind,
   namesFromDtcgSource,
   namesFromSource,
   scanDeclaredCustomProperties,
   splitMissingBySupply,
+  type ValidateSourceKind,
 } from '../src/validate.ts'
+
+/**
+ * The names of `manifest` that a source does not declare.
+ */
+function computeMissing(
+  manifest: CoreContractManifest,
+  kind: ValidateSourceKind,
+  content: string,
+): string[] {
+  return validateAgainstManifest(manifest, namesFromSource(kind, content))
+}
 
 function manifestOf(tokens: readonly string[]): CoreContractManifest {
   return {

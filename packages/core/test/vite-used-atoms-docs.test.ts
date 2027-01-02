@@ -273,7 +273,7 @@ describe('AC-used-atoms-36 — the section, the cx() section and the docblocks',
   })
 
   it('points to the section from the cx() section, and names the Vite plugin in the build-level-check sentence', () => {
-    const cx = section(coreReadme, '### Escape hatch — cx() utility')
+    const cx = section(coreReadme, '### In markup: `cx()`')
 
     expect(cx).toContain('(#which-atoms-the-build-ships)')
     expect(fold(cx)).toContain(

@@ -37,6 +37,7 @@ import { parseArgs } from 'node:util'
 import {
   build,
   DuplicateTokenNameRefusal,
+  formatUndeclaredAtomTokens,
   formatVersionSkewFact,
   MissingContractTokensError,
   SeedIngestRefusal,
@@ -163,6 +164,24 @@ function isHelpRequest(args: string[]): boolean {
 }
 
 /**
+ * What `build` adds on stderr, after its one line on stdout: the version skew, then the names that
+ * only token atoms read. An ADVISORY only: neither changes the exit code, which is `0` here in
+ * every case (widening `build`'s exit-code behaviour for a skew is a deliberately separate,
+ * out-of-scope decision).
+ */
+function printBuildNotes({ undeclaredAtomTokens, versionSkew }: TokensBuildResult): void {
+  if (versionSkew) {
+    const { producerName, ...skew } = versionSkew
+    console.error(
+      `Version skew: ${formatVersionSkewFact(producerName, skew)}. The generated file may ` +
+        `not carry every custom-property name the installed ${producerName} reads. Reinstall ` +
+        `matching versions, then build again.`,
+    )
+  }
+  for (const line of formatUndeclaredAtomTokens(undeclaredAtomTokens)) console.error(line)
+}
+
+/**
  * Dispatches on the subcommand and returns the exit code its own outcome maps to; a thrown
  * error (a refusal, a usage problem) is mapped to its exit code by the `try`/`catch` below.
  */
@@ -185,18 +204,7 @@ async function main(): Promise<number> {
     console.log(
       `Built from seed ${result.resolvedSeed}${normalizationQualifier(result.seedNormalization)}: ${result.files.join(', ')}`,
     )
-    // An ADVISORY only — printed alongside the R35 line above, to stderr, never replacing it,
-    // and never changing the exit-code contract's `{0, 1, 2}` set (still exactly `0` here in
-    // every case, skew or no skew; widening `build`'s exit-code behaviour for a skew is a
-    // deliberately separate, out-of-scope decision).
-    if (result.versionSkew) {
-      const { producerName, ...skew } = result.versionSkew
-      console.error(
-        `Version skew: ${formatVersionSkewFact(producerName, skew)}. The generated file may ` +
-          `not carry every custom-property name the installed ${producerName} reads. Reinstall ` +
-          `matching versions, then build again.`,
-      )
-    }
+    printBuildNotes(result)
     return 0
   }
 

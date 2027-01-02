@@ -16,7 +16,8 @@ changes the seed colour and everything derived from it.
 ## Using `@nave` and `var(--nave-*)`
 
 Apply built-in atoms with the `@nave` at-rule inside a CSS rule; read values through
-`var(--nave-*)`. Both vocabularies are closed sets: the built-in atom names and the
+`var(--nave-*)`. Use a token atom such as `paddingContentMd` in `@nave` only to move a `cx()`
+list there as it is. Both vocabularies are closed sets: the built-in atom names and the
 `--nave-*` names are exactly the ones on this page.
 An atom name that is neither on this page nor in the project’s own `navePlugin({ extend })`
 configuration is not used, and a `--nave-*` name not on this page is not used either:
@@ -65,8 +66,14 @@ See where `@nave` is valid (nesting depth, `@media`/`@container`, `@keyframes`) 
 
 ## `cx()`
 
-The JavaScript escape hatch: `cx('interactive', 'focusRing')` returns the class of each
-built-in atom it names, and `cx()` takes built-in atoms and nothing else.
+Write CSS first. `cx()` is for a small touch that does not deserve a rule of its own:
+`cx('fontSizeSm', 'colorContentSecondary')` returns the class of each built-in atom it names,
+and `cx()` takes built-in atoms and nothing else. When the list gets long, or needs a hover
+state or a breakpoint, move it to a CSS rule with `@nave`, same names.
+An atom in `cx()` loses to any component rule that sets the same property,
+`@navecss/base-ui`'s included. Do not name atoms that set the same property in one `cx()` call:
+the order of Nave's stylesheet decides there, not the order you write. In `@nave`, the order you
+write decides.
 Its type check is TypeScript only: a JavaScript consumer gets none of it. A type error from
 `cx()` means the name is wrong: it is never a reason to reach for `cx.raw()` or a cast.
 
@@ -87,7 +94,8 @@ If the project runs `@navecss/eslint-plugin`, its reports name their remedies, m
 ## Atoms
 
 Every built-in atom: the name as written in `@nave` and `cx()`, the declarations it
-applies, and its pseudo-class, `@media` or `@container` variants.
+applies, and its pseudo-class, `@media` or `@container` variants. The token atoms come last,
+one line per CSS property.
 A name not on this list is not a built-in atom.
 A project’s own `navePlugin({ extend })` atoms are not listed here (see Using `@nave` above);
 a name that is in neither is not used, so do not invent one.
@@ -190,6 +198,28 @@ a name that is in neither is not used, so do not invent one.
 | `stackPhoneOnly`        | —            | `@media (width < 37.5em)` — `flex-direction: column;` |
 | `wFullPhoneOnly`        | —            | `@media (width < 37.5em)` — `width: 100%;`            |
 
+### Token atoms
+
+Where a line names a token family, each atom is named after the CSS property, then the token
+without its family: `paddingContentMd` is `padding: var(--nave-spacing-content-md)`. The rule
+explains the names listed here and does not create others: `paddingControlMd` does not exist,
+though `--nave-spacing-control-md` does.
+
+- `gap`, from `--nave-spacing-*`: `gapContentXs`, `gapContentSm`, `gapContentMd`, `gapContentLg`, `gapContentXl`, `gapLayoutXs`, `gapLayoutSm`, `gapLayoutMd`, `gapLayoutLg`
+- `padding`, from `--nave-spacing-*`: `paddingContentXs`, `paddingContentSm`, `paddingContentMd`, `paddingContentLg`, `paddingContentXl`, `paddingLayoutXs`, `paddingLayoutSm`, `paddingLayoutMd`, `paddingLayoutLg`
+- `padding-inline`, from `--nave-spacing-*`: `paddingInlineContentXs`, `paddingInlineContentSm`, `paddingInlineContentMd`, `paddingInlineContentLg`, `paddingInlineContentXl`, `paddingInlineLayoutXs`, `paddingInlineLayoutSm`, `paddingInlineLayoutMd`, `paddingInlineLayoutLg`
+- `padding-block`, from `--nave-spacing-*`: `paddingBlockContentXs`, `paddingBlockContentSm`, `paddingBlockContentMd`, `paddingBlockContentLg`, `paddingBlockContentXl`, `paddingBlockLayoutXs`, `paddingBlockLayoutSm`, `paddingBlockLayoutMd`, `paddingBlockLayoutLg`
+- `background-color`, from `--nave-color-*`: `backgroundColorSurfaceBase`, `backgroundColorSurfaceRaised`
+- `color`, from `--nave-color-*`: `colorContentPrimary`, `colorContentSecondary`, `colorContentLink`
+- `font-size`, from `--nave-font-size-*`: `fontSizeXs`, `fontSizeSm`, `fontSizeMd`, `fontSizeLg`, `fontSizeXl`, `fontSize2xl`, `fontSize3xl`, `fontSize4xl`
+- `font-weight`, from `--nave-font-weight-*`: `fontWeightRegular`, `fontWeightMedium`, `fontWeightSemibold`, `fontWeightBold`
+- `box-shadow`, from `--nave-shadow-*`: `boxShadowRaised`
+- `max-width`, from `--nave-size-*`: `maxWidthPageProse`, `maxWidthPageWide`
+- `borderBlockStart`: `border-block-start: var(--nave-border-width-sm) solid var(--nave-color-border-default);`
+- `borderBlockEnd`: `border-block-end: var(--nave-border-width-sm) solid var(--nave-color-border-default);`
+- `marginInlineAuto`: `margin-inline: auto;`
+- `gridAutoFill`: `grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--nave-size-column-card)), 1fr));`
+
 ## Custom properties
 
 Every `--nave-*` custom property Nave declares, with its description where one exists. A
@@ -217,11 +247,13 @@ renders nothing.
 - `--nave-color-content-disabled`: Text inside a disabled interactive component.
 - `--nave-color-content-inverse`: Declared foreground for surface.inverse.
 - `--nave-color-content-link`: Do not distinguish a link by colour alone. Nave's own examples keep a non-colour distinction wherever this token is shown.
-- `--nave-color-content-primary`
-- `--nave-color-content-secondary`
+- `--nave-color-content-primary`: Default text color.
+- `--nave-color-content-secondary`: Supporting text, such as captions and notes.
 - `--nave-color-content-tertiary`: Placeholder and hint text only.
 - `--nave-color-feedback-danger`: Solid-background role for a destructive control or error state.
+- `--nave-color-feedback-danger-active`
 - `--nave-color-feedback-danger-foreground`: Foreground role for danger text and icons.
+- `--nave-color-feedback-danger-hover`
 - `--nave-color-feedback-info`: Alias of feedback.warning (shared tinted-neutral family).
 - `--nave-color-feedback-info-foreground`
 - `--nave-color-feedback-success`: Alias of feedback.warning (shared tinted-neutral family).
@@ -233,10 +265,10 @@ renders nothing.
 - `--nave-color-on-feedback-info`
 - `--nave-color-on-feedback-success`
 - `--nave-color-on-feedback-warning`
-- `--nave-color-surface-base`
+- `--nave-color-surface-base`: Page background.
 - `--nave-color-surface-inverse`
 - `--nave-color-surface-overlay`
-- `--nave-color-surface-raised`
+- `--nave-color-surface-raised`: Background of cards and panels that sit above the page.
 - `--nave-color-surface-sunken`
 - `--nave-color-tint`
 - `--nave-font-family-base`: Body / UI typeface
@@ -291,6 +323,7 @@ renders nothing.
 - `--nave-size-avatar-lg`
 - `--nave-size-avatar-md`
 - `--nave-size-avatar-sm`
+- `--nave-size-column-card`: Narrowest column in a grid of cards
 - `--nave-size-control-lg`: Large controls
 - `--nave-size-control-md`: Default control height
 - `--nave-size-control-sm`: Small controls
@@ -300,6 +333,8 @@ renders nothing.
 - `--nave-size-icon-sm`
 - `--nave-size-icon-xl`
 - `--nave-size-icon-xs`
+- `--nave-size-page-prose`: Max width of a page of running text
+- `--nave-size-page-wide`: Max width of a full page of content
 - `--nave-spacing-content-lg`
 - `--nave-spacing-content-md`: Default component gap and padding
 - `--nave-spacing-content-sm`

@@ -64,12 +64,12 @@ function under(heading: string): string {
 }
 
 describe('AC-native-apply-order-38: "Order inside a rule" sits in the @nave directives section', () => {
-  it('is a level-four section after the paragraph on blocks, before the escape hatch', () => {
+  it('is a level-four section after the paragraph on blocks, before the section on `cx()`', () => {
     const blocks = readme.indexOf('Pseudo-class rules (`:focus-visible` from `focusRing`)')
     const heading = readme.indexOf(`\n${SECTION}\n`)
 
     expect(heading).toBeGreaterThan(blocks)
-    expect(heading).toBeLessThan(readme.indexOf('\n### Escape hatch'))
+    expect(heading).toBeLessThan(readme.indexOf('\n### In markup: `cx()`'))
     expect(heading).toBeGreaterThan(readme.indexOf('\n### Primary — @nave directives\n'))
   })
 

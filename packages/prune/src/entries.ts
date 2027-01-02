@@ -59,6 +59,10 @@ export interface SelectedDirectory {
    * The pattern of file names a bundler needs to watch in the directory.
    */
   readonly glob: string
+  /**
+   * The names of the files the directory is watched for, there or not, where those are known.
+   */
+  readonly candidates?: readonly string[]
 }
 
 export interface Entries {
@@ -163,7 +167,7 @@ function rootEntries(base: Folder, pageExtensions: readonly string[]): Entries {
         !entry.isDirectory && isConventionFile(entry.name, ROOT_CONVENTIONS, pageExtensions),
     )
     .toSorted((a, b) => compareText(a.name, b.name))
-  const extensions = `{${[...new Set([...ROOT_EXTENSIONS, ...pageExtensions])].join(',')}}`
+  const extensions = [...new Set([...ROOT_EXTENSIONS, ...pageExtensions])]
   return {
     pagesFiles: [],
     links: linksOf(found),
@@ -174,7 +178,10 @@ function rootEntries(base: Folder, pageExtensions: readonly string[]): Entries {
         path: base.path,
         names: found.map(({ name }) => name),
         isRecursive: false,
-        glob: `{${[...ROOT_CONVENTIONS].join(',')}}.${extensions}`,
+        glob: `{${[...ROOT_CONVENTIONS].join(',')}}.{${extensions.join(',')}}`,
+        candidates: [...ROOT_CONVENTIONS].flatMap((name) =>
+          extensions.map((extension) => `${name}.${extension}`),
+        ),
       },
     ],
   }

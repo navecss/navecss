@@ -85,7 +85,15 @@ function command(...args: readonly string[]): Run {
 const validateFiles = (...files: readonly string[]): Run =>
   command('validate', ...files.map((file) => `--source=${file}`))
 
-const linesOf = (run: Run): string[] => run.stdout.trimEnd().split('\n')
+/**
+ * The report, without the note on the names that only token atoms read, which ends the output.
+ */
+const reportOf = (lines: readonly string[]): string[] => {
+  const note = lines.findIndex((line) => line.startsWith('Note: '))
+  return note === -1 ? [...lines] : lines.slice(0, note)
+}
+
+const linesOf = (run: Run): string[] => reportOf(run.stdout.trimEnd().split('\n'))
 
 const missingNames = (run: Run): string[] =>
   linesOf(run)
@@ -324,7 +332,7 @@ describe(
       expect(await validate({ source: [sheet!] })).toEqual(one)
       expect(several.exitCode).toBe(run.status)
       expect(several.output).toContain(readTogether(sheet!, colours!))
-      expect(several.output.at(-1)).toBe(SEVERAL_SCOPE)
+      expect(reportOf(several.output).at(-1)).toBe(SEVERAL_SCOPE)
       await expect(validate({ source: [] })).rejects.toBeInstanceOf(UsageError)
     })
   },

@@ -30,6 +30,8 @@ export const SLOT_DESCRIPTIONS: ReadonlyMap<string, string> = new Map([
     'content.link',
     "Do not distinguish a link by colour alone. Nave's own examples keep a non-colour distinction wherever this token is shown.",
   ],
+  ['content.primary', 'Default text color.'],
+  ['content.secondary', 'Supporting text, such as captions and notes.'],
   ['content.tertiary', 'Placeholder and hint text only.'],
   ['feedback.danger', 'Solid-background role for a destructive control or error state.'],
   ['feedback.danger.foreground', 'Foreground role for danger text and icons.'],
@@ -38,4 +40,6 @@ export const SLOT_DESCRIPTIONS: ReadonlyMap<string, string> = new Map([
   ['feedback.warning', 'Solid-background role for a warning state (shared tinted-neutral family).'],
   ['feedback.warning.foreground', 'Foreground role for warning text and icons.'],
   ['on-feedback.danger', 'Declared foreground for the solid feedback.danger background.'],
+  ['surface.base', 'Page background.'],
+  ['surface.raised', 'Background of cards and panels that sit above the page.'],
 ])

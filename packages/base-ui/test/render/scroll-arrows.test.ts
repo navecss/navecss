@@ -67,11 +67,12 @@ afterEach(async () => {
 interface Scene {
   readonly hasGroup?: boolean
   readonly hasHeader?: boolean
+  readonly isBeside?: boolean
 }
 
 const select = (
   hasList: boolean,
-  { hasGroup = false, hasHeader = false }: Scene = {},
+  { hasGroup = false, hasHeader = false, isBeside = false }: Scene = {},
 ): ReactNode => {
   const one = h(Select.Item!, { value: 'one' }, h(Select.ItemText!, {}, 'One'))
   const item = hasGroup ? h(Select.Group!, {}, h(Select.GroupLabel!, {}, 'Numbers'), one) : one
@@ -84,7 +85,7 @@ const select = (
       {},
       h(
         Select.Positioner!,
-        {},
+        isBeside ? { alignItemWithTrigger: false } : {},
         h(
           Select.Popup!,
           // At its greatest height, so that scrolling moves the list and does not make the popup taller.
@@ -169,20 +170,25 @@ describe('a Select open over its trigger', () => {
 })
 
 /**
- * The popup the stylesheet moves the padding of onto its list: over its trigger, with the list in
- * it, and nothing beside the list but the two arrows. It is read from the built stylesheet, as the
- * selector of the rule that takes the popup's padding away.
+ * The selectors of the rules the built stylesheet gives the select popup with a declaration that
+ * passes.
  */
-const listOnlySelector = (): string => {
-  const found = flattenRules(readStylesheet())
+const selectorsWith = (isFound: (property: string, value: string) => boolean): string[] =>
+  flattenRules(readStylesheet())
     .filter(
       ({ owner, rule }) =>
         owner === 'nave-base-ui-select-popup' &&
-        rule.nodes.some(
-          (node) => node.type === 'decl' && node.prop === 'padding' && node.value === '0',
-        ),
+        rule.nodes.some((node) => node.type === 'decl' && isFound(node.prop, node.value)),
     )
     .flatMap(({ selectors }) => selectors)
+
+/**
+ * The popup the stylesheet moves the padding of onto its list: with the list in it, and nothing
+ * beside the list but the two arrows. It is read from the built stylesheet, as the selector of the
+ * rule that takes the popup's padding away.
+ */
+const listOnlySelector = (): string => {
+  const found = selectorsWith((property, value) => property === 'padding' && value === '0')
   const [selector] = found
   if (selector === undefined || found.length > 1) {
     throw new Error(
@@ -193,6 +199,13 @@ const listOnlySelector = (): string => {
 }
 
 const LIST_ONLY = listOnlySelector()
+
+/**
+The list the stylesheet gives a padding, read from it the same way.
+ */
+const PADDED_LIST = selectorsWith(
+  (property, value) => property === 'padding' && value !== '0',
+).join(', ')
 
 describe('AC-base-ui-bridge-62: 8. the parts are where the padding of the list looks for them', () => {
   it.each([false, true])(
@@ -222,6 +235,22 @@ describe('AC-base-ui-bridge-62: 8. the parts are where the padding of the list l
     expect(find('[role="listbox"]').parentElement).toBe(popup)
     expect(popup.matches(LIST_ONLY)).toBe(false)
   })
+
+  it.each([
+    { hasHeader: false, isBeside: false, isPadded: true },
+    { hasHeader: true, isBeside: false, isPadded: true },
+    { hasHeader: false, isBeside: true, isPadded: true },
+    { hasHeader: true, isBeside: true, isPadded: false },
+  ])(
+    'pads the list: $isPadded, in a popup with a header: $hasHeader, beside its trigger: $isBeside',
+    async ({ hasHeader, isBeside, isPadded }) => {
+      await render(select(true, { hasHeader, isBeside }) as never)
+
+      expect(find('[data-popup]').dataset.side === 'none').toBe(!isBeside)
+      expect(find('[data-popup]').matches(LIST_ONLY)).toBe(!hasHeader)
+      expect(find('[role="listbox"]').matches(PADDED_LIST)).toBe(isPadded)
+    },
+  )
 })
 
 it('covers every pair of the scroll arrows', () => {

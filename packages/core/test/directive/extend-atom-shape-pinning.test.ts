@@ -78,7 +78,7 @@ describe('the Available list still names a consumer’s own extend atoms with no
     )
   })
 
-  it('reds under a mutant that builds the Available list from built-in atoms alone', async () => {
+  it('reds under a mutant that leaves the consumer’s own atoms out of the Available line', async () => {
     const scratch = mkdtempSync(path.join(path.resolve(SRC, '..'), '.nave-vocabulary-scratch-'))
     try {
       cpSync(SRC, path.join(scratch, 'src'), { recursive: true })
@@ -86,8 +86,8 @@ describe('the Available list still names a consumer’s own extend atoms with no
       const formatPath = path.join(scratch, 'src', 'directive', 'diagnostics-format.ts')
       const source = readFileSync(formatPath, 'utf8')
       const broken = source.replace(
-        'function vocabulary(extend: ExtendMap): string[] {',
-        'function vocabulary(_extend: ExtendMap): string[] {\n  const extend = {}',
+        'const own = Object.keys(extend).filter((key) => extend[key])',
+        'const own: string[] = []',
       )
       expect(broken).not.toBe(source)
       writeFileSync(formatPath, broken)

@@ -157,7 +157,9 @@ export function writeManifest(
  */
 export async function nextBuild(build: BuildSpec): Promise<Project> {
   const page = `${build.appDirectory ?? 'app'}/page.tsx`
-  const project = makeProject({ [page]: pageCalling("'flex'") }, build.directory)
+  // The page loads Nave's CSS, so a build whose lists hold none of it is one that was not read.
+  const source = `import '@navecss/core/layers'\n${pageCalling("'flex'")}`
+  const project = makeProject({ [page]: source }, build.directory)
   const result = await runAtomic(project, [], { options: OPTIONS })
   writeBuildCss(project, result.css)
   writeBuilt(project, build)
