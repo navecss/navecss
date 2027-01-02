@@ -29,6 +29,8 @@ export const TOKENS_WITHOUT_AN_ATOM: Readonly<Record<string, string>> = {
   '--nave-color-action-secondary-active': 'a state; atoms in cx() have no variants',
   '--nave-color-action-highlight': 'fill for a hovered, focused or pressed control; a state',
   '--nave-color-feedback-danger': 'fill that needs on-feedback.danger with it',
+  '--nave-color-feedback-danger-hover': 'a state; atoms in cx() have no variants',
+  '--nave-color-feedback-danger-active': 'a state; atoms in cx() have no variants',
   '--nave-color-feedback-danger-foreground': 'later slice, as a color atom',
   '--nave-color-on-feedback-danger': 'only declared on feedback.danger',
   '--nave-color-feedback-warning': 'fill that needs on-feedback.warning with it',
