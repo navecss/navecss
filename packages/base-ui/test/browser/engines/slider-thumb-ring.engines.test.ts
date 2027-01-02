@@ -53,6 +53,18 @@ describe('AC-base-ui-bridge-74 covers: R8 (the ring of a focused Slider thumb, p
     A_MINUTE,
   )
 
+  it(
+    'is whole where the thumb has no z-index, as after a click on the thumb in focus',
+    async () => {
+      openSliders(16, 'light', `${stylesheet}\n[data-thumb] { z-index: auto !important }`)
+      const { thumb } = await focusThumb(SHAPES[0]!)
+
+      expect(getComputedStyle(thumb).zIndex).toBe('auto')
+      expect(await ringProblems()).toEqual([])
+    },
+    A_MINUTE,
+  )
+
   it('has a bar 7px thick at a 16px root', async () => {
     openSliders(16, 'light')
     const { thumb } = await focusThumb(SHAPES[0]!)

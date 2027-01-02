@@ -244,6 +244,7 @@ describe('AC-base-ui-bridge-79 covers: R11b (z-index: -1 is admitted, and nothin
     'z-index: -2',
     'z-index: -10',
     'z-index: 1',
+    'z-index: 11',
     'z-index: -1px',
     'z-index: calc(-1)',
     'z-index: -1 1',

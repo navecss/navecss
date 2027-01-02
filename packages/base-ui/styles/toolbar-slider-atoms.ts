@@ -123,8 +123,8 @@ export const toolbarSliderAtoms: Record<string, AtomDefinition> = {
         ...ringWidthSetter,
         content: '""',
         position: 'absolute',
-        // Under the thumb's ring and still over the track: Base UI gives the thumb a `z-index` of its
-        // own, so this one counts inside the thumb only.
+        // Under the thumb's ring and still over the track. Base UI places the thumb with
+        // `translate`, which makes it a stacking context, so this one counts inside the thumb only.
         'z-index': '-1',
         'inset-inline': ringInset,
         'inset-block-start': `calc(50% - ${sliderBarHalf})`,
