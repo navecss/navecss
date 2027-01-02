@@ -10,6 +10,7 @@ import type { ResolutionInputs, Stem } from './resolution-inputs.ts'
 
 import { compareText } from './compare-text.ts'
 import { digestOf } from './digest.ts'
+import { MODULE_EXTENSIONS } from './resolution-inputs.ts'
 import { relativeTo } from './source-files.ts'
 
 type Entries = readonly { isDirectory: () => boolean; name: string }[]
@@ -140,10 +141,20 @@ export function recordedInputs(
 }
 
 /**
- * The directories the stems are in, once each, for the bundler to watch.
+ * The directories the stems are in, once each, for the bundler to watch, with the names of the files
+ * that the stems of each could resolve to.
  */
-export function stemDirectories(inputs: ResolutionInputs): { glob: string; path: string }[] {
-  return [...new Set(inputs.stems.values().map((stem) => stem.directory))]
-    .toSorted(compareText)
-    .map((directory) => ({ path: directory, glob: '*' }))
+export function stemDirectories(
+  inputs: ResolutionInputs,
+): { candidates: string[]; glob: string; path: string }[] {
+  const byDirectory = Map.groupBy(inputs.stems.values(), ({ directory }) => directory)
+  return [...byDirectory]
+    .toSorted(([a], [b]) => compareText(a, b))
+    .map(([directory, stems]) => ({
+      path: directory,
+      glob: '*',
+      candidates: stems.flatMap(({ stem }) =>
+        [...MODULE_EXTENSIONS].map((extension) => `${stem}${extension}`),
+      ),
+    }))
 }

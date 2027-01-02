@@ -4,7 +4,8 @@
  * now, and in the fifth a module reached through a symbolic link that does.
  *
  * The plugin it adds, for the first two (`stale-stylesheet-plugin.ts`): a stylesheet webpack lost
- * the record of, and one built before a dot-named page or folder came or went.
+ * the record of, and one built before a dot-named page or folder came or went. It also keeps webpack
+ * from reading the directories of a stylesheet where symbolic links loop.
  *
  * This package's version, added to the version of the cache webpack saves to disk: the plugin acts
  * only on a stylesheet built with it, and a cache saved by an earlier release of this package can
@@ -29,8 +30,9 @@
  * elsewhere, or when that cannot be known (`saved-links.ts`, which also gives the plugin that keeps
  * the list of those links).
  *
- * All of this can only make webpack do more work: none of it makes webpack skip any, or changes
- * what another module or loader reads.
+ * All of this can only make webpack build more: where links loop, webpack makes no record of the
+ * stylesheet and builds it each time. None of it makes webpack skip a module, or changes what
+ * another module or loader reads.
  */
 import { readFileSync } from 'node:fs'
 

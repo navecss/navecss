@@ -27,13 +27,17 @@ export interface Folder extends Place {
  */
 export interface Found extends Place {
   readonly isDirectory: boolean
+  /**
+   * Whether this entry is itself a symbolic link, one that leads nowhere included.
+   */
+  readonly isSymlink: boolean
   readonly name: string
 }
 
 /**
  * The real path of `place`, or `undefined` when nothing is there or a link in it leads nowhere.
  */
-function realPathOf(place: string): string | undefined {
+export function realPathOf(place: string): string | undefined {
   try {
     return realpathSync(place)
   } catch {
@@ -78,6 +82,7 @@ export function listing(folder: Folder): Found[] {
       real: path.join(folder.real, entry.name),
       isLinked: folder.isLinked,
       isDirectory: entry.isDirectory(),
+      isSymlink: entry.isSymbolicLink(),
     }
     return entry.isSymbolicLink() ? followed(found) : found
   })
