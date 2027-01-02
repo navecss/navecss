@@ -255,7 +255,7 @@ describe('AC-consumer-constraints-26 covers: R16', () => {
   })
 })
 
-describe('AC-consumer-constraints-48 covers: R26', () => {
+describe('AC-consumer-constraints-48 covers: R26 (the color config in an installed package)', () => {
   it('a config that extends only ./color reports color: red and not padding: 13px (the subpath and its plugin resolve from the package)', () => {
     const configFile = 'color.stylelintrc.json'
     writeFileSync(

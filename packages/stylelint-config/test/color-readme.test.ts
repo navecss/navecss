@@ -43,7 +43,7 @@ afterAll(() => {
   shared.project?.remove()
 })
 
-describe('AC-consumer-constraints-49 covers: R27', () => {
+describe('AC-consumer-constraints-49 covers: R27 (the README on the color config)', () => {
   it('the JSON fence, used verbatim, checks only colors in the files it names, and everything elsewhere', async () => {
     shared.project!.write('.stylelintrc.json', section().fence('json'))
     expect(await lint('.stylelintrc.json', COLOR_RED)).toEqual([STRICT_VALUE])

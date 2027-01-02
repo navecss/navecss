@@ -80,7 +80,7 @@ const NOT_REPORTED = [
   'border: red 1px solid',
 ]
 
-describe('AC-consumer-constraints-45 covers: R26', () => {
+describe('AC-consumer-constraints-45 covers: R26 (the color config reports colors and nothing else, however it is used)', () => {
   describe.each([
     ['in an override of a project that extends the package', IN_OVERRIDE],
     ['as the only config', ALONE],
@@ -146,7 +146,7 @@ const strictValueOf = ({ rules }: Config): [string[], StrictValueOptions] =>
 const [defaultEntries, defaultOptions] = strictValueOf(config)
 const [colorEntries, colorOptions] = strictValueOf(color)
 
-describe('AC-consumer-constraints-46 covers: R26', () => {
+describe('AC-consumer-constraints-46 covers: R26 (the color config is a part of the default export)', () => {
   it("each entry is one of the default export's, with the same allowed value", () => {
     expect(colorEntries.length).toBeGreaterThan(0)
     for (const entry of colorEntries) {
@@ -206,7 +206,7 @@ function unknownEntries(entries: readonly string[]): string[] {
   return entries.filter((entry) => properties.every((name) => !isMatchedByEntry(entry, name)))
 }
 
-describe('AC-consumer-constraints-47 covers: R26', () => {
+describe('AC-consumer-constraints-47 covers: R26 (the color config holds every color entry of the default export, and no other)', () => {
   it('the color properties are found (control: the definition is not empty)', () => {
     expect(colorProperties).toEqual(
       expect.arrayContaining(['color', 'border-top-color', 'fill', 'stroke', 'scrollbar-color']),

@@ -62,7 +62,7 @@ afterAll(() => {
   shared.project?.remove()
 })
 
-describe('AC-consumer-constraints-50 covers: R27', () => {
+describe('AC-consumer-constraints-50 covers: R27 (the README on checking your own names)', () => {
   /**
    * The README's config in the two forms it gives, each written as the project's own config file.
    */
