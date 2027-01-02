@@ -128,7 +128,7 @@ export const laterBlock = (): string =>
   readOracle('marks-block.css')
 
 /**
- * The all-signed overlay sheet, built independently of this package's atoms (32,467 B).
+ * The all-signed overlay sheet, built independently of this package's atoms (32,684 B).
  */
 export const sheetOverlay = (): string => readOracle('independent-build.css')
 

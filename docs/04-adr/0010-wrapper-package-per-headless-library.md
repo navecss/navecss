@@ -104,6 +104,12 @@ this file. ADR 0003's table now names this package as `components.nave`'s writer
   layer, so the order is as before, and nothing else in the stylesheet may declare a custom
   property.
 
+- **Correction (2027-01-01):** the stylesheet sets a second `z-index`, `z-index: -1`, on the bar
+  behind a focused Slider thumb (`nave-base-ui-slider-thumb`, `&:has(:focus-visible)::before`).
+  Its criterion is its own: it lies under the outline of its own element, inside a stacking context
+  Base UI already makes there, so nothing outside the thumb is reordered. No layer moves, and nothing
+  else in the stylesheet may set a `z-index`.
+
 **3. The override ladder is the cascade contract, not a configuration surface.** Tokens restyle
 every part; a `className` on any part is the consumer's, in `components.consumer`, and beats
 Nave's rules by layer order in every state; the raw Base UI part is always available. The

@@ -299,6 +299,28 @@ describe('AC-base-ui-overlay-completion-41, as AC-base-ui-feedback-navigation-51
   })
 })
 
+describe('AC-base-ui-bridge-77: the README says how to open a Select whose items can change', () => {
+  const advice =
+    'If items can be added or removed while the Select is open, set `alignItemWithTrigger={false}` on the `Select.Positioner`, so that the popup opens beside its trigger. A popup that opens over its trigger can go past the edge of the window when its items change, even with a `Select.List`. Some items can then be out of view with no way to scroll to them, including the one the keyboard moves to.'
+  const section = /^### Select\n\n([\s\S]*?)\n\n### Selected items$/m.exec(readme)?.[1]
+
+  const claim =
+    /\bpopup\b[^.]*\bstays?\b[^.]*\b(?:in place|inside|in the window)\b|\bNave (?:fixes|keeps|limits|prevents)\b/i
+
+  it('opens the section on the Select with it', () => {
+    expect(section?.split('\n\n', 1)[0]).toBe(advice)
+  })
+
+  it('says neither that the popup always stays in place or in the window nor that Nave fixes it', () => {
+    expect(section).toBeDefined()
+    expect(section).not.toMatch(claim)
+  })
+
+  it('control: an added claim is reported', () => {
+    expect(`${section ?? ''} With one, the popup always stays inside the window.`).toMatch(claim)
+  })
+})
+
 describe('AC-base-ui-bridge-05: the README names no class, attribute or atom', () => {
   it('names no nave-base-ui- class, no data-nave- attribute and no baseUi atom', () => {
     expect(readme).not.toMatch(/nave-base-ui-/)

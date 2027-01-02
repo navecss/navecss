@@ -176,7 +176,7 @@ const PADDING_VALUE_PATTERN = admit('0')
 const MARGIN_PATTERN = '/^margin(-(top|right|bottom|left))?$/'
 const MARGIN_VALUE_PATTERN = admit('0', '-1px', 'auto')
 
-const Z_INDEX_VALUE_PATTERN = admit('auto', '0')
+const Z_INDEX_VALUE_PATTERN = admit('auto', '0', '-1')
 const OPACITY_VALUE_PATTERN = admit('0', '1')
 
 // box-shadow is not colour-valued: it keeps `none`, and gains `0`/`inset` so a shadow built

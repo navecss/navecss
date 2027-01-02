@@ -13,6 +13,7 @@ import {
   BAND,
   BAND_RADIUS,
   BAND_RULE,
+  BAR_ADMISSION,
   BAR_RULE,
   DIALOG,
   DIALOG_INSET,
@@ -184,6 +185,7 @@ export const ADMITTED_PX: readonly AdmittedPx[] = [
         (rule === VERTICAL_BAR_RULE && property === 'inset-block' && value === RING_INSET)),
     reason: "The Slider thumb's ring, and the bar that covers the track under it.",
   },
+  BAR_ADMISSION,
   {
     isAt: ({ owner, property, rule, value }) =>
       owner === BAND &&

@@ -30,6 +30,7 @@ describe('AC-26: the style rule', () => {
         { code: jsxStyle("{ padding: '0 13px' }"), languageOptions, errors: 1 },
         { code: jsxStyle("{ color: 'red' }"), languageOptions, errors: 1 },
         { code: jsxStyle('{ lineHeight: 1.5 }'), languageOptions, errors: 1 },
+        { code: jsxStyle('{ zIndex: 1 }'), languageOptions, errors: 1 },
         { code: jsxStyle('{ zIndex: 10 }'), languageOptions, errors: 1 },
         { code: jsxStyle("{ color: 'ActiveBorder' }"), languageOptions, errors: 1 },
       ],
@@ -41,7 +42,7 @@ describe('AC-26: the style rule', () => {
       valid: [],
       invalid: [
         { code: jsxStyle('{ margin: -8 }'), languageOptions, errors: 1 },
-        { code: jsxStyle('{ zIndex: -1 }'), languageOptions, errors: 1 },
+        { code: jsxStyle('{ zIndex: -2 }'), languageOptions, errors: 1 },
         { code: jsxStyle('{ padding: +13 }'), languageOptions, errors: 1 },
       ],
     })
@@ -49,7 +50,11 @@ describe('AC-26: the style rule', () => {
 
   describe('passes a negative number the property already admits', () => {
     ruleTester.run('style-values', styleValuesRule, {
-      valid: [{ code: jsxStyle('{ margin: -1 }'), languageOptions }],
+      valid: [
+        { code: jsxStyle('{ margin: -1 }'), languageOptions },
+        { code: jsxStyle('{ zIndex: -1 }'), languageOptions },
+        { code: jsxStyle("{ zIndex: '-1' }"), languageOptions },
+      ],
       invalid: [],
     })
   })
