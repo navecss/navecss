@@ -23,9 +23,9 @@ interface Passage {
 
 const PASSAGES: Readonly<Record<string, Passage>> = {
   'the header of the sheet': {
-    digest: '9afe0eb67f315b5a',
+    digest: '2004537846cf57ec',
     file: 'dist/no-colors.css',
-    length: 1056,
+    length: 1118,
     opening: '/*\n * Nave Design System, every token except the colours.',
   },
   'the row of the exports table': {
@@ -35,9 +35,9 @@ const PASSAGES: Readonly<Record<string, Passage>> = {
     opening: 'The same stylesheet without the colours',
   },
   'the section on your own colours': {
-    digest: '0a05617ead9e7846',
+    digest: '49e57be10e5a3b38',
     file: 'README.md',
-    length: 3129,
+    length: 3188,
     opening: '## Your own colours\n',
   },
   'the --source row of the flag table': {

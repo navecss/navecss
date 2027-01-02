@@ -133,7 +133,7 @@ describe('AC-token-build-10 — the tokens-free entry header says to set color-s
   // position need the same review the current text had. The failure prints the text found, never
   // a stored copy.
   it('no-tokens.css header, the color-scheme paragraph', () => {
-    const reviewedDigest = 'd5a092b881c56b35f717b10dbdaa6f0dc93c8c1b5a774ec5082f69d3e25842f8'
+    const reviewedDigest = '1871460939e6589f1bbe363cb3e623dacfaf0e3a3735d1de3a3f804d2d8e01f5'
     const css = readFileSync(resolveSubpath('./no-tokens'), 'utf8')
     const lines = css.split('\n')
     const after = indexOfOnlyLine(lines, (line) => line === PARAGRAPH_FOLLOWS, 'anchor line')

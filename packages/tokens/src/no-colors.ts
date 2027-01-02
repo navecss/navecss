@@ -25,8 +25,9 @@ const NO_COLORS_HEADER = `/*
  *
  * This stylesheet sets no 'color-scheme'. Set it on the root element in your
  * own layer, to the schemes your values support: 'light dark' if they carry
- * dark values, and 'light' if they do not. Until your layer sets it,
- * 'light-dark()' resolves to its light value whatever the browser prefers.
+ * light and dark values, 'light' if they are light only, and 'dark' if they
+ * are dark only. Until something on the page sets it, 'light-dark()' resolves
+ * to its light value whatever the browser prefers.
  * The header of '@navecss/core/no-tokens' says more.
  *
  * THE SHADOWS ARE BLACK, with an alpha, whatever your palette. To change
