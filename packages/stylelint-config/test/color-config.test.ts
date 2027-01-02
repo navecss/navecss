@@ -226,17 +226,14 @@ describe('AC-consumer-constraints-47 covers: R26', () => {
     }
   })
 
-  it('an entry on one side only is seen (controls)', () => {
-    expect(colorEntriesMissingFrom([...defaultEntries, 'text-emphasis'], colorEntries)).toEqual([
-      'text-emphasis',
-    ])
-    expect(
-      colorEntriesMissingFrom(
-        defaultEntries,
-        colorEntries.filter((entry) => entry !== 'fill'),
-      ),
-    ).toEqual(['fill'])
-  })
+  it.each(['text-emphasis', 'fill'])(
+    'an entry for %s in the default export only is seen (control)',
+    (entry) => {
+      const others = colorEntries.filter((other) => other !== entry)
+      const withEntry = [...new Set([...defaultEntries, entry])]
+      expect(colorEntriesMissingFrom(withEntry, others)).toEqual([entry])
+    },
+  )
 
   it('an entry that names no known property is seen (control)', () => {
     expect(unknownEntries([...defaultEntries, 'not-a-css-property'])).toEqual([
