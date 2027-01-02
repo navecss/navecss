@@ -6,12 +6,12 @@
  * `onUnknown` softens none of them. The rows' own criteria run one module at a time in
  * test/used-atoms-on-next. The floor version is covered by the other real-build files.
  */
-import { atoms as builtInAtoms } from '@navecss/core/atoms'
 import { REPORT_CAUSE } from '@navecss/core/collect'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import type { NextApp, Run } from '../helpers/next-app.ts'
 
+import { AVAILABLE } from '../../../core/test/fixtures/token-atoms-texts.ts'
 import { createNextApp, SKIP_REASON } from '../helpers/next-app.ts'
 import { BUNDLERS, configText, TIMEOUT } from '../helpers/used-atoms-build.ts'
 import {
@@ -113,11 +113,11 @@ describe.skipIf(SKIP_REASON !== undefined)(
         }
       })
 
-      it('AC-used-atoms-11: the Available line appears once, last, lists every built-in atom and no atom of the consumer’s own', () => {
+      it('AC-used-atoms-11: the Available line appears once, last, points at the list of built-in atoms and names no atom of the consumer’s own', () => {
         const report = builds.byDefault.output.split('\n').filter((line) => line.length > 0)
         const lines = report.filter((line) => line.startsWith('Available: '))
 
-        expect(lines).toEqual([`Available: ${Object.keys(builtInAtoms).join(', ')}`])
+        expect(lines).toEqual([AVAILABLE])
         // Last in the report: the next thing printed is the build's own failure line.
         expect(report[report.indexOf(lines[0]!) + 1]).toContain('Nave stopped the build')
         expect(lines[0]).not.toContain('brandBox')

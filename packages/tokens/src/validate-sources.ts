@@ -11,13 +11,18 @@ import { existsSync, realpathSync, statSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 
+import type { CoreContractManifest } from './theming/core-contract.ts'
+
+import { formatUndeclaredAtomTokens } from './atom-tokens-note.ts'
 import { detectVersionSkew } from './core-version.ts'
 import { UsageError } from './errors.ts'
 import { readManifest } from './read-manifest.ts'
+import { findUndeclaredAtomTokens, validateAgainstManifest } from './theming/core-contract.ts'
+import { shippedThemingPropertyNames } from './theming/emit.ts'
 import { checkManifestFormatSupport, formatValidateReport } from './validate-report.ts'
 import {
-  computeMissing,
   detectSourceKind,
+  namesFromSource,
   splitMissingBySupply,
   type ValidateSourceKind,
 } from './validate.ts'
@@ -104,6 +109,20 @@ function kindOf(sources: readonly string[]): ValidateSourceKind {
 }
 
 /**
+ * The note on the names that only token atoms read. A `.json` source gets its generated colours
+ * from `build`, so those are not missing.
+ */
+function atomTokensNote(
+  manifest: CoreContractManifest,
+  kind: ValidateSourceKind,
+  declared: ReadonlySet<string>,
+): string[] {
+  const generated = kind === 'json' ? shippedThemingPropertyNames() : []
+  const present = new Set([...declared, ...generated])
+  return formatUndeclaredAtomTokens(findUndeclaredAtomTokens(manifest, present))
+}
+
+/**
  * R1 (runs with no prior `build`)/R12/R14/R15-R18: validates `source` against the shipped
  * core-contract manifest, reading it from THIS package's own `dist/` (R14's third clause,
  * never a consumer's output directory). The four core-version resolution
@@ -115,16 +134,13 @@ export async function validate(options: TokensValidateOptions): Promise<TokensVa
   const kind = kindOf(sources)
 
   const manifest = await readManifest()
-  const missingByFile = await Promise.all(
+  const namesByFile = await Promise.all(
     sources.map(async (file) =>
-      computeMissing(manifest, kind, await readFile(file, 'utf8'), { path: file }),
+      namesFromSource(kind, await readFile(file, 'utf8'), { path: file }),
     ),
   )
-  const [missingFromFirst = [], ...missingFromOthers] = missingByFile
-  // A name is declared by none of the files when each of them misses it.
-  const notDeclared = missingFromFirst.filter((name) =>
-    missingFromOthers.every((names) => names.includes(name)),
-  )
+  const declared = new Set(namesByFile.flatMap((names) => [...names]))
+  const notDeclared = validateAgainstManifest(manifest, declared)
   // A name the theming half emits unconditionally was never "missing" in
   // R4/AC-token-build-04's sense — only the genuinely-missing subset drives the exit code.
   const { missing, supplied } = splitMissingBySupply(kind, notDeclared)
@@ -132,11 +148,17 @@ export async function validate(options: TokensValidateOptions): Promise<TokensVa
   const { probe: coreProbe, skew: versionSkew } = await detectVersionSkew(manifest)
   const formatRefusal = checkManifestFormatSupport(manifest)
 
-  const output = formatValidateReport(manifest, missing, versionSkew, {
+  const report = formatValidateReport(manifest, missing, versionSkew, {
     ...coreProbe,
     sources,
     supplied,
   })
+  const isRefused =
+    formatRefusal !== undefined ||
+    versionSkew !== undefined ||
+    coreProbe.status === 'unreadable' ||
+    coreProbe.status === 'unresolvable'
+  const output = isRefused ? report : [...report, ...atomTokensNote(manifest, kind, declared)]
 
   let exitCode: 0 | 1 | 2
   if (formatRefusal !== undefined) exitCode = 1

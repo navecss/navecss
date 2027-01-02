@@ -81,7 +81,7 @@ export interface PlacedFinding {
  */
 export const UNKNOWN_ATOM: PlacedFinding = {
   opens:
-    '@nave: unknown atom "nope". If it is an atom of your own, pass it in the extend option.\nAvailable: flex, ',
+    '@nave: unknown atom "nope". If it is an atom of your own, pass it in the extend option.\nAvailable: every atom in ',
   line: 5,
   column: 11,
 }

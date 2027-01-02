@@ -82,20 +82,22 @@ test('formatDrift returns no lines when there is no drift', () => {
 // fourth.
 const CONTRACT_SCRIPT = 'check-core-contract-drift.mjs'
 const CONTRACT_MODULE = path.join('packages', 'tokens', 'src', 'theming', 'core-contract.ts')
+const SOURCE_MODULE = path.join('packages', 'tokens', 'src', 'theming', 'core-source.ts')
 const COMPARE_MODULE = path.join('packages', 'tokens', 'src', 'compare-text.ts')
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /**
  * Builds a self-contained tree the real script can run against: the script itself, the
- * module it imports and the comparator that module imports, a `packages/core/src` whose real
+ * modules it imports and the comparator they import, a `packages/core/src` whose real
  * `var(--nave-*)` usage is the DISTINCT set of `recordedTokens`, and the recorded contract
- * exactly as given, duplicates included.
+ * exactly as given, duplicates included. `atoms` and `recordedAtoms` are the token atoms of the
+ * source and of the record: each name with the one property it reads.
  *
  * `realpathSync(tmpdir())` matches the sibling fixtures' shape. It is DEFENSIVE, not
  * load-bearing: this script's entry-point guard already realpaths BOTH sides,
  * and the fixture was measured passing without it.
  */
-function contractFixtureDir(recordedTokens) {
+function contractFixtureDir(recordedTokens, { atoms = {}, recordedAtoms = atoms } = {}) {
   const dir = mkdtempSync(path.join(realpathSync(tmpdir()), 'nave-core-contract-'))
   mkdirSync(path.join(dir, 'scripts'))
   cpSync(
@@ -104,6 +106,7 @@ function contractFixtureDir(recordedTokens) {
   )
   mkdirSync(path.dirname(path.join(dir, CONTRACT_MODULE)), { recursive: true })
   cpSync(path.join(REPO_ROOT, CONTRACT_MODULE), path.join(dir, CONTRACT_MODULE))
+  cpSync(path.join(REPO_ROOT, SOURCE_MODULE), path.join(dir, SOURCE_MODULE))
   cpSync(path.join(REPO_ROOT, COMPARE_MODULE), path.join(dir, COMPARE_MODULE))
   writeFileSync(
     path.join(dir, 'package.json'),
@@ -115,8 +118,17 @@ function contractFixtureDir(recordedTokens) {
     `${[...new Set(recordedTokens)].map((name) => `export const use${name.replaceAll('-', '')} = 'var(${name})'`).join('\n')}\n`,
   )
   writeFileSync(
+    path.join(dir, 'packages', 'core', 'src', 'token-atoms.ts'),
+    `export const tokenAtoms = {\n${Object.entries(atoms)
+      .map(([name, token]) => `  ${name}: { declarations: { gap: 'var(${token})' } },\n`)
+      .join('')}}\n`,
+  )
+  const tokenAtoms = Object.fromEntries(
+    Object.entries(recordedAtoms).map(([name, token]) => [name, [token]]),
+  )
+  writeFileSync(
     path.join(dir, 'packages', 'tokens', 'core-contract.recorded.json'),
-    `${JSON.stringify({ $comment: 'fixture', tokens: recordedTokens }, undefined, 2)}\n`,
+    `${JSON.stringify({ $comment: 'fixture', tokens: recordedTokens, tokenAtoms }, undefined, 2)}\n`,
   )
   return dir
 }
@@ -181,6 +193,61 @@ test('end to end: the pass line reports the recorded array it read, not the de-d
       // this branch to silence a red; the pair above is unprotected the moment it goes.
       assert.match(output, /--nave-color-b/)
     }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+const ATOMS = { gapSm: '--nave-spacing-sm', gapMd: '--nave-spacing-md' }
+
+for (const [what, recordedAtoms, named] of [
+  ['added', { gapSm: '--nave-spacing-sm' }, 'gapMd'],
+  ['removed', { ...ATOMS, gapLg: '--nave-spacing-lg' }, 'gapLg'],
+  ['reading another property', { ...ATOMS, gapMd: '--nave-spacing-old' }, 'gapMd'],
+]) {
+  test(`AC-token-atoms-09: end to end: a token atom ${what} fails the check, which names it`, () => {
+    const dir = contractFixtureDir(['--nave-color-a'], { atoms: ATOMS, recordedAtoms })
+    try {
+      const result = runContractGate(dir)
+      assert.equal(result.status, 1)
+      assert.match(result.stderr, new RegExp(String.raw`\b${named}\b`))
+      assert.doesNotMatch(result.stderr, /gapSm/)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+}
+
+test('AC-token-atoms-09: end to end: what only token atoms read is not required, and --write records both lists', () => {
+  const dir = contractFixtureDir(['--nave-color-a'], { atoms: ATOMS, recordedAtoms: {} })
+  const script = path.join('scripts', CONTRACT_SCRIPT)
+  try {
+    spawnSync(process.execPath, [script, '--write'], { cwd: dir, encoding: 'utf8' })
+    const recorded = JSON.parse(
+      readFileSync(path.join(dir, 'packages', 'tokens', 'core-contract.recorded.json'), 'utf8'),
+    )
+    assert.deepEqual(recorded, {
+      $comment: 'fixture',
+      tokens: ['--nave-color-a'],
+      tokenAtoms: { gapSm: ['--nave-spacing-sm'], gapMd: ['--nave-spacing-md'] },
+    })
+    assert.deepEqual(Object.keys(recorded.tokenAtoms), ['gapSm', 'gapMd'])
+    assert.equal(runContractGate(dir).status, 0)
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('AC-token-atoms-09: end to end: a property added to an atom of atoms.ts fails the check, which names it', () => {
+  const dir = contractFixtureDir(['--nave-color-a'], { atoms: ATOMS })
+  try {
+    writeFileSync(
+      path.join(dir, 'packages', 'core', 'src', 'atoms.ts'),
+      "export const atoms = { rounded: { declarations: { gap: 'var(--nave-size-new)' } } }\n",
+    )
+    const result = runContractGate(dir)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /--nave-size-new/)
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }

@@ -23,7 +23,7 @@ import { format, resolveConfig } from 'prettier'
 
 import type { SkillGuideSources } from './generate-skill-sources.ts'
 
-import { renderDeclarations, renderVariantsCell } from './generate-atoms-doc.ts'
+import { renderAtomsSection } from './generate-skill-atoms.ts'
 import { collectRealSources } from './generate-skill-sources.ts'
 
 export type { SkillGuideSources } from './generate-skill-sources.ts'
@@ -50,41 +50,6 @@ function readButtonFence(): string {
     throw new Error('generate-skill: could not find the button.module.css fence in README.md')
   }
   return match[1]!.trimEnd()
-}
-
-/**
- * The built-in atom table, grouped exactly as `ATOMS.md`'s own sections. `disabledState`'s
- * aria-disabled sentence (R23) rides in its own row, appended to the Variants cell beside the
- * `pointer-events: none;` declaration it qualifies (`renderVariantsCell`, shared with
- * `generate-atoms-doc.ts`) — never a separate notes section, which would let the sentence and
- * the declarations it explains drift apart (AC-consumer-constraints-40).
- */
-function renderAtomsSection(sources: SkillGuideSources): string[] {
-  const lines: string[] = [
-    '## Atoms',
-    '',
-    'Every built-in atom: the name as written in `@nave` and `cx()`, the declarations it',
-    'applies, and its pseudo-class, `@media` or `@container` variants.',
-    'A name not on this list is not a built-in atom.',
-    'A project’s own `navePlugin({ extend })` atoms are not listed here (see Using `@nave` above);',
-    'a name that is in neither is not used, so do not invent one.',
-    '',
-  ]
-  for (const [section, names] of sources.sections) {
-    lines.push(
-      `### ${section}`,
-      '',
-      '| Atom | Declarations | Variants |',
-      '| ---- | ------------ | -------- |',
-    )
-    for (const name of names) {
-      const atom = sources.atomTable[name]!
-      const variants = renderVariantsCell(name, atom, sources.disabledStateNote)
-      lines.push(`| \`${name}\` | ${renderDeclarations(atom.declarations)} | ${variants} |`)
-    }
-    lines.push('')
-  }
-  return lines
 }
 
 /**
@@ -158,7 +123,8 @@ export function renderNaveSection(): string[] {
     '## Using `@nave` and `var(--nave-*)`',
     '',
     'Apply built-in atoms with the `@nave` at-rule inside a CSS rule; read values through',
-    '`var(--nave-*)`. Both vocabularies are closed sets: the built-in atom names and the',
+    '`var(--nave-*)`. Use a token atom such as `paddingContentMd` in `@nave` only to move a `cx()`',
+    'list there as it is. Both vocabularies are closed sets: the built-in atom names and the',
     '`--nave-*` names are exactly the ones on this page.',
     'An atom name that is neither on this page nor in the project’s own `navePlugin({ extend })`',
     'configuration is not used, and a `--nave-*` name not on this page is not used either:',
@@ -206,8 +172,14 @@ export function renderCxSection(): string[] {
   return [
     '## `cx()`',
     '',
-    "The JavaScript escape hatch: `cx('interactive', 'focusRing')` returns the class of each",
-    'built-in atom it names, and `cx()` takes built-in atoms and nothing else.',
+    'Write CSS first. `cx()` is for a small touch that does not deserve a rule of its own:',
+    "`cx('fontSizeSm', 'colorContentSecondary')` returns the class of each built-in atom it names,",
+    'and `cx()` takes built-in atoms and nothing else. When the list gets long, or needs a hover',
+    'state or a breakpoint, move it to a CSS rule with `@nave`, same names.',
+    'An atom in `cx()` loses to any component rule that sets the same property,',
+    "`@navecss/base-ui`'s included. Do not name atoms that set the same property in one `cx()` call:",
+    "the order of Nave's stylesheet decides there, not the order you write. In `@nave`, the order you",
+    'write decides.',
     'Its type check is TypeScript only: a JavaScript consumer gets none of it. A type error from',
     '`cx()` means the name is wrong: it is never a reason to reach for `cx.raw()` or a cast.',
     '',

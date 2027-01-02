@@ -13,16 +13,18 @@
  */
 
 import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import type { CoreContractManifest } from './core-contract.ts'
+import type { CoreContractManifest, TokenAtomContract } from './core-contract.ts'
 
 import {
   assertContractPreconditions,
   buildManifest,
   discoverSourceFiles,
   scanCoreContractFromDisk,
+  scanTokenAtoms,
 } from './core-contract.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -31,7 +33,34 @@ const HERE = path.dirname(fileURLToPath(import.meta.url))
 // hardcoded file list — see `discoverSourceFiles`'s own doc).
 const CORE_SRC_DIR = path.resolve(HERE, '../../../core/src')
 
+// The one file whose atoms make no property required. Named here, so a rename fails on the read.
+const TOKEN_ATOMS_FILE = 'token-atoms.ts'
+
 const CORE_PACKAGE_JSON_PATH = path.resolve(HERE, '../../../core/package.json')
+
+/**
+ * The files whose properties are required: all of core's source but the token atoms.
+ */
+export function requiredSourceFiles(dir: string = CORE_SRC_DIR): string[] {
+  const tokenAtoms = path.join(dir, TOKEN_ATOMS_FILE)
+  return discoverSourceFiles(dir).filter((file) => file !== tokenAtoms)
+}
+
+/**
+ * The properties each token atom reads. The file is plain data with no import that runs, so it
+ * loads before core is built. Every property its text reads has to be in an atom's list.
+ */
+export function readTokenAtomContract(
+  file: string = path.join(CORE_SRC_DIR, TOKEN_ATOMS_FILE),
+): TokenAtomContract {
+  const { tokenAtoms } = createRequire(import.meta.url)(file) as {
+    tokenAtoms: Record<string, unknown>
+  }
+  const contract = scanTokenAtoms(tokenAtoms)
+  const listed = new Set(Object.values(contract).flat())
+  assertContractPreconditions([...listed], readFileSync(file, 'utf8'))
+  return contract
+}
 
 /**
  * Scans core's real source and composes the shipped manifest, stamped with the core package
@@ -44,12 +73,13 @@ export function buildCoreContractManifest(): CoreContractManifest {
     name: string
     version: string
   }
-  const files = discoverSourceFiles(CORE_SRC_DIR)
+  const files = requiredSourceFiles()
   const rawSourceText = files.map((p) => readFileSync(p, 'utf8')).join('\n')
   const tokens = scanCoreContractFromDisk(files)
   assertContractPreconditions(tokens, rawSourceText)
-  return buildManifest(tokens, {
-    name: corePackage.name,
-    version: corePackage.version,
-  })
+  return buildManifest(
+    tokens,
+    { name: corePackage.name, version: corePackage.version },
+    readTokenAtomContract(),
+  )
 }

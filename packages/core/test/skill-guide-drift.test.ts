@@ -14,6 +14,7 @@ import type { AtomDefinition, AtomName } from '../src/atoms.ts'
 import { readSections } from '../scripts/generate-atoms-doc.ts'
 import { generate, OUTPUT_PATH, readDeclaredPropertyNames } from '../scripts/generate-skill.ts'
 import { atoms } from '../src/atoms.ts'
+import { tokenAtoms } from '../src/token-atoms.ts'
 import { baseSkillGuideSources } from './helpers/skill-guide-sources.ts'
 
 /**
@@ -37,8 +38,8 @@ interface SectionRange {
 }
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const ATOMS_SRC_PATH = path.resolve(HERE, '../src/atoms.ts')
-const ATOM_NAMES_SRC_PATH = path.resolve(HERE, '../src/atom-names.ts')
+
+const isTokenAtom = (name: string): boolean => Object.hasOwn(tokenAtoms, name)
 
 /**
  * The markdown table row that names atom `name`.
@@ -66,37 +67,46 @@ describe('AC-consumer-constraints-32: SKILL.md stays in sync with src/atoms.ts',
     expect(committed).toBe(generated)
   })
 
-  it('fails after one atom declaration in atoms.ts is edited on disk without regenerating — a real file mutation flowing through the real drift comparison, not an in-memory object that differs by construction', async () => {
-    // The pre-fix control built a plain object literal carrying a string ('PLANTED-EDIT') that
-    // could not possibly already be in the committed guide, so the two sides differed by
-    // construction — it never reproduced "someone edited atoms.ts and forgot to regenerate".
-    // This mutates the real FILE TEXT and imports the result, so the mutated
-    // value flows through the same `atoms` shape a real contributor's edit would produce.
-    const committed = readFileSync(OUTPUT_PATH, 'utf8')
-    const realSource = readFileSync(ATOMS_SRC_PATH, 'utf8')
-    const mutatedSource = realSource.replace(
+  it.each([
+    [
+      'atoms.ts',
       "declarations: { display: 'flex' }",
       "declarations: { display: 'planted-mutation' }",
-    )
-    expect(mutatedSource, 'the mutation target text was not found in atoms.ts').not.toBe(realSource)
+    ],
+    [
+      'token-atoms.ts',
+      'solid var(--nave-color-border-default)',
+      'dashed var(--nave-color-border-default)',
+    ],
+  ])(
+    'fails after one atom declaration in %s is edited on disk without regenerating — a real file mutation flowing through the generator, not an in-memory object that differs by construction',
+    async (edited, from, to) => {
+      // This mutates the real FILE TEXT and imports the result, so the mutated value flows through
+      // the same `atoms` shape a real contributor's edit would produce.
+      const dir = mkdtempSync(path.join(HERE, '.atoms-mutation-'))
+      try {
+        // atoms.ts imports the two others, so the scratch copy needs them beside it.
+        for (const name of ['atoms.ts', 'atom-names.ts', 'token-atoms.ts']) {
+          copyFileSync(path.resolve(HERE, '../src', name), path.join(dir, name))
+        }
+        const file = path.join(dir, edited)
+        const realSource = readFileSync(file, 'utf8')
+        const mutatedSource = realSource.replace(from, () => to)
+        expect(mutatedSource, `the text to edit was not found in ${edited}`).not.toBe(realSource)
+        writeFileSync(file, mutatedSource)
 
-    const dir = mkdtempSync(path.join(HERE, '.atoms-mutation-'))
-    try {
-      const file = path.join(dir, 'atoms.ts')
-      writeFileSync(file, mutatedSource)
-      // atoms.ts imports its name list, so the scratch copy needs it beside it.
-      copyFileSync(ATOM_NAMES_SRC_PATH, path.join(dir, 'atom-names.ts'))
-      const mutatedModule = (await import(pathToFileURL(file).href)) as {
-        atoms: Record<string, AtomDefinition>
+        const mutatedModule = (await import(pathToFileURL(path.join(dir, 'atoms.ts')).href)) as {
+          atoms: Record<string, AtomDefinition>
+        }
+        const mutated = await generate(baseSkillGuideSources({ atomTable: mutatedModule.atoms }))
+        expect(mutated).not.toBe(await generate(baseSkillGuideSources()))
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
       }
-      const mutated = await generate(baseSkillGuideSources({ atomTable: mutatedModule.atoms }))
-      expect(mutated).not.toBe(committed)
-    } finally {
-      rmSync(dir, { recursive: true, force: true })
-    }
-  })
+    },
+  )
 
-  it('the set of atom names it renders equals the key set of atoms, under the same headings and order as ATOMS.md', () => {
+  it('its tables name every atom but the token atoms, under the same headings and order as ATOMS.md, and the token atoms come last', () => {
     const committed = readFileSync(OUTPUT_PATH, 'utf8')
     const atomsSection = committed.slice(
       committed.indexOf('## Atoms'),
@@ -110,17 +120,23 @@ describe('AC-consumer-constraints-32: SKILL.md stays in sync with src/atoms.ts',
       .matchAll(/^\| `([a-zA-Z0-9]+)` +\|/gm)
       .map((m) => m[1]!)
       .toArray()
-    expect(new Set(names)).toEqual(new Set(Object.keys(atoms)))
-    expect(headings).toEqual(readSections().keys().toArray())
+    const inTables = readSections()
+      .entries()
+      .filter(([, atomNames]) => atomNames.some((name) => !isTokenAtom(name)))
+      .toArray()
+    expect(names).toEqual(inTables.flatMap(([, atomNames]) => atomNames))
+    expect(names.length + Object.keys(tokenAtoms).length).toBe(Object.keys(atoms).length)
+    expect(headings).toEqual([...inTables.map(([heading]) => heading), 'Token atoms'])
   })
 
-  it('each atom entry is identical in content to that atom row in the regenerated ATOMS.md', async () => {
+  it('each table row is identical in content to that atom row in the regenerated ATOMS.md', async () => {
     const atomsDoc = await import('../scripts/generate-atoms-doc.ts')
     const atomsMd = await atomsDoc.generate()
     const committed = readFileSync(OUTPUT_PATH, 'utf8')
 
     let checked = 0
-    for (const name of Object.keys(atoms) as AtomName[]) {
+    const inTables = (Object.keys(atoms) as AtomName[]).filter((name) => !isTokenAtom(name))
+    for (const name of inTables) {
       // ATOMS.md row shape: | name | class | declarations | variants |
       const atomsDocCells = rowFor(atomsMd, name)
         .split('|')
@@ -133,7 +149,7 @@ describe('AC-consumer-constraints-32: SKILL.md stays in sync with src/atoms.ts',
       expect(skillCells[3], `${name} variants`).toBe(atomsDocCells[4])
       checked += 1
     }
-    expect(checked).toBe(Object.keys(atoms).length)
+    expect(checked).toBe(Object.keys(atoms).length - Object.keys(tokenAtoms).length)
   })
 
   it('the set of --nave-* names it renders equals the set of custom properties in the @navecss/tokens/css build output', () => {
