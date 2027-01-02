@@ -39,6 +39,14 @@ export function isStylesheetFile(file: string): boolean {
 }
 
 /**
+ * Whether the file is of a kind that brings in no CSS: an image, data, compiled code or a
+ * declaration file.
+ */
+export function isAssetFile(file: string): boolean {
+  return /\.(?:avif|bmp|d\.ts|gif|ico|jpe?g|json|node|png|svg|wasm|webp)$/iu.test(file)
+}
+
+/**
  * Whether the path lies under a `node_modules` directory.
  */
 export function isDependencyPath(file: string): boolean {

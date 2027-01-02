@@ -343,22 +343,39 @@ const CHECK_FACTS: readonly Fact[] = [
     drop: "If the build can read no route from one of the files in which Next.js lists App Router pages'\nstylesheets, it checks none of the routes in that file, whatever CSS they use, and warns once,\nnaming each such file and asking you to report it with your Next.js version.",
   },
   {
-    name: 'if no App Router route registers all seven while the build holds Nave’s atoms, it warns once: expected when only the Pages Router loads Nave’s CSS, otherwise the order could not be read for this version',
+    name: 'if no App Router route registers all seven while the build holds Nave’s atoms, it warns once',
+    isPresent: (section) =>
+      hasBlock(section, 'no app router route registers all seven', 'warns once'),
+    drop: "If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.\n",
+  },
+  {
+    name: 'it prints nothing when only the Pages Router loads Nave’s CSS and the App Router’s stylesheets were all read',
     isPresent: (section) =>
       hasBlock(
         section,
-        'no app router route registers all seven',
-        'warns once',
-        "only the pages router loads nave's css",
+        "prints nothing when only the pages router loads nave's css",
+        "read every stylesheet your app router loads and none of them registers one of nave's layers",
+      ),
+    drop: "It prints nothing when only the Pages Router loads Nave's CSS, if this package read every stylesheet\nyour App Router loads and none of them registers one of Nave's layers: there is then no order to\ncheck. ",
+  },
+  {
+    name: 'the warning stays where they were not, and where core comes only through next/dynamic: expected when only the Pages Router loads Nave’s CSS, otherwise the order could not be read for this version',
+    isPresent: (section) =>
+      hasBlock(
+        section,
+        'the warning then stays',
+        'only through `next/dynamic`',
+        "if only the pages router loads nave's css",
+        'there is nothing to report',
         'otherwise the order could not be read for this version of next.js',
       ),
-    drop: "If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.\nThat is expected, with nothing to report, when only the Pages Router loads Nave's CSS and the App\nRouter routes use none of it; otherwise the order could not be read for this version of Next.js. ",
+    drop: "The warning then stays. It stays too when your\nApp Router loads Nave's CSS only through `next/dynamic`. If only the Pages Router loads Nave's CSS,\nor your App Router loads it only that way, there is nothing to report; otherwise the order could not\nbe read for this version of Next.js. ",
   },
   {
     name: 'a build with no App Router page of its own prints nothing',
     isPresent: (section) =>
       hasBlock(section, 'a build with no app router page of its own prints nothing'),
-    drop: 'A\nbuild with no App Router page of its own prints nothing, even when its App Router holds route\nhandlers.',
+    drop: 'A build with no App Router page of its own prints nothing, even\nwhen its App Router holds route handlers.',
   },
   {
     name: 'a measured-on sentence for Next.js, Turbopack and webpack',

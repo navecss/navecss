@@ -13,7 +13,13 @@ import type { Resolution, Resolver } from './resolve.ts'
 
 import { isCoreFile } from './core-edges.ts'
 import { unboundCxProblem } from './graph-parts.ts'
-import { isDependencyPath, isMarkdownFile, isSourceFile, isStylesheetFile } from './source-files.ts'
+import {
+  isAssetFile,
+  isDependencyPath,
+  isMarkdownFile,
+  isSourceFile,
+  isStylesheetFile,
+} from './source-files.ts'
 
 /**
  * A file to read, and whether the build's own mode reaches it, so its problems count.
@@ -53,6 +59,7 @@ export function enqueue(walk: Walk, file: string, isInMode: boolean): void {
   if (isMarkdownFile(file)) walk.graph.markdown.add(file)
   else if (isSourceFile(file)) walk.queue.push({ file, isInMode })
   else if (isStylesheetFile(file)) walk.graph.stylesheets.add(file)
+  else if (!isAssetFile(file)) walk.graph.mayLoadNave.add(file)
 }
 
 /**
@@ -88,7 +95,10 @@ function recordEdge(edges: Map<string, Set<string>>, importer: string, file: str
 export function enqueueResolved(walk: Walk, facts: FileFacts, resolution: Resolution): void {
   for (const resolved of resolution.files) {
     const isInMode = facts.isInMode && resolution.filesInMode.includes(resolved)
-    if (isCoreFile(walk.packageOf, resolved)) continue
+    if (isCoreFile(walk.packageOf, resolved)) {
+      if (isStylesheetFile(resolved)) walk.graph.mayLoadNave.add(facts.file)
+      continue
+    }
     enqueue(walk, resolved, isInMode)
     recordEdge(walk.graph.edges, facts.file, resolved)
     if (isInMode) recordEdge(walk.graph.inModeEdges, facts.file, resolved)

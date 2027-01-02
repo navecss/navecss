@@ -291,6 +291,8 @@ export async function readGraph(
   while (walk.queue.length > 0) visit(walk, walk.queue.pop()!)
   graph.problems.push(...(await judgedProblems(walk, walk.outcomes)))
   const pagesFiles = entries.pagesFiles.map((entry) => fileOf.get(entry)!)
+  const pages = new Set(entries.pagesFiles)
+  for (const [entry, file] of fileOf) if (!pages.has(entry)) graph.appEntries.add(file)
   addPagesDynamicPackages(graph, pagesFiles, (file) => packageNameOf(walk, file))
   return graph
 }

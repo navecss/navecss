@@ -40,6 +40,10 @@
       "dependsOn": ["build"],
       "outputs": []
     },
+    "@navecss/prune#test:build": {
+      "dependsOn": ["build", "@navecss/base-ui#build"],
+      "outputs": []
+    },
     "@navecss/base-ui#typecheck": {
       "dependsOn": ["^build", "build"],
       "outputs": [],

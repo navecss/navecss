@@ -76,7 +76,7 @@ function stopsWithShopLayout(
   const layout = path.join(project.dir, 'app/(shop)', file)
   mkdirSync(path.dirname(layout), { recursive: true })
   writeFileSync(layout, 'export default ({ children }) => children\n')
-  return checkLayerOrder(project.dir, '.next', 'warn', pageExtensions).stops
+  return checkLayerOrder(project.dir, '.next', 'warn', { pageExtensions }).stops
 }
 
 describe.each(SHAPES)('pageExtensions with a dot in it, %s keys', (shape) => {

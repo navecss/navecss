@@ -93,12 +93,13 @@ export function refuseRouteHandlerManifest(project: Project): void {
 
 /**
  * The files of an app whose Pages Router uses an atom and whose App Router holds one route handler
- * and no page.
+ * and no page. The handler imports Nave's stylesheet, as an App Router that loads none has nothing
+ * to check.
  */
 export const HANDLER_APP_FILES: Readonly<Record<string, string>> = {
   'pages/index.tsx':
     "import { cx } from '@navecss/core/cx'\n\nexport default function Page() {\n  return <div className={cx('flex')} />\n}\n",
-  'app/api/route.ts': 'export const GET = 1\n',
+  'app/api/route.ts': "import '@navecss/core/layers'\n\nexport const GET = 1\n",
 }
 
 /**

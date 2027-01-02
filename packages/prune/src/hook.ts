@@ -203,13 +203,18 @@ function missingManifestsOf(dir: string, value: UncheckedLayerOrder): LayerOrder
  * manifest or whose App Router has a page. A route handler's manifest file is no page's, since a
  * handler has no page.
  */
-function layerOrderOf(dir: string, distDir: string, config: HookConfig): LayerOrderCheck {
+function layerOrderOf(
+  dir: string,
+  distDir: string,
+  config: HookConfig,
+  isAppRouterWithoutNave = false,
+): LayerOrderCheck {
   const { isInlineCss = false, pageExtensions, uncheckedLayerOrder: value = 'warn' } = config
   if (isInlineCss && value === 'warn') return { stops: [], warnings: [] }
   const isWritten = hasPageManifest(dir, distDir)
   if (!isWritten && hasAppRouterPage(dir, pageExtensions)) return missingManifestsOf(dir, value)
   if (isInlineCss) return { stops: isWritten ? [NEXT_INLINE_CSS_STOP] : [], warnings: [] }
-  return checkLayerOrder(dir, distDir, value, pageExtensions)
+  return checkLayerOrder(dir, distDir, value, { isAppRouterWithoutNave, pageExtensions })
 }
 
 /**
@@ -255,7 +260,7 @@ export async function checkBuild(
   if (setup !== undefined) stop([setup])
   const report = reportOf(record, options, dir)
   const unbundled = unbundledPackages(record, config).map((name) => pagesNotBundled(name))
-  const order = layerOrderOf(dir, distDir, config)
+  const order = layerOrderOf(dir, distDir, config, record.isAppRouterWithoutNave)
   const messages = [...(report ? [report.text] : []), ...unbundled, ...order.stops]
   conclude(
     record,

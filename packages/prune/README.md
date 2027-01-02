@@ -191,10 +191,15 @@ checked. Report that too, unless `--debug-build-paths` limited the build to path
 Router page.
 
 If no App Router route registers all seven while the build's CSS holds Nave's atoms, it warns once.
-That is expected, with nothing to report, when only the Pages Router loads Nave's CSS and the App
-Router routes use none of it; otherwise the order could not be read for this version of Next.js. A
-build with no App Router page of its own prints nothing, even when its App Router holds route
-handlers.
+It prints nothing when only the Pages Router loads Nave's CSS, if this package read every stylesheet
+your App Router loads and none of them registers one of Nave's layers: there is then no order to
+check. It has not read them all when your App Router brings in a Sass file, an `@import` it cannot
+follow (a font from another site, say), CSS that does not parse, or Markdown or another file that
+can bring in CSS and that this package does not read. The warning then stays. It stays too when your
+App Router loads Nave's CSS only through `next/dynamic`. If only the Pages Router loads Nave's CSS,
+or your App Router loads it only that way, there is nothing to report; otherwise the order could not
+be read for this version of Next.js. A build with no App Router page of its own prints nothing, even
+when its App Router holds route handlers.
 
 What it does not check:
 
@@ -221,10 +226,11 @@ that sets it is not seen. An app with no App Router page still passes, with that
 route handler has no page to check. An inversion stops the build under both values, and a route
 that passes in silence still passes. The rest of the list above stays unchecked under both.
 
-An app whose Nave CSS only the Pages Router loads, with App Router pages that load none of it,
-stops too, since no App Router page registers all seven. Import `@navecss/core/layers`, which holds
-only Nave's order statement, first in each App Router root layout: every App Router page then
-registers all seven, and this stop no longer applies.
+An app whose Nave CSS only the Pages Router loads passes too, if this package read every stylesheet
+your App Router loads and none of them registers one of Nave's layers. If it did not read them all,
+or if your App Router loads Nave's CSS only through `next/dynamic`, the build stops. Import
+`@navecss/core/layers`, which holds only Nave's order statement, first in each App Router root
+layout: every App Router page then registers all seven, and this stop no longer applies.
 
 Four stops ask you to report them rather than change your app: the build could read no route from a
 file in which Next.js lists App Router pages' stylesheets, such a file lists a stylesheet that is
