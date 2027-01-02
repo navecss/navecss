@@ -121,7 +121,7 @@ Keep the imports in that order. Nave's `@layer` order has to be the first your p
 Your file supplies:
 
 - **The colours.** [TOKENS.md](./TOKENS.md#colour) lists the names. Skip `--nave-color-tint`: only Nave's own colours read it.
-- **`color-scheme`.** This stylesheet sets no `color-scheme`. Set it on the root element in your own layer, to the schemes your values support: `light dark` if they carry dark values, and `light` if they do not. Until your layer sets it, `light-dark()` resolves to its light value whatever the browser prefers. [The header of `@navecss/core/no-tokens`](https://github.com/navecss/navecss/blob/main/packages/core/src/no-tokens.css) says more.
+- **`color-scheme`.** This stylesheet sets no `color-scheme`. Set it on the root element in your own layer, to the schemes your values support: `light dark` if they carry light and dark values, `light` if they are light only, and `dark` if they are dark only. Until something on the page sets it, `light-dark()` resolves to its light value whatever the browser prefers. [The header of `@navecss/core/no-tokens`](https://github.com/navecss/navecss/blob/main/packages/core/src/no-tokens.css) says more.
 - **Any other token you want different**, such as the fonts. The three shadows are black with an alpha, whatever your palette: to change one, override its whole value. They barely show on a dark surface, so give raised surfaces a lighter colour there, as Nave's palette does.
 
 Under `prefers-reduced-motion: reduce`, this stylesheet sets the `fast`, `base` and `slow` durations to `0.01ms`. A duration you set in `tokens.presets` replaces that value too, so set yours to `0.01ms` inside the same media query.
