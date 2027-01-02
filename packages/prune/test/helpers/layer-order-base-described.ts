@@ -78,6 +78,7 @@ const MAKERS: Readonly<Record<string, Described>> = {
   'helper writeGenerated': { by: ['judged'] },
   'helper writeHandlerApp': { by: ['page manifest'] },
   'helper writeMixed': { by: ['no CSS of Nave'] },
+  'helper linkedLayoutBuild': { by: ['linked entry', 'no CSS of Nave'] },
   'helper mixedApp': { by: ['no CSS of Nave'] },
   'helper mixedBuild': { by: ['no CSS of Nave'] },
   'helper writeMixedFixed': { like: ['good'] },
