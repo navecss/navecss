@@ -830,3 +830,29 @@ describe('AC-base-ui-overlay-completion-41: the scrim is neither recommended nor
     expect(scrimClaims('.popup { border-radius: var(--nave-radius-control) }')).toEqual([])
   })
 })
+
+describe("AC-base-ui-bridge-76 and 78: the README says where a Select's list has no room for the focus ring", () => {
+  const section = /\n### Select\n([\s\S]*?)\n### /.exec(readme)?.[1] ?? ''
+
+  it('names the two lists that need a class, and gives it', () => {
+    expect(section.match(/^- .+$/gm)).toEqual([
+      '- the `Select.List` is inside an element of your own, such as a `div`',
+      '- the popup opens beside its trigger, has something else in it too, such as a header, a footer or a `Select.Arrow`, and you make the `Select.List` scroll',
+    ])
+    expect(fencesOf(section).map(({ language }) => language)).toEqual(['css'])
+  })
+
+  it('says to put nothing else in a popup with scroll arrows, and to leave them out for a header', () => {
+    const arrows = readme.split('\n').find((line) => line.startsWith('The two scroll arrows')) ?? ''
+
+    expect(arrows).toContain('Put nothing else in that popup')
+    expect(arrows).toContain('If you need a header, leave out the scroll arrows.')
+    expect(section).toContain(
+      'can hold a header or a footer, as long as you leave out the scroll arrows',
+    )
+  })
+
+  it('offers no popup beside its trigger as the way out of that', () => {
+    expect(prose).not.toMatch(/open (?:it|the popup|the Select) beside/i)
+  })
+})
