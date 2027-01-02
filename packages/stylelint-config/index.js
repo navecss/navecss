@@ -137,6 +137,21 @@ const FILL_STROKE_VALUE_PATTERN = admit(
   SYSTEM_COLOR_KEYWORDS_SOURCE,
 )
 
+/**
+ * The colour entries of the strict-value check, each with its allowed values. The default export
+ * and `colorConfig` are both built from this object, so neither can gain a colour entry alone. An
+ * entry belongs here when a colour, and nothing beside it, is a valid value of a property it
+ * matches. `box-shadow` does not: a shadow is checked part by part, so its lengths would be
+ * reported too.
+ */
+const COLOR_IGNORE_VALUES = {
+  [COLOR_PROPERTY_PATTERN]: COLOR_VALUE_PATTERN,
+  [BORDER_COLOR_PATTERN]: COLOR_VALUE_PATTERN,
+  [ACCENT_CARET_SCROLLBAR_PATTERN]: ACCENT_CARET_SCROLLBAR_VALUE_PATTERN,
+  fill: FILL_STROKE_VALUE_PATTERN,
+  stroke: FILL_STROKE_VALUE_PATTERN,
+}
+
 const FONT_SIZE_VALUE_PATTERN = admit('1em')
 const FONT_WEIGHT_VALUE_PATTERN = admit('normal')
 const FONT_FAMILY_VALUE_PATTERN = admit()
@@ -178,11 +193,7 @@ const STRICT_VALUE_OPTIONS = {
   disableFix: true,
   ignoreFunctions: false,
   ignoreValues: {
-    [COLOR_PROPERTY_PATTERN]: COLOR_VALUE_PATTERN,
-    [BORDER_COLOR_PATTERN]: COLOR_VALUE_PATTERN,
-    [ACCENT_CARET_SCROLLBAR_PATTERN]: ACCENT_CARET_SCROLLBAR_VALUE_PATTERN,
-    fill: FILL_STROKE_VALUE_PATTERN,
-    stroke: FILL_STROKE_VALUE_PATTERN,
+    ...COLOR_IGNORE_VALUES,
     'font-size': FONT_SIZE_VALUE_PATTERN,
     'font-weight': FONT_WEIGHT_VALUE_PATTERN,
     'font-family': FONT_FAMILY_VALUE_PATTERN,
@@ -204,11 +215,7 @@ const STRICT_VALUE_OPTIONS = {
 }
 
 const STRICT_VALUE_PROPERTIES = [
-  COLOR_PROPERTY_PATTERN,
-  BORDER_COLOR_PATTERN,
-  ACCENT_CARET_SCROLLBAR_PATTERN,
-  'fill',
-  'stroke',
+  ...Object.keys(COLOR_IGNORE_VALUES),
   'font-size',
   'font-weight',
   'font-family',
@@ -289,6 +296,21 @@ const config = {
 }
 
 export default config
+
+/**
+ * The colour part of the strict-value check on its own, for a project that checks only colours in
+ * part of its files. `@navecss/stylelint-config/color` is this object, and is the name a config's
+ * `extends` takes.
+ */
+export const colorConfig = {
+  plugins: [strictValue],
+  rules: {
+    'scale-unlimited/declaration-strict-value': [
+      Object.keys(COLOR_IGNORE_VALUES),
+      { ...STRICT_VALUE_OPTIONS, ignoreValues: COLOR_IGNORE_VALUES },
+    ],
+  },
+}
 
 /**
  * Re-exported so a consuming module can read the rule id rather than retype it (the same

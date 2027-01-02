@@ -358,8 +358,11 @@ export default defineConfig([
   // the base budget (roughly 181, 183 and 120 lines), so three hand-maintained per-file
   // overrides bought nothing but a number to keep correct, and two of the three had already
   // drifted false. Same treatment, and the same reason, as the repo-root scripts/ block below.
+  // stylelint-config's index.js is here for that reason too: the reasoning beside each entry and
+  // the credit beside the keyword list are most of it, and it ships as written. Splitting it would
+  // give every copy of the package one more file to carry.
   {
-    files: ['**/src/theming/*.ts'],
+    files: ['**/src/theming/*.ts', 'packages/stylelint-config/index.js'],
     rules: {
       'max-lines': ['error', { max: 300, skipComments: true, skipBlankLines: true }],
     },

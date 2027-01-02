@@ -261,13 +261,14 @@ describe('AC-consumer-constraints-24 covers: R15, R11, R12', () => {
     expect(result.warnings).toEqual([])
   })
 
-  it('has only the root export (plus package.json) and no extends', () => {
+  it('exports only the root, ./color and package.json, and the default export has no extends', () => {
     expect(config).not.toHaveProperty('extends')
     const manifest = JSON.parse(readFileSync(path.join(PACKAGE_DIR, 'package.json'), 'utf8')) as {
       exports: Record<string, string>
     }
     expect(Object.keys(manifest.exports).toSorted((a, b) => a.localeCompare(b))).toEqual([
       '.',
+      './color',
       './package.json',
     ])
   })

@@ -223,9 +223,13 @@ describe('AC-consumer-constraints-29 covers: R18', () => {
 
   it('the adoption fence, used verbatim over stylelint-config-standard, reports padding: 13px only in files matching its overrides', async () => {
     const readme = tarball.read('package/README.md')
-    const overridesFence = jsonFences(readme).find((f) => f.includes('overrides'))
-    expect(overridesFence).toBeDefined()
-    const fence = JSON.parse(overridesFence!) as Config
+    // Named by what it extends: the README also holds an `overrides` fence for the color config.
+    const fence = jsonFences(readme)
+      .map((f) => JSON.parse(f) as Config)
+      .find((f) =>
+        f.overrides?.some((o) => [o.extends].flat().includes('@navecss/stylelint-config')),
+      )
+    expect(fence).toBeDefined()
     const reportsIn = async (file: string): Promise<string[]> => {
       const result = await stylelint.lint({
         code: '.a { padding: 13px; }',

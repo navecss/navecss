@@ -3,6 +3,8 @@
   "include": [
     "index.js",
     "index.d.ts",
+    "color.js",
+    "color.d.ts",
     "declared-custom-properties.js",
     "declared-custom-properties.d.ts",
     "test",

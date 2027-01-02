@@ -10,12 +10,29 @@
  */
 import { createRequire } from 'node:module'
 
+const fromHere = createRequire(import.meta.url)
+const fromStylelint = createRequire(fromHere.resolve('stylelint'))
+
+interface CssTree {
+  readonly lexer: {
+    matchProperty: (property: string, value: string) => { readonly error: Error | null }
+  }
+}
+
+const { lexer } = fromStylelint('css-tree') as CssTree
+
+/**
+ * Whether a color, and nothing beside it, is a valid value of `property` by css-tree's grammar.
+ * `scrollbar-color` is the one property that needs two.
+ */
+export function isColorProperty(property: string): boolean {
+  return ['#f00', '#f00 #f00'].some((value) => !lexer.matchProperty(property, value).error)
+}
+
 /**
  * Every property name `mdn-data` lists, read through the chain described above.
  */
 export function cssPropertyNames(): string[] {
-  const fromHere = createRequire(import.meta.url)
-  const fromStylelint = createRequire(fromHere.resolve('stylelint'))
   const fromCssTree = createRequire(fromStylelint.resolve('css-tree'))
   const properties = fromCssTree('mdn-data/css/properties.json') as Record<string, unknown>
   const names = Object.keys(properties)

@@ -211,7 +211,7 @@ afterAll(() => {
 
 describe('every JavaScript entry of the packed @navecss/stylelint-config', () => {
   it('is found in the export map (control: the list is not empty)', () => {
-    expect(javaScriptSubpaths()).toEqual(expect.arrayContaining(['.']))
+    expect(javaScriptSubpaths()).toEqual(expect.arrayContaining(['.', './color']))
   })
 
   it('loads through require() by package name', () => {
@@ -220,5 +220,19 @@ describe('every JavaScript entry of the packed @navecss/stylelint-config', () =>
     )
 
     expect(failed).toEqual([])
+  })
+
+  it('gives the color config as the default export of ./color', () => {
+    const script = `
+      const { default: config } = require('@navecss/stylelint-config/color')
+      process.stdout.write(JSON.stringify(Object.keys(config.rules)))
+    `
+    const output = execFileSync(process.execPath, ['--input-type=commonjs', '-e', script], {
+      cwd: scratch.dir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+
+    expect(JSON.parse(output)).toEqual(['scale-unlimited/declaration-strict-value'])
   })
 })

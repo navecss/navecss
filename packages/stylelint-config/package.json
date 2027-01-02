@@ -17,11 +17,14 @@
   },
   "exports": {
     ".": "./index.js",
+    "./color": "./color.js",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
     "index.d.ts",
+    "color.js",
+    "color.d.ts",
     "declared-custom-properties.js",
     "declared-custom-properties.d.ts",
     "LICENSE"
@@ -44,8 +47,8 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "lint": "eslint index.js declared-custom-properties.js test --max-warnings 0",
-    "lint:fix": "eslint index.js declared-custom-properties.js test --fix",
+    "lint": "eslint index.js color.js declared-custom-properties.js test --max-warnings 0",
+    "lint:fix": "eslint index.js color.js declared-custom-properties.js test --fix",
     "test": "vitest run",
     "check:pack": "node ../../scripts/without-dry-run.mjs publint && node ../../scripts/without-dry-run.mjs attw --pack . --profile esm-only",
     "prepublishOnly": "node ../../scripts/check-no-orphaned-chunks.mjs && pnpm run check:pack"

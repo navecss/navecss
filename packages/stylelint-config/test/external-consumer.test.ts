@@ -182,16 +182,17 @@ interface StylelintJsonResult {
  * report to stdout on a clean run and to stderr once it finds a problem, so reading whichever
  * stream is non-empty would parse any other text a failing run printed. A run that wrote no
  * parseable report throws with its exit status and stderr. `spawnSync`, not `execFileSync`,
- * because the CLI exits non-zero whenever it reports anything.
+ * because the CLI exits non-zero whenever it reports anything. `configFile` names a config in the
+ * consumer's directory; the default is the one that extends the whole package.
  */
-function lintInConsumer(code: string): StylelintJsonResult {
+function lintInConsumer(code: string, configFile = '.stylelintrc.json'): StylelintJsonResult {
   const consumerDir = dir.consumer!
   writeFileSync(path.join(consumerDir, 'test.css'), code)
   const reportPath = path.join(consumerDir, 'stylelint-report.json')
   rmSync(reportPath, { force: true })
   const result = spawnSync(
     path.join(consumerDir, 'node_modules/.bin/stylelint'),
-    ['test.css', '--formatter', 'json', '--output-file', reportPath],
+    ['test.css', '--config', configFile, '--formatter', 'json', '--output-file', reportPath],
     { cwd: consumerDir, encoding: 'utf8' },
   )
   let report: StylelintJsonResult[]
@@ -251,6 +252,20 @@ describe('AC-consumer-constraints-26 covers: R16', () => {
   it('.b { @nave interactive; } produces no report from any rule the package ships', () => {
     const result = lintInConsumer('.b { @nave interactive; }')
     expect(result.warnings).toEqual([])
+  })
+})
+
+describe('AC-consumer-constraints-48 covers: R26', () => {
+  it('a config that extends only ./color reports color: red and not padding: 13px (the subpath and its plugin resolve from the package)', () => {
+    const configFile = 'color.stylelintrc.json'
+    writeFileSync(
+      path.join(dir.consumer!, configFile),
+      JSON.stringify({ extends: ['@navecss/stylelint-config/color'] }),
+    )
+    const rulesFor = (code: string): string[] =>
+      lintInConsumer(code, configFile).warnings.map((w) => w.rule)
+    expect(rulesFor('.a { color: red; }')).toEqual(['scale-unlimited/declaration-strict-value'])
+    expect(rulesFor('.a { padding: 13px; }')).toEqual([])
   })
 })
 
