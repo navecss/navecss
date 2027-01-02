@@ -170,6 +170,16 @@ const SECONDARY_STATE_CSS_DECLARATIONS = [
 ]
 
 /**
+ * `feedback.danger`'s hover and active fills were added AFTER this migration too, for reasons
+ * that have nothing to do with it. Each adds one custom property to the semantic colour layer of
+ * `tokens.css`, lifted out after asserting it occurs EXACTLY ONCE.
+ */
+const DANGER_STATE_CSS_DECLARATIONS = [
+  '    --nave-color-feedback-danger-hover: light-dark(oklch(0.37 0.1146 15.02), oklch(0.905 0.0315 15.02));\n',
+  '    --nave-color-feedback-danger-active: light-dark(oklch(0.27 0.0775 15.02), oklch(0.94 0.0168 15.02));\n',
+]
+
+/**
  * The theming block's header comment names the package whose README it points at, AFTER this
  * migration too, for reasons that have nothing to do with it: the line also ships inside
  * `@navecss/core`'s own stylesheet, where "this package's README" meant a README without a
@@ -307,6 +317,7 @@ function builtTokensCssBeforeLaterAdditions(): string {
       ...LAYOUT_SIZE_CSS_DECLARATIONS,
       ...OVERLAY_SLOT_CSS_DECLARATIONS,
       ...SECONDARY_STATE_CSS_DECLARATIONS,
+      ...DANGER_STATE_CSS_DECLARATIONS,
     ),
   )
   return withoutFragments(
@@ -392,7 +403,8 @@ function adjacencyTriples(block: Record<string, AdjacencyPair[] | string>): stri
  * Lifted out of the migrated set before it is compared with the frozen one, after asserting
  * each is present, so the comparison stays about the migration alone. The two `action.highlight` triples
  * are the text pairs the highlight fill is painted under, and the two `action.secondary.foreground`
- * triples the text pairs on the secondary action's hover and active fills.
+ * triples the text pairs on the secondary action's hover and active fills. The eight that name a
+ * `feedback.danger` state are its label on each fill and each fill on three surfaces.
  */
 const POST_MIGRATION_ADJACENCY_TRIPLES = new Set([
   'action.primary|surface.overlay|non-text',
@@ -408,11 +420,19 @@ const POST_MIGRATION_ADJACENCY_TRIPLES = new Set([
   'content.secondary|surface.raised|text',
   'content.tertiary|surface.overlay|text',
   'content.tertiary|surface.raised|text',
+  'feedback.danger.active|surface.base|non-text',
+  'feedback.danger.active|surface.overlay|non-text',
+  'feedback.danger.active|surface.raised|non-text',
   'feedback.danger.foreground|surface.base|text',
   'feedback.danger.foreground|surface.overlay|text',
   'feedback.danger.foreground|surface.raised|text',
+  'feedback.danger.hover|surface.base|non-text',
+  'feedback.danger.hover|surface.overlay|non-text',
+  'feedback.danger.hover|surface.raised|non-text',
   'feedback.danger|surface.overlay|non-text',
   'feedback.danger|surface.raised|non-text',
+  'on-feedback.danger|feedback.danger.active|text',
+  'on-feedback.danger|feedback.danger.hover|text',
 ])
 
 function adjacencyTriplesBeforeLaterAdditions(

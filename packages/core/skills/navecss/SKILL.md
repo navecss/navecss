@@ -251,7 +251,9 @@ renders nothing.
 - `--nave-color-content-secondary`: Supporting text, such as captions and notes.
 - `--nave-color-content-tertiary`: Placeholder and hint text only.
 - `--nave-color-feedback-danger`: Solid-background role for a destructive control or error state.
+- `--nave-color-feedback-danger-active`
 - `--nave-color-feedback-danger-foreground`: Foreground role for danger text and icons.
+- `--nave-color-feedback-danger-hover`
 - `--nave-color-feedback-info`: Alias of feedback.warning (shared tinted-neutral family).
 - `--nave-color-feedback-info-foreground`
 - `--nave-color-feedback-success`: Alias of feedback.warning (shared tinted-neutral family).
