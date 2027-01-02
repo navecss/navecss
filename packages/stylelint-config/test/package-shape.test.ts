@@ -10,6 +10,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { PUBLISHABLE_SET } from '../../../scripts/check-publishable-set.mjs'
+import exportedColorConfig from '../color.js'
 import exportedConfig from '../index.js'
 import { pendingChangesetSurfaces } from './helpers/changesets.ts'
 import { packTarball } from './helpers/pack.ts'
@@ -154,15 +155,22 @@ describe('AC-consumer-constraints-25 covers: R16', () => {
     expect(m.dependencies).toHaveProperty('postcss-value-parser')
   })
 
-  it('every plugins entry the exported config carries is an object, not a string (standing)', () => {
-    // The config is a static import: loading the plugin's module graph for the first time is the
-    // slow step on a loaded machine, and it belongs to loading this file, not to this row's budget.
-    const plugins = pluginsOf(exportedConfig)
-    for (const plugin of plugins) {
-      expect(typeof plugin).not.toBe('string')
-      expect(typeof plugin).toBe('object')
-    }
-  })
+  it.each([
+    ['.', exportedConfig],
+    ['./color', exportedColorConfig],
+  ])(
+    'every plugins entry of the config at %s is an object, not a string (standing)',
+    (_, config) => {
+      // The configs are static imports: loading the plugin's module graph for the first time is the
+      // slow step on a loaded machine, and it belongs to loading this file, not to this row's budget.
+      const plugins = pluginsOf(config)
+      expect(plugins.length).toBeGreaterThan(0)
+      for (const plugin of plugins) {
+        expect(typeof plugin).not.toBe('string')
+        expect(typeof plugin).toBe('object')
+      }
+    },
+  )
 
   // This test runs `tsc` over the package on every run, so no hook can pay for it ahead of time.
   // Measured: 1.2 s alone, 6.4 s beside 70 busy processes, 14 s beside 160, 18 s beside 240 and
@@ -287,12 +295,14 @@ describe('AC-consumer-constraints-25 covers: R16', () => {
 
 const tarball = packTarball()
 describe('the packed tarball itself', () => {
-  it('carries package/LICENSE, package/README.md, package/index.js, package/index.d.ts, package/declared-custom-properties.js, package/declared-custom-properties.d.ts', () => {
+  it('carries package/LICENSE, package/README.md, package/index.js, package/index.d.ts, package/color.js, package/color.d.ts, package/declared-custom-properties.js, package/declared-custom-properties.d.ts', () => {
     for (const file of [
       'package/LICENSE',
       'package/README.md',
       'package/index.js',
       'package/index.d.ts',
+      'package/color.js',
+      'package/color.d.ts',
       'package/declared-custom-properties.js',
       'package/declared-custom-properties.d.ts',
     ]) {

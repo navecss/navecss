@@ -37,7 +37,8 @@ These are stated as rules, not as gaps to be filled later:
 
 - A `var()` passes whatever it names, as far as the check above is concerned: it does not look
   at whether the custom property it references is declared anywhere. A `--nave-*` reference is
-  checked separately, by the rule described in "Declared custom properties" below.
+  checked separately, by the rule described in "Declared custom properties" below. For names of
+  your own, see "Checking your own custom property names".
 - A `var()` fallback is not checked either: `color: var(--x, red)` and
   `padding: var(--x, 13px)` pass.
 - A preprocessor variable, a name starting with `$` or `@`, is not checked: `color: $red`,
@@ -78,6 +79,49 @@ Use stylelint's own `overrides` to phase it in by path, rather than fixing every
   ]
 }
 ```
+
+### Checking only colors in your old files
+
+`@navecss/stylelint-config/color` is the color part of this package's value check, with the same
+allowed values and the same message. Name it in an override for the files that are not ready for
+the full check:
+
+```json
+{
+  "extends": ["@navecss/stylelint-config"],
+  "overrides": [
+    {
+      "files": ["src/old/**/*.css"],
+      "extends": ["@navecss/stylelint-config/color"]
+    }
+  ]
+}
+```
+
+In `src/old/`, the value check now reads colors only, and the package's other checks stay on.
+Every other file gets the full check.
+
+The order matters. Stylelint replaces a rule's settings and never merges them, so the last one it
+applies decides. In one `extends` list, that is the later config. If another override loads the
+full config for the same files, put the color one after it.
+
+If your own `rules` also set `scale-unlimited/declaration-strict-value`, the override above
+changes nothing: your `rules` win over anything an override extends. In a JavaScript config,
+spread the color config into the override instead:
+
+```js
+import color from '@navecss/stylelint-config/color'
+
+const overrides = [{ files: ['src/old/**/*.css'], ...color }]
+```
+
+The color config holds this one check and nothing else. Used without the full config, it does not
+make `@nave` known to stylelint.
+
+Color means `color`, every property whose name ends in `-color`, `fill` and `stroke`. Shorthands
+that set one of these are checked as in the full config, with the limits listed under "What it
+does not check" above. `box-shadow` is left out, so a literal color in a shadow is not reported in
+these files: the check reads a shadow part by part, and would report its lengths too.
 
 ## The outline guard
 
@@ -149,6 +193,52 @@ const rules = {
 
 To turn this check off, set `@navecss/declared-custom-properties` to `null` in your own config,
 or disable it for one declaration with a stylelint disable comment.
+
+## Checking your own custom property names
+
+`@navecss/declared-custom-properties` checks only names that start with `--nave-`. To check your own
+names too, turn on stylelint's
+[`no-unknown-custom-properties`](https://stylelint.io/user-guide/rules/no-unknown-custom-properties/)
+rule and list the stylesheets that declare them under `referenceFiles`:
+
+```json
+{
+  "extends": ["@navecss/stylelint-config"],
+  "rules": { "no-unknown-custom-properties": true },
+  "referenceFiles": ["node_modules/@navecss/tokens/dist/tokens.css", "src/tokens.css"]
+}
+```
+
+List both: Nave's stylesheet and your own. Stylelint's rule checks every name, so without Nave's
+stylesheet it reports each `--nave-*` name you use. An `@import` inside a listed file is not
+followed.
+
+You need:
+
+- Stylelint 17.9.0 or later. Earlier versions ignore `referenceFiles` without a warning, and
+  report every name that another file declares. Stylelint 17 calls this setting experimental, so a
+  later 17 release may change it.
+- `@navecss/tokens` in your own `package.json`: `pnpm add -D @navecss/tokens`.
+
+Each path starts from the folder of your config file. If one matches no file, stylelint stops with
+an error. In a monorepo, `@navecss/tokens` may be installed in a folder further up. A JavaScript
+config can find it there: replace the first path with
+`fileURLToPath(import.meta.resolve('@navecss/tokens/css'))`, and import `fileURLToPath` from
+`node:url`.
+
+Stylelint's rule does not report:
+
+- A mistyped name with a fallback, as in `var(--app-glod, red)`.
+- A mistyped name in the condition of an at-rule, as in `@supports (color: var(--app-glod))`.
+
+Nave's rule reports both for `--nave-*` names, so keep it on. A mistyped `--nave-*` name with no
+fallback then gets two reports, one from each rule.
+
+Stylelint's rule does report a name that only JavaScript sets, such as Base UI's `--anchor-width`.
+Give that `var()` a fallback, or declare the name in a stylesheet you list.
+
+If you run stylelint 17 with `--cache`, clear the cache after a listed stylesheet changes. Until you
+do, a file that passed before is not checked again, even if a name it uses is gone.
 
 ## License
 

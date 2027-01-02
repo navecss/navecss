@@ -27,3 +27,9 @@ export declare const declaredCustomPropertiesRuleName: string
 
 declare const config: Config
 export default config
+
+/**
+ * The config `@navecss/stylelint-config/color` exports: the color part of the check that values
+ * use a `var()` or an admitted keyword, on its own.
+ */
+export declare const colorConfig: Config
