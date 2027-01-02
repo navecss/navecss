@@ -70,9 +70,4 @@ export function judgeAtom(value: string, own: ReadonlySet<string>): AtomVerdict 
   return { kind: 'unknown', text: unknownText(value), hasHint: false }
 }
 
-/**
- * The `Available:` line a report closes with: every built-in atom in definition order.
- */
-export function availableLine(): string {
-  return `Available: ${Object.keys(atomClassMap).join(', ')}`
-}
+export { availableLine } from './directive/diagnostics-format.ts'

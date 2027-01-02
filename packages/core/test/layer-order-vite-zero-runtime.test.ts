@@ -212,8 +212,8 @@ function hasCommit(sha: string): boolean {
 
 /**
  * A scratch package of core whose source is `main`'s, extracted from the commit with `tar` (never
- * linked), beside this package's own `package.json` and `dist`, so the two builds read the same
- * stylesheets and differ only in the plugin.
+ * linked), beside this package's own `package.json`, `dist` and atoms, so the two builds read the
+ * same stylesheets, know the same atoms and differ only in the plugin.
  */
 function mainCore(): string {
   const archive = execFileSync('git', ['archive', MAIN, 'packages/core/src'], {
@@ -223,6 +223,8 @@ function mainCore(): string {
   const root = mkdtempSync(path.join(CORE_ROOT, '.nave-main-core-'))
   execFileSync('tar', ['-x', '-f', '-', '-C', root, '--strip-components=2'], { input: archive })
   cpSync(path.join(CORE_ROOT, 'package.json'), path.join(root, 'package.json'))
+  for (const file of ['atoms.ts', 'atom-names.ts', 'token-atoms.ts'])
+    cpSync(path.join(CORE_ROOT, 'src', file), path.join(root, 'src', file))
   cpSync(DIST, path.join(root, 'dist'), { recursive: true })
   return root
 }

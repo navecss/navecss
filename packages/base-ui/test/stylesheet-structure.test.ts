@@ -20,7 +20,14 @@ import {
   stateKeyFeedback,
 } from './support/feedback-states.ts'
 import { focusRingClasses, isRingWidthSetter, THUMB } from './support/focus.ts'
-import { LIST_ONLY, RING_PROPERTY, RING_WIDTH, THUMB_RULE } from './support/ring-forms.ts'
+import {
+  LIST_ONLY,
+  PADDED_ITEM,
+  PADDED_LIST,
+  RING_PROPERTY,
+  RING_WIDTH,
+  THUMB_RULE,
+} from './support/ring-forms.ts'
 import { splitSelectorList } from './support/selector-list.ts'
 import { attributeReads, selectorNodes } from './support/selector.ts'
 import { type FlatRule, flatten, flattenRules, readStylesheet } from './support/stylesheet.ts'
@@ -1141,13 +1148,14 @@ const UP_SHOWS = ':has(> [data-direction="up"][data-visible])'
 const DOWN_SHOWS = ':has(> [data-direction="down"][data-visible])'
 
 /**
-The keys that move the padding of a Select's popup onto its list, over its trigger and with nothing
-in the popup but the list and its arrows. Each is admitted whole and on the popup's class only.
+The keys that give the list of a Select its padding: in a popup with nothing in it but the list and
+its arrows, whose own padding it takes, and over the trigger in every popup. Each is admitted whole
+and on the popup's class only.
  */
 const LIST_PADDING_KEYS = [
   `${LIST_ONLY}:has(> [role="listbox"])`,
-  `${LIST_ONLY} > [role="listbox"]`,
-  `${LIST_ONLY} > [role="listbox"] [role="option"]`,
+  PADDED_LIST,
+  PADDED_ITEM,
   `${LIST_ONLY}${UP_SHOWS} > [role="listbox"]`,
   `${LIST_ONLY}${DOWN_SHOWS} > [role="listbox"]`,
   `${LIST_ONLY}${UP_SHOWS}${DOWN_SHOWS} > [role="listbox"]`,
@@ -1155,7 +1163,9 @@ const LIST_PADDING_KEYS = [
 
 const SELECT_KEYS: ReadonlySet<string> = new Set([
   ...SCROLL_ARROW_KEYS,
-  ...LIST_PADDING_KEYS.map((key) => `.${PREFIX}select-popup${key.slice(1)}`),
+  ...LIST_PADDING_KEYS.flatMap((key) =>
+    splitSelectorList(key).map((branch) => `.${PREFIX}select-popup${branch.trim().slice(1)}`),
+  ),
 ])
 
 /**
@@ -1253,7 +1263,7 @@ describe('AC-base-ui-feedback-navigation-37, AC-base-ui-overlay-completion-27 an
 
   it.each([
     ['select-popup', '& > [role="listbox"]'],
-    ['select-popup', '&[data-side="none"] > [role="listbox"]'],
+    ['select-popup', '&[data-side="bottom"] > [role="listbox"]'],
     ['select-popup', '& [role="option"]'],
     ['select-popup', `${LIST_ONLY.replace(', [data-direction]', '')} > [role="listbox"]`],
     ...LIST_PADDING_KEYS.map((key) => ['popover-popup', key]),

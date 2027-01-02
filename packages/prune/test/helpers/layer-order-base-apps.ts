@@ -14,7 +14,7 @@ import { externalFiles } from './layer-order-next-apps-external.ts'
 import { writeFixture } from './layer-order-next-apps.ts'
 import { writeSomeLayers } from './layer-order-strict-apps.ts'
 import { both, buildSplit, configOf, INLINE_CSS, orderLines } from './layer-order-strict-next.ts'
-import { writeMixed, writePagesOnly } from './layer-order-strict-pages-apps.ts'
+import { writePagesOnly } from './layer-order-strict-pages-apps.ts'
 import { isStopBuild } from './next-stop.ts'
 
 /**
@@ -68,7 +68,6 @@ export const BASE_APPS: Readonly<Record<string, BaseApp>> = {
     inner: INLINE_CSS,
     write: (app) => writeFixture(app, 'bad'),
   },
-  'the Pages Router loads Nave’s CSS and the App Router none': { write: writeMixed },
   'the Pages Router alone': { write: writePagesOnly },
   'an external stylesheet ahead of the layers': externalApp('import-first'),
   'a route that registers some layers': { write: (app) => writeSomeLayers(app) },

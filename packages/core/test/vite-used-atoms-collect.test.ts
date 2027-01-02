@@ -6,9 +6,9 @@
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { atomClassMap } from '../src/atoms.ts'
 import { REPORT_CAUSE } from '../src/vite-used-report.ts'
 import { navePlugin } from '../src/vite.ts'
+import { AVAILABLE } from './fixtures/token-atoms-texts.ts'
 import {
   addPackage,
   appFiles,
@@ -295,8 +295,7 @@ describe('AC-used-atoms-11 — a literal that is no atom name, with extend atoms
     const lines = built.error!.split('\n')
 
     expect(lines.filter((line) => line.startsWith('Available: '))).toHaveLength(1)
-    expect(lines.at(-1)).toBe(`Available: ${Object.keys(atomClassMap).join(', ')}`)
-    expect(built.error).not.toContain('brandBox,')
+    expect(lines.at(-1)).toBe(AVAILABLE)
   })
 
   it('names an atom of the consumer’s own, with @nave as the remedy', async () => {

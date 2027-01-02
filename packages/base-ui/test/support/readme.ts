@@ -49,8 +49,8 @@ export interface FixedSentence {
 /**
 The sentences the README carries as written, markdown source and no trailing newline: those of the
 first release, the one on focus inside the filtering parts of the Menu and the Select, the two
-paragraphs on lengths that follow the root font size, the two on naming the Password Field's toggle,
-and the Listbox's on what shows its selection and on `Field` and forms. The reduced-motion sentence
+paragraphs on lengths that follow the root font size, the two on what else a Select's popup holds,
+the two on naming the Password Field's toggle, and the Listbox's on what shows its selection and on `Field` and forms. The reduced-motion sentence
 is not among them: the combined package's README carries the one that lists its own transitions too
 (`w9-sentences.ts`).
  */
@@ -86,16 +86,22 @@ export const FIXED_SENTENCES: readonly FixedSentence[] = [
     text: 'With them, keyboard focus does not move to the items, so Nave draws no ring on the item that Enter will choose, only a faint background that disappears in forced colours. Give that item an outline or border of your own, on `[data-highlighted]`.',
   },
   {
-    bytes: 1078,
+    bytes: 1049,
     name: 'spacing limits',
-    prefix: '4bcd0d1c937c0969',
-    text: "Two of Nave's rules put a limit on a spacing token. Where a focus ring needs room beside a control, the gap or padding is at least 4px, and at least 6px inside a list popup, however low you set `--nave-spacing-control-xs` or `--nave-spacing-control-sm`. On a narrow window, a dialog's padding and its distance from the window's edge stop at 24px, or at 6% of the window's width if that is more, however high you set `--nave-spacing-content-lg`. To go past either limit, use a `className`. Both limits need a length with a unit: a bare `0` or `20` removes the gaps and padding, and a dialog's maximum width, so write `0px` or `20px`. In a Select that opens over its trigger, with only a `Select.List` and its scroll arrows in the popup, the popup's padding is on the list: set `padding: 0` on the `Select.Popup` and your own padding on the `Select.List`, and make it `max(6px, 0.375rem)` or more, or the focus ring can be cut off. In a [copy from the registry](#copy-a-component-into-your-project), change both in the copy's `.module.css`: a class of your own does not win there.",
+    prefix: '89de0aa1e9cf234d',
+    text: "Two of Nave's rules put a limit on a spacing token. Where a focus ring needs room beside a control, the gap or padding is at least 4px, and at least 6px inside a list popup, however low you set `--nave-spacing-control-xs` or `--nave-spacing-control-sm`. On a narrow window, a dialog's padding and its distance from the window's edge stop at 24px, or at 6% of the window's width if that is more, however high you set `--nave-spacing-content-lg`. To go past either limit, use a `className`. Both limits need a length with a unit: a bare `0` or `20` removes the gaps and padding, and a dialog's maximum width, so write `0px` or `20px`. In a Select with only a `Select.List` and its scroll arrows in the popup, the popup's padding is on the list: set `padding: 0` on the `Select.Popup` and your own padding on the `Select.List`, and make it `max(6px, 0.375rem)` or more, or the focus ring can be cut off. In a [copy from the registry](#copy-a-component-into-your-project), change both in the copy's `.module.css`: a class of your own does not win there.",
   },
   {
-    bytes: 182,
+    bytes: 220,
     name: 'select popup header',
-    prefix: '5c1b9eccf89998c3',
-    text: "Put nothing else in that popup, such as a header or a search field: it would go under an arrow, and in a popup over its trigger the list would cut off part of its items' focus rings.",
+    prefix: 'f7d903a7d41622c9',
+    text: 'Put nothing else in that popup, such as a header or a search field: it would go under an arrow. With a header, the scroll arrow can cover the item the keyboard moves to. If you need a header, leave out the scroll arrows.',
+  },
+  {
+    bytes: 101,
+    name: 'select list room',
+    prefix: 'a73d50811bb18cbb',
+    text: "Nave does not make the room that an item's focus ring needs, and part of the ring can be cut off, if:",
   },
   {
     bytes: 426,

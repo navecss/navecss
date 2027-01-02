@@ -12,7 +12,7 @@
  * `.config/` are still named) and webpack follows a symbolic link it meets there, so a file it
  * reaches through a link into `node_modules/` is covered too; given both, webpack can fail to hash
  * the directory, which killed the warm build with "Cannot read properties of undefined (reading
- * 'length')". Turbopack reads the glob and is given every file and every directory.
+ * 'length')". Turbopack reads the glob and is given every file, and every directory it can list.
  *
  * Webpack does not read a folder of `node_modules/` it takes for a package: it goes by the name and
  * the version in the folder's `package.json`. In one with no name there it would miss every edit, so
@@ -25,29 +25,35 @@
  *
  * Webpack cannot hash a directory that holds a symbolic link to a file, at any depth, and then
  * drops every message of the stylesheet, so naming the files as well would not help:
- * `webpack-snapshot.ts` has that stylesheet built again each time.
+ * `webpack-snapshot.ts` has that stylesheet built again each time. It does the same for a directory
+ * with links that lead back to a folder they are in, which webpack would not finish reading.
+ *
+ * Turbopack resolves every link in a directory it lists, and stops the build at one that leads to a
+ * folder it is in. So a directory that holds such a link is not declared: each file that a
+ * declaration of it would have waited for is named instead, there or not. One with such a link
+ * further down is declared without its depth.
  */
 import type { Message } from 'postcss'
 
-import { lstatSync, readFileSync } from 'node:fs'
+import { lstatSync, statSync } from 'node:fs'
 import path from 'node:path'
 
 import type { SelectedDirectory } from './entries.ts'
 
 import { ENTRIES_GLOB } from './entries.ts'
-import { realPlaceIn } from './folders.ts'
+import { folderAt, realPlaceIn } from './folders.ts'
+import { hasLinkBack, TURBOPACK, unfinishedReadings } from './link-loops.ts'
+import { isUnreadByWebpack, MODULES, packageFolderOf } from './package-folders.ts'
 import { isInside } from './source-files.ts'
 
 const PLUGIN = 'postcss-nave-prune'
 
-const MODULES = 'node_modules'
+const WELL_KNOWN = '.well-known'
 
 /**
- * A part of a package's name as webpack reads it from a path, a scope's with its `@`.
+ * A directory to declare.
  */
-const PACKAGE_NAME_PART = /^@?[^.@][^@]*$/u
-
-const WELL_KNOWN = '.well-known'
+type Declared = Pick<SelectedDirectory, 'candidates' | 'glob' | 'path'>
 
 /**
  * Whether webpack's reading of `directory` reaches `file`: webpack reads a directory it is handed
@@ -57,55 +63,6 @@ function isReachedByWebpack(directory: string, file: string): boolean {
   const relative = path.relative(directory, file)
   if (relative === '' || path.isAbsolute(relative)) return false
   return relative.split(path.sep).every((segment) => !segment.startsWith('.'))
-}
-
-/**
- * The folder of `node_modules/` that holds `directory`, or is it, and that webpack takes for a
- * package: `<name>/` or `@<scope>/<name>/`. Webpack starts at the first `node_modules/` of the path
- * and goes on to the one inside a package when there is one. A name that starts with a dot, or that
- * has an `@` further on, is no package's: webpack reads such a folder like any other, as it does a
- * store's `node_modules/.pnpm/`.
- */
-function packageFolderOf(directory: string): string | undefined {
-  const segments = directory.split(path.sep)
-  let start = segments.indexOf(MODULES) + 1
-  while (start > 0) {
-    const end = start + (segments[start]?.startsWith('@') ? 2 : 1)
-    const name = segments.slice(start, end)
-    if (name.length < end - start || name.some((part) => !PACKAGE_NAME_PART.test(part))) break
-    // What is in the `node_modules/` of a package, and in none of its packages, is the outer one's.
-    if (segments[end] !== MODULES || end + 1 === segments.length) {
-      return segments.slice(0, end).join(path.sep)
-    }
-    start = end + 1
-  }
-  return undefined
-}
-
-/**
- * Whether the `package.json` in `folder` gives a name.
- */
-function hasPackageName(folder: string): boolean {
-  try {
-    const manifest = JSON.parse(readFileSync(path.join(folder, 'package.json'), 'utf8')) as {
-      readonly name?: unknown
-    }
-    return Boolean(manifest.name)
-  } catch {
-    return false
-  }
-}
-
-/**
- * Whether webpack takes a folder that holds `file` for a package and finds no name for it, so that
- * nothing tells it of an edit there. `named` keeps what was found, by folder.
- */
-function isUnreadByWebpack(file: string, named: Map<string, boolean>): boolean {
-  const folder = packageFolderOf(path.dirname(file))
-  if (folder === undefined) return false
-  const isNamed = named.get(folder) ?? hasPackageName(folder)
-  named.set(folder, isNamed)
-  return !isNamed
 }
 
 /**
@@ -143,6 +100,32 @@ function readingsOf(
 }
 
 /**
+ * What a bundler is given: the directories, and the files by name.
+ */
+interface Given {
+  readonly directories: readonly Declared[]
+  readonly files: readonly string[]
+}
+
+/**
+ * What webpack is given: every directory, and the files it does not read through one of them, or
+ * reads without taking an edit there for a change.
+ */
+function givenToWebpack(
+  directories: readonly Declared[],
+  files: ReadonlySet<string>,
+  links: Readonly<Record<string, string>>,
+): Given {
+  // What webpack reads through the directories does not depend on the file, so it is worked out once.
+  const followed = Object.entries(links).filter(([link, target]) => isFollowed(link, target))
+  const readings = directories.flatMap((directory) => readingsOf(directory.path, followed))
+  const named = new Map<string, boolean>()
+  const isCovered = (file: string): boolean =>
+    readings.some((reading) => isReachedByWebpack(reading, file)) && !isUnreadByWebpack(file, named)
+  return { directories, files: [...files].filter((file) => !isCovered(file)) }
+}
+
+/**
  * Whether nothing is at `place` and something can be put there.
  */
 function isFree(place: string): boolean {
@@ -158,10 +141,7 @@ function isFree(place: string): boolean {
  * The `.well-known` of each of the directories that pages are looked for in, outside
  * `node_modules/`, and that holds nothing of that name.
  */
-function missingWellKnown(
-  root: string,
-  directories: readonly Pick<SelectedDirectory, 'glob' | 'path'>[],
-): readonly Pick<SelectedDirectory, 'glob' | 'path'>[] {
+function missingWellKnown(root: string, directories: readonly Declared[]): readonly Declared[] {
   return directories
     .filter(
       ({ glob, path: directory }) =>
@@ -172,10 +152,88 @@ function missingWellKnown(
 }
 
 /**
+ * Whether Turbopack can be given `file` by name, there or not: it stops the build where a folder, or
+ * a link to one, has that name.
+ */
+function canBeNamed(file: string): boolean {
+  try {
+    return statSync(file, { throwIfNoEntry: false })?.isDirectory() !== true
+  } catch {
+    return false
+  }
+}
+
+/**
+ * The candidates of a directory that is not declared itself, by the real path of the directory where
+ * a link in the root leads to it: on Linux, a second path to a folder can take the events of the
+ * first.
+ */
+function namedCandidates(root: string, { candidates = [], path: directory }: Declared): string[] {
+  const { isLinked, real } = folderAt(root, directory)
+  return candidates
+    .map((name) => path.join(isLinked ? real : directory, name))
+    .filter((file) => canBeNamed(file))
+}
+
+/**
+ * What Turbopack is given: every file, the directories it can list, without their depth where it
+ * would not finish reading them, each `.well-known` that is not there, and the candidates of the
+ * directories it cannot list. Each folder searched for entries is declared on its own, so what is
+ * given without its depth loses only the folders no entry is looked for in.
+ */
+function givenToTurbopack(
+  directories: readonly Declared[],
+  files: ReadonlySet<string>,
+  root: string,
+): Given {
+  const isUnfinished = unfinishedReadings(TURBOPACK)
+  const unlisted = new Set(directories.filter((directory) => hasLinkBack(directory.path)))
+  // A directory that loses its depth can be one that is declared without it already.
+  const alone = new Set(directories.filter(({ glob }) => glob === '*').map(({ path: p }) => p))
+  return {
+    files: [
+      ...files.union(
+        new Set([...unlisted].flatMap((directory) => namedCandidates(root, directory))),
+      ),
+    ],
+    directories: [
+      ...directories
+        .filter((directory) => !unlisted.has(directory))
+        .flatMap(({ glob, path: directory }) => {
+          if (glob !== ENTRIES_GLOB || !isUnfinished(directory)) {
+            return [{ path: directory, glob }]
+          }
+          return alone.has(directory) ? [] : [{ path: directory, glob: '*' }]
+        }),
+      ...missingWellKnown(root, directories),
+    ],
+  }
+}
+
+/**
+ * The directories to declare, each by its real path when it is reached through one of
+ * `linkedFolders`. By that path, one can be the same as another: both are then one, with the
+ * candidates of both.
+ */
+function byRealPlace(
+  linkedFolders: ReadonlyMap<string, string>,
+  directories: readonly Declared[],
+): Declared[] {
+  const byPlace = new Map<string, Declared>()
+  for (const { candidates = [], glob, path: directory } of directories) {
+    const place = realPlaceIn(linkedFolders, directory)
+    const key = `${place} ${glob}`
+    const known = byPlace.get(key)?.candidates ?? []
+    byPlace.set(key, { path: place, glob, candidates: [...known, ...candidates] })
+  }
+  return byPlace.values().toArray()
+}
+
+/**
  * The messages for the files read and the directories selected from.
  */
 export function dependencyMessages(input: {
-  readonly directories: readonly Pick<SelectedDirectory, 'glob' | 'path'>[]
+  readonly directories: readonly Declared[]
   readonly files: Iterable<string>
   /**
    * Whether the bundler is webpack, which takes a directory without its glob.
@@ -199,32 +257,18 @@ export function dependencyMessages(input: {
 }): Message[] {
   const { root, parent, isWebpack = false, linkedFolders = new Map(), links = {} } = input
   const files = new Set(Array.from(input.files, (file) => realPlaceIn(linkedFolders, file)))
-  // By its real path, a folder can be the same as one that is declared already.
-  const byPlace = new Map(
-    input.directories.map(({ glob, path: directory }) => {
-      const place = realPlaceIn(linkedFolders, directory)
-      return [`${place} ${glob}`, { path: place, glob }]
-    }),
-  )
-  const directories = byPlace.values().toArray()
   const messages: Message[] = []
   // Only a directory that is declared can stand for a file: one outside the root gets no message.
-  const declaredDirectories = directories.filter((directory) => isInside(root, directory.path))
-  // What webpack reads through the declared directories does not depend on the file, so it is
-  // worked out once.
-  const followed = Object.entries(links).filter(([link, target]) => isFollowed(link, target))
-  const readings = isWebpack
-    ? declaredDirectories.flatMap((directory) => readingsOf(directory.path, followed))
-    : []
-  const named = new Map<string, boolean>()
-  const isCovered = (file: string): boolean =>
-    readings.some((reading) => isReachedByWebpack(reading, file)) && !isUnreadByWebpack(file, named)
-  for (const file of files) {
-    if (!isInside(root, file) || isCovered(file)) continue
-    messages.push({ type: 'dependency', plugin: PLUGIN, file, parent })
+  const declaredDirectories = byRealPlace(linkedFolders, input.directories).filter((directory) =>
+    isInside(root, directory.path),
+  )
+  const given = isWebpack
+    ? givenToWebpack(declaredDirectories, files, links)
+    : givenToTurbopack(declaredDirectories, files, root)
+  for (const file of given.files) {
+    if (isInside(root, file)) messages.push({ type: 'dependency', plugin: PLUGIN, file, parent })
   }
-  const ahead = isWebpack ? [] : missingWellKnown(root, declaredDirectories)
-  for (const directory of [...declaredDirectories, ...ahead]) {
+  for (const directory of given.directories) {
     messages.push({
       type: 'dir-dependency',
       plugin: PLUGIN,

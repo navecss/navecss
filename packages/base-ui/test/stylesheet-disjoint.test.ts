@@ -214,15 +214,17 @@ const paintedBox = (owner: string, selector: string): string => {
 const SIDES = ['top', 'right', 'bottom', 'left']
 
 /**
-The two properties a class of this package sets again on a part that has them from another: the
-height and the padding of a Select's popup over its trigger. Each key is the more specific of the
-two, so it wins in any order.
+The three properties a class of this package sets again on a part that has them from another: the
+height of a Select's popup over its trigger, and the padding and the scroll padding of one that
+holds only its list. Each key is the more specific of the two, so it wins in any order.
  */
 const ADMITTED_AGAIN: ReadonlySet<string> = new Set([
   `max-height: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup[data-side="none"]:is([style^="height: 100%"], [style*=" height: 100%"]) (0,3,0, unequal)`,
-  ...SIDES.map(
-    (side) =>
-      `padding-${side}: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup${LIST_ONLY.slice(1)}:has(> [role="listbox"]) (0,4,0, unequal)`,
+  ...['padding', 'scroll-padding'].flatMap((property) =>
+    SIDES.map(
+      (side) =>
+        `${property}-${side}: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup${LIST_ONLY.slice(1)}:has(> [role="listbox"]) (0,3,0, unequal)`,
+    ),
   ),
 ])
 
@@ -453,23 +455,25 @@ describe('AC-base-ui-feedback-navigation-10 and AC-base-ui-overlay-completion-10
     ])
   })
 
-  it.each([
-    ['its own rule', '&', '', '0,1,0, equal'],
-    [
-      'the side of its trigger alone',
-      '&[data-side="none"]',
-      '[data-side="none"]',
-      '0,2,0, unequal',
-    ],
-  ])(
-    'reports a padding of 0 on the popup of a Select under %s (control)',
-    (_name, key, resolved, specificity) => {
-      const css = planted(`.${PREFIX}select-popup { ${key} { padding: 0 } }`)
+  it.each(
+    ['padding', 'scroll-padding'].flatMap((property) => [
+      { key: '', name: 'its own rule', property, specificity: '0,1,0, equal' },
+      {
+        key: '[data-side="none"]',
+        name: 'the side of its trigger alone',
+        property,
+        specificity: '0,2,0, unequal',
+      },
+    ]),
+  )(
+    'reports a $property of 0 on the popup of a Select under $name (control)',
+    ({ key, property, specificity }) => {
+      const css = planted(`.${PREFIX}select-popup { &${key} { ${property}: 0 } }`)
 
       expect(conflicts(css, COMBINED)).toEqual(
         SIDES.map(
           (side) =>
-            `padding-${side}: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup${resolved} (${specificity})`,
+            `${property}-${side}: .${PREFIX}list-popup (0,1,0) against .${PREFIX}select-popup${key} (${specificity})`,
         ),
       )
     },

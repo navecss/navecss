@@ -384,25 +384,60 @@ What Nave does not do, and why:
 
 The lasting fix is native CSS mixins. Once they ship in a browser and the specification settles, Nave adds a flag that writes `@mixin` and `@apply`, and once all three engines support them that becomes the default.
 
-### Escape hatch — cx() utility
+### In markup: `cx()`
 
-No build plugin required. Atom names move to JSX — autocompleted, and type-checked.
+CSS with `@nave` is what Nave recommends, because it keeps your markup clean. `cx()` is for a
+small touch that does not deserve a rule of its own, and it is an easier way in if you are used to
+Tailwind. It takes the same atoms, autocompleted and type-checked:
 
 ```tsx
 import { cx } from '@navecss/core/cx'
-import styles from './button.module.css'
 
-;<button className={`${cx('interactive', 'focusRing', 'transition')} ${styles.root}`} />
+;<p className={cx('fontSizeSm', 'colorContentSecondary')}>Updated today</p>
 ```
 
-Use this if you cannot or do not want to add a Vite or PostCSS plugin to your build.
+**When to move to CSS.** When the list gets long, when a second element needs the same list, or when
+you need a hover state or a breakpoint, move the atoms to a CSS rule with `@nave`. The names stay
+the same: [before and after](https://github.com/navecss/navecss#small-touches-with-cx).
+
+**How atoms are named.** An atom that sets a token is usually named after the CSS property, then the
+token without its family: `paddingContentMd` is `padding` with `--nave-spacing-content-md`, and
+`colorContentSecondary` is `color` with `--nave-color-content-secondary`. Corner radius is the
+exception: `rounded`, `roundedCard` and `roundedFull`. The rule helps you read a name and does not
+create one: [ATOMS.md](./ATOMS.md) lists every atom.
+
+**Two limits.**
+
+- An atom in `cx()` loses to any component rule that sets the same property, yours and
+  `@navecss/base-ui`'s included. It sits in the `atomic` layer, below both. To change a styled
+  component, write a CSS rule.
+- When two atoms set the same property, the order of Nave's stylesheet decides in `cx()`, not the
+  order you write them. In `@nave`, the order you write decides. In both, what an atom sets for a
+  state such as `:disabled` wins in that state, whatever the order.
+
+The `Layout` steps do not shrink on a narrow screen. Where a large padding has to, write a CSS rule with `@nave` and a media query.
+
+Atoms are visual utilities and carry no semantics of their own: a large, bold line is not a heading until its element is one. Nave [does not promise](https://github.com/navecss/navecss#what-nave-does-not-promise) that applying atoms produces an accessible interface.
+
+**A property with no atom**, such as line height or letter spacing, goes in a CSS rule:
+`line-height: var(--nave-line-height-tight)`. To give it a name of your own in `@nave`, register an
+atom:
+
+```ts
+navePlugin({
+  extend: {
+    lineHeightTight: { declarations: { 'line-height': 'var(--nave-line-height-tight)' } },
+  },
+})
+```
+
+An atom of your own works in `@nave` only. `cx()` does not take it: see
+[CONSUMER-ATOMS.md](./CONSUMER-ATOMS.md).
+
+`cx()` works without a plugin, and the page then loads every atom.
 With the Vite plugin, the build reads every `cx()` call to choose which atoms ship, and fails on one
 whose atoms it cannot read, so a name chosen at run time goes through `cx.dynamic()`: see
 [Which atoms the build ships](#which-atoms-the-build-ships).
-
-A `cx()` class is a default, not an override: it sits in the `atomic` layer,
-below your component CSS, so your own rule wins wherever the two set the same
-property.
 
 Two channels, because they carry different things. `cx()` takes Nave's built-in
 atoms and nothing else. Your own classes compose in the template literal, the

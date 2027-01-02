@@ -16,7 +16,7 @@ import {
   StaleContractPreconditionError,
   validateAgainstManifest,
 } from '../../src/theming/core-contract.ts'
-import { buildCoreContractManifest } from '../../src/theming/core-source.ts'
+import { buildCoreContractManifest, requiredSourceFiles } from '../../src/theming/core-source.ts'
 import { registerScratchCleanup, scratchDir } from '../helpers/scratch-dir.ts'
 
 registerScratchCleanup()
@@ -37,7 +37,7 @@ registerScratchCleanup()
  * file under it invalidates this task's cache.
  */
 const CORE_SRC = path.resolve(import.meta.dirname, '../../../core/src')
-const CORE_SOURCE_PATHS = discoverSourceFiles(CORE_SRC)
+const CORE_SOURCE_PATHS = requiredSourceFiles()
 const RECORDED_CONTRACT_PATH = path.resolve(
   import.meta.dirname,
   '../../core-contract.recorded.json',
@@ -176,10 +176,11 @@ describe('AC-theming-32 covers: R27', () => {
    *
    * This one asserts the CALL SEQUENCE instead, which is a property no fixture can make
    * vacuous: `buildCoreContractManifest` must call `discoverSourceFiles` on core's own `src`
-   * directory and scan EXACTLY what it returned. Replacing that call with a literal array
+   * directory and scan EXACTLY what it returned, without the one file whose atoms make no
+   * property required. Replacing that call with a literal array
    * reddens here even while the resulting manifest stays byte-identical.
    */
-  it("AC-theming-32: buildCoreContractManifest derives its scanned file set by RULE — it calls discoverSourceFiles on core's src directory and scans exactly what that returned, never a hardcoded list", async () => {
+  it("AC-theming-32: buildCoreContractManifest derives its scanned file set by RULE — it calls discoverSourceFiles on core's src directory and scans what that returned but the token atoms, never a hardcoded list", async () => {
     vi.resetModules()
     try {
       const discoverCalls: string[] = []
@@ -210,7 +211,9 @@ describe('AC-theming-32 covers: R27', () => {
         'buildCoreContractManifest did not derive its file set from discoverSourceFiles',
       ).toEqual([CORE_SRC])
       expect(scannedWith).toHaveLength(1)
-      expect(scannedWith[0]).toEqual(discovered)
+      const tokenAtoms = path.join(CORE_SRC, 'token-atoms.ts')
+      expect(discovered).toContain(tokenAtoms)
+      expect(scannedWith[0]).toEqual(discovered!.filter((file) => file !== tokenAtoms))
       // The rule is only distinguishable from the forbidden two-file census when it yields
       // more than two files; if core's src/ ever shrinks to two, this assertion says so.
       expect(discovered!.length).toBeGreaterThan(2)

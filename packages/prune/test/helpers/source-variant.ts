@@ -8,6 +8,7 @@ import { cpSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import type * as Hook from '../../src/hook.ts'
+import type * as Index from '../../src/index.ts'
 import type * as PostCss from '../../src/postcss.ts'
 import type { Source } from './linked-folders.ts'
 
@@ -25,6 +26,7 @@ export interface SourceVariant extends Source {
   readonly checkBuild: typeof Hook.checkBuild
   readonly directory: string
   readonly prunePlugin: typeof PostCss.prunePlugin
+  readonly withNave: typeof Index.withNave
 }
 
 const written: string[] = []
@@ -57,7 +59,7 @@ export async function loadSourceVariant(edits: Edits): Promise<SourceVariant> {
   }
   const load = async (name: string): Promise<Partial<SourceVariant>> =>
     (await import(/* @vite-ignore */ path.join(directory, `${name}.ts`))) as Partial<SourceVariant>
-  const names = ['entries', 'graph', 'graph-parts', 'hook', 'postcss']
+  const names = ['entries', 'graph', 'graph-parts', 'hook', 'index', 'postcss']
   const loaded = await Promise.all(names.map((name) => load(name)))
   return { directory, ...Object.assign({}, ...loaded) } as SourceVariant
 }

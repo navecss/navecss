@@ -83,6 +83,10 @@ three keep the 2025.10 object shape with an out-of-set unit, and the file says
 so: **90 of 93 tokens conform**. A strict third-party reader will reject those
 three, and that cost is stated rather than absorbed.
 
+- **Correction (2027-01-01):** the file now says that every token but three
+  conforms, without a count, because tokens are added. The three exceptions are
+  the same.
+
 **6. `$ref` is supported, narrowed to whole-token pointers.** It is the second
 of the format's two reference forms. A pointer into a sub-value, and a node
 carrying both reference forms, are refused by name.

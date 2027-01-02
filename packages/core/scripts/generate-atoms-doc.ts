@@ -15,12 +15,15 @@ import { fileURLToPath } from 'node:url'
 import { format, resolveConfig } from 'prettier'
 
 import { type AtomDefinition, type AtomName, atoms, toClassName } from '../src/atoms.ts'
+import { tokenAtoms } from '../src/token-atoms.ts'
+import { type ColorNoteSources, renderColorNotes } from './color-atom-notes.ts'
 import { readDisabledStateNote } from './disabled-state-note.ts'
 
 export { readDisabledStateNote } from './disabled-state-note.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const ATOMS_SRC = path.resolve(HERE, '../src/atoms.ts')
+const TOKEN_ATOMS_SRC = path.resolve(HERE, '../src/token-atoms.ts')
 export const OUTPUT_PATH = path.resolve(HERE, '../ATOMS.md')
 
 const SECTION_HEADING = /^\s*\/\/ ── (.+?) ─+$/
@@ -75,11 +78,28 @@ function assertSectionsMatchLiveAtoms(
  * can pass its own to exercise the refusal without touching either.
  */
 export function readSections(
-  sourceText: string = readFileSync(ATOMS_SRC, 'utf8'),
+  sourceText?: string,
   liveNames: readonly string[] = Object.keys(atoms),
 ): Map<string, AtomName[]> {
+  if (sourceText !== undefined) return readFileSections(sourceText, liveNames, 'atoms')
+  const ofTokens = Object.keys(tokenAtoms)
+  const own = Object.keys(atoms).filter((name) => !ofTokens.includes(name))
+  return new Map([
+    ...readFileSections(readFileSync(ATOMS_SRC, 'utf8'), own, 'atoms'),
+    ...readFileSections(readFileSync(TOKEN_ATOMS_SRC, 'utf8'), ofTokens, 'tokenAtoms'),
+  ])
+}
+
+/**
+ * The sections of one source file, whose atoms are the object `exportName`.
+ */
+function readFileSections(
+  sourceText: string,
+  liveNames: readonly string[],
+  exportName: string,
+): Map<string, AtomName[]> {
   const lines = sourceText.split('\n')
-  const startIndex = lines.findIndex((line) => line.trim() === 'export const atoms = {')
+  const startIndex = lines.findIndex((line) => line.trim() === `export const ${exportName} = {`)
   const endIndex = lines.findIndex(
     (line, i) => i > startIndex && line.includes('as const satisfies'),
   )
@@ -202,13 +222,13 @@ const PAIRING_NOTES: Partial<Record<AtomName, string>> = {
 /**
 Renders the full `ATOMS.md` markdown, formatted with the repository's own Prettier config.
  */
-export async function generate(): Promise<string> {
+export async function generate(colors: Partial<ColorNoteSources> = {}): Promise<string> {
   const sections = readSections()
   const disabledStateNote = readDisabledStateNote()
   const lines: string[] = [
     '# ATOMS.md',
     '',
-    'Generated from `src/atoms.ts`; do not edit by hand.',
+    'Generated from `src/atoms.ts` and `src/token-atoms.ts`; do not edit by hand.',
     '',
     'Every built-in atom Nave ships: the name as written in `@nave` and `cx()`, the global class',
     'it emits, the declarations it applies, and its pseudo-class, `@media` or `@container`',
@@ -231,6 +251,8 @@ export async function generate(): Promise<string> {
     }
     lines.push('')
   }
+
+  lines.push(...(await renderColorNotes(colors)))
 
   const pairingNotes = Object.entries(PAIRING_NOTES)
   if (pairingNotes.length > 0) {

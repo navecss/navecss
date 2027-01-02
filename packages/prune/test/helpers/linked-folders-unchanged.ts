@@ -138,12 +138,18 @@ export function withoutAllowed(now: Everything, before: Everything): Everything 
 const isOwn = (key: string): boolean => !key.startsWith('../') && !key.includes('node_modules')
 
 /**
+ * The fields a record gained since `fixtures/` was written.
+ */
+const NEW_FIELDS = new Set(['isAppRouterWithoutNave'])
+
+/**
  * The part of a record that is of the project's own files: core's, which the plugin also reads,
  * have a digest that changes with core.
  */
 function ownRecord(project: Project): Record<string, unknown> {
+  const fields = Object.entries(recordOf(project)).filter(([name]) => !NEW_FIELDS.has(name))
   return Object.fromEntries(
-    Object.entries(recordOf(project)).map(([name, value]: [string, unknown]) => [
+    fields.map(([name, value]: [string, unknown]) => [
       name,
       typeof value === 'object' && value !== null && !Array.isArray(value)
         ? Object.fromEntries(Object.entries(value).filter(([key]) => isOwn(key)))

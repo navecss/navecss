@@ -71,7 +71,7 @@ const MUTANTS = {
     entries: [['    directories.push({', '    if (!folder.isLinked) directories.push({']],
   },
   'D-mapped-twice': {
-    messages: [['return [`${place} ${glob}`,', 'return [`${directory} ${glob}`,']],
+    messages: [['const key = `${place} ${glob}`', 'const key = `${directory} ${glob}`']],
   },
   'D-outermost-link-mapped': {
     folders: [

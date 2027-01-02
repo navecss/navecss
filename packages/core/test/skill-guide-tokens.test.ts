@@ -19,9 +19,13 @@ import { baseSkillGuideSources } from './helpers/skill-guide-sources.ts'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 const GENERATOR_SRC = [
-  readFileSync(path.resolve(HERE, '../scripts/generate-skill.ts'), 'utf8'),
-  readFileSync(path.resolve(HERE, '../scripts/generate-skill-sources.ts'), 'utf8'),
-].join('\n')
+  'generate-skill.ts',
+  'generate-skill-atoms.ts',
+  'generate-skill-sources.ts',
+  'palette-descriptions.ts',
+]
+  .map((name) => readFileSync(path.resolve(HERE, '../scripts', name), 'utf8'))
+  .join('\n')
 
 /**
  * Every module specifier the source imports or resolves: a static `import ... from '...'` (the
@@ -53,10 +57,13 @@ describe('AC-consumer-constraints-33: no path into packages/tokens/src', () => {
     const specifiers = importSpecifiers(GENERATOR_SRC)
     const allowed = new Set([
       '../src/atoms.ts',
+      '../src/token-atoms.ts',
       '../src/vite-problems.ts',
       './disabled-state-note.ts',
       './generate-atoms-doc.ts',
+      './generate-skill-atoms.ts',
       './generate-skill-sources.ts',
+      './palette-descriptions.ts',
       '@navecss/tokens/build',
       '@navecss/tokens/css',
       '@navecss/tokens/tokens.json',

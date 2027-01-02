@@ -862,12 +862,13 @@ describe('full-content pins for the three cleared adjacency.ts messages', () => 
     }
     expect(message).toBe(
       'Adjacency coverage violation: the required coverage category "borderControl" is ' +
-        'missing from the declared adjacency set. This set has a required minimum: every ' +
-        'category in it keeps at least one declared pair, so that dropping coverage is a ' +
-        'visible decision rather than a quiet one. Restore the declaration. If you believe ' +
-        'the category should no longer be required, that is a decision for the maintainers ' +
-        'and not a change to make here: open an issue naming the category and why, and ' +
-        'leave the removal out of the pull request until that issue is answered.',
+        'not covered by the declared adjacency set. This set has a required minimum: some ' +
+        'categories need at least one declared pair and others need every pair in a fixed ' +
+        'list, so that dropping coverage is a visible decision rather than a quiet one. ' +
+        'Restore the declaration. If you believe a category or a pair should no longer be ' +
+        'required, that is a decision for the maintainers and not a change to make here: ' +
+        'open an issue naming it and why, and leave the removal out of the pull request ' +
+        'until that issue is answered.',
     )
   })
 

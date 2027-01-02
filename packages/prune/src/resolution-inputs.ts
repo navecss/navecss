@@ -22,7 +22,10 @@ import {
   isSourceFile,
 } from './source-files.ts'
 
-const MODULE_EXTENSIONS = new Set([
+/**
+ * The extensions a module can be imported without.
+ */
+export const MODULE_EXTENSIONS: ReadonlySet<string> = new Set([
   '.cjs',
   '.cts',
   '.js',

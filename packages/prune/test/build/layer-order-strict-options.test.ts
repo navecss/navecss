@@ -86,7 +86,10 @@ const FIXTURES: readonly Fixture[] = [
     name: 'AC-layer-order-guard-47 two routes, a registering module in each root boundary',
     write: (app) => app.write(boundaryApp('registering', 'two')),
   },
-  { name: 'AC-layer-order-guard-28 Pages Router control app', write: (app) => writeMixed(app) },
+  {
+    name: 'AC-layer-order-guard-28 Pages Router control app with a Sass file',
+    write: (app) => writeMixed(app),
+  },
   {
     name: 'AC-layer-order-guard-36 bad with experimental.inlineCss',
     inner: INLINE_CSS,

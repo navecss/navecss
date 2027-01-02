@@ -80,11 +80,11 @@ const LAYER_ORDER_STATEMENT =
   '@layer tokens.defaults, tokens.presets, reset, atomic, components.nave, components.consumer, overrides;'
 
 const HEADER = `/*
- * Nave atomic utilities — generated from src/atoms.ts
+ * Nave atomic utilities — generated from src/atoms.ts and src/token-atoms.ts
  * Do not edit directly. Run \`pnpm build\` in packages/core to regenerate.
  *
- * Primary path:  .root { @nave interactive focusRing; }  (postcss plugin)
- * Escape hatch:  \`\${cx('interactive', 'focusRing')} \${styles.root}\`
+ * In CSS, recommended:  .root { @nave interactive focusRing; }  (resolved at build time)
+ * In markup, for a small touch:  cx('fontSizeSm', 'colorContentSecondary')
  *
  * Classes are global, namespaced with nave- prefix.
  * Consumer atoms (navePlugin extend) are NOT included —

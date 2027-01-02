@@ -1,8 +1,8 @@
 /**
  * The real half of AC-layer-order-guard-28's Pages Router control: an app whose Pages Router loads
- * Nave's CSS and whose App Router routes use none of it. No App Router route registers all seven
- * while the build's CSS holds Nave's atoms, so the build warns once, in the text that says this is
- * expected, lists no route, and does not fail.
+ * Nave's CSS and whose App Router routes use none of it prints nothing. With a Sass file in the root
+ * layout, which prune does not read, the build warns once, in the text that says this is expected,
+ * lists no route, and does not fail.
  */
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
@@ -11,12 +11,16 @@ import { describe, expect, it } from 'vitest'
 import { nextUnreadableVersion } from '../../src/layer-order-texts.ts'
 import { SETUP_CSS, WITH_NAVE } from '../helpers/layer-order-next-apps.ts'
 import { CX } from '../helpers/layer-order-probes.ts'
-import { SKIP_REASON } from '../helpers/next-app.ts'
+import { both, buildSplit, orderLines } from '../helpers/layer-order-strict-next.ts'
+import { isBesideNext, SKIP_REASON } from '../helpers/next-app.ts'
 import { cells, nextRootOf } from '../helpers/next-cells.ts'
+import { skipReason } from '../helpers/preconditions.ts'
 import { createUnorderedApp } from '../helpers/unordered-app.ts'
 
 const TIMEOUT = 900_000
-const suffix = SKIP_REASON === undefined ? '' : ` (skipped: ${SKIP_REASON})`
+const SKIP =
+  SKIP_REASON ?? skipReason(isBesideNext('sass') ? undefined : 'sass is not installed beside next')
+const suffix = SKIP === undefined ? '' : ` (skipped: ${SKIP})`
 
 const PAGES_ONLY =
   "If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report."
@@ -42,12 +46,38 @@ const FILES: Record<string, string> = {
   'app/about/page.jsx': 'export default function Page() {\n  return <main />\n}\n',
 }
 
-describe.skipIf(SKIP_REASON !== undefined)(
+/**
+ * The Sass file of the root layout, in the app that warns.
+ */
+const SASS_FILES: Record<string, string> = {
+  'app/own.scss': '$ink: red;\n.own {\n  color: $ink;\n}\n',
+  'app/layout.jsx': `import './own.scss'\n\n${FILES['app/layout.jsx']}`,
+}
+
+describe.skipIf(SKIP !== undefined)(
   `AC-layer-order-guard-28: only the Pages Router loads Nave's CSS${suffix}`,
   () => {
     for (const cell of cells()) {
       it(
-        `AC-layer-order-guard-28: ${cell.name}: the build passes with one warning that says this is expected, naming no route`,
+        `AC-layer-order-guard-28: ${cell.name}: the build passes and the check prints nothing`,
+        async () => {
+          const app = createUnorderedApp(WITH_NAVE, { nextRoot: await nextRootOf(cell) })
+          try {
+            app.delete('app/globals.css')
+            app.write(FILES)
+            const run = await buildSplit(app, cell)
+
+            expect(run.code, both(run)).toBe(0)
+            expect(orderLines(`${run.stdout}\n${run.stderr}`), both(run)).toEqual([])
+          } finally {
+            await app.remove()
+          }
+        },
+        TIMEOUT,
+      )
+
+      it(
+        `AC-layer-order-guard-28: ${cell.name}: control: with a Sass file in the root layout the build passes with one warning that says this is expected, naming no route`,
         async () => {
           const nextRoot = await nextRootOf(cell)
           const { version } = JSON.parse(
@@ -56,7 +86,8 @@ describe.skipIf(SKIP_REASON !== undefined)(
           const app = createUnorderedApp(WITH_NAVE, { nextRoot })
           try {
             app.delete('app/globals.css')
-            app.write(FILES)
+            app.linkBesideNext('sass')
+            app.write({ ...FILES, ...SASS_FILES })
             const run = await app.next(['build', ...cell.flags])
 
             expect(run.code, run.output).toBe(0)

@@ -17,6 +17,7 @@ import type { Handoff } from './handoff.ts'
 import type { DirectiveProblem, StoredRecord } from './record.ts'
 import type { Mode } from './resolve.ts'
 
+import { isAppRouterWithoutNave } from './app-router-css.ts'
 import { compareText } from './compare-text.ts'
 import { digestOf } from './digest.ts'
 import { filesRead, filesToDeclare } from './files-read.ts'
@@ -155,6 +156,7 @@ function recordOfRun(
     // A Markdown or MDX file can import a stylesheet the graph never reads, as can a stylesheet
     // that was not read as CSS: the list then may miss one that is in the build.
     isStylesheetListComplete: graph.markdown.size === 0 && graph.unreadStylesheets.size === 0,
+    isAppRouterWithoutNave: isAppRouterWithoutNave(graph),
     readsNoCode: graph.atoms.size === 0 && (options.keep ?? []).length === 0,
     failures: [],
   }

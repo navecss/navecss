@@ -7,7 +7,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { getCSSLanguageService, newCSSDataProvider, TextDocument } from 'vscode-css-languageservice'
 
-import { readSections } from '../scripts/generate-atoms-doc.ts'
 import { atoms } from '../src/atoms.ts'
 import { packCoreTarball } from './helpers/pack-core.ts'
 
@@ -81,11 +80,10 @@ describe('AC-consumer-constraints-05: the packed file is what it claims to an ed
     expect(content).toBe(packed.atDirectives[0]!.description.value)
   })
 
-  it('the hover value carries no backslash-escaped backtick, and one section line per readSections() section', () => {
+  it('the hover value carries no backslash-escaped backtick and no list of atoms', () => {
     const value = packed.atDirectives[0]!.description.value
     expect(value).not.toMatch(/\\`/)
-    const sectionLines = value.split('\n').filter((line) => line.startsWith('- **'))
-    expect(sectionLines).toHaveLength(readSections().size)
+    expect(value.split('\n').filter((line) => line.startsWith('- '))).toEqual([])
   })
 
   it('completion immediately after "@nave " suggests no built-in atom name', () => {

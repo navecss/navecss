@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url'
 import postcss from 'postcss'
 import { describe, expect, it } from 'vitest'
 
-import { atoms } from '../src/atoms.ts'
+import { type AtomName, atoms, toClassName } from '../src/atoms.ts'
 
 const ATOMIC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist/atomic.css')
 const css = readFileSync(ATOMIC, 'utf8')
@@ -20,9 +20,8 @@ describe('generated atomic.css', () => {
   })
 
   it('emits one class per atom', () => {
-    for (const name of Object.keys(atoms)) {
-      const className = `nave-${name.replaceAll(/([A-Z])/g, '-$1').toLowerCase()}`
-      expect(css, `${name} missing`).toContain(`.${className}`)
+    for (const name of Object.keys(atoms) as AtomName[]) {
+      expect(css, `${name} missing`).toContain(`.${toClassName(name)} {`)
     }
   })
 

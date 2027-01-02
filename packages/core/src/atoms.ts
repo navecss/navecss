@@ -30,6 +30,8 @@ import { media } from '@navecss/tokens/breakpoints'
 
 import type { AtomName } from './atom-names.ts'
 
+import { tokenAtoms } from './token-atoms.ts'
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type CSSDeclarations = Record<string, string>
@@ -484,6 +486,8 @@ export const atoms = {
       },
     },
   },
+
+  ...tokenAtoms,
 } as const satisfies Record<AtomName, AtomDefinition>
 
 // ── Names and classes ─────────────────────────────────────────────────────────

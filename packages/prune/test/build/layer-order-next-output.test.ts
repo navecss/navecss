@@ -64,7 +64,7 @@ const CHECK_TEXTS: Readonly<Record<string, string>> = {
  * it reads any stylesheet, so standing in for `checkLayerOrder()` alone would leave that first
  * part running in both builds.
  */
-const CHECK_START = 'function layerOrderOf(dir, distDir, config) {'
+const CHECK_START = 'function layerOrderOf(dir, distDir, config, isAppRouterWithoutNave = false) {'
 
 /**
  * What stands in for the whole check in a copy of this package, given the project and build
@@ -106,7 +106,7 @@ function replaceCheck(app: NextApp, standIn: StandIn): void {
   if (parts.length !== 2) throw new Error('dist/hook.js no longer defines layerOrderOf as expected')
   const body =
     'function layerOrderOf(dir, distDir) {\n  return standIn(dir, distDir);\n}\n' +
-    'function checkedLayerOrderOf(dir, distDir, config) {'
+    'function checkedLayerOrderOf(dir, distDir, config, isAppRouterWithoutNave = false) {'
   writeFileSync(hook, `${STAND_INS[standIn]}\n${parts.join(body)}`)
   app.delete('node_modules/@navecss/prune')
   symlinkSync(copy, path.join(app.dir, 'node_modules/@navecss/prune'), 'dir')

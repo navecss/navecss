@@ -68,6 +68,10 @@ export interface PipelineOptions {
    * The parser the PostCSS config names; PostCSS's own when absent.
    */
   readonly parser?: postcss.ProcessOptions['parser']
+  /**
+   * The plugin to run, for a scratch copy of the source; a fresh copy of the package's when absent.
+   */
+  readonly plugin?: typeof prunePlugin
 }
 
 /**
@@ -131,7 +135,7 @@ export async function runSheets(
   sheets: readonly Sheet[],
   run: PipelineOptions = {},
 ): Promise<postcss.Result[]> {
-  const create = await freshPrunePlugin()
+  const create = run.plugin ?? (await freshPrunePlugin())
   const processor = postcss([...(run.before ?? []), create(run.entryOptions), ...(run.after ?? [])])
   const results: postcss.Result[] = []
   for (const sheet of sheets) {

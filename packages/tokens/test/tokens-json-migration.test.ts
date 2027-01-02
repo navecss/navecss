@@ -118,12 +118,30 @@ const MARK_CSS_DECLARATION = '    --nave-border-width-mark: 2px;\n'
 const MARK_JS_LINE = `  '--nave-border-width-mark': "2px",\n`
 const MARK_DTS_LINE = "  '--nave-border-width-mark': string\n"
 
+/**
+ * The three lengths of the page layout were added AFTER this migration too (AC-token-atoms-04).
+ * They follow the root font size, so they add no registration: one declaration each in
+ * `tokens.css`, one line each in `tokens.js` and `tokens.d.ts`.
+ */
+const LAYOUT_SIZES = [
+  ['size-page-prose', '36rem'],
+  ['size-page-wide', '72rem'],
+  ['size-column-card', '16rem'],
+] as const
+const LAYOUT_SIZE_CSS_DECLARATIONS = LAYOUT_SIZES.map(
+  ([name, value]) => `    --nave-${name}: ${value};\n`,
+)
+const LAYOUT_SIZE_JS_LINES = LAYOUT_SIZES.map(
+  ([name, value]) => `  '--nave-${name}': "${value}",\n`,
+)
+const LAYOUT_SIZE_DTS_LINES = LAYOUT_SIZES.map(([name]) => `  '--nave-${name}': string\n`)
+
 function withoutOnce(text: string, fragment: string): string {
   expect(text.split(fragment).length - 1, `${fragment.trim()} occurs exactly once`).toBe(1)
   return text.replace(fragment, () => '')
 }
 
-function withoutBorderWidthMark(text: string, ...fragments: string[]): string {
+function withoutFragments(text: string, ...fragments: string[]): string {
   return fragments.reduce((remaining, fragment) => withoutOnce(remaining, fragment), text)
 }
 
@@ -149,6 +167,16 @@ const OVERLAY_SLOT_CSS_DECLARATIONS = [
 const SECONDARY_STATE_CSS_DECLARATIONS = [
   '    --nave-color-action-secondary-hover: light-dark(oklch(from var(--nave-color-tint) 0.94 0.0067 h / 1), oklch(from var(--nave-color-tint) 0.37 0.0067 h / 1));\n',
   '    --nave-color-action-secondary-active: light-dark(oklch(from var(--nave-color-tint) 0.905 0.0067 h / 1), oklch(from var(--nave-color-tint) 0.225 0.0067 h / 1));\n',
+]
+
+/**
+ * `feedback.danger`'s hover and active fills were added AFTER this migration too, for reasons
+ * that have nothing to do with it. Each adds one custom property to the semantic colour layer of
+ * `tokens.css`, lifted out after asserting it occurs EXACTLY ONCE.
+ */
+const DANGER_STATE_CSS_DECLARATIONS = [
+  '    --nave-color-feedback-danger-hover: light-dark(oklch(0.37 0.1146 15.02), oklch(0.905 0.0315 15.02));\n',
+  '    --nave-color-feedback-danger-active: light-dark(oklch(0.27 0.0775 15.02), oklch(0.94 0.0168 15.02));\n',
 ]
 
 /**
@@ -284,13 +312,15 @@ function jsBeforeFollowingRoot(js: string): string {
 function builtTokensCssBeforeLaterAdditions(): string {
   const beforeFollowingRoot = cssBeforeFollowingRoot(built('tokens.css'))
   const withAdditions = withoutNamedThemingPointer(
-    withoutBorderWidthMark(
+    withoutFragments(
       beforeFollowingRoot,
+      ...LAYOUT_SIZE_CSS_DECLARATIONS,
       ...OVERLAY_SLOT_CSS_DECLARATIONS,
       ...SECONDARY_STATE_CSS_DECLARATIONS,
+      ...DANGER_STATE_CSS_DECLARATIONS,
     ),
   )
-  return withoutBorderWidthMark(
+  return withoutFragments(
     withoutZIndexSyntaxNarrowing(withoutAlphaPinningSuffix(withAdditions)),
     MARK_CSS_PROPERTY,
     MARK_CSS_DECLARATION,
@@ -373,7 +403,8 @@ function adjacencyTriples(block: Record<string, AdjacencyPair[] | string>): stri
  * Lifted out of the migrated set before it is compared with the frozen one, after asserting
  * each is present, so the comparison stays about the migration alone. The two `action.highlight` triples
  * are the text pairs the highlight fill is painted under, and the two `action.secondary.foreground`
- * triples the text pairs on the secondary action's hover and active fills.
+ * triples the text pairs on the secondary action's hover and active fills. The eight that name a
+ * `feedback.danger` state are its label on each fill and each fill on three surfaces.
  */
 const POST_MIGRATION_ADJACENCY_TRIPLES = new Set([
   'action.primary|surface.overlay|non-text',
@@ -389,11 +420,19 @@ const POST_MIGRATION_ADJACENCY_TRIPLES = new Set([
   'content.secondary|surface.raised|text',
   'content.tertiary|surface.overlay|text',
   'content.tertiary|surface.raised|text',
+  'feedback.danger.active|surface.base|non-text',
+  'feedback.danger.active|surface.overlay|non-text',
+  'feedback.danger.active|surface.raised|non-text',
   'feedback.danger.foreground|surface.base|text',
   'feedback.danger.foreground|surface.overlay|text',
   'feedback.danger.foreground|surface.raised|text',
+  'feedback.danger.hover|surface.base|non-text',
+  'feedback.danger.hover|surface.overlay|non-text',
+  'feedback.danger.hover|surface.raised|non-text',
   'feedback.danger|surface.overlay|non-text',
   'feedback.danger|surface.raised|non-text',
+  'on-feedback.danger|feedback.danger.active|text',
+  'on-feedback.danger|feedback.danger.hover|text',
 ])
 
 function adjacencyTriplesBeforeLaterAdditions(
@@ -454,7 +493,9 @@ describe('AC-token-build-41 covers: R41 (the migration changes no rendered value
 
     const deviation = JSON.stringify(source).toLowerCase()
     expect(deviation).toContain('deviation')
-    expect(deviation).toContain('90 of 93')
+    expect(deviation).toContain(
+      'every token below conforms to that revision except three: letterspacing.tight, letterspacing.normal and letterspacing.wide',
+    )
   })
 
   it('renders every other token byte-identically to its pre-migration value', () => {
@@ -538,7 +579,11 @@ describe('AC-token-build-44 covers: R44 (the five specifics, and the EXHAUSTIVE 
    */
   it('accounts for EVERY tokens.js and tokens.d.ts delta, with nothing left over', () => {
     const builtBefore = withoutPostMigrationLines(built('tokens.js'))
-    const builtJs = withoutBorderWidthMark(jsBeforeFollowingRoot(builtBefore), MARK_JS_LINE)
+    const builtJs = withoutFragments(
+      jsBeforeFollowingRoot(builtBefore),
+      MARK_JS_LINE,
+      ...LAYOUT_SIZE_JS_LINES,
+    )
     const jsDeltas = lineDeltas(fixture('tokens.js'), withoutColorLayerDocExpansion(builtJs))
     const jsHeader = jsDeltas.filter((d) => d.before.includes('The DTCG token set'))
     const jsNumeric = jsDeltas.filter((d) => d.after === d.before.replaceAll('"', ''))
@@ -550,9 +595,10 @@ describe('AC-token-build-44 covers: R44 (the five specifics, and the EXHAUSTIVE 
     expect(jsHeader.length + jsNumeric.length + jsShadow.length).toBe(jsDeltas.length)
     for (const delta of jsHeader) expect(delta.after).toContain('DTCG 2025.10 token set')
 
-    const builtDts = withoutBorderWidthMark(
+    const builtDts = withoutFragments(
       withoutColorPropertyNameBlock(built('tokens.d.ts')),
       MARK_DTS_LINE,
+      ...LAYOUT_SIZE_DTS_LINES,
     )
     const dtsDeltas = lineDeltas(fixture('tokens.d.ts'), withoutColorLayerDocExpansion(builtDts))
     const dtsHeader = dtsDeltas.filter((d) => d.before.includes('The DTCG token set'))
