@@ -18,7 +18,7 @@ import { hookMetadata } from './build-output.ts'
 import { OPTIONS, SHAPES } from './layer-order-next.ts'
 import { countCompared } from './layer-order-parity.ts'
 import { expectedCheck } from './layer-order-placed.ts'
-import { recording } from './layer-order-record.ts'
+import { recording, recordingChecked } from './layer-order-record.ts'
 
 /**
  * A build and what the check says of it.
@@ -83,7 +83,8 @@ async function differenceOf(input: {
   const { project, row, run, value } = input
   const { distDir, options = OPTIONS } = row
   const config = { ...row.config, uncheckedLayerOrder: value }
-  const recorded = await recording(() => run(hookMetadata(project, distDir), options, config))
+  const record = run === checkBuild ? recordingChecked : recording
+  const recorded = await record(() => run(hookMetadata(project, distDir), options, config))
   if (JSON.stringify(recorded) === JSON.stringify(signRecordOf(row, value))) return undefined
   return recorded.calls.map(({ channel, text }) => `${channel}: ${openingOf(text)}`)
 }

@@ -90,6 +90,19 @@ describe('AC-used-atoms-53 — the markup warning fires for a build that read no
     }
   })
 
+  it('prints it for an empty keep too', async () => {
+    const app = backend()
+    try {
+      const built = await buildUsed(app, { options: { keep: [] }, build: INPUT })
+
+      expect(built.error).toBeUndefined()
+      expect(pluginWarnings(built.warnings)).toHaveLength(1)
+      expect(pluginWarnings(built.warnings)[0]).toContain(WARNING)
+    } finally {
+      app.dispose()
+    }
+  })
+
   const SILENCERS: readonly (readonly [
     string,
     Record<string, string>,

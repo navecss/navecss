@@ -46,7 +46,7 @@ import {
   withEntry,
 } from './layer-order-next.ts'
 import { compareValues } from './layer-order-parity.ts'
-import { recording } from './layer-order-record.ts'
+import { recording, recordingChecked } from './layer-order-record.ts'
 
 export const STRICT: HookConfig = { uncheckedLayerOrder: 'error' }
 export const DEFAULT_WRITTEN: HookConfig = { uncheckedLayerOrder: 'warn' }
@@ -97,7 +97,8 @@ export async function runRecorded(
   options: NaveOptions = OPTIONS,
   distDir = '.next',
 ): Promise<Recorded> {
-  const recorded = await recording(() => run(hookMetadata(project, distDir), options, config))
+  const record = run === checkBuild ? recordingChecked : recording
+  const recorded = await record(() => run(hookMetadata(project, distDir), options, config))
   await compareValues({ config, distDir, options, project })
   return recorded
 }

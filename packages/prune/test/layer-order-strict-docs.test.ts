@@ -290,6 +290,63 @@ describe('AC-layer-order-strict-28: both READMEs state the option beside the lay
   })
 })
 
+const UPGRADE_COST: Fact = {
+  subject: "what 'error' can cost on a Next.js upgrade",
+  where: pruneLayerOrder,
+  words:
+    'The cost comes with a Next.js upgrade: a release can change the files this check reads, and every build then stops until a release of this package reads them, with nothing to fix in your app.',
+}
+
+const WHEN_TO_CHOOSE: readonly Fact[] = [
+  {
+    subject: "'warn' is the default",
+    where: pruneLayerOrder,
+    words: "The warnings above are the default, `uncheckedLayerOrder: 'warn'`.",
+  },
+  {
+    subject: 'a warning does not stop the build',
+    where: pruneLayerOrder,
+    words: 'goes on.',
+  },
+  {
+    subject: "when to choose 'error'",
+    where: pruneLayerOrder,
+    words:
+      "Choose `'error'` if a warning in the build log can go unread, as in CI: the build then stops on it instead of going on.",
+  },
+  UPGRADE_COST,
+  {
+    subject: 'what stays unchecked under both values',
+    where: pruneLayerOrder,
+    words: 'The rest of the list above stays unchecked under both.',
+  },
+]
+
+/**
+ * A promise that nothing ships unchecked, which the list of what the check does not check makes
+ * false.
+ */
+const PROMISES_ALL = /\bnothing ships unchecked\b|\beverything is checked\b/iu
+
+describe("AC-layer-order-strict-37: prune's README says when to choose 'error' and what it can cost", () => {
+  it('AC-layer-order-strict-37: it states each fact, still lists what stays unchecked, and promises nothing more', () => {
+    expect(missingFacts(pruneReadme, WHEN_TO_CHOOSE)).toEqual([])
+    expect(listAfter(pruneReadme, 'What it does not check:')).toHaveLength(5)
+    expect(pruneLayerOrder(pruneReadme)).not.toMatch(PROMISES_ALL)
+  })
+
+  it('AC-layer-order-strict-37: control: a copy without the upgrade cost, or with the promise, fails', () => {
+    const costless = without(pruneReadme, UPGRADE_COST)
+    const promising = pruneLayerOrder(pruneReadme).replace(
+      'instead of going on.',
+      () => 'instead of going on, so nothing ships unchecked.',
+    )
+
+    expect(missingFacts(costless, WHEN_TO_CHOOSE)).toEqual([UPGRADE_COST.subject])
+    expect(promising).toMatch(PROMISES_ALL)
+  })
+})
+
 /**
  * A sentence that promises every App Router route or page is checked, which a route whose list
  * reads as empty beside one that registers all seven layers makes false.

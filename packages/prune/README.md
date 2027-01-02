@@ -232,6 +232,11 @@ or if your App Router loads Nave's CSS only through `next/dynamic`, the build st
 `@navecss/core/layers`, which holds only Nave's order statement, first in each App Router root
 layout: every App Router page then registers all seven, and this stop no longer applies.
 
+Choose `'error'` if a warning in the build log can go unread, as in CI: the build then stops on it
+instead of going on. The cost comes with a Next.js upgrade: a release can change the files this check
+reads, and every build then stops until a release of this package reads them, with nothing to fix in
+your app.
+
 Four stops ask you to report them rather than change your app: the build could read no route from a
 file in which Next.js lists App Router pages' stylesheets, such a file lists a stylesheet that is
 not in the build, the build wrote none of those files while your App Router has pages (unless
@@ -330,7 +335,7 @@ In `next dev` the same list of problems goes to the terminal running `next dev`,
 
 The build reads the JavaScript and TypeScript modules your entry files import, and nothing that reaches the page another way. A file convention a later Next.js release adds is not read until this package reads it. A `@nave` problem goes to the report, where `@navecss/core/postcss` throws; this plugin never throws, because a throw from a PostCSS plugin leaves Turbopack stuck on the failure until you restart. A module reached only through an `import()` or `require()` whose specifier is built at run time is not read either, and neither are Markdown or MDX files: `next build` prints one warning naming each `.md` or `.mdx` file it met and did not read.
 
-When no use at all was read, because every Nave class on the site comes from where the build cannot look, `next build` warns that the atom layer holds only what `keep` and `keepFor` name.
+`next build` prints one warning when it read no use of an atom (none in a `cx()` call, no Nave class and no `@nave`) and `keep` is not set. The build cannot tell an app that uses no atom yet from one whose Nave classes all come from where it cannot look. If your app uses no atom yet, set `keep: []` in `withNave()`: it adds no atom and turns this warning off, and it can stay once your code uses atoms the build reads. `keepFor` alone does not turn it off. If your Nave classes come from a CMS or another place the build cannot read, list their atoms in `keep`, or [ship every atom](#shipping-every-atom) if they are too many to list. Until you do, the atom layer holds only what `keepFor` names.
 
 A package listed in `keepFor` can give `cx` to your code without the build failing if it redefines or adds a method on `Function.prototype` or `Object.prototype`, or declares its own function under one of the names compilers reserve for their interop helpers, such as `__importStar`: the build cannot see either.
 
@@ -350,7 +355,7 @@ All of them go in `withNave(nextConfig, options)`, typed against `AtomName`:
 
 | Option                | What it does                                                                                                                                                                |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `keep`                | Atoms that always ship, used or not, and the atoms `cx.dynamic()` can take.                                                                                                 |
+| `keep`                | Atoms that always ship, used or not, and the atoms `cx.dynamic()` can take. `[]` adds none, and turns off [the warning that no use was read](#what-it-cannot-see).          |
 | `keepFor`             | By package name: the atoms a dependency's own `cx()` calls can produce.                                                                                                     |
 | `cxModules`           | Modules that re-export `cx` from `@navecss/core/cx` unchanged, as paths from the directory that holds `next.config`, aliases or package names.                              |
 | `extend`              | Your own atoms, for `@nave` only, or the path of a module whose default export is them. They have no class, and `cx()` does not take them.                                  |

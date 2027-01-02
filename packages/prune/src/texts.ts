@@ -135,9 +135,9 @@ export function pagesNotBundled(name: string): string {
 }
 
 /**
- * The build read no use of an atom.
+ * The build read no use of an atom, and `withNave()` was given no `keep`.
  */
-export const READS_NO_USE = `Nave: this build read no use of an atom, so its atom layer holds only what keep and keepFor name. A Nave class written where the build cannot read it, such as in text from a CMS, has no rule unless keep or keepFor lists its atom. See "What it cannot see": ${README}. If most of your Nave classes are written in such places, ship every atom instead: put '@navecss/core/postcss' in place of '@navecss/prune/postcss' in your PostCSS config, and remove withNave() from next.config.`
+export const READS_NO_USE = `Nave: this build read no use of an atom, so its atom layer holds only what keep and keepFor name. A Nave class the build cannot read, such as one in text from a CMS, has no rule unless keep or keepFor lists its atom. If your app uses no atom yet, set keep: [] in withNave() to turn this warning off. See "What it cannot see": ${README}.`
 
 /**
  * The Markdown and MDX files the graph met and did not read.

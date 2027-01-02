@@ -13,7 +13,7 @@ import { shippedChangesetProse } from '../../core/test/helpers/released-changese
 import * as stops from '../src/layer-order-stops.ts'
 import * as texts from '../src/layer-order-texts.ts'
 import { changesetOf } from './helpers/layer-order-changeset.ts'
-import { LAYER_ORDER } from './helpers/layer-order-parity.ts'
+import { LAYER_ORDER } from './helpers/layer-order-line.ts'
 import { flat, missingFacts, statedAgain, without } from './helpers/layer-order-placed-docs.ts'
 import { headingsOf, PACKAGE_DIR, readmeOf, sectionOf } from './support/readme.ts'
 

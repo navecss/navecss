@@ -11,6 +11,7 @@ import path from 'node:path'
 import type { NextApp } from './next-app.ts'
 import type { Cell } from './next-cells.ts'
 
+import { isLine, LAYER_ORDER, lineFault, warnCalls } from './layer-order-line.ts'
 import { nextCommand, nextEnvironment } from './next-process.ts'
 
 export type Shape = 'absent' | 'default' | 'opt-in'
@@ -104,6 +105,17 @@ export function textLines(stream: string): string[] {
  */
 export function linesHolding(stream: string, text: string): number {
   return stream.split('\n').filter((line) => line.includes(text)).length
+}
+
+/**
+ * What is wrong with where a build under the default printed the line that follows the layer order
+ * warnings, or `undefined`: with a warning, once in the whole output, on stderr, right after the
+ * last of them; with none, nowhere.
+ */
+export function lineFaultOf(run: Split): string | undefined {
+  if (run.stdout.split('\n').some((text) => isLine(text))) return 'the line on stdout'
+  const printed = run.stderr.split('\n').filter((text) => LAYER_ORDER.test(text) || isLine(text))
+  return lineFault(warnCalls(printed))
 }
 
 /**

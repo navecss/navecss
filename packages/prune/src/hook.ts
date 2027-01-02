@@ -17,7 +17,7 @@ import type { PruneRecord } from './record.ts'
 import { hasAppRouterPage } from './app-router-pages.ts'
 import { hasPageManifest } from './layer-order-manifests.ts'
 import { NEXT_INLINE_CSS_STOP, nextNoManifestStop } from './layer-order-stops.ts'
-import { nextNoManifest } from './layer-order-texts.ts'
+import { LAYER_ORDER_WARNS, nextNoManifest } from './layer-order-texts.ts'
 import { checkLayerOrder } from './layer-order.ts'
 import { nextVersion } from './next-version.ts'
 import { builtStylesheets, hasAtomRules, mismatchOf } from './output-check.ts'
@@ -136,17 +136,18 @@ function unbundledPackages(record: PruneRecord, config: HookConfig): string[] {
 }
 
 /**
- * Prints the warning that the build read no use, when the record says so. It is for a build that
- * goes on to pass: beside a message that stops the build, it would offer a way back that is not the
- * remedy.
+ * Prints the warning that the build read no use, when the record says so and `withNave()` was given
+ * no `keep`. It is for a build that goes on to pass: beside a message that stops the build, what it
+ * says of `keep` is not the remedy.
  */
-function warnOfNoUse(record: PruneRecord): void {
+function warnOfNoUse(record: PruneRecord, options: NaveOptions): void {
   // eslint-disable-next-line no-console -- warnings go to the terminal running the build
-  if (record.readsNoUse) console.warn(READS_NO_USE)
+  if (record.readsNoUse && options.keep === undefined) console.warn(READS_NO_USE)
 }
 
 /**
- * Prints the other warnings the record asks for.
+ * Prints the other warnings the record asks for, then those of the layer order check and, after
+ * them, the line that says what stops a build on one.
  */
 function warn(record: PruneRecord, orderWarnings: readonly string[]): void {
   // eslint-disable-next-line no-console -- warnings go to the terminal running the build
@@ -159,6 +160,8 @@ function warn(record: PruneRecord, orderWarnings: readonly string[]): void {
     // eslint-disable-next-line no-console -- warnings go to the terminal running the build
     console.warn(warning)
   }
+  // eslint-disable-next-line no-console -- warnings go to the terminal running the build
+  if (orderWarnings.length > 0) console.warn(LAYER_ORDER_WARNS)
 }
 
 /**
@@ -166,12 +169,13 @@ function warn(record: PruneRecord, orderWarnings: readonly string[]): void {
  * use comes first, and only when nothing stops the build.
  */
 function conclude(
-  record: PruneRecord,
+  build: { readonly options: NaveOptions; readonly record: PruneRecord },
   messages: readonly string[],
   count: number,
   orderWarnings: readonly string[],
 ): void {
-  if (messages.length === 0) warnOfNoUse(record)
+  const { options, record } = build
+  if (messages.length === 0) warnOfNoUse(record, options)
   warn(record, orderWarnings)
   if (messages.length > 0) stop(messages, count)
 }
@@ -263,7 +267,7 @@ export async function checkBuild(
   const order = layerOrderOf(dir, distDir, config, record.isAppRouterWithoutNave)
   const messages = [...(report ? [report.text] : []), ...unbundled, ...order.stops]
   conclude(
-    record,
+    { options, record },
     messages,
     (report?.count ?? 0) + unbundled.length + order.stops.length,
     order.warnings,

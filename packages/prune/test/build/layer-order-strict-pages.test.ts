@@ -32,6 +32,7 @@ import {
   buildSplit,
   configOf,
   INLINE_CSS,
+  lineFaultOf,
   linesHolding,
   orderLines,
   stopCount,
@@ -202,13 +203,14 @@ describe.skipIf(SASS_SKIP !== undefined)(
       )
 
       it(
-        `AC-layer-order-strict-11: ${cell.name}: default control: the as-written app exits 0 with the build-level warning once`,
+        `AC-layer-order-strict-11: ${cell.name}: default control: the as-written app exits 0 with the build-level warning once and the line after it`,
         async () => {
           await built(cell, 'absent', writeMixed, (run, app) => {
             expect(run.code, both(run)).toBe(0)
             const warning = nextUnreadableVersion(versionOf(app))
             expect(linesHolding(run.stderr, warning), both(run)).toBe(1)
             expect(textLinesOf(run)).toHaveLength(1)
+            expect(lineFaultOf(run), both(run)).toBeUndefined()
           })
         },
         TIMEOUT,
