@@ -3,7 +3,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { PACKAGE_DIR } from './support/stylesheet.ts'
-import { sectionOf, zIndexProblems } from './support/w12-release.ts'
+import { secondZIndexProblems, sectionOf, zIndexProblems } from './support/w12-release.ts'
 
 const ROOT = path.join(PACKAGE_DIR, '../..')
 const read = (...segments: string[]): string => readFileSync(path.join(ROOT, ...segments), 'utf8')
@@ -221,6 +221,43 @@ describe('AC-base-ui-feedback-navigation-17 (the docs clause): the ADR decisions
 
   it('has ADR 0010 decision 2 carry a dated correction that names the admitted declaration and says no layer moves', () => {
     expect(zIndexProblems(decisionTwoOf0010, { needsCorrection: true })).toEqual([])
+  })
+
+  it.each([
+    ['ADR 0003 decision 1', decisionOf0003],
+    ['ADR 0010 decision 2', decisionTwoOf0010],
+  ])(
+    "has %s carry a dated correction about the second z-index, the bar's behind a Slider thumb, with its own criterion",
+    (_name, decision) => {
+      expect(secondZIndexProblems(decision)).toEqual([])
+    },
+  )
+
+  it('control: a correction about the second z-index that leaves something out is reported for it', () => {
+    const second =
+      '- **Correction (2027-01-02):** the stylesheet sets a second `z-index`, `z-index: -1`, in `nave-base-ui-slider-thumb`: it lies under the outline of its own element, inside a stacking context Base UI already makes there. No layer moves.'
+    const without = (text: string): string[] => secondZIndexProblems(second.replace(text, ''))
+
+    expect(secondZIndexProblems(second)).toEqual([])
+    expect(secondZIndexProblems(goodCorrection)).toEqual([
+      'no dated correction about the second z-index',
+    ])
+    expect(secondZIndexProblems(second.replace('2027-01-02', '2026-12-31'))).toEqual([
+      'the second correction is dated 2026-12-31',
+    ])
+    expect(without(', `z-index: -1`')).toEqual(['the second correction does not name z-index: -1'])
+    expect(without(' in `nave-base-ui-slider-thumb`')).toEqual([
+      'the second correction does not name the thumb',
+    ])
+    expect(without(', inside a stacking context Base UI already makes there')).toEqual([
+      'the second correction does not give its criterion',
+    ])
+    expect(without(' No layer moves.')).toEqual([
+      'the second correction does not say that no layer moves',
+    ])
+    expect(secondZIndexProblems(`${second}\n${second}`)).toEqual([
+      'two corrections about the second z-index',
+    ])
   })
 
   it('control: the sentence as it stood, with no correction beside it, is reported', () => {

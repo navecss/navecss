@@ -25,6 +25,40 @@ export const BAR_RULE = '&:has(:focus-visible)::before'
 export const VERTICAL_BAR_RULE = '&[data-orientation="vertical"]:has(:focus-visible)::before'
 
 /**
+ * Half the bar behind a focused thumb: one `sm` border more than the track on each side, and half a
+ * pixel more, because a thumb an odd number of pixels wide has its centre on half a pixel.
+ */
+const BAR_HALF = 'calc(var(--nave-border-width-lg) / 2 + var(--nave-border-width-sm) + 0.5px)'
+
+/**
+ * Where the bar sits across the track and how thick it is, in both orientations.
+ */
+export const BAR_ROWS = [
+  { property: 'inset-block-start', rule: BAR_RULE, value: `calc(50% - ${BAR_HALF})` },
+  { property: 'block-size', rule: BAR_RULE, value: `calc(2 * ${BAR_HALF})` },
+  { property: 'inset-inline-start', rule: VERTICAL_BAR_RULE, value: `calc(50% - ${BAR_HALF})` },
+  { property: 'inline-size', rule: VERTICAL_BAR_RULE, value: `calc(2 * ${BAR_HALF})` },
+] as const
+
+/**
+ * Those four, in a Slider's thumb, as the px lengths they are admitted as.
+ */
+export const BAR_ADMISSION = {
+  isAt: (item: {
+    readonly owner: string
+    readonly property: string
+    readonly rule: string
+    readonly value: string
+  }): boolean =>
+    item.owner === THUMB &&
+    BAR_ROWS.some(
+      ({ property, rule, value }) =>
+        item.property === property && item.rule === rule && item.value === value,
+    ),
+  reason: 'A thumb of an odd size sits on a half pixel, and the bar covers it.',
+}
+
+/**
  * The room for the ring: 4px and 6px at a 16px root, in both units, or the spacing token when it
  * is larger. The chips' padding takes off the token what the box around them pads at rest.
  */

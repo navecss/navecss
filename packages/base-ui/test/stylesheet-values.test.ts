@@ -11,7 +11,15 @@ import {
   isThumbBarInset,
   isThumbRingDeclaration,
 } from './support/focus.ts'
-import { CLIP_ROWS, RING_LENGTH, RING_WIDTH, ROOM } from './support/ring-forms.ts'
+import {
+  BAR_ROWS,
+  BAR_RULE,
+  CLIP_ROWS,
+  RING_LENGTH,
+  RING_WIDTH,
+  ROOM,
+  THUMB,
+} from './support/ring-forms.ts'
 import { splitSelectorList } from './support/selector-list.ts'
 import { requiresInvalid, requiresInvalidGroup } from './support/selector.ts'
 import { flatten, flattenRules, readStylesheet, resolveAgainst } from './support/stylesheet.ts'
@@ -84,7 +92,19 @@ const MARK_PARTS: ReadonlySet<string> = new Set([
   `${PREFIX}select-popup scroll-padding-block-start: 1.125rem`,
 ])
 
+/**
+ * Whether a declaration places the bar behind a focused Slider thumb: under the ring, and its place
+ * and thickness across the track. Each is matched whole, in its own rule.
+ */
+const isThumbBar = ({ owner, property, selectors, value }: FlatDeclaration): boolean =>
+  owner === THUMB &&
+  selectors.length === 2 &&
+  [{ property: 'z-index', rule: BAR_RULE, value: '-1' }, ...BAR_ROWS].some(
+    (row) => row.rule === selectors[1] && row.property === property && row.value === value,
+  )
+
 const unacceptedIn = (item: FlatDeclaration): string[] => {
+  if (isThumbBar(item)) return []
   const isPlaceholder = item.selectors.some((selector) => selector.includes('::placeholder'))
   return valueViolations(item.value, { isPlaceholder, property: item.property, tokens })
     .map((part) => `${item.owner} ${item.property}: ${part}`)
@@ -282,6 +302,23 @@ describe('AC-base-ui-feedback-navigation-40, AC-base-ui-overlay-completion-30 an
   ])('reds on a planted clip of %s, %s, that no list of a Select has (control)', (name, clip) => {
     expect(unacceptedValues(planted(`.${PREFIX}${name} { clip-path: ${clip} }`))).toHaveLength(1)
   })
+
+  it.each([
+    ['slider-thumb', 'z-index: -1', '-1'],
+    ['slider-thumb', `&:hover::before { z-index: -1 }`, '-1'],
+    ['switch-thumb', `${BAR_RULE} { z-index: -1 }`, '-1'],
+    ['slider-thumb', `${BAR_RULE} { z-index: -2 }`, '-2'],
+    ['slider-thumb', `${BAR_RULE} { inset-block-end: ${BAR_ROWS[0].value} }`, '0.5px'],
+    ['slider-track', `block-size: ${BAR_ROWS[1].value}`, '0.5px'],
+  ])(
+    'reds on a planted %s { %s }, which is not the bar behind a focused thumb (control)',
+    (name, body, part) => {
+      const found = unacceptedValues(planted(`.${PREFIX}${name} { ${body} }`))
+
+      expect(found).toHaveLength(1)
+      expect(found[0]!.endsWith(`: ${part}`)).toBe(true)
+    },
+  )
 
   it('reds on a named-colour border (control)', () => {
     const css = planted(`.${PREFIX}input { border-color: red }`)

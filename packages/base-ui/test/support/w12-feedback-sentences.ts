@@ -76,12 +76,12 @@ export const D1B_EARLIER: Literal = {
   text: "Call `Toast.createToastManager()` in a module that starts with `'use client'`, as in the example, and import the manager from that module: every subpath of this package is a client module.",
 }
 /**
-Reader item D3: the stylesheet paragraph, with one z-index (replaces the shipped sentence in place).
+Reader item D3: the stylesheet paragraph, with two z-index (replaces the shipped sentence in place).
  */
 export const D3_STYLESHEET_SENTENCE: Literal = {
-  bytes: 267,
-  prefix: 'ecb8d6b9575105b5',
-  text: "Every style rule in it sits in `@layer components.nave`. It sets none of Nave's tokens; it registers one private custom property, `--_nave-ring-width`, for the active option's ring and the Slider's. It sets one `z-index`, on the toast area, from `--nave-layer-toast`.",
+  bytes: 377,
+  prefix: '9badfc64d51c3992',
+  text: "Every style rule in it sits in `@layer components.nave`. It sets none of Nave's tokens; it registers one private custom property, `--_nave-ring-width`, for the active option's ring and the Slider's. It sets `z-index` in two places: on the toast area, from `--nave-layer-toast`, and inside the thumb of a Slider, where it does not change the order of anything else on your page.",
 }
 /**
 Reader item D6: Toast.Title's element.
