@@ -13,7 +13,7 @@ import type { Project } from './project.ts'
 
 import { checkBuild } from '../../src/hook.ts'
 import { hookMetadata, writeBuildCss } from './build-output.ts'
-import { linesOf, listen } from './hook-run.ts'
+import { checkedWarningsOf, linesOf, listen } from './hook-run.ts'
 import { entryCssFiles, manifestText } from './layer-order-next-lists.ts'
 import { compareValues } from './layer-order-parity.ts'
 import { makeProject, pageCalling } from './plugin-fixtures.ts'
@@ -203,7 +203,7 @@ export async function runOrderCheck(
   const printed = {
     error,
     errors: linesOf(errors.mock.calls),
-    warnings: linesOf(warnings.mock.calls),
+    warnings: (run === undefined ? checkedWarningsOf : linesOf)(warnings.mock.calls),
   }
   await compareValues({ config, options: OPTIONS, project })
   return printed

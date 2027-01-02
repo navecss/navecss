@@ -20,8 +20,9 @@ import { NEXT_INLINE_CSS_STOP } from '../../src/layer-order-stops.ts'
 import { nextVersion } from '../../src/next-version.ts'
 import { builtStylesheets, hasAtomRules } from '../../src/output-check.ts'
 import { hookMetadata } from './build-output.ts'
+import { LAYER_ORDER } from './layer-order-line.ts'
 import { saidIn } from './layer-order-reasons.ts'
-import { recording } from './layer-order-record.ts'
+import { recording, recordingChecked } from './layer-order-record.ts'
 
 /**
  * How the two values compare on one build. `same`: they name the same things, or nothing.
@@ -43,13 +44,6 @@ export interface Compared {
 }
 
 const INVERSION = 'withNave(): the layers on route '
-
-/**
- * How every text of the layer order check opens under either value, an inversion apart. One that
- * opened otherwise would be left out of the comparison.
- */
-export const LAYER_ORDER =
-  /^withNave\(\): (?:with uncheckedLayerOrder|the layer order |this build's CSS )/u
 
 /**
  * Whether a text has no twin under the other value: an inversion, or the stop that says the check
@@ -91,7 +85,9 @@ export async function comparisonOf(
   const slots = { dist: distDir, version: nextVersion(project.dir) }
   const namesUnder = async (value: UncheckedLayerOrder): Promise<string[]> => {
     const given = { ...config, uncheckedLayerOrder: value }
-    const recorded = await recording(() => run(hookMetadata(project, distDir), options, given))
+    // The line that follows the warnings is no difference between the two values.
+    const record = run === checkBuild ? recordingChecked : recording
+    const recorded = await record(() => run(hookMetadata(project, distDir), options, given))
     return namesIn(recorded, value, slots)
   }
   const warned = await namesUnder('warn')

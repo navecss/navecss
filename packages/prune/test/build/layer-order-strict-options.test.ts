@@ -14,6 +14,7 @@ import type { NextApp } from '../helpers/next-app.ts'
 import type { Cell } from '../helpers/next-cells.ts'
 
 import { staleOptions } from '../../src/texts.ts'
+import { isLine } from '../helpers/layer-order-line.ts'
 import { externalFiles, serveExternal } from '../helpers/layer-order-next-apps-external.ts'
 import { writeFixture } from '../helpers/layer-order-next-apps.ts'
 import { boundaryApp, shopFiles, writeSomeLayers } from '../helpers/layer-order-strict-apps.ts'
@@ -23,6 +24,7 @@ import {
   configOf,
   INLINE_CSS,
   isCompiling,
+  lineFaultOf,
   linesHolding,
   orderLines,
 } from '../helpers/layer-order-strict-next.ts'
@@ -134,10 +136,14 @@ describe.skipIf(SKIP_REASON !== undefined)(
               expect(orderLines(written.stdout)).toEqual(orderLines(absent.stdout))
               expect(orderLines(written.stderr)).toEqual(orderLines(absent.stderr))
               for (const run of [absent, written]) {
-                for (const stream of [run.stdout, run.stderr]) {
-                  expect(linesHolding(stream, 'uncheckedLayerOrder'), both(run)).toBe(0)
-                  expect(linesHolding(stream, "'error'"), both(run)).toBe(0)
-                }
+                // The one line that names the option follows the warnings of a build that warns.
+                expect(lineFaultOf(run), both(run)).toBeUndefined()
+                const others = `${run.stdout}\n${run.stderr}`
+                  .split('\n')
+                  .filter((text) => !isLine(text))
+                  .join('\n')
+                expect(linesHolding(others, 'uncheckedLayerOrder'), both(run)).toBe(0)
+                expect(linesHolding(others, "'error'"), both(run)).toBe(0)
               }
 
               // The control: with the opt-in in place of the default, the exit status differs, so

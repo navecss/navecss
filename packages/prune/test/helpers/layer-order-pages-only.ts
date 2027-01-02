@@ -13,6 +13,7 @@ import type { Project } from './project.ts'
 import { nextUnreadableVersionStop } from '../../src/layer-order-stops.ts'
 import { nextUnreadableVersion } from '../../src/layer-order-texts.ts'
 import { writeBuildCss } from './build-output.ts'
+import { LAYER_ORDER } from './layer-order-line.ts'
 import {
   NEXT_VERSION,
   OPTIONS,
@@ -20,7 +21,6 @@ import {
   runOrderCheck,
   writeBuilt,
 } from './layer-order-next.ts'
-import { LAYER_ORDER } from './layer-order-parity.ts'
 import { makeProject } from './plugin-fixtures.ts'
 import { ATOMIC_SHEET, runSheets } from './plugin-run.ts'
 import { link } from './symlinks.ts'

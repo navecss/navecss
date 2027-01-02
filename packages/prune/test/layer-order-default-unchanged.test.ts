@@ -16,11 +16,14 @@ import type { Recorded } from './helpers/layer-order-record.ts'
 import type { Project } from './helpers/project.ts'
 
 import { checkBuild } from '../src/hook.ts'
+import { hookMetadata } from './helpers/build-output.ts'
 import { BASE_BUILDS, BASE_VALUES, recordOfBuild } from './helpers/layer-order-base-builds.ts'
 import { DESCRIBED } from './helpers/layer-order-base-described.ts'
 import { hasOtherSheet, inventory } from './helpers/layer-order-base-inventory.ts'
+import { isLine, LAYER_ORDER, lineFault } from './helpers/layer-order-line.ts'
 import { OPTIONS, SHAPES } from './helpers/layer-order-next.ts'
 import { comparisonOf, countCompared, registerParity } from './helpers/layer-order-parity.ts'
+import { recordingAll } from './helpers/layer-order-record.ts'
 import { ownManifests } from './helpers/layer-order-strict-synth-builds.ts'
 import { buildRow, rowOf } from './helpers/layer-order-strict-synth.ts'
 import { registerIsolation } from './helpers/plugin-fixtures.ts'
@@ -56,7 +59,10 @@ const SWAPPED = [
 const RECORDS = Object.entries(BASE_BUILDS).flatMap(([name, build]) =>
   SHAPES.flatMap((shape) =>
     Object.entries(BASE_VALUES).map(([value, config]) => ({
+      build,
+      config,
       key: `${name} | ${shape} | ${value}`,
+      shape,
       record: (run: typeof checkBuild) => recordOfBuild(run, build, shape, config),
     })),
   ),
@@ -151,6 +157,29 @@ describe('AC-layer-order-default-10: a build with no stylesheet outside the layo
       expect(await record(checkBuild)).toEqual(expectedOf(key))
     },
   )
+
+  it('AC-layer-order-default-10: the one line these records leave out follows the warnings of each default record that has one, once, and is in no other', async () => {
+    const withLine: string[] = []
+    for (const { build, config: given, key, shape } of RECORDS) {
+      const { config = {}, make, options = OPTIONS } = build
+      const metadata = hookMetadata(await make(shape))
+      const { calls } = await recordingAll(() =>
+        checkBuild(metadata, options, { ...config, ...given }),
+      )
+
+      expect(lineFault(calls), key).toBeUndefined()
+      if (calls.some(({ text }) => isLine(text))) withLine.push(key)
+    }
+    const warned = Object.entries(BASE.builds)
+      .filter(([, { calls }]) =>
+        calls.some(({ channel, text }) => channel === 'console.warn' && LAYER_ORDER.test(text)),
+      )
+      .map(([key]) => key)
+
+    expect(withLine.length).toBeGreaterThan(0)
+    expect(withLine.every((key) => key.endsWith(' | default'))).toBe(true)
+    expect(withLine).toEqual(warned)
+  })
 
   it('AC-layer-order-default-10: one warning of the records is reworded, in one build for each bundler, and nothing else is', () => {
     const reworded = Object.keys(BASE.builds).filter(

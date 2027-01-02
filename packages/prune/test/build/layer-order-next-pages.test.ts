@@ -9,6 +9,7 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { nextUnreadableVersion } from '../../src/layer-order-texts.ts'
+import { WARNS_LINE } from '../helpers/layer-order-line.ts'
 import { SETUP_CSS, WITH_NAVE } from '../helpers/layer-order-next-apps.ts'
 import { CX } from '../helpers/layer-order-probes.ts'
 import { both, buildSplit, orderLines } from '../helpers/layer-order-strict-next.ts'
@@ -92,7 +93,7 @@ describe.skipIf(SKIP !== undefined)(
 
             expect(run.code, run.output).toBe(0)
             const lines = run.output.split('\n').filter((line) => line.includes('withNave():'))
-            expect(lines, run.output).toHaveLength(1)
+            expect(lines.slice(1), run.output).toEqual([WARNS_LINE])
             expect(lines[0]).toContain(PAGES_ONLY)
             expect(lines[0]).toContain(nextUnreadableVersion(version))
             expect(lines[0]).not.toMatch(/App Router routes?: /u)

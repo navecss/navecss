@@ -111,6 +111,9 @@ const FILES: Readonly<Record<string, Described>> = {
     like: ['good', 'jsfirst', 'tokensfirst', 'coreonly', 'pagecss', 'nested', 'other'],
   },
   'build/layer-order-next-pages.test.ts: 2 builds': { by: ['no CSS of Nave'] },
+  'build/layer-order-strict-line.test.ts: 2 builds': {
+    like: ['an external stylesheet ahead of the layers', 'bad under experimental.inlineCss'],
+  },
   'build/layer-order-strict-modes.test.ts: 3 builds': {
     like: [
       'good',
@@ -192,6 +195,17 @@ const FILES: Readonly<Record<string, Described>> = {
   'layer-order-next-unread-files.test.ts: 10 builds': {
     by: ['page manifest'],
     like: ['a manifest that cannot be read'],
+  },
+  'layer-order-strict-line.test.ts: 18 builds': {
+    by: ['judged', 'page manifest', 'list shape'],
+    like: [
+      'row a',
+      'row b',
+      'row e',
+      'every route in order',
+      'an inverted route under experimental.inlineCss',
+      'no record and no atom, some layers',
+    ],
   },
   'layer-order-strict-guard-15.test.ts: 8 builds': {
     by: ['judged'],

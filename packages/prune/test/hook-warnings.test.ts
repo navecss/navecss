@@ -143,6 +143,15 @@ describe('AC-nextjs-used-atoms-30: a build that reads no use warns once', () => 
     expectReadsNoUseWarning(printed)
     expect(printed.error).toBeUndefined()
   })
+
+  it('AC-nextjs-used-atoms-30: keep: [] beside keepFor prints no warning, and the layer is still exactly block', async () => {
+    const project = contentProject()
+    const options: NaveOptions = { ...KEEP_FOR, keep: [] }
+    expect(await built(project, options)).toEqual(['block'])
+    expect(recordOf(project).readsNoUse).toBe(true)
+    const printed = await check(project, options)
+    expect(printed).toMatchObject({ error: undefined, errors: [], warnings: [] })
+  })
 })
 
 describe('AC-nextjs-used-atoms-30: each single use of an atom silences the warning', () => {

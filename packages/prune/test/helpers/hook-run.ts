@@ -11,6 +11,7 @@ import type { Project } from './project.ts'
 
 import { checkBuild } from '../../src/hook.ts'
 import { hookMetadata } from './build-output.ts'
+import { isLine, warnCalls, withoutLine } from './layer-order-line.ts'
 
 export interface Printed {
   readonly error: Error | undefined
@@ -23,8 +24,22 @@ export const NOTHING: Printed = { error: undefined, errors: [], warnings: [] }
 /**
  * One text per call: the arguments of the call joined.
  */
+const textsOf = (calls: readonly (readonly unknown[])[]): string[] =>
+  calls.map((call) => call.map(String).join(' '))
+
+/**
+ * One text per call, without the line that follows the layer order warnings.
+ */
 export function linesOf(calls: readonly (readonly unknown[])[]): string[] {
-  return calls.map((call) => call.map(String).join(' '))
+  return textsOf(calls).filter((text) => !isLine(text))
+}
+
+/**
+ * What `linesOf` returns for the warnings of a run of the package's own check: it throws when the
+ * line is not where those warnings ask for it.
+ */
+export function checkedWarningsOf(calls: readonly (readonly unknown[])[]): string[] {
+  return withoutLine(warnCalls(textsOf(calls))).map(({ text }) => text)
 }
 
 /**
@@ -65,5 +80,9 @@ export async function runCheck(
   } catch (error_) {
     error = error_ as Error
   }
-  return { error, errors: linesOf(errors.mock.calls), warnings: linesOf(warnings.mock.calls) }
+  return {
+    error,
+    errors: linesOf(errors.mock.calls),
+    warnings: checkedWarningsOf(warnings.mock.calls),
+  }
 }

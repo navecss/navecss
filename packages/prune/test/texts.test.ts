@@ -91,9 +91,9 @@ describe('AC-nextjs-used-atoms-16: Markdown and MDX files the build did not read
 })
 
 describe('AC-nextjs-used-atoms-30: a build that read no use of an atom', () => {
-  it('names both edits that ship every atom, under the case that calls for it', () => {
+  it('says which classes have no rule, and how an app that uses no atom yet turns the warning off', () => {
     expect(READS_NO_USE).toBe(
-      `Nave: this build read no use of an atom, so its atom layer holds only what keep and keepFor name. A Nave class written where the build cannot read it, such as in text from a CMS, has no rule unless keep or keepFor lists its atom. See "What it cannot see": ${README}. If most of your Nave classes are written in such places, ship every atom instead: put '@navecss/core/postcss' in place of '@navecss/prune/postcss' in your PostCSS config, and remove withNave() from next.config.`,
+      `Nave: this build read no use of an atom, so its atom layer holds only what keep and keepFor name. A Nave class the build cannot read, such as one in text from a CMS, has no rule unless keep or keepFor lists its atom. If your app uses no atom yet, set keep: [] in withNave() to turn this warning off. See "What it cannot see": ${README}.`,
     )
   })
 })

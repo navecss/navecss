@@ -14,7 +14,9 @@ import { isReadableExtension } from './source-files.ts'
 
 export interface NaveOptions {
   /**
-   * Atoms always shipped, whether or not the build reads a use of them.
+   * Atoms always shipped, whether or not the build reads a use of them. `[]` adds none, and turns
+   * off the warning `next build` prints when it read no use of an atom. `undefined` is the same as
+   * leaving the option out.
    */
   keep?: readonly AtomName[]
   /**

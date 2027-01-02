@@ -124,3 +124,10 @@ export function nextNoManifest(version: string): string {
 export function nextUnreadableVersion(version: string): string {
   return `withNave(): this build's CSS holds Nave's atoms, and no App Router route's stylesheets, as the App Router lists them, register all seven of Nave's layers, so the order was checked on no App Router route. If only your Pages Router loads Nave's CSS, and no App Router route does, this is expected and there is nothing to report. Otherwise, the layer order could not be read for Next.js ${version}: the lists of each App Router route's stylesheets are not documented, and a Next.js release can change them. Report it to @navecss/prune with this output. Until a release of @navecss/prune reads this version, nothing checks the order: keep @navecss/core/layers the first import of your root layout. See "Layer order" in the @navecss/prune README: ${PRUNE_LAYER_ORDER}`
 }
+
+/**
+ * Printed once, right after the layer order warnings of a build, under `uncheckedLayerOrder:
+ * 'warn'`, whether or not that value is written out. Something else can stop the same build.
+ */
+export const LAYER_ORDER_WARNS =
+  "withNave(): a layer order warning does not stop the build on its own. If you want the build to stop on one instead, set uncheckedLayerOrder: 'error' in withNave()."

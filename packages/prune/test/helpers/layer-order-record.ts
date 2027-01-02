@@ -1,8 +1,10 @@
 /**
  * What a run of the build check printed, on every channel it could print on, in order, and how it
- * ended. It needs no test runner, so the script that records the base's own output uses it too. Not
- * a test file and registers no tests.
+ * ended. The line that follows the layer order warnings is taken out, so a row about the warnings
+ * reads the warnings alone, unless the whole run is asked for. It needs no test runner, so the
+ * script that records the base's own output uses it too. Not a test file and registers no tests.
  */
+import { isLine, withoutLine } from './layer-order-line.ts'
 
 /**
  * One call the check made to a channel it could print on.
@@ -42,9 +44,9 @@ function replaced(
 
 /**
  * Runs `task` with every console method and both process streams recording into one ordered list,
- * and puts them back whatever the task does.
+ * and puts them back whatever the task does. What it returns is all the task printed.
  */
-export async function recording(task: () => Promise<void> | void): Promise<Recorded> {
+export async function recordingAll(task: () => Promise<void> | void): Promise<Recorded> {
   const calls: Call[] = []
   const restores = [
     ...CONSOLE_CHANNELS.map((name) =>
@@ -69,4 +71,21 @@ export async function recording(task: () => Promise<void> | void): Promise<Recor
     for (const restore of restores) restore()
   }
   return { calls, outcome }
+}
+
+/**
+ * What `recordingAll` returns, without the line that follows the layer order warnings.
+ */
+export async function recording(task: () => Promise<void> | void): Promise<Recorded> {
+  const { calls, outcome } = await recordingAll(task)
+  return { calls: calls.filter(({ text }) => !isLine(text)), outcome }
+}
+
+/**
+ * What `recording` returns, for a run of the package's own check: it throws when the line is not
+ * where the warnings of the run ask for it.
+ */
+export async function recordingChecked(task: () => Promise<void> | void): Promise<Recorded> {
+  const { calls, outcome } = await recordingAll(task)
+  return { calls: withoutLine(calls), outcome }
 }
